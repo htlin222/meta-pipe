@@ -48,6 +48,21 @@ All stage-by-stage commands are in **[AGENTS.md](AGENTS.md)** — the single sou
 | 08    | GRADE                | grade_summary.md   |
 | 09    | QA                   | final_qa_report.md |
 
+### Network meta-analysis figures (Stage 06b)
+
+For a journal-styled network graph, league table, forest plot and beading plot with automatic figure QC:
+
+```bash
+cd projects/<project-name>/06_analysis
+cp ../../../ma-network-meta-analysis/assets/r/nma_14_publication_figures.R .
+Rscript nma_14_publication_figures.R          # outputs in nmakit/ (figures, tables, report.md)
+cd ../../../tooling/python
+uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py --root ../../projects/<project-name>
+```
+
+Set `NMA_FIG_STYLE <- "bmj"` (default `"lancet"`) in `nma_01_setup.R` to match the target journal.
+See [nmakit README](ma-network-meta-analysis/assets/nmakit/README.md).
+
 ## 4. Example Project
 
 See `projects/ici-breast-cancer/` for a complete (99%) meta-analysis you can use as a template.

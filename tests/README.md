@@ -166,3 +166,25 @@ uv run ../../tests/test_db_connections.py
 | Scopus    | Elsevier    | `SCOPUS_API_KEY`                            |
 | Zotero    | Zotero API  | `ZOTERO_API_KEY`, `ZOTERO_LIBRARY_ID`       |
 | Unpaywall | REST        | `UNPAYWALL_EMAIL`                           |
+
+---
+
+## NMA publication figures (nmakit, R)
+
+```bash
+Rscript ma-network-meta-analysis/assets/nmakit/install_deps.R   # once
+Rscript ma-network-meta-analysis/assets/nmakit/selftest.R      # ~2 min
+# Expected: "33 passed, 0 failed" (exit 0)
+
+Rscript ma-network-meta-analysis/assets/nmakit/run_nma.R --example contrast --style bmj --outdir /tmp/nmakit_demo
+# Expected: last line {"status":"ok",...}; /tmp/nmakit_demo/figures/contact_sheet.png, report.md, summary.json
+
+cd tooling/python
+uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py --root ../../projects/<project-name>
+# Expected: "Publication figures (nmakit)" check passes when 06_analysis/nmakit/summary.json reports all figures QC-passed
+```
+
+| Test | Covers | Expected |
+| --- | --- | --- |
+| `selftest.R` | binary/contrast/continuous/effect+CI inputs, ranking direction, fast LOO engine vs netmeta (1e-4), CJK labels, disconnected and star networks, validation errors, cache, Lancet/BMJ/heat styles | 33 passed, 0 failed |
+

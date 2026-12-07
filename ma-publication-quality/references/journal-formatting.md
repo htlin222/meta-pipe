@@ -120,3 +120,13 @@ Based on completed TNBC meta-analysis:
 
 **Status**: ✅ Compliant with Lancet Oncology, ✅ JAMA Oncology
 **Issue**: ❌ Over word limit for Nature Medicine (4,921 vs 3,000)
+
+---
+
+## Network meta-analysis figure styles
+
+For NMA figures, match the target journal's house conventions: league-table tints, decimal mark, forest marker
+colours, and abbreviations spelled out in the caption. See
+[nma-figure-styles.md](../../ma-network-meta-analysis/references/nma-figure-styles.md). Render them with
+`nma_14_publication_figures.R` (`NMA_FIG_STYLE <- "lancet"` or `"bmj"`).
+
