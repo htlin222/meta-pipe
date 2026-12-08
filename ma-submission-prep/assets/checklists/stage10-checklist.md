@@ -106,7 +106,7 @@ grep -r "\[PENDING\]" . --exclude-dir=.git
 **Actions**:
 - [ ] Run publication readiness score:
   ```bash
-  cd /Users/htlin/meta-pipe/tooling/python
+  cd "$(git rev-parse --show-toplevel)"/tooling/python
   uv run ../../ma-end-to-end/scripts/publication_readiness_score.py \
     --root ../../projects/<project-name> \
     --out ../../projects/<project-name>/09_qa/readiness_score.md
@@ -146,7 +146,7 @@ grep -r "\[PENDING\]" . --exclude-dir=.git
 **Actions**:
 - [ ] Render Word document:
   ```bash
-  cd /Users/htlin/meta-pipe/projects/<project-name>/07_manuscript
+  cd "$(git rev-parse --show-toplevel)"/projects/<project-name>/07_manuscript
   make docx
   ```
 

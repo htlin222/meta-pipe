@@ -323,7 +323,7 @@ netcontrib(nma_model)  # Shows contribution matrix
 ### **Pipeline Integration**
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # Step 1: Run NMA analysis (generates inconsistency tests)
 Rscript 06_analysis/nma_05_inconsistency.R
@@ -373,7 +373,7 @@ uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py \
 
 ### **Step 1: Initialize GRADE Template**
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 uv run ../../ma-peer-review/scripts/init_grade_summary.py \
   --extraction ../../projects/<project>/05_extraction/extraction.csv \
   --out-csv ../../projects/<project>/08_reviews/grade_summary.csv

@@ -55,7 +55,7 @@
 ### Step 1: Prepare Study List
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # Extract study identifiers from screening results
 uv run extract_study_identifiers.py \

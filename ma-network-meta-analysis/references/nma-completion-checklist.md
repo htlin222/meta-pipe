@@ -263,7 +263,7 @@
 Run these scripts to validate completion:
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # 1. NMA-specific validation
 uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py \

@@ -9,7 +9,7 @@
 ### One-Click Validation
 
 ```bash
-cd /Users/htlin/meta-pipe
+cd "$(git rev-parse --show-toplevel)"
 bash tooling/python/metadat_integration/run_validation_suite.sh
 ```
 

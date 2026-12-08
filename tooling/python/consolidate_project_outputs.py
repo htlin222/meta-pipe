@@ -392,7 +392,7 @@ For new reviewers or collaborators:
 
 ## 🔗 Related Resources
 
-- **Main repository**: `/Users/htlin/meta-pipe/`
+- **Main repository**: https://github.com/htlin222/meta-pipe
 - **Git branch**: `projects/ici-breast-cancer`
 - **Skills created**: `~/.claude/skills/meta-manuscript-assembly/`
 - **Documentation**: `docs/` (modular guides with progressive disclosure)

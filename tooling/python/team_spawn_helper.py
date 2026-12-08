@@ -6,8 +6,8 @@ project-specific placeholders. The output can be used as the spawn prompt
 when the lead creates a teammate.
 
 Usage:
-    uv run tooling/python/team_spawn_helper.py --project gcsf-neutropenia --role statistician
-    uv run tooling/python/team_spawn_helper.py --project gcsf-neutropenia --role screening-reviewer --list
+    uv run tooling/python/team_spawn_helper.py --project my-project --role statistician
+    uv run tooling/python/team_spawn_helper.py --project my-project --role screening-reviewer --list
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def main() -> None:
     parser.add_argument(
         "--project",
         required=True,
-        help="Project name (e.g., gcsf-neutropenia)",
+        help="Project name (e.g., my-project)",
     )
     parser.add_argument(
         "--role",

@@ -59,6 +59,8 @@ _freeze/
 
 # Synced skill mirrors (source of truth is ma-*/, synced via tooling/sync-skills.sh)
 .claude/skills/ma-*/
+# Personal Claude Code settings (permissions, local env). Copy .claude/settings.local.json.example to start.
+.claude/settings.local.json
 
 # OS / IDE
 .DS_Store
@@ -74,8 +76,6 @@ Thumbs.db
 *.log
 
 # Development logs (archive only)
-docs/archive/dev-logs/
-docs/archive/test-reports/
 
 # R environment files (should be in projects, not root)
 # renv.lock is now tracked for reproducibility

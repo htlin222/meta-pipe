@@ -291,7 +291,7 @@
 
    ```bash
    # 使用 Unpaywall API
-   cd /Users/htlin/meta-pipe/tooling/python
+   cd "$(git rev-parse --show-toplevel)"/tooling/python
    uv run ../../ma-fulltext-management/scripts/unpaywall_fetch.py \
      --in-bib ../../02_search/round-01/dedupe.bib \
      --out-csv ../../04_fulltext/round-01/unpaywall_results.csv \

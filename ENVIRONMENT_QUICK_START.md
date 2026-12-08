@@ -7,7 +7,8 @@
 ## 🚀 3-Minute Setup
 
 ```bash
-cd /Users/htlin/meta-pipe
+git clone https://github.com/<your-username>/meta-pipe.git   # your fork
+cd meta-pipe
 
 # 1. Run automated setup
 bash setup.sh

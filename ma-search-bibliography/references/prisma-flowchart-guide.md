@@ -25,7 +25,7 @@ install.packages("PRISMA2020")
 ### Simple Command
 
 ```bash
-cd /Users/htlin/meta-pipe/ma-search-bibliography/scripts
+cd "$(git rev-parse --show-toplevel)"/ma-search-bibliography/scripts
 
 Rscript generate_prisma_flowchart.R \
   DB_RECORDS \
@@ -111,7 +111,7 @@ This generates:
 When you finish database searches:
 
 ```bash
-cd /Users/htlin/meta-pipe/projects/<your-project>/
+cd "$(git rev-parse --show-toplevel)"/projects/<your-project>/
 
 # Extract numbers from search logs
 DB_RECORDS=$(wc -l < 02_search/round-01/dedupe.bib | xargs)

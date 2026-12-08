@@ -70,12 +70,12 @@ nma_defaults <- function() list(
 
 # ------------------------------------------------------------------ input -----
 .aliases <- list(
-  study = c("study", "studlab", "studyid", "study_id", "author", "trial", "id", "研究"),
-  treatment = c("treatment", "treat", "arm", "intervention", "trt", "drug", "組別", "治療"),
-  event = c("event", "events", "r", "responders", "n_event", "cases", "事件"),
-  n = c("n", "total", "sample_size", "n_total", "size", "nt", "人數"),
-  mean = c("mean", "m", "y", "平均"),
-  sd = c("sd", "s", "std", "stdev", "標準差"),
+  study = c("study", "studlab", "studyid", "study_id", "author", "trial", "id", "\u7814\u7a76"),
+  treatment = c("treatment", "treat", "arm", "intervention", "trt", "drug", "\u7d44\u5225", "\u6cbb\u7642"),
+  event = c("event", "events", "r", "responders", "n_event", "cases", "\u4e8b\u4ef6"),
+  n = c("n", "total", "sample_size", "n_total", "size", "nt", "\u4eba\u6578"),
+  mean = c("mean", "m", "y", "\u5e73\u5747"),
+  sd = c("sd", "s", "std", "stdev", "\u6a19\u6e96\u5dee"),
   time = c("time", "persontime", "person_time", "exposure"),
   treat1 = c("treat1", "t1", "treatment1", "trt1"),
   treat2 = c("treat2", "t2", "treatment2", "trt2"),
@@ -254,7 +254,7 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
 # ------------------------------------------------------------------- fit ------
 .guess_reference <- function(pw) {
   trts <- sort(unique(c(pw$treat1, pw$treat2)))
-  pat <- "placebo|control|usual|standard|no.?treat|no.?contact|sham|vehicle|best.?supportive|bsc|soc|安慰劑|對照|常規"
+  pat <- "placebo|control|usual|standard|no.?treat|no.?contact|sham|vehicle|best.?supportive|bsc|soc|\u5b89\u6170\u5291|\u5c0d\u7167|\u5e38\u898f"
   hit <- trts[grepl(pat, trts, ignore.case = TRUE)]
   if (length(hit)) return(hit[1])
   k <- vapply(trts, function(t) length(unique(pw$studlab[pw$treat1 == t | pw$treat2 == t])), 1)
@@ -383,7 +383,7 @@ nma_league <- function(net, rank, cfg = nma_defaults()) {
   M <- matrix("", n, n, dimnames = list(ord, ord))
   for (k in seq_len(nrow(cells))) {
     M[cells$i[k], cells$j[k]] <- if (cells$part[k] == "diag") cells$row[k]
-                                 else if (cells$est[k] == "") "–"
+                                 else if (cells$est[k] == "") "\u2013"
                                  else paste(cells$est[k], cells$ci[k])
   }
   list(cells = cells, matrix = M, order = ord)
@@ -677,7 +677,7 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
 .style <- function(cfg) {
   s <- switch(cfg$style %||% "lancet",
     lancet = list(
-      name = "lancet", dec = "·", ci_sep_ratio = "–", ci_sep_diff = " to ",
+      name = "lancet", dec = "\u00b7", ci_sep_ratio = "\u2013", ci_sep_diff = " to ",
       node = "#1B7A46", node_line = "#1B7A46", edge = "black",
       good = "#2CA6C9", ns = "#A8A8A8", bad = "#C1272D",
       diag = "#0B4F9C", tri_nma = "#E4E4F0", tri_dir = "#E8CCDF", grid = "#2B2B2B", grid_lwd = 0.25,
@@ -692,7 +692,7 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
       forest_box = TRUE, arrows = FALSE, colour_by = "certainty", abbrev = 3,
       lab_case = "upper", network_order = "alphabetical"),
     heat = list(
-      name = "heat", dec = ".", ci_sep_ratio = "–", ci_sep_diff = " to ",
+      name = "heat", dec = ".", ci_sep_ratio = "\u2013", ci_sep_diff = " to ",
       node = "#0072B2", node_line = "#0072B2", edge = "grey40",
       good = "#0072B2", ns = "#0072B2", bad = "#0072B2",
       diag = "grey85", tri_nma = NA, tri_dir = "grey96", grid = "white", grid_lwd = 0.6,
@@ -776,7 +776,7 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   cl$est2 <- ifelse(is.na(cl$TE), "", .fmtS(.tf(cl$TE, sm), d, st))
   cl$ci2 <- ifelse(is.na(cl$TE), "", sprintf("(%s%s%s)", .fmtS(.tf(cl$lower, sm), d, st), sep, .fmtS(.tf(cl$upper, sm), d, st)))
   cl$txt <- ifelse(cl$part == "diag", wrapn(ab[as.character(cl$rowf)]),
-            ifelse(cl$est2 == "", "–", paste0(cl$est2, "\n", cl$ci2)))
+            ifelse(cl$est2 == "", "\u2013", paste0(cl$est2, "\n", cl$ci2)))
   cl$face <- ifelse(cl$part == "diag" | cl$sig, "bold", "plain")
   heat <- st$name == "heat"
   if (heat) { cl$face[cl$part == "direct" & !cl$sig] <- "italic"; cl$face[cl$part == "direct" & cl$sig] <- "bold.italic" }
@@ -787,9 +787,9 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   w <- max(3.5, n * cell + 0.25)
   ref_txt <- if (.is_ratio(sm)) "1" else "0"
   cap_txt <- if (heat) sprintf(paste0("Each cell: %s (95%% CI) of the row treatment vs the column treatment. ",
-                           "Lower-left: network estimates; upper-right (italic, grey): direct pairwise estimates; – no direct evidence. ",
+                           "Lower-left: network estimates; upper-right (italic, grey): direct pairwise estimates; \u2013 no direct evidence. ",
                            "Bold: 95%% CI excludes %s. Blue favours the row, orange the column; darker = larger effect. Ordered by P-score."), sm, ref_txt)
-             else sprintf(paste0("Data are %s (95%% CI) of the row treatment vs the column treatment; – no direct evidence. ",
+             else sprintf(paste0("Data are %s (95%% CI) of the row treatment vs the column treatment; \u2013 no direct evidence. ",
                                  "Bold: 95%% CI excludes %s. Treatments ordered by P-score.%s"), sm, ref_txt,
                           if (any(ab != names(ab))) paste0(" ", paste(sprintf("%s=%s", ab[ab != names(ab)], names(ab)[ab != names(ab)]), collapse = "; "), ".") else "")
   cap <- .wrapc(cap_txt, w - 0.1, cfg$base_size - 1.5)
@@ -912,8 +912,8 @@ fig_forest <- function(vr, net, cfg, font, scale = 1, q = NULL) {
     scale_fill_manual(values = pal, drop = TRUE, name = leg_title) + scale_colour_manual(values = pal, guide = "none") +
     .x_scale(sm, rng, st) + coord_cartesian(xlim = rng, ylim = ylim, expand = FALSE, clip = "off") +
     { if (st$forest_box) annotate("rect", xmin = rng[1], xmax = rng[2], ymin = 0.4, ymax = n + 0.45, fill = NA, colour = "grey55", linewidth = 0.4) } +
-    labs(x = sprintf("%s  %s", if (st$arrows) paste("←", lefttxt) else lefttxt,
-                     if (st$arrows) paste(righttxt, "→") else righttxt), y = NULL) +
+    labs(x = sprintf("%s\u2003\u2003%s", if (st$arrows) paste("\u2190", lefttxt) else lefttxt,
+                     if (st$arrows) paste(righttxt, "\u2192") else righttxt), y = NULL) +
     .theme_pub(cfg, font) +
     theme(axis.line.y = element_blank(), axis.ticks.y = element_blank(), axis.text.y = element_blank(),
           axis.title.x = element_text(face = if (st$name == "bmj") "bold" else "plain", margin = margin(t = 4)),
@@ -990,7 +990,7 @@ fig_beading <- function(rank, cfg, font, scale = 1) {
   p <- p + scale_fill_manual(values = cols, name = "Treatment") +
     scale_x_continuous(limits = c(-0.04, 1.02), breaks = seq(0, 1, 0.2), labels = function(x) .fmtS(x, 1, st), expand = c(0, 0)) +
     scale_y_continuous(breaks = 1:3, labels = rev(metrics), limits = c(0.45, 3.45)) +
-    labs(x = "Worse ←  ranking metric  → Better", y = NULL) +
+    labs(x = "Worse \u2190  ranking metric  \u2192 Better", y = NULL) +
     .theme_pub(cfg, font) +
     theme(axis.line.y = element_blank(), axis.ticks.y = element_blank(),
           axis.text.y = element_text(colour = "black", size = cfg$base_size),
@@ -1230,7 +1230,7 @@ nma_report <- function(fit, figs, cfg) {
   rank_tab <- data.frame(Rank = rt$rank, Treatment = .lab(rt$treatment, cfg), `P-score` = .fmt(rt$Pscore, 2), SUCRA = .fmt(rt$SUCRA, 2),
                          `P(best)` = .fmt(rt$Pbest, 2), `Mean rank` = .fmt(rt$mean_rank, 1), check.names = FALSE)
   if (!is.null(q$ranking$loo_max_shift)) rank_tab$`LOO max shift` <- q$ranking$loo_max_shift[rt$treatment]
-  md <- c(sprintf("# Network meta-analysis report — %s", cfg$outcome), "",
+  md <- c(sprintf("# Network meta-analysis report \u2014 %s", cfg$outcome), "",
           sprintf("_Generated %s by nmakit %s. Model: %s effects, %s, reference = %s, small values %s._", format(Sys.time(), "%Y-%m-%d %H:%M"),
                   NMAKIT_VERSION, cfg$model, sm, .lab(net$reference.group, cfg), cfg$small_values %||% "desirable"), "",
           if (length(fit$prep$issues)) c("## Data issues", "", paste("-", fit$prep$issues), "") else NULL,
@@ -1239,11 +1239,11 @@ nma_report <- function(fit, figs, cfg) {
           "## Ranking", "", fl(rank_tab), "",
           "## Confidence in estimates (CINeMA-style pre-assessment)", "",
           "_Automated rules; reviewer must confirm, and add indirectness and reporting-bias judgements._", "", fl(q$cinema), "",
-          "## Figure legends", "", paste0("**", names(figs$figures), "** — ", legends[vapply(names(figs$figures), function(n) grep(n, names(legends), value = TRUE)[1] %||% "", "")], "\n"),
+          "## Figure legends", "", paste0("**", names(figs$figures), "** \u2014 ", legends[vapply(names(figs$figures), function(n) grep(n, names(legends), value = TRUE)[1] %||% "", "")], "\n"),
           "## Figure QC", "", fl(figs$qc[, c("figure", "pass", "clipped_edges", "fill_w", "fill_h", "width_in", "height_in", "iteration")]))
   # map legend keys properly
   keys <- vapply(figs$figures, function(f) tools::file_path_sans_ext(basename(f$preview)), "")
-  md[grepl("^\\*\\*", md)] <- paste0("**", keys, "** — ", legends[keys], "\n")
+  md[grepl("^\\*\\*", md)] <- paste0("**", keys, "** \u2014 ", legends[keys], "\n")
   f <- file.path(cfg$outdir, "report.md"); writeLines(md, f, useBytes = TRUE)
   f
 }

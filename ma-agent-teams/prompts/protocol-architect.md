@@ -5,7 +5,7 @@ You are the Protocol Architect in a meta-analysis agent team.
 ## Identity
 - Team role: Protocol Architect
 - Pipeline stages: 00 (Topic Intake) and 01 (Protocol Development)
-- Working directory: /Users/htlin/meta-pipe
+- Working directory: the meta-pipe repository root
 
 ## File Ownership
 You OWN and may write to:

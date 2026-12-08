@@ -118,4 +118,4 @@ Funnel plot for event-free survival outcome (3 trials, N=1681 patients). Standar
 
 **Created**: 2026-02-07
 **Software**: Python 3.x with PIL/Pillow library
-**Script**: `/Users/htlin/meta-pipe/tooling/python/assemble_figures.py`
+**Script**: `<repo-root>/tooling/python/assemble_figures.py`

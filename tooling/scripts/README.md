@@ -13,7 +13,7 @@ Utility scripts for managing the meta-analysis pipeline.
 **Usage**:
 
 ```bash
-cd /Users/htlin/meta-pipe
+cd "$(git rev-parse --show-toplevel)"
 ./tooling/scripts/cleanup_root_markdown.sh
 ```
 

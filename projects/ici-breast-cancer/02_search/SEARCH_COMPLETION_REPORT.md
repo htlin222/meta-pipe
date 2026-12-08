@@ -56,7 +56,7 @@
 **1. Add Additional Databases** (if you have access):
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # Embase (requires subscription)
 uv run ../../ma-search-bibliography/scripts/embase_fetch.py \
@@ -143,7 +143,7 @@ Check if these are in `pubmed.bib`:
 **Verification command**:
 
 ```bash
-grep -E "PMID.*(32101663|32966830|39207778|39671272)" /Users/htlin/meta-pipe/02_search/round-01/pubmed.bib
+grep -E "PMID.*(32101663|32966830|39207778|39671272)" <repo-root>/02_search/round-01/pubmed.bib
 ```
 
 If any missing → revise search strategy and re-run.
@@ -297,7 +297,6 @@ If any missing → revise search strategy and re-run.
 - Search strategy: `01_protocol/search_strategy.md`
 - Rayyan setup guide: `ma-screening-quality/references/rayyan-setup.md`
 - Zotero setup guide: `ma-search-bibliography/references/zotero-setup.md`
-- Project plan: `PROJECT_START_PLAN.md`
 - Feasibility report: `FEASIBILITY_REPORT.md`
 
 ---

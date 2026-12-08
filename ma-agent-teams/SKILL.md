@@ -10,7 +10,7 @@ Coordinate multiple Claude Code instances as a team for parallel meta-analysis w
 ## Prerequisites
 
 - Claude Code v2.1.32+
-- `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.local.json`
+- `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.local.json` (git-ignored; copy `.claude/settings.local.json.example`)
 
 ## When to Use
 

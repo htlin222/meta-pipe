@@ -173,7 +173,7 @@ THEN flag as HIGH severity
 
 **Command**:
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 uv run ../../ma-publication-quality/scripts/claim_audit.py \
   --abstract ../../projects/<project-name>/07_manuscript/00_abstract.qmd \
   --results ../../projects/<project-name>/07_manuscript/03_results.qmd \

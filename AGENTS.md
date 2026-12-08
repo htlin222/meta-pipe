@@ -46,11 +46,11 @@ A **real, 99% complete meta-analysis** on immune checkpoint inhibitors in triple
 ```
 meta-pipe/
 ├── ma-*/                    # Framework code modules (each has SKILL.md)
-├── docs/archive/            # Archived documentation
+├── docs/                    # Design plans and reference notes
 ├── tooling/                 # Shared tools and scripts
 └── projects/                # All your meta-analysis projects
-    ├── legacy/              # Historical data (migrated 2026-02-08)
-    ├── ici-breast-cancer/   # Example: complete meta-analysis
+    ├── ici-breast-cancer/   # Example: complete pairwise meta-analysis
+    ├── dlbcl-frontline-nma/ # Example: network meta-analysis
     └── your-project/        # Your new projects go here
         ├── 01_protocol/
         ├── 02_search/
@@ -116,7 +116,7 @@ uv run tooling/python/team_spawn_helper.py --project <project-name> --role <role
 ### Prerequisites
 
 - Claude Code v2.1.32+
-- Enabled via `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.local.json`
+- Enabled via `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.local.json` (git-ignored; start with `cp .claude/settings.local.json.example .claude/settings.local.json`)
 
 ### Team Roles
 
@@ -156,7 +156,7 @@ Then proceed:
    - **`nma_candidate` requires confirmation after screening** (see Step 3b in end-to-end)
 6. **Initialize project** if not done:
    ```bash
-   cd /Users/htlin/meta-pipe
+   cd "$(git rev-parse --show-toplevel)"
    uv run tooling/python/init_project.py --name <project-name>
    ```
 7. **Execute pipeline stages** in order, validating at each step
@@ -172,7 +172,7 @@ See [ma-end-to-end/SKILL.md](ma-end-to-end/SKILL.md) for detailed resume behavio
 **Quick summary**:
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # 1. Check project status
 uv run project_status.py --project <project-name> --verbose
@@ -196,7 +196,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 
 **Phase 2**: Use the **meta-manuscript-assembly** skill (6-8 hours to 90% publication-ready manuscript)
 
-**Phase 3 (QUALITY REFINEMENT)** ⚠️ **DO NOT SKIP** - See [ma-submission-prep/SKILL.md](ma-submission-prep/SKILL.md)
+**Phase 3 (QUALITY REFINEMENT)** ⚠️ **DO NOT SKIP** - See [ma-submission-prep/SKILL.md](ma-submission-prep/README.md)
 
 - Transforms 90% → 95-98% readiness (+10% acceptance rate)
 - 5 Required Items (Total: 2-3 hours)

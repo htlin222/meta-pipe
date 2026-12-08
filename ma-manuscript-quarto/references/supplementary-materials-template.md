@@ -275,7 +275,7 @@ netgraph(net, plastic = FALSE, thickness = "number.of.studies",
 
 ### **Step 1: Compile Search Strategies**
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 uv run ../../ma-manuscript-quarto/scripts/compile_search_strategies.py \
   --root ../../projects/<project> --round round-01 \

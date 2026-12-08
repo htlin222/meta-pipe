@@ -289,13 +289,13 @@ def main():
     parser.add_argument(
         "--input-dir",
         type=Path,
-        default=Path("/Users/htlin/meta-pipe/06_analysis/figures"),
+        default=Path("06_analysis/figures"),
         help="Input directory with individual PNG files",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("/Users/htlin/meta-pipe/07_manuscript/figures"),
+        default=Path("07_manuscript/figures"),
         help="Output directory for assembled figures",
     )
     parser.add_argument(

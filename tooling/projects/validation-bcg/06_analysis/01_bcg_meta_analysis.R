@@ -9,7 +9,7 @@ library(dplyr)
 library(ggplot2)
 
 # Set working directory
-setwd("/Users/htlin/meta-pipe/tooling/projects/validation-bcg/06_analysis")
+# Run from tooling/projects/validation-bcg/06_analysis/ (paths below are relative to it)
 
 # Create output directories
 dir.create("results", showWarnings = FALSE)

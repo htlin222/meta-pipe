@@ -153,7 +153,6 @@
 └── SupplementaryTable4_GRADE_Profile.md
 
 07_manuscript/
-├── TABLES_FIGURES_STATUS.md
 └── COMPLETION_SUMMARY.md (this file)
 ```
 

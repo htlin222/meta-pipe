@@ -42,7 +42,7 @@
 
 ```bash
 # Check readiness score
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 uv run ../../ma-end-to-end/scripts/publication_readiness_score.py \
   --root ../../projects/<project-name> \
   --out ../../projects/<project-name>/09_qa/readiness_score.md

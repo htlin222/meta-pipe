@@ -15,7 +15,7 @@ Rscript generate_prisma_flowchart.R 122 122 117 5 5 2402 figures/
 ### After Search (Stage 02)
 
 ```bash
-cd /Users/htlin/meta-pipe/ma-search-bibliography/scripts
+cd "$(git rev-parse --show-toplevel)"/ma-search-bibliography/scripts
 
 # Count records
 DB_RECORDS=$(wc -l < ../../projects/my-project/02_search/round-01/dedupe.bib | xargs)
