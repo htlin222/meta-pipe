@@ -2,7 +2,9 @@
   "name": "meta-pipe",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
-    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    "ghcr.io/devcontainers/features/python:1": {
+      "version": "3.12"
+    },
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
   "onCreateCommand": "curl -fsSL https://raw.githubusercontent.com/htlin222/dotfiles/main/start/codespace_prewarm.sh | bash",
@@ -11,8 +13,23 @@
   },
   "customizations": {
     "vscode": {
-      "extensions": ["anthropic.claude-code", "eamodio.gitlens"]
+      "extensions": [
+        "anthropic.claude-code",
+        "eamodio.gitlens"
+      ]
     }
   },
-  "hostRequirements": { "cpus": 2 }
+  "hostRequirements": {
+    "cpus": 2
+  },
+  "secrets": {
+    "PUBMED_API_KEY": {
+      "description": "NCBI E-utilities API key (raises the PubMed rate limit to 10 req/s).",
+      "documentationUrl": "https://support.nlm.nih.gov/kbArticle/?pn=KA-05317"
+    },
+    "SCOPUS_API_KEY": {
+      "description": "Elsevier Scopus Search API key, used by the Scopus literature search.",
+      "documentationUrl": "https://dev.elsevier.com/apikey/manage"
+    }
+  }
 }
