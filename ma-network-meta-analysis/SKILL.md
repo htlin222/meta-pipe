@@ -37,6 +37,7 @@ Analyze extracted data comparing three or more treatments using network meta-ana
 - `06_analysis/tables/` — league table, SUCRA rankings, CINeMA summary as PNG/CSV
 - `06_analysis/validation.md` — NMA-specific validation summary
 - `06_analysis/renv.lock`
+- `06_analysis/nmakit/` — journal-style publication figures (Lancet/BMJ house styles: network graph, league table, forest, beading plot, netsplit, rankogram, funnel as PDF + 600-dpi PNG/TIFF), styled `league_table.xlsx`, `ranking.csv` (P-score, SUCRA, P(best), 95% rank interval), `cinema_preassessment.csv`, `report.md` (quality checklist, draft methods/results, figure legends, figure QC) and `summary.json`. From `nma_14_publication_figures.R`; never overwrites nma_03–nma_10 outputs
 
 ## Workflow
 
@@ -76,6 +77,13 @@ Analyze extracted data comparing three or more treatments using network meta-ana
     - Write to `06_analysis/tables/cinema-summary.csv`
 13. Document transitivity assessment, assumptions, and decisions in `06_analysis/validation.md`.
     - Write to `06_analysis/validation.md`
+14. **Journal-style publication figures + automated QC (nmakit)**: frequentist sensitivity figures (or main figures when the protocol is frequentist).
+    - Copy `assets/r/nma_14_publication_figures.R` → `06_analysis/`. It reuses `NMA_SM` / `NMA_REF_TREAT` / `NMA_SMALL_VALUES` and adds `NMA_FIG_STYLE` (`"lancet"` default, `"bmj"`, `"heat"`), `NMA_OUTCOME` and `NMA_MID`
+    - Input: `nma_prepared_data.csv` or `05_extraction/extraction.csv`. Arm-level (long/wide), contrast-level (TE/seTE) and effect + 95% CI (HR/OR/RR with lci/uci) columns are all auto-detected
+    - Writes to `06_analysis/nmakit/` in ~10–25 s. A refit is cached, so figure-only re-runs take ~4 s
+    - **Figure loop**: each figure is rendered as a preview, pixel-checked for clipping and white space and self-resized, then exported. Then inspect `nmakit/figures/contact_sheet.png` against `references/nma-figure-styles.md`, adjust options (`scale`, `base_size`, `labels`, `style`) and re-run, at most 3 rounds
+    - Read `nmakit/report.md` before writing results. Every quality flag other than "no concerns" (heterogeneity, global/local inconsistency, small-study effects, sparse nodes, leave-one-study-out ranking stability) must be reported. Inconsistency is "not assessable" in star networks
+    - `cinema_preassessment.csv` is an automated pre-assessment (4/6 domains). It seeds, and does not replace, the CINeMA assessment in step 12
 
 ## Key Priorities (Reviewer Rejection Prevention)
 
@@ -95,6 +103,12 @@ Ranked by frequency of reviewer objections (2026):
 - `references/nma-package-comparison.md` — gemtc vs netmeta vs multinma.
 - `references/nma-assumptions.md` — transitivity, consistency, homogeneity assessment.
 - `references/nma-oncology-tte.md` — oncology time-to-event NMA: PH testing, Guyot IPD reconstruction, multinma M-splines, RMST.
+- `assets/nmakit/` — nmakit engine (`nmakit.R` API, `run_nma.R` JSON CLI, `selftest.R` 33 regression tests, `install_deps.R`, `examples/`). See `assets/nmakit/README.md`.
+- `assets/r/nma_14_publication_figures.R` — pipeline template that runs nmakit inside `06_analysis/`.
+- `references/nma-figure-styles.md` — Lancet/BMJ figure conventions taken from published open-access NMAs, plus the beading plot (Chiang 2024).
+- `references/nma-results-interpretation.md` — how to read each figure, quality-flag rules, CINeMA-style rules, wording templates.
+- `references/nmakit-data-format.md` — accepted input formats, column aliases, automatic validation and repair.
+- `scripts/validate_nma_outputs.py` — also checks `06_analysis/nmakit/summary.json` (figure QC and quality flags) when present.
 
 ## Validation
 
@@ -103,6 +117,7 @@ Ranked by frequency of reviewer objections (2026):
 - Check inconsistency via ≥2 methods (node-splitting + design decomposition or UME model).
 - Complete CINeMA assessment for all key comparisons.
 - Ensure all figures exported at ≥300 DPI.
+- If nmakit was run: `summary.json` status is `ok` (all figures pass QC), and every quality flag is either "no concerns" or reported in the results.
 - Complete PRISMA-NMA checklist before manuscript submission.
 
 ## NMA Quality Checklist
@@ -120,6 +135,7 @@ Ranked by frequency of reviewer objections (2026):
 - [ ] Comparison-adjusted funnel plot created
 - [ ] **CINeMA (GRADE for NMA) completed** — rate certainty per comparison
 - [ ] Frequentist sensitivity (netmeta) in supplement
+- [ ] Journal-style figures rendered and QC-passed (`nma_14_publication_figures.R`, style matched to target journal)
 - [ ] PRISMA-NMA checklist completed
 
 ## Pipeline Navigation

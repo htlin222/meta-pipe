@@ -13,6 +13,7 @@ Checks:
 5. CINeMA assessment for indirect comparisons
 6. Bayesian convergence diagnostics (if gemtc used)
 7. Sensitivity analysis (frequentist concordance)
+8. Journal-style publication figures + figure QC (nmakit, optional)
 
 Usage:
     uv run validate_nma_outputs.py --root projects/ici-nsclc
@@ -418,6 +419,51 @@ def check_transitivity_tests(project_root: Path) -> Tuple[bool, List[str]]:
     return True, issues
 
 
+def check_nmakit_outputs(project_root: Path) -> Tuple[bool, List[str]]:
+    """Check journal-style publication figures + QC from nmakit (optional).
+
+    Produced by nma_14_publication_figures.R into 06_analysis/nmakit/.
+    Fails only when the figure QC loop left a figure flagged.
+    """
+    import json
+
+    summary_path = project_root / "06_analysis" / "nmakit" / "summary.json"
+    if not summary_path.exists():
+        return True, [
+            "ℹ️ Journal-style figures not generated "
+            "(optional: run nma_14_publication_figures.R)"
+        ]
+
+    try:
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return False, [f"❌ nmakit summary.json unreadable: {exc}"]
+
+    issues: List[str] = []
+    passed = True
+    qc = summary.get("figure_qc") or []
+    if isinstance(qc, dict):  # column-oriented JSON from R
+        keys = list(qc.keys())
+        qc = [dict(zip(keys, vals)) for vals in zip(*[qc[k] for k in keys])]
+    failed = [row.get("figure", "?") for row in qc if not row.get("pass", False)]
+    if failed:
+        passed = False
+        issues.append(f"❌ Figure QC failed: {', '.join(failed)} (see nmakit/figures/contact_sheet.png)")
+
+    flags = summary.get("flags") or {}
+    concerns = {k: v for k, v in flags.items() if v in ("some", "major")}
+    for name, level in concerns.items():
+        issues.append(f"⚠️ nmakit quality flag: {name} = {level} concerns (report it in the results)")
+    for note in summary.get("issues") or []:
+        issues.append(f"⚠️ nmakit data issue: {note}")
+
+    if passed and not concerns:
+        issues.append(f"✅ {len(qc)} journal-style figures passed QC; no quality flags raised")
+    elif passed:
+        issues.append(f"✅ {len(qc)} journal-style figures passed QC")
+    return passed, issues
+
+
 def generate_validation_report(project_root: Path, strict: bool = False) -> Dict:
     """Generate comprehensive NMA validation report."""
 
@@ -447,6 +493,7 @@ def generate_validation_report(project_root: Path, strict: bool = False) -> Dict
         ("CNMA (component NMA)", check_cnma_outputs, [project_root]),
         ("NMA meta-regression", check_meta_regression_outputs, [project_root]),
         ("Transitivity tests", check_transitivity_tests, [project_root]),
+        ("Publication figures (nmakit)", check_nmakit_outputs, [project_root]),
     ]
 
     results = {

@@ -5,6 +5,14 @@ All notable changes to meta-pipe are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **nmakit — journal-style NMA publication figures with an automated figure QC loop** (`ma-network-meta-analysis/assets/nmakit/`, template `nma_14_publication_figures.R`)
+  - One call: data detection/validation → netmeta (REML) → P-score, SUCRA, P(best) and 95% rank intervals → quality checks → network graph, league table, forest plot, beading plot, netsplit, rankogram, funnel → styled XLSX league table → `report.md` (quality checklist, draft methods/results, legends) → `summary.json`
+  - House styles copied from published open-access NMAs: `lancet` (Cipriani 2018; mid-line decimals, significance-coloured forest, navy-diagonal league table) and `bmj` (Karlsson 2024, Yao 2024; certainty-coloured boxed forest, two-tint league table). The beading plot follows Chiang et al. 2024. Rules are written down in `references/nma-figure-styles.md`
+  - Figure QC loop: each figure is previewed, pixel-checked for ink touching the edge (clipping) and for excess white space, self-resized, then exported. This caught CJK labels that broke under Rscript's C locale and clipped network labels
+  - Quality layer: design-by-treatment and node-splitting inconsistency (reported as "not assessable" in star networks, never as "no concerns"), comparison-adjusted Egger, leave-one-study-out ranking stability via an exact GLS re-fit (matches netmeta P-scores to 1e-4, ~100× faster than refitting), and a CINeMA-style pre-assessment with contribution-weighted RoB
+  - Input robustness: arm-level long/wide, contrast-level, or effect + 95% CI columns (log scale for ratios); explicit `columns` mapping; flags near-duplicate treatment names (`R2-CHOP` vs `R2CHOP` in `dlbcl-frontline-nma`); disconnected-network handling
+  - `validate_nma_outputs.py` gains an optional "Publication figures (nmakit)" check that reads `summary.json`
+  - `selftest.R`: 33 regression tests
 - Open-data extraction ladder — recovers arm-level trial data without institutional access, which is what most of a run outside a university network is otherwise missing
   - `tooling/python/extract_ctgov_arms.py` — per-arm outcomes and adverse-event counts from ClinicalTrials.gov results. Sponsor-reported primary data, often more complete than the paper: papers summarise safety, the registry tabulates every term with a numerator and denominator per arm
   - `tooling/python/extract_arms_llm.py` — arm-level extraction from the best available source per record, strongest provenance first

@@ -76,7 +76,7 @@ meta-pipe/
 | 04b   | `/ma-fulltext-management`   | **Full-text eligibility screening** | `ai_screen.py --stage fulltext`  |
 | 05    | `/ma-data-extraction`       | Data extraction, RoB assessment     | Use skill for detailed commands  |
 | 06a   | `/ma-meta-analysis`         | Pairwise MA (R scripts 01-12)       | Use skill for detailed commands  |
-| 06b   | `/ma-network-meta-analysis` | NMA (R scripts nma_01-10)           | Use skill for detailed commands  |
+| 06b   | `/ma-network-meta-analysis` | NMA (R scripts nma_01-14)           | Use skill for detailed commands  |
 | 07    | `/ma-manuscript-quarto`     | Manuscript assembly, rendering      | Use skill for detailed commands  |
 | 08    | `/ma-peer-review`           | GRADE assessment, SoF table         | Use skill for detailed commands  |
 | 09    | `/ma-publication-quality`   | QA, overclaim audit, readiness      | Use skill for detailed commands  |
@@ -250,6 +250,8 @@ Only ask if information is missing from TOPIC.txt:
 - [NMA Overview](ma-network-meta-analysis/references/nma-overview.md) - When to use NMA vs pairwise MA (10 min)
 - [NMA R Guide](ma-network-meta-analysis/references/nma-r-guide.md) - Step-by-step Bayesian NMA workflow (30-45 min)
 - [NMA Completion Checklist](ma-network-meta-analysis/references/nma-completion-checklist.md) - 25-item systematic checklist
+- [NMA Publication Figures (nmakit)](ma-network-meta-analysis/assets/nmakit/README.md) - one-call journal-style network graph / league table / forest / beading plot with figure QC loop. Template: `nma_14_publication_figures.R`, then `uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py --root ../../projects/<project-name>` checks its QC
+- [NMA Figure Styles](ma-network-meta-analysis/references/nma-figure-styles.md) - Lancet / BMJ house conventions (set `NMA_FIG_STYLE`)
 
 **R Resources**:
 
