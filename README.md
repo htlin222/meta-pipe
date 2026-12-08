@@ -10,6 +10,8 @@
 [![Python](https://img.shields.io/badge/python-%E2%89%A53.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
 [![R](https://img.shields.io/badge/R-%E2%89%A54.2-276DC3?style=flat-square&logo=r&logoColor=white)](https://www.r-project.org)
 [![PRISMA 2020](https://img.shields.io/badge/reporting-PRISMA%202020-0B4F9C?style=flat-square)](http://www.prisma-statement.org/)
+[![arXiv](https://img.shields.io/badge/arXiv-2606.28363-B31B1B?style=flat-square&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2606.28363)
+[![Citations](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.openalex.org%2Fworks%2Fdoi%3A10.48550%2Farxiv.2606.28363&query=%24.cited_by_count&label=citations&color=blue&style=flat-square)](https://openalex.org/W7166693886)
 
 **meta-pipe** runs a full systematic review and meta-analysis with [Claude Code](https://claude.com/claude-code):
 literature search, dual-review screening, data extraction, risk of bias, pairwise and **network meta-analysis**,
@@ -170,17 +172,20 @@ NMA figures come in Lancet and BMJ house styles. Pairwise forest and funnel plot
 
 ## Citation
 
-If you use meta-pipe in your research, please cite it ([CITATION.cff](CITATION.cff)):
+If you use meta-pipe in your research, please cite the paper ([CITATION.cff](CITATION.cff)):
 
-> Lin HT, Yeh JT. meta-pipe: AI-assisted, end-to-end meta-analysis pipeline with reproducible tooling. GitHub; 2026. https://github.com/htlin222/meta-pipe
+> Lin HT, Yeh JT. meta-pipe: An LLM-agent pipeline for end-to-end automated systematic review and meta-analysis. arXiv; 2026. doi:10.48550/arXiv.2606.28363
 
 ```bibtex
-@software{lin2026metapipe,
-  author = {Lin, Hsieh-Ting and Yeh, Jiunn-Tyng},
-  title  = {meta-pipe: AI-Assisted, End-to-End Meta-Analysis Pipeline with Reproducible Tooling},
-  year   = {2026},
-  url    = {https://github.com/htlin222/meta-pipe},
-  note   = {Software}
+@article{lin2026metapipe,
+  author        = {Lin, Hsieh-Ting and Yeh, Jiunn-Tyng},
+  title         = {meta-pipe: An LLM-agent pipeline for end-to-end automated systematic review and meta-analysis},
+  journal       = {arXiv preprint arXiv:2606.28363},
+  year          = {2026},
+  eprint        = {2606.28363},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2606.28363},
+  url           = {https://arxiv.org/abs/2606.28363}
 }
 ```
 
