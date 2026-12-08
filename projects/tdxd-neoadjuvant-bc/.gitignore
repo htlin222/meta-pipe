@@ -1,0 +1,4 @@
+# Regenerable model fits (re-run 06_analysis scripts)
+06_analysis/*.rds
+06_analysis/nmakit/*.rds
+06_analysis/log_*.txt
