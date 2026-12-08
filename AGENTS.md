@@ -94,6 +94,7 @@ meta-pipe/
 | 05    | `/ma-data-extraction`       | Data extraction, RoB assessment     | Use skill for detailed commands  |
 | 06a   | `/ma-meta-analysis`         | Pairwise MA (R scripts 01-12)       | Use skill for detailed commands  |
 | 06b   | `/ma-network-meta-analysis` | NMA (R scripts nma_01-14)           | Use skill for detailed commands  |
+| 06c   | `/ma-diagnostic-accuracy`   | DTA: bivariate GLMM, SROC, DTA-NMA  | Test-accuracy questions only     |
 | 07    | `/ma-manuscript-quarto`     | Manuscript assembly, rendering      | Use skill for detailed commands  |
 | 08    | `/ma-peer-review`           | GRADE assessment, SoF table         | Use skill for detailed commands  |
 | 09    | `/ma-publication-quality`   | QA, overclaim audit, readiness      | Use skill for detailed commands  |
@@ -244,6 +245,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
   - Secret values in `.env` are 1Password `op://` refs. Run credentialed scripts as `op run --env-file=.env -- uv run ...` (or start the agent session itself via `op run --env-file=.env -- <your-agent>`, e.g. `claude`, `codex`, `gemini`); `env_utils.load_dotenv` never overrides injected values.
 - **Rounds**: Keep all `round-XX` data, never overwrite
 - **Delete**: Use `rip` not `rm`
+- **AI disclosure**: scripted LLM steps log to `00_overview/ai_use_log.jsonl`; run `uv run tooling/python/ai_disclosure.py --project <name>` before submission (RAISE)
 - **LLM backend**: scripted LLM steps use `MA_LLM_BACKEND` / `MA_LLM_MODEL` (see [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md)); never hard-code one vendor's CLI in new scripts, import `tooling/python/llm_backend.py`
 
 ---
@@ -265,6 +267,7 @@ Only ask if information is missing from TOPIC.txt:
 
 **Essential Guides**:
 
+- [Methods Best Practices](ma-end-to-end/references/methods-best-practices.md) - current methodology defaults (estimand + MID, Core GRADE, ROB-ME, robustness set, exchangeability, RAISE AI disclosure) and where each runs
 - [Time Investment Guidance](ma-end-to-end/references/time-guidance.md) - Realistic timeline expectations (22-32 hours)
 - [Getting Started](GETTING_STARTED.md) - Detailed step-by-step guide
 

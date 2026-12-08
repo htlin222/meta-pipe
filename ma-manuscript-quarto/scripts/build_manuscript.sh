@@ -144,6 +144,17 @@ if [ -d "$ANALYSIS_DIR/tables/subgroups" ]; then
 fi
 
 ok "Synced $fig_count figures, $tbl_count table files"
+
+# Methods/Results paragraphs written by the analysis scripts -> _generated/*.md includes
+# (always run: the scaffold's .qmd files include _generated/*, so they must exist before render)
+set +e
+snip_out=$(cd "$REPO_ROOT" && uv run --no-project python ma-manuscript-quarto/scripts/collect_snippets.py \
+  --project "$PROJECT_NAME" 2>&1 | grep -v UV_NATIVE_TLS)
+set -e
+echo "$snip_out" | sed 's/^/  /'
+if echo "$snip_out" | grep -q "^WARN"; then
+  warn "Analysis snippets not yet included in the manuscript (see above)"
+fi
 echo ""
 
 # -------------------------------------------------------------------

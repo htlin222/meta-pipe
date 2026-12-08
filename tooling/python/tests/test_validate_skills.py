@@ -84,11 +84,23 @@ class TestValidateFrontmatter:
         errors = validate_frontmatter(fields, "ma-test")
         assert errors == []
 
-    def test_missing_required_field(self):
+    def test_name_and_description_suffice(self):
         fields = {"name": "ma-test", "description": "Test"}
-        errors = validate_frontmatter(fields, "ma-test")
+        assert validate_frontmatter(fields, "ma-test") == []
+
+    def test_missing_required_field(self):
+        errors = validate_frontmatter({"name": "ma-test"}, "ma-test")
         missing = [e for e in errors if "missing frontmatter field" in e]
-        assert len(missing) == 3  # stage, depends_on, next
+        assert missing == ["[ma-test] missing frontmatter field: description"]
+
+    def test_description_limits(self):
+        assert any("is empty" in e for e in validate_frontmatter({"name": "ma-test", "description": ""}, "ma-test"))
+        long = {"name": "ma-test", "description": "x" * 1025}
+        assert any("max 1024" in e for e in validate_frontmatter(long, "ma-test"))
+
+    def test_name_format(self):
+        errors = validate_frontmatter({"name": "Ma_Test", "description": "X"}, "Ma_Test")
+        assert any("lowercase" in e for e in errors)
 
     def test_name_mismatch(self):
         fields = {
@@ -160,6 +172,13 @@ class TestValidateSections:
         errors = validate_sections(sections, "ma-test")
         assert errors == []
 
+    def test_heading_suffix_counts(self):
+        sections = ["Overview", "Inputs", "Outputs", "Workflow (Web-First Hybrid — Default)", "Resources", "Validation"]
+        assert validate_sections(sections, "ma-test") == []
+
+    def test_orchestration_module_exempt(self):
+        assert validate_sections(["When to Use"], "ma-agent-teams") == []
+
     def test_empty_sections(self):
         errors = validate_sections([], "ma-test")
         assert len(errors) == len(REQUIRED_SECTIONS)
@@ -208,3 +227,16 @@ class TestBuildReport:
     def test_empty_results(self):
         report = build_report({}, 0)
         assert "Passed**: 0" in report
+
+
+def test_repository_skills_pass():
+    """Every shipped ma-*/SKILL.md satisfies the validator."""
+    from pathlib import Path
+
+    from validate_skills import validate_skill_file
+
+    root = Path(__file__).resolve().parents[3]
+    files = sorted(root.glob("ma-*/SKILL.md"))
+    assert len(files) >= 12
+    errors = [e for f in files for e in validate_skill_file(f)]
+    assert errors == []

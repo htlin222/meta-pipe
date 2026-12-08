@@ -1,0 +1,10 @@
+study,year,eI,nI,eC,nC,rob,pmid,source_note
+Alvarez 2008,2008,6,40,14,40,high,,SYNTHETIC teaching data: not real trials
+Bianchi 2009,2009,12,60,20,60,high,,SYNTHETIC teaching data: not real trials
+Chen 2011,2011,9,50,17,52,some,,SYNTHETIC teaching data: not real trials
+Dubois 2012,2012,20,80,27,78,high,,SYNTHETIC teaching data: not real trials
+Eriksen 2014,2014,35,120,37,118,some,,SYNTHETIC teaching data: not real trials
+Fujita 2015,2015,44,150,46,150,low,,SYNTHETIC teaching data: not real trials
+Garcia 2017,2017,60,200,62,205,low,,SYNTHETIC teaching data: not real trials
+Hansen 2019,2019,90,300,91,298,low,,SYNTHETIC teaching data: not real trials
+Ito 2021,2021,80,260,80,262,low,,SYNTHETIC teaching data: not real trials

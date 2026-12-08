@@ -53,6 +53,14 @@ Analyze extracted data comparing three or more treatments using network meta-ana
 4. Verify network connectivity with `netconnection()` and visualize geometry with `netgraph()`.
    - In `06_analysis/nma_03_network_graph.R` (use netmeta::netconnection(), netmeta::netgraph())
    - Write to `06_analysis/figures/network-graph.png` (png(..., res=300))
+4b. **Check exchangeability before fixing the primary model** (Tu & Hodges 2026). Run
+    `assets/r/nma_17_exchangeability.R` on the arm-level data plus study-level modifiers (follow-up, age,
+    severity, year). It plots arm outcomes against each modifier (arms of one trial joined), trial risk level by
+    treatment and log OR vs comparator risk, and compares contrast-based, direct-only, arm-based (`pcnetmeta`)
+    and naive pooled estimates. Treatments whose contrast-based and arm-based ORs differ by more than
+    `NMA_EXCH_MARGIN` (default 1.25) are flagged. Contrast-based stays primary; report flags in the transitivity
+    paragraph and downgrade for intransitivity when the modifier plot supports it. See
+    `references/nma-exchangeability.md`.
 5. **Fit Bayesian NMA with gemtc** (primary): consistency model, random effects, empirical priors (Turner/Rhodes) or vague priors. Check convergence (Rhat, trace plots, effective sample size).
    - In `06_analysis/nma_04_bayesian_model.R` (use gemtc::mtc.network(), gemtc::mtc.model(), gemtc::mtc.run())
 6. Assess inconsistency: node-splitting (`mtc.nodesplit()`), unrelated mean effects model, and design decomposition via netmeta.
@@ -111,6 +119,8 @@ Report both rounds in the PRISMA flow diagram.
 
 - `assets/r/` provides 10 scaffolded NMA R scripts (nma_01 through nma_10).
 - `assets/r/nma_15_bayes_armlevel.R` — one-file Bayesian NMA for arm-level binary data (study, treatment, event, n): ORs vs reference, SUCRA/P(best), league table, forest, rankogram, convergence summary, node-splitting. Configured with `NMA_REF_TREAT`, `NMA_SMALL_VALUES`, `NMA_OUTCOME`, `NMA_LABELS`. `assets/r/nma_15_run_sensitivity.sh` runs the fixed-effect and half-normal-prior models plus one model per `05_extraction/nma_input_sens_<tag>.csv`. Use it instead of nma_01–10 when the outcome is a binary response with arm-level counts.
+- `assets/r/nma_17_exchangeability.R` — exchangeability check (Step 4b): arm-outcome-vs-modifier plot, trial risk by treatment, L'Abbé-type plot, model comparison (contrast-based / direct / arm-based / naive), flag table and manuscript snippets. Env: `NMA_REF_TREAT`, `NMA_OUTCOME`, `NMA_EXCH_MARGIN`, `NMA_EXCH_ARMBASED`. Guide: `references/nma-exchangeability.md`.
+- Conclusions: minimally contextualised categories against the MID, not SUCRA headlines; threshold analysis with `nmathresh` for recommendations; ML-NMR / MAIC decision tree. See `../ma-end-to-end/references/methods-best-practices.md`.
 - `assets/r/nma_16_bayes_robustness.R` — run after nma_15 (reads `bayes_fit_<tag>.rds`, no refit of the main model): 95% prediction intervals vs the reference and for `NMA_PAIRS` ("A:B,C:D"), median rank with 95% CrI, absolute effects per 1000 (baseline = pooled reference arms), GRADE minimally contextualised categories, UME model DIC vs consistency, the list of nodes informed by one trial (inconsistency not assessable), and two empirical-prior sensitivity models (Turner 2015 `NMA_TURNER15`="mu,sigma", Turner 2012 `NMA_TURNER12`; tags `turner15`, `turner12`; skip with `NMA_TURNER=no`). Declare in the protocol which prior is primary; otherwise label these models post hoc.
 - `assets/r/nma_15_bayes_figures.R` — journal-style Bayesian figures drawn only from the saved outputs of nma_15 (no refit): table-style forest with "OR (95% CrI)" and SUCRA columns, rankograms ordered by SUCRA, node-split forest, per-parameter trace plots with R-hat. `Rscript nma_15_bayes_figures.R <tag>` with `NMA_REF_TREAT`, `NMA_LABELS` (CSV treatment,label), `NMA_OUTCOME`, `NMA_CI_SEP` (default " to ", BMJ style). Then run the figure review loop (`ma-publication-quality/references/figure-review-protocol.md`).
 - `tooling/setup/install_nma_r_deps.R` — installs gemtc/rjags/netmeta and friends, handling the JAGS-4 vs rjags-5 mismatch and the netmeta Bioconductor dependency.

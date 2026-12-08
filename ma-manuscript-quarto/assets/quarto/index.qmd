@@ -60,6 +60,12 @@ csl: style.csl
 
 {{< include figures_legends.qmd >}}
 
+# Supplementary Material {.unnumbered}
+
+{{< include _generated/ai_use_disclosure.md >}}
+
+{{< include _generated/supplement_snippets.md >}}
+
 # References {.unnumbered}
 
 ::: {#refs}

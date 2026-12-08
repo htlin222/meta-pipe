@@ -19,4 +19,6 @@
 
 ## Sensitivity and Subgroup Analyses
 
+{{< include _generated/results_snippets.md >}}
+
 ## Publication Bias

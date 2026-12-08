@@ -161,6 +161,7 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
+    llm_backend.record_use(proj, "risk-of-bias assessment (RoB 2)", len(rows), str(out_csv))
 
 
 if __name__ == "__main__":

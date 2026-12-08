@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Validate skill file structure for all ma-*/SKILL.md files.
 
-Checks:
-  1. YAML frontmatter — required fields: name, description, stage, depends_on, next
-  2. Required sections — Overview, Pipeline Context, Inputs, Outputs, Workflow,
-     Resources, Notes, Common Issues, Validation
-  3. Section order — must follow the canonical order above
-  4. Frontmatter consistency — stage matches Pipeline Context, depends_on/next valid
+Checks the structure the modules actually share (and that agent skill loaders read):
+  1. YAML frontmatter — required: name (matches the folder; lowercase, digits, hyphens) and
+     description (non-empty, at most 1024 characters, the agent-skills limit).
+     Optional, validated when present: stage, depends_on, next.
+  2. Required sections — Overview, Inputs, Outputs, Workflow, Resources, Validation
+     (a heading may carry a suffix, e.g. "Workflow (Web-First Hybrid — Default)").
+     Orchestration-only modules (ORCHESTRATION_MODULES) are exempt.
+  3. Section order — required sections appear in the order above; other sections may sit anywhere.
+  4. Consistency — a "**Stage**: N" line matches the frontmatter stage when both exist.
 
 Usage:
   uv run tooling/python/validate_skills.py                   # --check (default)
@@ -27,19 +30,22 @@ from pathlib import Path
 
 # --- Constants ---
 
-REQUIRED_FRONTMATTER = ["name", "description", "stage", "depends_on", "next"]
+REQUIRED_FRONTMATTER = ["name", "description"]
+OPTIONAL_FRONTMATTER = ["stage", "depends_on", "next"]
+MAX_DESCRIPTION = 1024
+NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 REQUIRED_SECTIONS = [
     "Overview",
-    "Pipeline Context",
     "Inputs",
     "Outputs",
     "Workflow",
     "Resources",
-    "Notes",
-    "Common Issues",
     "Validation",
 ]
+
+# Modules that coordinate other modules rather than produce stage artifacts: no section template.
+ORCHESTRATION_MODULES = {"ma-agent-teams"}
 
 # All known ma-* module names (for cross-reference validation)
 KNOWN_MODULES = {
@@ -53,6 +59,10 @@ KNOWN_MODULES = {
     "ma-peer-review",
     "ma-publication-quality",
     "ma-end-to-end",
+    "ma-network-meta-analysis",
+    "ma-agent-teams",
+    "ma-submission-prep",
+    "ma-diagnostic-accuracy",
 }
 
 # --- Parsing ---
@@ -97,6 +107,15 @@ def validate_frontmatter(fields: dict[str, str], module: str) -> list[str]:
         if key not in fields:
             errors.append(f"[{module}] missing frontmatter field: {key}")
 
+    name = fields.get("name", "").strip("\"'")
+    if name and not NAME_RE.match(name):
+        errors.append(f"[{module}] frontmatter 'name' '{name}' must be lowercase letters, digits and hyphens")
+    desc = fields.get("description", "").strip("\"'")
+    if "description" in fields and not desc:
+        errors.append(f"[{module}] frontmatter 'description' is empty")
+    if len(desc) > MAX_DESCRIPTION:
+        errors.append(f"[{module}] frontmatter 'description' is {len(desc)} characters (max {MAX_DESCRIPTION})")
+
     # name should match module name
     if "name" in fields and fields["name"].strip("\"'") != module:
         errors.append(
@@ -127,9 +146,20 @@ def validate_frontmatter(fields: dict[str, str], module: str) -> list[str]:
     return errors
 
 
+def _canonical(heading: str) -> str:
+    """Map a heading to the required section it starts with ("Workflow (Default)" -> "Workflow")."""
+    for req in REQUIRED_SECTIONS:
+        if heading == req or heading.startswith(req + " "):
+            return req
+    return heading
+
+
 def validate_sections(sections: list[str], module: str) -> list[str]:
     """Validate required sections and their order."""
     errors: list[str] = []
+    if module in ORCHESTRATION_MODULES:
+        return errors
+    sections = [_canonical(s) for s in sections]
 
     # Check required sections exist
     section_set = set(sections)
@@ -138,7 +168,7 @@ def validate_sections(sections: list[str], module: str) -> list[str]:
             errors.append(f"[{module}] missing section: ## {req}")
 
     # Check order (only among sections that exist and are required)
-    present_required = [s for s in sections if s in REQUIRED_SECTIONS]
+    present_required = list(dict.fromkeys(s for s in sections if s in REQUIRED_SECTIONS))
     canonical_order = [s for s in REQUIRED_SECTIONS if s in section_set]
 
     if present_required != canonical_order:

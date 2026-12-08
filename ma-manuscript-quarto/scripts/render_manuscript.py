@@ -204,6 +204,15 @@ def main() -> None:
     if not index_path.exists():
         raise SystemExit(f"Missing index file: {index_path}")
 
+    # Analysis snippets -> 07_manuscript/_generated/*.md (the scaffold includes them)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from collect_snippets import write_generated  # noqa: E402
+
+    n_snip, missing = write_generated(root)
+    print(f"Collected {n_snip} analysis snippet sections into 07_manuscript/_generated/")
+    for name in missing:
+        print(f"WARN: _generated/{name} is not included by any .qmd")
+
     result = subprocess.run(["quarto", "render", str(index_path)], check=False)
     raise SystemExit(result.returncode)
 
