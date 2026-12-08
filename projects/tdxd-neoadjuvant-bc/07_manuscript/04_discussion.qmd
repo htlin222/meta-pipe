@@ -1,0 +1,35 @@
+# Discussion
+
+This network meta-analysis covered 14 randomised trials and 5,471 patients. Among 11 neoadjuvant HER2-directed regimens, four cycles of T-DXd followed by THP had the highest expected pCR. Its advantage over anthracycline-based chemotherapy plus HP was stable in size (OR 1.60) across every model and data restriction. Whether the advantage is statistically credible depends on how much between-trial heterogeneity is assumed. Under a vague random-effects prior the credible interval crossed 1. Under fixed-effect or frequentist REML models it did not, or only just reached it.
+
+That pattern follows from the evidence structure rather than from conflicting data. Both T-DXd nodes connect to the network through one trial. A random-effects NMA attaches predictive uncertainty about heterogeneity to any single-trial contrast. The direct trial result itself (67.3% against 56.3%; difference 11.2 percentage points, 95% CI 4.0-18.3) is not in question [@HarbeckN202641130363].
+
+## Anthracycline-free comparators
+
+The clinically pressing question is how T-DXd-THP compares with anthracycline-free regimens. In our network THP and TCbHP ranked second and fourth, and they were indistinguishable from anthracycline-THP. That agrees with TRAIN-2, neoCARHP and HELEN-006, none of which found that anthracyclines add to pCR under dual blockade [@vanRamshorstMS201830413379; @GaoHF202641576297; @ChenXC202539612919].
+
+The indirect ORs for T-DXd-THP against THP (1.22) and TCbHP (1.41) favour T-DXd-THP, but their intervals are wide and the CINeMA pre-assessment rated them low. These data do not show that T-DXd-THP outperforms anthracycline-free chemotherapy. They do show that its expected pCR is at least as high, and its toxicity profile against ddAC-THP is favourable: fewer grade 3 or higher events, less left ventricular dysfunction, and similar adjudicated interstitial lung disease. Randomised trials of T-DXd against TCbHP or taxane-based regimens are under way (ARIADNE, EXTEND, WSG ADAPT-HER2-IV) and will turn these indirect estimates into direct evidence.
+
+## T-DXd without chemotherapy
+
+T-DXd monotherapy for eight cycles was inferior to T-DXd-THP and ranked below every chemotherapy-containing dual-blockade regimen except T-DM1+P. This is consistent with the early closure of that arm. The estimate needs caution, because the control arm accrued partly after the closure. Excluding the arm changed nothing else in the network.
+
+The ranking of chemotherapy-free HP last fits with de-escalation trials that select responders by early imaging or biology rather than treating everyone without chemotherapy [@PrezGarcaJM202134019819; @GluzO202337166817]. Outside trials, the data favour using T-DXd as part of a sequence and not as a replacement for the taxane-HP phase.
+
+## HER2-low and HER2-negative disease
+
+Neoadjuvant T-DXd in HER2-low or HER2-negative disease has no comparative evidence. The available single-arm and adaptive data point the same way: little activity in HR-positive, immune-cold tumours (TALENT; immune-negative I-SPY2.2 subsets) and promising pCR in immune-positive tumours when T-DXd is combined with rilvegostomig [@OSullivanCC202642911610]. The interstitial lung disease rate of about 13% in I-SPY2.2 is higher than in DESTINY-Breast11 and deserves attention in curative-intent settings.
+
+## Limitations
+
+- **Single-trial anchor.** Every estimate involving T-DXd depends on DESTINY-Breast11, so its inconsistency cannot be tested, and any bias in that trial passes into all T-DXd contrasts.
+- **Surrogate outcome.** pCR is a surrogate. Trial-level associations between pCR gains and survival gains are weaker than patient-level ones [@cortazar2014pcr], and DESTINY-Breast11 EFS is immature (HR 0.56, 95% CI 0.26-1.17).
+- **Heterogeneous trials and nodes.** The trials differ in era, risk profile, hormone-receptor mix, region and pathology review, and several nodes lump schedules: weekly versus three-weekly taxanes, concurrent versus sequential anthracyclines, endocrine therapy in HP arms.
+- **Data sources.** Some counts came from abstracts, registry results or regulatory labels, or were derived from percentages. Sensitivity analyses excluding these trials did not change the conclusions.
+- **Response-adapted trials.** Two trials adapted treatment to early response. They were mapped by initial regimen, which may favour their de-escalated arms.
+- **Review process.** Screening, extraction and risk-of-bias assessment were done by independent large language model instances with human-designed criteria. Agreement was high and every number carries a traceable source quote, but the work has not been checked by human reviewers.
+- **Draft-mode run.** The run used two databases and no registered protocol.
+
+## Conclusions
+
+T-DXd followed by THP offers the highest expected pCR of any neoadjuvant HER2-directed regimen tested in randomised trials, without anthracyclines and with fewer severe adverse events than ddAC-THP. The size of its advantage is consistent, but the certainty is moderate at best and the comparison with anthracycline-free regimens is indirect. T-DXd monotherapy is not an adequate substitute. Direct comparisons and mature survival data are needed before T-DXd-THP can be called the preferred regimen.

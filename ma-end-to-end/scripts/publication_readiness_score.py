@@ -402,11 +402,21 @@ def detect_analysis_type(project_root: Path) -> str:
 
     if pico_path.exists():
         content = pico_path.read_text()
-        if "analysis_type: nma" in content:
+        # Flat form ("analysis_type: nma") or the two-stage form written at Stage 03b:
+        #   analysis_type:
+        #     preliminary: nma_candidate
+        #     confirmed: nma
+        # A preliminary nma_candidate alone is not enough: it may be confirmed as pairwise.
+        if re.search(r"^\s*analysis_type:\s*nma\b", content, re.MULTILINE):
             return "nma"
+        if re.search(r"^\s+(confirmed|final):\s*['\"]?nma\b", content, re.MULTILINE):
+            return "nma"
+        if re.search(r"^\s+(confirmed|final):\s*['\"]?pairwise\b", content, re.MULTILINE):
+            return "pairwise"
 
-    # Fallback: check for NMA-specific files
-    if (project_root / "06_analysis" / "nma_04_models.R").exists():
+    # Fallback: NMA-specific outputs (template scripts or nmakit run)
+    analysis = project_root / "06_analysis"
+    if (analysis / "nma_04_models.R").exists() or (analysis / "nmakit" / "summary.json").exists():
         return "nma"
 
     return "pairwise"

@@ -1,0 +1,11 @@
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 30
+   Unobserved stochastic nodes: 40
+   Total graph size: 765
+
+Initializing model
+
+done noTDXdmono 

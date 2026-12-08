@@ -1,0 +1,89 @@
+Model: random  Heterogeneity prior: unif2 
+Data: ../05_extraction/nma_input.csv 
+Studies: 14  Arms: 31  Patients: 5471 
+
+
+Results on the Log Odds Ratio scale
+
+Iterations = 5010:55000
+Thinning interval = 10 
+Number of chains = 4 
+Sample size per chain = 5000 
+
+1. Empirical mean and standard deviation for each variable,
+   plus standard error of the mean:
+
+                     Mean     SD Naive SE Time-series SE
+d.A_HP.TDXd      -0.53819 0.3920 0.002772       0.002913
+d.A_HP.TDXd_THP   0.47028 0.3917 0.002769       0.002994
+d.HP.TH           0.85877 0.3693 0.002611       0.003720
+d.HP.TP           0.59792 0.4685 0.003313       0.004665
+d.TCbHP.A_HP     -0.13098 0.3026 0.002140       0.002326
+d.TCbHP.HP       -1.58352 0.3023 0.002137       0.002866
+d.TCbHP.SHRA1811 -0.04901 0.4704 0.003326       0.003828
+d.TCbHP.TDM1P    -0.29043 0.3118 0.002205       0.002503
+d.TCbHP.THP       0.15653 0.2445 0.001729       0.001830
+d.THP.TDM1       -0.01742 0.4570 0.003232       0.003957
+sd.d              0.29094 0.2029 0.001434       0.003496
+
+2. Quantiles for each variable:
+
+                     2.5%      25%      50%      75%   97.5%
+d.A_HP.TDXd      -1.33318 -0.74108 -0.53801 -0.33917  0.2610
+d.A_HP.TDXd_THP  -0.33483  0.26679  0.46928  0.67043  1.2572
+d.HP.TH           0.14514  0.63332  0.84990  1.07471  1.6100
+d.HP.TP          -0.31624  0.31105  0.59736  0.87781  1.5487
+d.TCbHP.A_HP     -0.74946 -0.29912 -0.12680  0.04189  0.4595
+d.TCbHP.HP       -2.20216 -1.75730 -1.57783 -1.40328 -1.0116
+d.TCbHP.SHRA1811 -0.97753 -0.33415 -0.05109  0.23281  0.8934
+d.TCbHP.TDM1P    -0.88105 -0.47268 -0.30068 -0.12022  0.3562
+d.TCbHP.THP      -0.30911  0.02491  0.14890  0.27928  0.6798
+d.THP.TDM1       -0.94084 -0.28661 -0.01457  0.25675  0.8792
+sd.d              0.02049  0.14830  0.25386  0.38802  0.7906
+
+-- Model fit (residual deviance):
+
+    Dbar       pD      DIC 
+32.29210 27.70944 60.00154 
+
+31 data points, ratio 1.042, I^2 = 7%
+
+
+Gelman-Rubin PSRF (multivariate): 1.001419 
+Potential scale reduction factors:
+
+                 Point est. Upper C.I.
+d.A_HP.TDXd               1       1.00
+d.A_HP.TDXd_THP           1       1.00
+d.HP.TH                   1       1.00
+d.HP.TP                   1       1.00
+d.TCbHP.A_HP              1       1.00
+d.TCbHP.HP                1       1.00
+d.TCbHP.SHRA1811          1       1.00
+d.TCbHP.TDM1P             1       1.00
+d.TCbHP.THP               1       1.00
+d.THP.TDM1                1       1.00
+sd.d                      1       1.01
+
+Multivariate psrf
+
+1
+
+Effective sample sizes:
+     d.A_HP.TDXd  d.A_HP.TDXd_THP          d.HP.TH          d.HP.TP 
+       18248.604        17363.041        10056.195        10095.865 
+    d.TCbHP.A_HP       d.TCbHP.HP d.TCbHP.SHRA1811    d.TCbHP.TDM1P 
+       16973.217        11335.456        15198.081        15652.217 
+     d.TCbHP.THP       d.THP.TDM1             sd.d 
+       17924.405        13366.986         3476.382 
+
+DIC:
+$Dbar
+[1] 32.2921
+
+$pD
+[1] 27.70944
+
+$DIC
+[1] 60.00154
+

@@ -1,0 +1,224 @@
+{
+  "status": "ok",
+  "nmakit": "1.2.0",
+  "seconds": 21.3,
+  "outdir": "/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/06_analysis/nmakit",
+  "format": "long_binary",
+  "sm": "OR",
+  "model": "random",
+  "reference": "Anthracycline-THP",
+  "small_values": "undesirable",
+  "geometry": {
+    "n_studies": 14,
+    "n_treatments": 11,
+    "n_designs": 10,
+    "n_multiarm": 2,
+    "n_direct_pairs": 15,
+    "total_participants": 5471
+  },
+  "heterogeneity": {
+    "tau2": 0.030145,
+    "I2": 0.406389,
+    "I2_lower": 0,
+    "I2_upper": 0.737822,
+    "level": "ok"
+  },
+  "inconsistency_global": {
+    "Q_between_random": 0.164643,
+    "df": 3,
+    "p_random": 0.983084,
+    "level": "ok"
+  },
+  "flags": {
+    "heterogeneity": "ok",
+    "inconsistency_global": "ok",
+    "inconsistency_local": "ok",
+    "small_study": "ok",
+    "sparse": "some",
+    "ranking": "ok"
+  },
+  "ranking": [
+    {
+      "treatment": "T-DXd-THP",
+      "Pscore": 0.90068,
+      "SUCRA": 0.89682,
+      "Pbest": 0.5216
+    },
+    {
+      "treatment": "THP",
+      "Pscore": 0.805015,
+      "SUCRA": 0.80919,
+      "Pbest": 0.0932
+    },
+    {
+      "treatment": "T-DM1",
+      "Pscore": 0.754997,
+      "SUCRA": 0.75695,
+      "Pbest": 0.2429
+    },
+    {
+      "treatment": "TCbHP",
+      "Pscore": 0.685907,
+      "SUCRA": 0.68368,
+      "Pbest": 0.0105
+    },
+    {
+      "treatment": "SHR-A1811",
+      "Pscore": 0.639769,
+      "SUCRA": 0.63663,
+      "Pbest": 0.1126
+    },
+    {
+      "treatment": "Anthracycline-THP",
+      "Pscore": 0.585462,
+      "SUCRA": 0.58309,
+      "Pbest": 0.013
+    },
+    {
+      "treatment": "T-DM1+P",
+      "Pscore": 0.449656,
+      "SUCRA": 0.45558,
+      "Pbest": 0.0055
+    },
+    {
+      "treatment": "T-DXd",
+      "Pscore": 0.2687,
+      "SUCRA": 0.27177,
+      "Pbest": 0.0006
+    },
+    {
+      "treatment": "TH",
+      "Pscore": 0.243813,
+      "SUCRA": 0.23748,
+      "Pbest": 0
+    },
+    {
+      "treatment": "TP",
+      "Pscore": 0.157877,
+      "SUCRA": 0.15934,
+      "Pbest": 0.0001
+    },
+    {
+      "treatment": "HP",
+      "Pscore": 0.008124,
+      "SUCRA": 0.00947,
+      "Pbest": 0
+    }
+  ],
+  "issues": [],
+  "figure_qc": [
+    {
+      "figure": "fig1_network",
+      "clipped_edges": "",
+      "fill_w": 0.798,
+      "fill_h": 0.831,
+      "blank": false,
+      "width_in": 6.5,
+      "height_in": 4.33,
+      "width_ok": true,
+      "pass": true,
+      "iteration": 1,
+      "scale": 1,
+      "files_ok": true,
+      "_row": "network"
+    },
+    {
+      "figure": "fig2_league",
+      "clipped_edges": "",
+      "fill_w": 0.984,
+      "fill_h": 0.978,
+      "blank": false,
+      "width_in": 7.51,
+      "height_in": 8.11,
+      "width_ok": true,
+      "pass": true,
+      "iteration": 1,
+      "scale": 1,
+      "files_ok": true,
+      "_row": "league"
+    },
+    {
+      "figure": "fig3_forest",
+      "clipped_edges": "",
+      "fill_w": 0.978,
+      "fill_h": 0.976,
+      "blank": false,
+      "width_in": 7.2,
+      "height_in": 4.42,
+      "width_ok": true,
+      "pass": true,
+      "iteration": 1,
+      "scale": 1,
+      "files_ok": true,
+      "_row": "forest"
+    },
+    {
+      "figure": "fig4_beading",
+      "clipped_edges": "",
+      "fill_w": 0.964,
+      "fill_h": 0.828,
+      "blank": false,
+      "width_in": 7.2,
+      "height_in": 2.9,
+      "width_ok": true,
+      "pass": true,
+      "iteration": 1,
+      "scale": 1,
+      "files_ok": true,
+      "_row": "beading"
+    },
+    {
+      "figure": "figS1_netsplit",
+      "clipped_edges": "",
+      "fill_w": 0.974,
+      "fill_h": 0.935,
+      "blank": false,
+      "width_in": 7.2,
+      "height_in": 4.08,
+      "width_ok": true,
+      "pass": true,
+      "iteration": 1,
+      "scale": 1,
+      "files_ok": true,
+      "_row": "netsplit"
+    },
+    {
+      "figure": "figS2_rankogram",
+      "clipped_edges": "",
+      "fill_w": 0.96,
+      "fill_h": 0.955,
+      "blank": false,
+      "width_in": 6.22,
+      "height_in": 4.4,
+      "width_ok": true,
+      "pass": true,
+      "iteration": 1,
+      "scale": 1,
+      "files_ok": true,
+      "_row": "rankogram"
+    },
+    {
+      "figure": "figS3_funnel",
+      "clipped_edges": "",
+      "fill_w": 0.953,
+      "fill_h": 0.924,
+      "blank": false,
+      "width_in": 5.5,
+      "height_in": 4.68,
+      "width_ok": true,
+      "pass": true,
+      "iteration": 1,
+      "scale": 1,
+      "files_ok": true,
+      "_row": "funnel"
+    }
+  ],
+  "contact_sheet": "nmakit/figures/contact_sheet.png",
+  "font": "Liberation Sans",
+  "files": {
+    "figures": ["nmakit/figures/fig1_network.pdf", "nmakit/figures/fig1_network.png", "nmakit/figures/fig2_league.pdf", "nmakit/figures/fig2_league.png", "nmakit/figures/fig3_forest.pdf", "nmakit/figures/fig3_forest.png", "nmakit/figures/fig4_beading.pdf", "nmakit/figures/fig4_beading.png", "nmakit/figures/figS1_netsplit.pdf", "nmakit/figures/figS1_netsplit.png", "nmakit/figures/figS2_rankogram.pdf", "nmakit/figures/figS2_rankogram.png", "nmakit/figures/figS3_funnel.pdf", "nmakit/figures/figS3_funnel.png"],
+    "tables": ["nmakit/tables/league_table.csv", "nmakit/tables/league_table.xlsx", "nmakit/tables/cinema_preassessment.csv", "nmakit/tables/effects_vs_reference.csv", "nmakit/tables/netsplit.csv", "nmakit/tables/ranking.csv"],
+    "report": "nmakit/report.md",
+    "fit": "nmakit/nma_fit.rds"
+  }
+}

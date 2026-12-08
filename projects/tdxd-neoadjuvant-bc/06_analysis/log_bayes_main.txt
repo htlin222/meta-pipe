@@ -1,0 +1,66 @@
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 31
+   Unobserved stochastic nodes: 42
+   Total graph size: 809
+
+Initializing model
+
+null device 
+          1 
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 31
+   Unobserved stochastic nodes: 43
+   Total graph size: 1109
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 31
+   Unobserved stochastic nodes: 43
+   Total graph size: 1101
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 31
+   Unobserved stochastic nodes: 43
+   Total graph size: 1100
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 31
+   Unobserved stochastic nodes: 43
+   Total graph size: 1110
+
+Initializing model
+
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 31
+   Unobserved stochastic nodes: 42
+   Total graph size: 809
+
+Initializing model
+
+null device 
+          1 
+done main 
+ok

@@ -1,0 +1,79 @@
+# Results
+
+## Study selection and characteristics
+
+The searches found 690 records (PubMed 229, Scopus 461). After removing 198 duplicates, 492 were screened. Agreement between the screening reviewers was 97.4% (κ = 0.906 across three categories; κ = 0.948 for advance versus exclude).
+
+Seventy-seven reports on 45 trials or analyses were assessed in full. Fourteen randomised trials (35 reports) met the network criteria (@fig-prisma).
+
+- **Excluded trials:** 8 biosimilar or route trials, 5 trials with all arms in one node, 8 with only one mappable arm, and 4 with no mappable arm.
+- **Excluded analyses:** I-SPY2, which reported only model-based pCR estimates, and 4 pooled or secondary analyses.
+
+The network comprised 31 arms and 5,471 randomised patients (Table 1; @fig-network). It included:
+
+- 6 phase 3 and 8 phase 2 trials;
+- 4 global trials, 5 European, 3 in China, 1 in Japan and 1 Asian multinational;
+- publication dates from 2012 to 2026.
+
+The two extractors agreed on all 32 arm-level event counts. They differed only in whether denominators were ITT or evaluable patients, which was resolved in favour of ITT as planned.
+
+The anthracycline-THP node connects to TCbHP through TRAIN-2 and TRYPHAENA, and TCbHP acts as the network hub. Risk of bias for pCR was low in three trials (DESTINY-Breast11, Neo-peaks, PEONY) and raised some concerns in eleven. The commonest concerns were open-label designs with local pathology review and data available only from abstracts.
+
+## Network estimates
+
+The primary Bayesian model converged (multivariate potential scale reduction factor 1.00). It fitted well, with a residual deviance of 32.3 against 31 data points. The median between-trial standard deviation was 0.25 (95% CrI 0.02-0.79). In the frequentist model, τ² was 0.030 and I² was 41% (95% CI 0-74%).
+
+T-DXd-THP ranked first for pCR (SUCRA 86%; probability of being best 48%; Table 2; @fig-forest). Its OR against anthracycline-THP was 1.60 (95% CrI 0.72-3.52). This is the network estimate of the direct DESTINY-Breast11 contrast (67.3% against 56.3%). The frequentist random-effects estimate was the same, with a confidence interval just reaching 1 (OR 1.60, 95% CI 1.00-2.55).
+
+The other T-DXd-THP comparisons were indirect and imprecise:
+
+| T-DXd-THP versus | OR (95% CrI) |
+|---|---|
+| THP | 1.22 (0.37-3.56) |
+| TCbHP | 1.41 (0.51-3.77) |
+| T-DM1 | 1.23 (0.28-5.11) |
+| T-DM1+P | 1.91 (0.55-5.91) |
+| chemotherapy-free HP | 6.84 (2.12-22.16) |
+
+T-DXd monotherapy ranked eighth (SUCRA 29%). It gave lower pCR than T-DXd-THP (OR 0.37, 95% CrI 0.17-0.80) and was not distinguishable from anthracycline-THP (OR 0.58, 0.26-1.30). The rest of the ranking was:
+
+- THP (SUCRA 79%), T-DM1 (74%), TCbHP (68%), SHR-A1811 (63%) and anthracycline-THP (58%) followed T-DXd-THP, with overlapping intervals.
+- Chemotherapy-free HP ranked last (OR 0.23 against anthracycline-THP, 95% CrI 0.10-0.54).
+
+The CINeMA pre-assessment rated confidence as moderate for T-DXd-THP and for T-DXd against anthracycline-THP, and as low for most indirect contrasts.
+
+## Inconsistency and small-study effects
+
+Four comparisons could be node-split, and none showed inconsistency: HP-TCbHP, HP-TH, HP-THP and TCbHP-THP (all *P* > 0.73; supplementary figure). The frequentist design-by-treatment test was also non-significant (Q = 0.16, df = 3, *P* = 0.98). The comparison-adjusted funnel plot showed no asymmetry (Egger *P* = 0.57).
+
+The T-DXd nodes lie on a single-trial spur of the network, so their inconsistency could not be assessed.
+
+## Sensitivity analyses
+
+The OR for T-DXd-THP against anthracycline-THP was 1.60 or 1.61 in all eight analyses (Table 3; @fig-sens). Only the interval width varied:
+
+- fixed-effect model: 95% CrI 1.16-2.20;
+- half-normal heterogeneity prior: 0.82-3.11;
+- excluding China-only trials or response-adapted trials: about 0.53-4.9, because removing trials increases uncertainty about heterogeneity.
+
+The OR for T-DXd monotherapy against anthracycline-THP stayed between 0.58 and 0.59, with a fixed-effect CrI of 0.42-0.81.
+
+## Safety in DESTINY-Breast11
+
+DESTINY-Breast11 is the only randomised source for T-DXd safety in this setting [@HarbeckN202641130363].
+
+| Adverse event | T-DXd-THP | ddAC-THP | T-DXd alone |
+|---|---|---|---|
+| Grade 3 or higher | 37.5% | 55.8% | 22.6% |
+| Left ventricular dysfunction | 1.3% | 6.1% | 0.7% |
+| Adjudicated drug-related interstitial lung disease | 4.4% | 5.1% | 4.9% |
+
+Each of the T-DXd-THP and ddAC-THP arms had one grade 5 interstitial lung disease event (source: a meeting report).
+
+## Neoadjuvant T-DXd outside the HER2-positive network
+
+**I-SPY2.2.** In this adaptive phase 2 trial in HER2-negative (HER2-low or ultralow) disease, rilvegostomig plus T-DXd was given as the first block to 108 randomised patients [@OSullivanCC202642911610]. Twenty-one of 105 treated patients (20.0%) achieved pCR after that block alone. Model-based pCR was 54% in immune-positive tumours, where the arm met its graduation threshold, against 3-8% in immune-negative tumours. Interstitial lung disease occurred in 13-14 patients (about 13%).
+
+**TALENT.** In this trial of HR-positive, HER2-low disease, pCR (RCB 0) was 7% with T-DXd alone (n = 46) and 3% with T-DXd plus anastrozole (n = 29) [@talent_nct]. These figures come from meeting reports, not a peer-reviewed publication.
+
+**Other trials.** No results were available from SHAMROCK, TRUDI, ARIADNE, EXTEND or WSG ADAPT-HER2-IV, and we found no real-world cohort.

@@ -1,0 +1,11 @@
+Compiling model graph
+   Resolving undeclared variables
+   Allocating nodes
+Graph information:
+   Observed stochastic nodes: 25
+   Unobserved stochastic nodes: 35
+   Total graph size: 663
+
+Initializing model
+
+done noChina 

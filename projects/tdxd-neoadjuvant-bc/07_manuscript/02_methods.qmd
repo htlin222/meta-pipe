@@ -1,0 +1,81 @@
+# Methods
+
+The review follows the PRISMA extension for network meta-analyses [@hutton2015prismanma]. It was run in the pipeline's draft mode and was not registered in PROSPERO. Every step's inputs, outputs and scripts are stored in the project repository.
+
+## Eligibility criteria and treatment nodes
+
+We included randomised trials of adults with HER2-positive stage I-III breast cancer, including inflammatory disease, that compared at least two neoadjuvant regimens and reported pCR per arm. Arms were mapped to 11 regimen classes (nodes):
+
+- **T-DXd-THP**: T-DXd for four cycles followed by THP.
+- **T-DXd**: T-DXd alone for eight cycles.
+- **Anthracycline-THP**: anthracycline-containing chemotherapy with HP during the taxane or platinum phase.
+- **TCbHP**: taxane plus carboplatin plus HP.
+- **THP**: taxane plus HP.
+- **T-DM1+P**: T-DM1 plus pertuzumab.
+- **T-DM1**: T-DM1 alone.
+- **HP**: chemotherapy-free trastuzumab plus pertuzumab, with or without endocrine therapy.
+- **TH**: taxane plus trastuzumab.
+- **TP**: docetaxel plus pertuzumab.
+- **SHR-A1811**: trastuzumab rezetecan alone.
+
+Arms adding agents outside these classes were dropped; a trial stayed in if at least two of its arms still mapped to nodes. Those agents were immune checkpoint inhibitors, CDK4/6 inhibitors, tyrosine kinase inhibitors and other investigational agents.
+
+We excluded the following trials:
+
+- biosimilar trials;
+- trials of intravenous versus subcutaneous delivery;
+- trials whose arms all mapped to one node;
+- trials in HER2-negative disease.
+
+Response-adapted designs were analysed as randomised and mapped by their initial regimen. Neoadjuvant T-DXd studies outside the network were summarised narratively.
+
+## Information sources and search
+
+PubMed and Scopus were searched on 8 December 2026, from 2015 for round 1 and from 2010 for round 2, in English.
+
+- **Round 1** targeted neoadjuvant T-DXd in breast cancer.
+- **Round 2** targeted randomised neoadjuvant trials of pertuzumab-, T-DM1- or T-DXd-containing regimens with a pCR outcome, to build the comparator network.
+
+Full strategies are in the supplement (`02_search/round-0X/queries.txt`). Records were deduplicated by DOI, PMID and title. Missing abstracts were retrieved from PubMed, CrossRef and OpenAlex. ClinicalTrials.gov results and the pertuzumab prescribing information [@perjeta_label] were used to complete outcome data.
+
+## Study selection and data extraction
+
+Two reviewers independently screened titles and abstracts against written criteria. Records were classed as include, unclear or exclude, and include and unclear both advanced to full-text review. Agreement was measured with Cohen's κ, and disagreements were adjudicated by a third reviewer.
+
+Two extractors independently recorded, for every arm, the following items, each with a verbatim source quote:
+
+- regimen and node;
+- number randomised;
+- pCR events and the pCR definition;
+- breast pCR;
+- trial design features.
+
+Numbers were taken only from documents read during extraction. Discrepancies were resolved against the source. All reviewer and extractor roles were performed by separate instances of a large language model working independently (see Limitations).
+
+## Outcomes, risk of bias and certainty
+
+The primary outcome was total pCR (ypT0/is ypN0) in the intention-to-treat (ITT) population. Patients without an evaluable surgical specimen counted as not achieving pCR.
+
+Risk of bias for pCR was assessed with RoB 2 [@sterne2019rob2]. Domain 4 was rated low only when pathology was reviewed centrally or blinded.
+
+Certainty in each network estimate was pre-assessed with the CINeMA framework [@nikolakopoulou2020cinema]. The pre-assessment covered four of six domains (within-study bias, imprecision, heterogeneity, incoherence). Indirectness and reporting bias need reviewer judgement and were not rated automatically.
+
+## Statistical analysis
+
+**Primary model.** A Bayesian arm-level random-effects NMA with a binomial likelihood and logit link (gemtc with JAGS) [@gemtc]. It used a uniform(0, 2) prior on the between-trial standard deviation, four chains of 50,000 iterations after 5,000 adaptation iterations, and thinning of 10. Convergence was checked with the Gelman-Rubin statistic and trace plots. Results are odds ratios (ORs) with 95% credible intervals (CrIs), with anthracycline-THP as reference.
+
+**Ranking.** Surface under the cumulative ranking curve (SUCRA) and the probability of being best.
+
+**Inconsistency.** Node-splitting in the Bayesian model, plus design-by-treatment and back-calculation node-splitting in the frequentist model.
+
+**Frequentist sensitivity analysis.** A random-effects NMA with REML (netmeta) [@netmeta], which also produced the league table, comparison-adjusted funnel plot and CINeMA pre-assessment.
+
+**Prespecified Bayesian sensitivity analyses:**
+
+1. fixed-effect model;
+2. half-normal(0, 0.5) prior on the between-trial standard deviation;
+3. evaluable-patient denominators;
+4. exclusion of the DESTINY-Breast11 T-DXd monotherapy arm, which closed early and so had non-concurrent controls;
+5. exclusion of response-adapted trials (PHERGain, Neo-peaks);
+6. exclusion of trials whose counts were derived from percentages;
+7. exclusion of trials conducted only in China.

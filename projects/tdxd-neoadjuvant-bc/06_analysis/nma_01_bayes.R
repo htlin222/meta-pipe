@@ -6,22 +6,26 @@ set.seed(20261208)
 args <- commandArgs(trailingOnly = TRUE)
 infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"
 tag    <- if (length(args) >= 2) args[2] else "main"
+lm     <- if (length(args) >= 3) args[3] else "random"          # random | fixed
+prior  <- if (length(args) >= 4) args[4] else "unif2"           # unif2 = sd ~ U(0,2); hn05 = sd ~ half-normal(0, 0.5)
+HY <- if (prior == "hn05") mtc.hy.prior("std.dev", "dhnorm", 0, 4) else mtc.hy.prior("std.dev", "dunif", 0, 2)
 REF <- "A_HP"   # anthracycline-based chemo + HP (ddAC-THP class): DESTINY-Breast11 comparator
-lab <- c(TDXd_THP="T-DXd→THP", TDXd="T-DXd", A_HP="Anthracycline→THP", TCbHP="TCbHP", THP="THP",
+lab <- c(TDXd_THP="T-DXd-THP", TDXd="T-DXd", A_HP="Anthracycline-THP", TCbHP="TCbHP", THP="THP",
          TDM1P="T-DM1+P", TDM1="T-DM1", HP="HP (chemo-free)", TH="TH", TP="TP", SHRA1811="SHR-A1811")
 d <- read_csv(infile, show_col_types = FALSE)
 dat <- data.frame(study = d$study, treatment = d$treatment, responders = d$event, sampleSize = d$n)
 net <- mtc.network(data.ab = dat)
-mod <- mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random",
-                 n.chain = 4, hy.prior = mtc.hy.prior("std.dev", "dunif", 0, 2))
+mod <- if (lm == "fixed") mtc.model(net, likelihood = "binom", link = "logit", linearModel = "fixed", n.chain = 4) else
+  mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random", n.chain = 4, hy.prior = HY)
 res <- mtc.run(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
 sink(sprintf("bayes_summary_%s.txt", tag))
+cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")
 cat("Data:", infile, "\nStudies:", length(unique(dat$study)), " Arms:", nrow(dat), " Patients:", sum(dat$sampleSize), "\n\n")
 print(summary(res)); cat("\nGelman-Rubin PSRF (multivariate):", gelman.diag(res$samples)$mpsrf, "\n")
 print(gelman.diag(res$samples)); cat("\nEffective sample sizes:\n"); print(effectiveSize(res$samples))
 cat("\nDIC:\n"); print(res$deviance[c("Dbar","pD","DIC")])
 sink()
-png(sprintf("figures/bayes_trace_%s.png", tag), width = 10, height = 12, units = "in", res = 300); plot(res$samples); dev.off()
+if (tag == "main") { png(sprintf("figures/bayes_trace_%s.png", tag), width = 10, height = 12, units = "in", res = 300); plot(res$samples); dev.off() }
 
 # relative effects vs reference
 trts <- levels(net$treatments$id)
@@ -43,14 +47,14 @@ g <- ggplot(fx, aes(y = reorder(lab[treatment], OR), x = OR, xmin = OR_lo, xmax 
   geom_vline(xintercept = 1, linetype = 2, colour = "grey50") + geom_pointrange(colour = "#1f4e79") +
   scale_x_log10() + labs(x = sprintf("Odds ratio for pCR vs %s (95%% CrI, log scale)", lab[REF]), y = NULL,
   title = "Bayesian random-effects NMA: pathological complete response") + theme_minimal(base_size = 12) +
-  geom_text(aes(x = max(OR_hi) * 1.6, label = sprintf("%.2f (%.2f–%.2f)  SUCRA %.0f%%", OR, OR_lo, OR_hi, 100 * SUCRA)), hjust = 0, size = 3.4) +
+  geom_text(aes(x = max(OR_hi) * 1.6, label = sprintf("%.2f (%.2f to %.2f)  SUCRA %.0f%%", OR, OR_lo, OR_hi, 100 * SUCRA)), hjust = 0, size = 3.4) +
   coord_cartesian(clip = "off") + theme(plot.margin = margin(5, 150, 5, 5))
 ggsave(sprintf("figures/bayes_forest_%s.png", tag), g, width = 9, height = 0.45 * nrow(fx) + 1.8, dpi = 300)
 
 # league table (row vs column, OR)
 lt <- relative.effect.table(res)
 M <- matrix("", length(trts), length(trts), dimnames = list(lab[trts], lab[trts]))
-for (i in trts) for (j in trts) if (i != j) { q <- quantile(exp(as.matrix(relative.effect(res, t1 = j, t2 = i)$samples)[, 1]), c(.5, .025, .975)); M[lab[i], lab[j]] <- sprintf("%.2f (%.2f–%.2f)", q[1], q[2], q[3]) } else M[lab[i], lab[j]] <- lab[i]
+for (i in trts) for (j in trts) if (i != j) { q <- quantile(exp(as.matrix(relative.effect(res, t1 = j, t2 = i)$samples)[, 1]), c(.5, .025, .975)); M[lab[i], lab[j]] <- sprintf("%.2f (%.2f to %.2f)", q[1], q[2], q[3]) } else M[lab[i], lab[j]] <- lab[i]
 write.csv(M, sprintf("tables/bayes_league_%s.csv", tag))
 
 # rankogram
@@ -60,8 +64,8 @@ g2 <- ggplot(rpl, aes(as.integer(rank), p)) + geom_col(fill = "#1f4e79") + facet
 ggsave(sprintf("figures/bayes_rankogram_%s.png", tag), g2, width = 10, height = 7, dpi = 300)
 
 # node-splitting (only if loops exist)
-ns <- tryCatch(mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-               n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = mtc.hy.prior("std.dev", "dunif", 0, 2)), error = function(e) NULL)
+ns <- if (tag != "main") NULL else tryCatch(mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
+               n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY), error = function(e) NULL)
 if (!is.null(ns)) { nss <- summary(ns); sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
   png(sprintf("figures/bayes_nodesplit_%s.png", tag), width = 9, height = 7, units = "in", res = 300); plot(nss); dev.off() }
 saveRDS(list(res = res, net = net), sprintf("bayes_fit_%s.rds", tag))
