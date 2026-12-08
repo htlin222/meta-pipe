@@ -1,6 +1,23 @@
 # Agent Instructions
 
-AI-assisted meta-analysis pipeline. This file is auto-loaded by Claude Code.
+AI-assisted meta-analysis pipeline. **Agent-neutral**: these instructions work with any coding agent
+(Claude Code, Codex CLI, Gemini CLI, Cursor, GitHub Copilot, OpenCode, Aider...) and with no agent at all.
+`AGENTS.md` is the canonical file; `CLAUDE.md` and `GEMINI.md` are symlinks to it.
+Per-agent setup, hooks and LLM backends: [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md).
+
+**Conventions used below**
+
+- **`/ma-xyz` = read `ma-xyz/SKILL.md` and follow it.** Agents with a skill/slash-command system (Claude Code,
+  Codex, Gemini CLI, OpenCode) also find the skills in `.agents/skills/` (= `.claude/skills/`; populate with
+  `make skills`). Other agents: open the file.
+- **Scripted LLM steps** (`ai_screen.py`, `assess_rob2.py`, `extract_arms_llm.py`, `llm_extract_cli.py`) call
+  whatever `MA_LLM_BACKEND` names: `claude`, `codex`, `gemini`, `openai` (any OpenAI-compatible endpoint, incl.
+  local Ollama/vLLM) or `cmd` (any stdin→stdout command). Default `auto` picks the first one available.
+- **"Spawn a subagent"** = use your agent's subagent/parallel-task feature if it has one; otherwise run the
+  same prompt in a fresh session or via the scripted LLM backend. Independence of the two reviewers is what
+  matters, not the mechanism.
+- **"Web search / fetch"** = your agent's web tools, or the scripted fallbacks named in each skill.
+- **Hooks are optional adapters.** Gates live in plain scripts: `make progress`, `make check-stage STAGE=03`.
 
 ---
 
@@ -92,13 +109,16 @@ meta-pipe/
 >
 > Only hint; never create the discussion unless the user asks.
 
-**Note**: Skills are invoked using the `Skill` tool. Each skill contains both workflow guidance and complete command references.
+**Note**: Each skill (`ma-*/SKILL.md`) contains both workflow guidance and complete command references. Load it with your agent's skill mechanism (e.g. the `Skill` tool in Claude Code) or simply read the file.
 
 ---
 
-## Agent Teams (Experimental)
+## Agent Teams (Experimental, optional)
 
-Coordinate multiple Claude Code instances for parallel meta-analysis pipeline work.
+Coordinate several agent sessions for parallel pipeline work. The role prompts and file-ownership rules are
+agent-neutral; the automatic spawning, shared task list and hooks use Claude Code's experimental agent teams.
+With any other agent, print each role's prompt with `team_spawn_helper.py` and start one session per role
+(e.g. one terminal per screener); the stage gate is `make check-stage STAGE=<nn>`.
 
 ### Quick Commands
 
@@ -119,7 +139,7 @@ Coordinate multiple Claude Code instances for parallel meta-analysis pipeline wo
 uv run tooling/python/team_spawn_helper.py --project <project-name> --role <role> [--list]
 ```
 
-### Prerequisites
+### Prerequisites (Claude Code automation only)
 
 - Claude Code v2.1.32+
 - Enabled via `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.local.json` (git-ignored; start with `cp .claude/settings.local.json.example .claude/settings.local.json`)
@@ -221,9 +241,10 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
   - Python: `uv add <package>` in `tooling/python/`
   - R: `install.packages()` then `renv::snapshot()` in project root
 - **API keys**: Read from `.env` ([ma-search-bibliography/references/api-setup.md](ma-search-bibliography/references/api-setup.md))
-  - Secret values in `.env` are 1Password `op://` refs. Run credentialed scripts as `op run --env-file=.env -- uv run ...` (or start the agent session itself via `op run --env-file=.env -- claude`); `env_utils.load_dotenv` never overrides injected values.
+  - Secret values in `.env` are 1Password `op://` refs. Run credentialed scripts as `op run --env-file=.env -- uv run ...` (or start the agent session itself via `op run --env-file=.env -- <your-agent>`, e.g. `claude`, `codex`, `gemini`); `env_utils.load_dotenv` never overrides injected values.
 - **Rounds**: Keep all `round-XX` data, never overwrite
 - **Delete**: Use `rip` not `rm`
+- **LLM backend**: scripted LLM steps use `MA_LLM_BACKEND` / `MA_LLM_MODEL` (see [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md)); never hard-code one vendor's CLI in new scripts, import `tooling/python/llm_backend.py`
 
 ---
 

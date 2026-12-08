@@ -34,7 +34,7 @@ read the one for the current stage before acting.
 | 09 QA, overclaim audit | `ma-publication-quality/` |
 | 10 Submission | `ma-submission-prep/` (start at its `README.md`) |
 
-`CLAUDE.md` holds the full operating rules; `projects/ici-breast-cancer/` is a
+`AGENTS.md` (= `CLAUDE.md`) holds the full operating rules; `projects/ici-breast-cancer/` is a
 worked example to copy from.
 
 ## Rules that always apply

@@ -5,9 +5,23 @@ description: Orchestrate agent team for meta-analysis pipeline. Creates team, sp
 
 # Agent Teams Orchestration
 
-Coordinate multiple Claude Code instances as a team for parallel meta-analysis work.
+Coordinate multiple agent sessions as a team for parallel meta-analysis work.
 
-## Prerequisites
+The roles, prompts (`prompts/*.md`) and file-ownership rules are agent-neutral. The automation described
+below (spawning, shared task list, messaging, `TeammateIdle`/`TaskCompleted` hooks) is Claude Code's
+experimental agent-teams feature.
+
+## With any other agent (manual team)
+
+1. Print each role's prompt: `uv run tooling/python/team_spawn_helper.py --project <p> --role <role>`
+   (`--list` shows roles).
+2. Start one agent session per role (Codex, Gemini CLI, OpenCode, Cursor, ... one terminal or tab each) and
+   paste its prompt. Independent roles (e.g. screener-a and screener-b) can run at the same time.
+3. Keep the ownership table below: a session writes only its own directories.
+4. Gate each hand-off with `make check-stage STAGE=<nn> PROJECT=<p>` (the same check the Claude Code
+   `TaskCompleted` hook runs), and `make progress PROJECT=<p>` for a status board.
+
+## Prerequisites (Claude Code automation)
 
 - Claude Code v2.1.32+
 - `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in `.claude/settings.local.json` (git-ignored; copy `.claude/settings.local.json.example`)

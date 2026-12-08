@@ -1,6 +1,10 @@
 # Hooks
 
-## `pipeline-progress.sh` — Stop hook
+## `pipeline-progress.sh` — Stop hook (Claude Code adapter)
+
+The snapshot logic is agent-neutral and lives in `tooling/hooks/pipeline-progress.sh`; run it by hand with
+`make progress [PROJECT=name]` or from any other agent's end-of-turn hook (pass `--stdin` if the hook sends a
+JSON payload). This file is the Claude Code adapter: it adds `--stdin --format claude-json`.
 
 Runs when a Claude Code session in this repo finishes a turn. It snapshots where
 the active meta-analysis project stands, so progress is a file on disk rather

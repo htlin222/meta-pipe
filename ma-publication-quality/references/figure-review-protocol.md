@@ -21,7 +21,9 @@ repeat:
   3. uv run ma-publication-quality/scripts/figure_qc.py \
          --figures projects/<p>/07_manuscript/figures --captions projects/<p>/07_manuscript/figures.qmd \
          --json projects/<p>/09_qa/figure_qc_round<round>.json
-  4. Spawn ONE fresh reviewer agent per round (Agent tool, general-purpose) with the prompt below.
+  4. Spawn ONE fresh reviewer agent per round with the prompt below: a subagent if your agent has them
+     (e.g. the Agent tool in Claude Code), otherwise a new session of an image-capable agent. It must not
+     share this session's context.
      Give it: the PNG paths, captions, source tables, and the benchmark gallery. Do not give it
      your own opinion of the figures.
   5. Save its report to projects/<p>/09_qa/figure_review_round<round>.md (keep every round).

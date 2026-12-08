@@ -16,7 +16,7 @@ STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
 NEED_CHECK=false
 while IFS= read -r file; do
     case "$file" in
-        ma-*/scripts/*.py|tooling/python/*.py|*/SKILL.md|CLAUDE.md|GETTING_STARTED.md)
+        ma-*/scripts/*.py|tooling/python/*.py|*/SKILL.md|AGENTS.md|CLAUDE.md|GETTING_STARTED.md)
             NEED_CHECK=true
             break
             ;;

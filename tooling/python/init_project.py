@@ -143,7 +143,7 @@ def main() -> None:
     print(f"✅ Project initialized at: {root}")
     print(f"\nNext steps:")
     print(f"1. Edit {root}/TOPIC.txt with your research question")
-    print(f"2. Launch Claude Code and say: 'Start project {args.name}'")
+    print(f"2. Open your coding agent in the repo and say: 'Start project {args.name}'")
 
 
 if __name__ == "__main__":

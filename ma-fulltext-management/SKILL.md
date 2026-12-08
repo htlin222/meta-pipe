@@ -33,7 +33,7 @@ Gather full texts, validate completeness, and prepare a clean manifest.
    - Read from `03_screening/round-01/included.bib`
    - Use `references/manifest-template.csv` as template
    - Write to `04_fulltext/manifest.csv` (columns: record_id, DOI, PMID, title, access_method, confidence_score)
-2. **Automatically run web extraction** for all included studies using Claude Code's `WebSearch` and `WebFetch` tools:
+2. **Automatically run web extraction** for all included studies using the agent's web search and fetch tools (see `ma-data-extraction`, Web Search Extraction):
    - Query PubMed structured abstracts (`https://pubmed.ncbi.nlm.nih.gov/<pmid>/`)
    - Query ClinicalTrials.gov registries (`https://clinicaltrials.gov/study/<nct_id>`)
    - Search Europe PMC, journal supplementary materials

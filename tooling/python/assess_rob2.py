@@ -25,8 +25,9 @@ import csv
 import json
 import os
 import re
-import subprocess
 from pathlib import Path
+
+import llm_backend
 
 COLS = [
     "record_id", "trial_name", "nctid", "outcome_assessed",
@@ -47,16 +48,8 @@ def _root() -> Path:
 
 
 def claude(prompt: str, timeout: int = 240) -> str:
-    cmd = ["claude", "-p", "--output-format", "json", "--model", "haiku"]
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        cmd.insert(2, "--bare")
-    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
-    if r.returncode != 0:
-        raise RuntimeError(r.stderr.strip()[:200])
-    try:
-        return str(json.loads(r.stdout.strip()).get("result") or r.stdout)
-    except json.JSONDecodeError:
-        return r.stdout
+    """One LLM call through the configured backend (MA_LLM_BACKEND; see llm_backend.py)."""
+    return llm_backend.complete(prompt, timeout=timeout)
 
 
 def xml_text(p: Path, limit: int = 40000) -> str:

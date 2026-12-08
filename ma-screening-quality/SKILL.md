@@ -27,7 +27,8 @@ Screen search results, document decisions, and assess risk of bias or quality.
 ### AI Screening (Reviewer 1)
 
 ```bash
-# AI screens all records as Reviewer 1 (uses claude -p with OAuth)
+# AI screens all records as Reviewer 1 (LLM backend from MA_LLM_BACKEND: claude, codex, gemini,
+# openai-compatible incl. local Ollama/vLLM, or any command; see docs/AGENT_PORTABILITY.md)
 uv run tooling/python/ai_screen.py --project <project-name>
 
 # AI screens as Reviewer 2 (for dual AI review)
@@ -39,7 +40,7 @@ uv run tooling/python/ai_screen.py --project <project-name> --round round-02
 
 ### Parallel Screening (`--shard`) — required for corpora above a few hundred records
 
-`ai_screen.py` makes one `claude -p` call per record per reviewer and runs
+`ai_screen.py` makes one LLM call per record per reviewer and runs
 serially: roughly **14 s per record** measured. A 2,700-record corpus under dual
 review is ~21 hours that way. `--shard i/n` splits the work so shards run
 concurrently.
@@ -107,15 +108,17 @@ uv run ma-screening-quality/scripts/dual_review_agreement.py \
 7. **Create `included.bib`** from final included studies.
    - Write to `03_screening/round-01/included.bib`
 
-## Alternative: In-Session Subagent Screening (no `claude -p`)
+## Alternative: In-Session Subagent Screening (no scripted LLM backend)
 
-Use when `claude -p` is unavailable (e.g. a cloud session) or the user asks for subagent screening.
+Use when no scripted backend is available (e.g. a cloud session) or the user asks for subagent screening.
+Needs an agent with subagents/parallel tasks; without them, run each (reviewer, shard) prompt in its own fresh
+session instead. What matters is that reviewer B never sees reviewer A's decisions.
 Validated on a 492-record corpus with 4 subagents (2 reviewers × 2 shards): kappa 0.906, about 4 minutes.
 
 1. Write the criteria to `03_screening/round-XX/screening_criteria.md`. Give explicit include categories,
    exclude rules, and "when in doubt → unclear; a missing abstract is never a reason to exclude".
 2. Split the enriched CSV into shards (`shard_1.csv`, `shard_2.csv`; about 250 records each is comfortable).
-3. Spawn one background agent per (reviewer, shard), all in one message. Each writes
+3. Spawn one background subagent (or fresh session) per (reviewer, shard), all at once. Each writes
    `decisions_<A|B>_shard_<i>.csv` with columns `record_id,decision,category,trial_name,reason`
    (`decision` ∈ include/exclude/unclear). Tell reviewer B not to open any `decisions_A_*` file.
 4. Merge on `record_id` and run `scripts/dual_review_agreement.py --col-a decision_A --col-b decision_B`.
@@ -130,8 +133,10 @@ prompt, say: "keep scratch scripts and notes in `<round>/work_<reviewer>_<shard>
 
 ## How `ai_screen.py` Works
 
-- **Topic-agnostic**: reads `eligibility.md` from any project, passes it to Claude as screening criteria
-- **Uses `claude -p --model haiku`**: OAuth-based, no API key needed, fast and cheap
+- **Topic-agnostic**: reads `eligibility.md` from any project, passes it to the LLM as screening criteria
+- **Backend-agnostic** (`tooling/python/llm_backend.py`): `MA_LLM_BACKEND=auto|claude|codex|gemini|openai|cmd`, model via
+  `MA_LLM_MODEL`. With `claude` it uses `claude -p --model haiku` (OAuth works, no API key needed). Record the backend
+  and model in the methods; re-run the pilot round if you change them
 - **Skips already-decided rows**: safe to re-run if interrupted
 - **`--shard i/n`**: screen one stride-selected shard, for concurrent execution (see above)
 - **Liberal screening**: when uncertain, defaults to MAYBE (standard practice at title/abstract stage)

@@ -36,7 +36,7 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 2. Initialize a normalized SQLite database using `scripts/init_extraction_db.py` via `uv run`.
    - Use `scripts/init_extraction_db.py`
    - Creates `05_extraction/extraction.sqlite`
-3. **Run WebSearch extraction for ALL included studies** — see **WebSearch Extraction (Default)** below.
+3. **Run web extraction for ALL included studies** — see **Web Search Extraction (Default)** below.
    - Read from `03_screening/round-01/included.bib` or `04_fulltext/manifest.csv`
    - This fills 70-80% of data fields automatically from PubMed, ClinicalTrials.gov, etc.
    - Tag all web-sourced values with `[web]` in the `notes` column
@@ -72,7 +72,7 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 
 ## Dual Independent Extraction with Subagents
 
-When no second human extractor is available, two independent subagents can serve as extractor 1 and extractor 2:
+When no second human extractor is available, two independent subagents (or, with an agent that has none, two fresh sessions or `extract_arms_llm.py` runs) can serve as extractor 1 and extractor 2:
 
 1. Copy `references/extraction-instructions-template.md` → `05_extraction/extraction_instructions.md` and fill in the outcome definition, node mapping and the preferred denominator (ITT vs evaluable).
 2. Give each subagent the same instructions and trial list, and its own output folder (`05_extraction/extractor_1/`, `extractor_2/`). Each writes `arms.csv` and `report.md`, and keeps scratch files in a private `work_<role>/` folder.
@@ -80,9 +80,9 @@ When no second human extractor is available, two independent subagents can serve
 4. Full texts are saved only to `04_fulltext/fulltext_cache/` (git-ignored); publisher PDFs must not be committed.
 5. The lead compares the two files arm by arm, resolves differences against the source and writes the reconciled `arms_final.csv` with a note on each resolution.
 
-## WebSearch Extraction (Default)
+## Web Search Extraction (Default)
 
-⚠️ **This is the DEFAULT first step** — Claude Code should run this BEFORE attempting PDF-based extraction. No scripts or API keys required.
+⚠️ **This is the DEFAULT first step** — the agent should run this BEFORE attempting PDF-based extraction, using its own web search/fetch tools (e.g. `WebSearch`/`WebFetch` in Claude Code, web search in Codex, `google_web_search`/`web_fetch` in Gemini CLI). No API keys required. Agent without web tools: use `uv run tooling/python/web_search_study_data.py` (PubMed + ClinicalTrials.gov APIs) for the same gaps.
 
 ### When to Use
 
@@ -93,10 +93,10 @@ When no second human extractor is available, two independent subagents can serve
 ### Procedure
 
 1. **Identify gaps**: Scan `extraction.csv` for NULL or empty cells in critical columns (e.g., `n_total`, `events_intervention`, `events_control`, `mean`, `sd`).
-2. **Search per study**: For each study with gaps, run `WebSearch` with the query pattern:
+2. **Search per study**: For each study with gaps, run a web search with the query pattern:
    - `"<first_author> <year> <journal> <intervention> <outcome> results"` or
    - `"<DOI>"` or `"PMID:<pmid> abstract"`
-3. **Fetch structured sources**: Use `WebFetch` on high-value URLs:
+3. **Fetch structured sources**: fetch high-value URLs with the agent's web-fetch tool:
    - PubMed abstract: `https://pubmed.ncbi.nlm.nih.gov/<pmid>/`
    - ClinicalTrials.gov: `https://clinicaltrials.gov/study/<nct_id>`
    - Europe PMC: `https://europepmc.org/article/MED/<pmid>`
@@ -116,7 +116,7 @@ When no second human extractor is available, two independent subagents can serve
 
 ### Limitations
 
-- Cannot access paywalled full-text content via WebFetch
+- Cannot access paywalled full-text content via web fetch
 - Event counts by subgroup are rarely in abstracts
 - Risk-of-bias details require full Methods section
 - Always cross-check web-filled values if PDFs become available later

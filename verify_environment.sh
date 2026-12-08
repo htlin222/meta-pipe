@@ -178,7 +178,7 @@ if [ "$SYSTEM_OK" = true ] && [ "$PYTHON_OK" = true ] && [ "$R_OK" = true ] && [
     echo "   uv run tooling/python/init_project.py --name <project-name>"
     echo ""
     echo "2. Start working:"
-    echo "   Open Claude Code and say 'start'"
+    echo "   Open your coding agent (claude, codex, gemini, ...) in the repo and say 'start'"
 else
     echo -e "${RED}❌ ENVIRONMENT SETUP INCOMPLETE${NC}"
     echo ""

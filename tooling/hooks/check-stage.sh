@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Stage gate: check that a pipeline stage produced its required artifacts.
+# Agent-neutral. Run it by hand (`make check-stage STAGE=03`), from any agent's
+# task/turn hook, or from CI.
+#
+# Usage:
+#   bash tooling/hooks/check-stage.sh [--project NAME] STAGE [STAGE...]
+#   STAGE: 01|protocol 02|search 03|screening 04|fulltext 05|extraction
+#          06|analysis 07|manuscript 08|grade|review 09|qa   (unknown names are ignored)
+#
+# Exit 0 = all required artifacts present (or no project to check);
+# exit 2 = something is missing (the message says what). Exit 2 is what Claude
+# Code task hooks read as "reject and send feedback"; other callers treat any
+# non-zero exit as failure.
+
+set -uo pipefail
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+project=""; stages=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --project) project="${2:-}"; shift 2 ;;
+    -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) stages+=("$1"); shift ;;
+  esac
+done
+if [ -z "$project" ]; then
+  project="$(ls -td "$REPO"/projects/*/ 2>/dev/null | grep -v '/legacy/$' | head -1 | xargs -I{} basename {})"
+fi
+P="$REPO/projects/$project"
+{ [ -n "$project" ] && [ -d "$P" ]; } || exit 0
+
+need() {  # need <kind f|d> <relative path> <why>
+  local test="-$1"
+  if ! [ $test "$P/$2" ]; then
+    echo "Stage incomplete ($project): $2 not found. $3"
+    exit 2
+  fi
+}
+
+for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
+  case "$(printf '%s' "$s" | tr '[:upper:]' '[:lower:]')" in
+    01|protocol)   need f 01_protocol/pico.yaml "Protocol must include the PICO framework."
+                   need f 01_protocol/eligibility.md "Eligibility criteria required." ;;
+    02|search)     need f 02_search/round-01/dedupe.bib "Deduplicated bibliography required." ;;
+    03|screening)  need f 03_screening/round-01/decisions.csv "Screening decisions required." ;;
+    04|fulltext)   need f 04_fulltext/manifest.csv "PDF manifest required." ;;
+    05|extraction) need f 05_extraction/round-01/extraction.csv "Extraction data required." ;;
+    06|analysis|meta-analysis)
+                   need d 06_analysis/figures "Analysis figures required."
+                   need d 06_analysis/tables "Analysis tables required." ;;
+    07|manuscript) need f 07_manuscript/index.qmd "Manuscript required." ;;
+    08|grade|review) need f 08_reviews/grade_summary.csv "GRADE assessment required." ;;
+    09|qa)         need f 09_qa/pipeline-checklist.md "PRISMA checklist required." ;;
+  esac
+done
+exit 0

@@ -117,7 +117,7 @@ tooling/python/   # uv project
 
 ## Agent Teams (Parallel Mode)
 
-When running with agent teams enabled (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`), the pipeline can leverage parallel teammates for independent stages.
+When running with agent teams (automated in Claude Code with `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`; with any other agent, one session per role using `team_spawn_helper.py` prompts), the pipeline can leverage parallel teammates for independent stages.
 
 ### Parallelism Opportunities
 
@@ -163,7 +163,7 @@ See `ma-agent-teams/SKILL.md` for complete orchestration details.
 - `scripts/validate_stage_transition.py` validates continuity between stages.
 - `scripts/checkpoint.py` creates and restores pipeline checkpoints.
 - `scripts/hash_artifacts.py` computes SHA-256 hashes for reproducibility audit.
-- `scripts/validate_module_registry.py` checks all scripts are documented across SKILL.md, CLAUDE.md, and GETTING_STARTED.md.
+- `scripts/validate_module_registry.py` checks all scripts are documented across SKILL.md, AGENTS.md, and GETTING_STARTED.md.
 
 ## Step References
 

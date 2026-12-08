@@ -5,6 +5,16 @@ All notable changes to meta-pipe are documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **Platform-agnostic pipeline**: runs with any coding agent (Claude Code, Codex CLI, Gemini CLI, Cursor, Copilot, OpenCode, Aider) or none; guide in `docs/AGENT_PORTABILITY.md`
+  - `AGENTS.md` is the canonical instruction file; `CLAUDE.md` and new `GEMINI.md` are symlinks. It now states the conventions: `/ma-xyz` means "read `ma-xyz/SKILL.md`", and "subagent" or "web search" mean whatever the agent offers, with scripted fallbacks
+  - New `tooling/python/llm_backend.py`: `ai_screen.py`, `assess_rob2.py`, `extract_arms_llm.py` and `llm_extract_cli.py` no longer hard-code `claude -p --model haiku`. `MA_LLM_BACKEND` selects `claude`, `codex`, `gemini`, `openai` (any OpenAI-compatible endpoint, including local Ollama/vLLM) or `cmd` (any stdin→stdout command); `auto` picks the first available. `MA_LLM_MODEL` sets the model. Unit tests in `tests/test_llm_backend.py`
+  - Gates moved out of Claude hooks into plain scripts: `tooling/hooks/pipeline-progress.sh` (also fixed for Linux: it used BSD-only `stat -f`) and `tooling/hooks/check-stage.sh`. `.claude/hooks/pipeline-progress.sh` and `ma-agent-teams/hooks/task-completed.sh` are now thin adapters
+  - New `Makefile`: `make status | progress | check-stage | lint-length | skills | llm-check | test`
+  - `tooling/sync-skills.sh --target DIR` syncs skills into any agent's skills folder
+  - Skills reworded: tool-neutral web search and subagents (screening, extraction, full-text, figure review, brainstorm); manual-team instructions for `ma-agent-teams`; setup and init messages say "open your coding agent"
+  - `validate_skills.py` checks the canonical `ma-*/SKILL.md` modules instead of `.claude/skills/` copies; `validate_module_registry.py` and the environment tests check `AGENTS.md`
+
+### Changed
 - **Clean slate for forks**: the repository no longer carries the maintainer's working state
   - Removed `projects/gcsf-neutropenia/` (unfinished) and `docs/archive/` (internal phase reports). The CDK4/6 lessons-learned case study stays summarised inside `feasibility-checklist.md`
   - `projects/ici-breast-cancer/` keeps its analysis and manuscript but drops session status and progress notes, notes about building the framework, `_archive/`, and `08_documentation/`. That folder held stale snapshots of framework guides, including a nested `CLAUDE.md` that Claude Code would auto-load in place of the current instructions
