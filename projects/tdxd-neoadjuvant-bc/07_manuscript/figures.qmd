@@ -46,7 +46,7 @@
 
 {{< pagebreak >}}
 
-**Supplementary figure S5.** Markov chain Monte Carlo trace plots for the basic parameters and the heterogeneity standard deviation of the primary Bayesian model, with the potential scale reduction factor (R-hat) for each.
+**Supplementary figure S5.** Markov chain Monte Carlo trace plots for the basic parameters and the heterogeneity standard deviation of the primary Bayesian model, with the potential scale reduction factor (R-hat) for each. Four chains of 50 000 iterations after 5000 adaptation iterations, thinned by 10 (5000 retained draws per chain). log OR=log odds ratio of the first-named regimen against the second; SD=between-trial standard deviation; regimen abbreviations as in @fig-network.
 
 ![](figures/bayes_trace_main.png){width=95%}
 

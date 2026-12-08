@@ -815,7 +815,8 @@ fig_network <- function(net, cfg, font, scale = 1) {
   w <- min(.journal_width(cfg$journal), 6.5); h <- max(3.2, w - 2 * side + 0.9)
   mai <- c(0.4, side, 0.4, side) * scale
   size_var <- if (!is.null(net$n.trts) && all(!is.na(net$n.trts))) net$n.trts else net$k.trts
-  cexp <- 0.6 + 5.2 * sqrt(size_var / max(size_var))
+  # node AREA proportional to size_var (diameter ~ sqrt), no offset, so "proportional" in the legend is true
+  cexp <- 5.8 * sqrt(size_var / max(size_var))
   journal <- st$name != "heat"
   seq <- switch(st$network_order, alphabetical = sort(net$trts), optimal = "optimal", .circle_order(net))
   draw <- function() {
@@ -823,6 +824,7 @@ fig_network <- function(net, cfg, font, scale = 1) {
     netmeta::netgraph(net, seq = seq, start.layout = "circle", iterate = FALSE, plastic = FALSE, points = TRUE, scale = 1.05,
                       cex.points = cexp[net$trts], col.points = st$node_line, bg.points = st$node, pch.points = 21,
                       thickness = "number.of.studies", lwd.max = if (journal) 6 else 9, lwd.min = if (journal) 0.6 else 1.2,
+                      rescale.thickness = function(x) x,   # width proportional to trials (netmeta default is a square root)
                       col = st$edge,
                       number.of.studies = !journal, cex.number.of.studies = 0.95 * cfg$base_size / 8,
                       col.number.of.studies = "black", bg.number.of.studies = "white",

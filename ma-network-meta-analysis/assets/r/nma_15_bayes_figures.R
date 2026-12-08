@@ -145,8 +145,9 @@ if (file.exists(nsf)) {
   R$y <- ymax + 1 - R$y; H$y <- ymax + 1 - H$y
   R$est <- ci(R$OR, R$lo, R$hi)
   H$lab <- sprintf("%s (P for inconsistency = %s)", H$comp, formatC(H$p, format = "f", digits = 2))
-  yl <- c(0.4, ymax + 0.9); hd <- ymax + 0.6
+  yl <- c(0.4, ymax + 1.4); hd <- ymax + 1.1
   ltxt <- ggplot() + geom_text(data = H, aes(0, y, label = lab), hjust = 0, fontface = "bold", size = BASE / .pt, family = FONT) +
+    annotate("text", 0, hd, label = "Comparison and source", hjust = 0, fontface = "bold", size = BASE / .pt, family = FONT) +
     geom_text(data = R, aes(0.06, y, label = src), hjust = 0, size = BASE / .pt, family = FONT) +
     scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) + coord_cartesian(ylim = yl, clip = "off") + theme_void() +
     theme(plot.margin = margin(2, 2, 18, 2))
@@ -155,7 +156,8 @@ if (file.exists(nsf)) {
     scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) + coord_cartesian(ylim = yl, clip = "off") + theme_void() +
     theme(plot.margin = margin(2, 2, 18, 2))
   brn <- log_breaks(min(R$lo), max(R$hi))
-  pf <- ggplot(R, aes(OR, y)) + geom_vline(xintercept = 1, linewidth = 0.3, colour = "grey35") +
+  # null line from the axis to the first comparison only, not through the header row
+  pf <- ggplot(R, aes(OR, y)) + annotate("segment", x = 1, xend = 1, y = yl[1], yend = max(H$y) + 0.4, linewidth = 0.3, colour = "grey35") +
     geom_segment(aes(x = lo, xend = hi, yend = y), linewidth = 0.45, colour = INK) +
     geom_point(aes(shape = src), size = 1.8, colour = INK, fill = "white") +
     scale_shape_manual(values = c(Direct = 15, Indirect = 22, Network = 18), guide = "none") +
@@ -164,7 +166,7 @@ if (file.exists(nsf)) {
     theme(axis.line.y = element_blank(), axis.ticks.y = element_blank(), axis.text.y = element_blank(), plot.margin = margin(2, 6, 4, 6))
   wl2 <- max(nchar(H$lab)) * 0.06 + 0.1
   g3 <- wrap_plots(ltxt, pf, rtxt, nrow = 1, widths = c(wl2, W - wl2 - 1.6, 1.5))
-  save(g3, "bayes_nodesplit", W, 0.2 * ymax + 0.8)
+  save(g3, "bayes_nodesplit", W, 0.2 * ymax + 0.9)
 }
 
 # ---- 4. Trace plots (all basic parameters + heterogeneity SD) ---------------
