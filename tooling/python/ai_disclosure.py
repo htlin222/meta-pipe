@@ -117,7 +117,8 @@ def agreement(path: Path, a: str, b: str, final: str) -> dict | None:
     return res
 
 
-def build(proj: Path) -> tuple[str, str]:
+def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
+    """oversight: 'human' (a person made or verified every final decision) or 'none' (AI-only review; say so)."""
     log = summarise_log(read_log(proj))
     agr = []
     # (label, file, reviewer-1 column, reviewer-2 column, final column); first match per stage wins
@@ -189,9 +190,12 @@ def build(proj: Path) -> tuple[str, str]:
         "",
         "## Statements to complete",
         "",
-        "- **Role of AI:** which reviewer role the AI took (for example, second reviewer at screening; "
-        "first extractor with full human verification). AI never made a final inclusion, extraction or "
-        "risk-of-bias decision without a human.",
+        ("- **Role of AI:** which reviewer role the AI took (for example, second reviewer at screening; "
+         "first extractor with full human verification). AI never made a final inclusion, extraction or "
+         "risk-of-bias decision without a human." if oversight == "human" else
+         "- **Role of AI:** every reviewer role (both screeners, both extractors, risk of bias) was taken by "
+         "an independently prompted AI instance; no human verified the final decisions or extracted data. "
+         "Name the person who will verify them before submission, or keep this limitation in the abstract."),
         "- **Prompts:** the prompts are in the pipeline repository (`tooling/python/ai_screen.py`, "
         "`assess_rob2.py`, `extract_arms_llm.py`) at the commit used; give the commit hash.",
         "- **Validation:** how agreement with human reviewers was measured (table above) and the threshold "
@@ -205,24 +209,36 @@ def build(proj: Path) -> tuple[str, str]:
     tasks = ", ".join(sorted({x["step"].split(",")[0] for x in log})) or "[tasks]"
     models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in log})) or "[model and interface]"
     kap = "; ".join(f"{lab.lower()} kappa {r['kappa']:.2f}" for lab, r in agr)
-    methods = (
-        f"We used a large language model ({models}) for {tasks}. In each task the model acted as one of two "
-        "independent reviewers or as a first extractor; a human reviewer made or verified every final decision, "
-        "and disagreements were resolved by discussion. "
-        + (f"Agreement between the AI and human reviewers was measured ({kap}). " if kap else "")
-        + "Prompts and code are publicly available. AI use is reported following RAISE (Supplementary AI-use disclosure)."
-    )
+    if oversight == "none":
+        methods = (
+            f"All reviewer roles ({tasks}) were performed by separate, independently prompted instances of a large "
+            f"language model ({models}) working to written criteria; no human reviewer verified the decisions or the "
+            "extracted data. "
+            + (f"Agreement between the two AI reviewers was measured ({kap}). " if kap else "")
+            + "Prompts, outputs and adjudication logs are archived with the code. AI use is reported following RAISE "
+            "(Supplementary AI-use disclosure)."
+        )
+    else:
+        methods = (
+            f"We used a large language model ({models}) for {tasks}. In each task the model acted as one of two "
+            "independent reviewers or as a first extractor; a human reviewer made or verified every final decision, "
+            "and disagreements were resolved by discussion. "
+            + (f"Agreement between the AI and human reviewers was measured ({kap}). " if kap else "")
+            + "Prompts and code are publicly available. AI use is reported following RAISE (Supplementary AI-use disclosure)."
+        )
     return "\n".join(md) + "\n", methods + "\n"
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project", required=True)
+    ap.add_argument("--oversight", choices=("human", "none"), default="human",
+                    help="none = AI-only review with no human verification (the text then says so)")
     args = ap.parse_args()
     proj = _root() / "projects" / args.project
     if not proj.is_dir():
         raise SystemExit(f"no such project: {proj}")
-    md, methods = build(proj)
+    md, methods = build(proj, args.oversight)
     out1 = proj / "07_manuscript" / "supplement" / "ai_use_disclosure.md"
     out2 = proj / "06_analysis" / "manuscript_snippets" / "ai_use_methods.md"
     for p, txt in ((out1, md), (out2, methods)):

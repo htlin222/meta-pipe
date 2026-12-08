@@ -76,6 +76,15 @@ def test_ai_disclosure_tables_and_kappa(tmp_path, monkeypatch):
     assert "RAISE" in md and "RAISE" in methods
 
 
+def test_ai_disclosure_ai_only_oversight(tmp_path):
+    mod = _load(REPO / "tooling" / "python" / "ai_disclosure.py", "ai_disclosure")
+    proj = tmp_path / "projects" / "p"
+    proj.mkdir(parents=True)
+    md, methods = mod.build(proj, oversight="none")
+    assert "no human reviewer verified" in methods and "human reviewer made or verified" not in methods
+    assert "no human verified" in md
+
+
 def test_ai_disclosure_without_sources(tmp_path):
     mod = _load(REPO / "tooling" / "python" / "ai_disclosure.py", "ai_disclosure")
     proj = tmp_path / "projects" / "empty"

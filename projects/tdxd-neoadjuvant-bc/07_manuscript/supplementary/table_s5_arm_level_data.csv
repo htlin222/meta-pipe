@@ -1,6 +1,6 @@
 study,trial,treatment,region,rob,event,n,n_eval
 DESTINY-Breast11 2026,DESTINY-Breast11,A_HP,Global,low,180,320,320
-DESTINY-Breast11 2026,DESTINY-Breast11,TDXd,Global,low,123,286,286
+DESTINY-Breast11 2026,DESTINY-Breast11,TDXd,Global,some,123,286,286
 DESTINY-Breast11 2026,DESTINY-Breast11,TDXd_THP,Global,low,216,321,321
 HELEN-006 2025,HELEN-006,TCbHP,China,some,194,346,337
 HELEN-006 2025,HELEN-006,THP,China,some,220,343,332

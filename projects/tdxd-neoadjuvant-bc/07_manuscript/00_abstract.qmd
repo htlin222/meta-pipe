@@ -1,18 +1,18 @@
 # Abstract {.unnumbered}
 
-**Objective** To estimate the relative effect on pathological complete response (pCR) of neoadjuvant regimens containing trastuzumab deruxtecan (T-DXd) compared with the other HER2 directed regimens tested in randomised trials of HER2 positive early breast cancer.
+**Objective** To estimate the effect on pathological complete response (pCR) of neoadjuvant trastuzumab deruxtecan (T-DXd) regimens compared with other HER2 directed regimens tested in randomised trials of HER2 positive early breast cancer.
 
 **Design** Systematic review and Bayesian network meta-analysis.
 
-**Data sources** PubMed and Scopus, searched on 8 December 2026, supplemented by ClinicalTrials.gov results and regulatory labels for missing outcome data.
+**Data sources** PubMed and Scopus, searched on 8 December 2026; ClinicalTrials.gov results and the pertuzumab prescribing information for missing outcome data.
 
-**Eligibility criteria for selecting studies** Randomised trials in adults with HER2 positive stage I-III breast cancer that compared at least two of 11 prespecified neoadjuvant regimen classes and reported pCR (ypT0/is ypN0) by arm. Two reviewers independently screened records (κ=0.91) and extracted arm level data, and risk of bias was assessed with the revised Cochrane tool (RoB 2).
+**Eligibility criteria for selecting studies** Randomised trials in adults with HER2 positive stage I-III breast cancer that compared at least two of 11 neoadjuvant regimen classes and reported pCR (ypT0/is ypN0) by arm. Screening, data extraction and risk of bias assessment (RoB 2) were each done by two independently prompted instances of a large language model; no human reviewer verified the decisions or the extracted counts.
 
-**Results** Fourteen trials (31 arms; 5471 patients) formed a connected network of 11 regimens. Four cycles of T-DXd followed by a taxane, trastuzumab and pertuzumab (THP) ranked first (surface under the cumulative ranking curve 86%; probability of being best 48%). Compared with anthracycline based chemotherapy plus THP, the odds ratio for pCR was 1.60 (95% credible interval 0.72 to 3.52), or 107 more pCRs per 1000 patients (83 fewer to 246 more); the point estimate was 1.60 or 1.61 in all nine sensitivity analyses, and the interval excluded 1 in the fixed effect model (1.16 to 2.20). Indirect comparisons with THP (1.22, 0.37 to 3.56) and with a taxane, carboplatin, trastuzumab and pertuzumab (1.41, 0.51 to 3.77) were imprecise. Eight cycles of T-DXd alone yielded fewer pCRs than T-DXd followed by THP (0.37, 0.17 to 0.80), and chemotherapy-free dual HER2 blockade ranked last. No evidence of inconsistency was found (all node splitting P>0.73), although the T-DXd contrasts rested on a single trial and could not be tested. Certainty of evidence for the comparison with anthracycline based chemotherapy was moderate, and the 95% prediction interval (0.53 to 4.81) included no effect. In DESTINY-Breast11, grade 3 or higher adverse events were less frequent with T-DXd followed by THP than with the anthracycline regimen (37.5% v 55.8%).
+**Results** Fourteen trials (5471 patients) formed a connected network of 11 regimens. Four cycles of T-DXd followed by a taxane, trastuzumab and pertuzumab (T-DXd-THP) could not be shown to differ from anthracycline based chemotherapy followed by THP (odds ratio 1.60, 95% credible interval 0.72 to 3.52; low confidence); the posterior probability that T-DXd-THP increased pCR was 91%, and the probability of an odds ratio above 1.25 was 79%. This contrast rests on DESTINY-Breast11 alone, so its estimate was 1.60 or 1.61 in every sensitivity analysis and only its interval width depended on the assumed heterogeneity (1.16 to 2.20 in the fixed effect model). Indirect comparisons with THP (1.22, 0.37 to 3.56; posterior probability of benefit 68%) and with a taxane, carboplatin, trastuzumab and pertuzumab (1.41, 0.51 to 3.77; 80%) were very imprecise (very low confidence) and moved towards no difference when the TRAIN-2 anthracycline arm was modelled separately. Chemotherapy-free dual HER2 blockade was the only regimen classifiable as less effective than anthracycline-THP (0.23, 0.10 to 0.54; moderate confidence). Eight cycles of T-DXd alone gave fewer pCRs than T-DXd-THP (0.37, 0.17 to 0.80; very low confidence). Inconsistency could not be assessed for any T-DXd contrast. In DESTINY-Breast11, grade 3 or higher adverse events occurred in 37.5% of patients with T-DXd-THP and 55.8% with anthracycline-THP.
 
-**Conclusions** T-DXd followed by THP had the highest expected pCR among neoadjuvant HER2 directed regimens and avoids anthracyclines, but its advantage over anthracycline-free regimens is supported only by imprecise indirect evidence from one trial. Head-to-head trials against THP and carboplatin based regimens, and mature event-free survival data, are needed before it can be regarded as the preferred regimen.
+**Conclusions** T-DXd-THP may increase pCR compared with anthracycline based chemotherapy plus THP, but the network adds no independent evidence to the single trial that informs this comparison, and whether it outperforms anthracycline-free THP or carboplatin based regimens is unknown. Head-to-head trials and event-free survival data are needed. Because no human verified the language model's screening and extraction, these findings require independent verification before use in practice.
 
-**Systematic review registration** Not registered (pipeline validation run).
+**Systematic review registration** Not registered.
 
 {{< pagebreak >}}
 
@@ -20,12 +20,12 @@
 
 ## What is already known on this topic
 
-- Dual HER2 blockade with trastuzumab and pertuzumab plus chemotherapy is the standard neoadjuvant treatment for HER2 positive early breast cancer, and randomised trials have not shown that anthracyclines add to pCR in this setting
-- In DESTINY-Breast11, T-DXd followed by THP increased pCR compared with dose dense anthracycline based chemotherapy followed by THP, but it has not been compared directly with anthracycline-free regimens
+- Trastuzumab and pertuzumab plus chemotherapy is standard neoadjuvant treatment for HER2 positive early breast cancer, and anthracyclines have not been shown to add to pCR
+- In DESTINY-Breast11, T-DXd followed by THP increased pCR compared with anthracycline based chemotherapy plus THP and was approved in 2026, but it has not been compared with anthracycline-free regimens
 
 ## What this study adds
 
-- Across 14 randomised trials, T-DXd followed by THP ranked first for pCR, with an odds ratio of 1.60 against anthracycline based chemotherapy plus THP that was stable across all sensitivity analyses
-- The comparisons with THP and carboplatin based regimens were indirect, rested on one trial and were too imprecise to show superiority
-- T-DXd alone was inferior to T-DXd followed by THP and should not replace the taxane-HP phase outside trials
+- In a network of 14 randomised trials, the posterior probability that T-DXd-THP increases pCR compared with anthracycline based chemotherapy plus THP was 91%, but confidence was low and the estimate depends entirely on DESTINY-Breast11
+- Indirect comparisons with THP and carboplatin based regimens were too imprecise to show a difference and were sensitive to how anthracycline arms were grouped
+- The evidence does not yet support choosing T-DXd-THP over anthracycline-free regimens on the grounds of pCR
 :::

@@ -1,0 +1,1913 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  letterpaper,
+  DIV=11,
+  numbers=noendperiod]{scrartcl}
+
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math}
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else  
+    % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+% definitions for citeproc citations
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+ % allow citations to break across lines
+ \let\@cite@ofmt\@firstofone
+ % avoid brackets around text for \cite:
+ \def\@biblabel#1{}
+ \def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2] % #1 hanging-indent, #2 entry-spacing
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}
+  \setlength{\leftmargin}{0pt}
+  \setlength{\parsep}{0pt}
+  % turn on hanging indent if param 1 is 1
+  \ifodd #1
+   \setlength{\leftmargin}{\cslhangindent}
+   \setlength{\itemindent}{-1\cslhangindent}
+  \fi
+  % set entry spacing
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\usepackage{calc}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+\KOMAoption{captions}{tableheading}
+\makeatletter
+\@ifpackageloaded{tcolorbox}{}{\usepackage[skins,breakable]{tcolorbox}}
+\@ifpackageloaded{fontawesome5}{}{\usepackage{fontawesome5}}
+\definecolor{quarto-callout-color}{HTML}{909090}
+\definecolor{quarto-callout-note-color}{HTML}{0758E5}
+\definecolor{quarto-callout-important-color}{HTML}{CC1914}
+\definecolor{quarto-callout-warning-color}{HTML}{EB9113}
+\definecolor{quarto-callout-tip-color}{HTML}{00A047}
+\definecolor{quarto-callout-caution-color}{HTML}{FC5300}
+\definecolor{quarto-callout-color-frame}{HTML}{acacac}
+\definecolor{quarto-callout-note-color-frame}{HTML}{4582ec}
+\definecolor{quarto-callout-important-color-frame}{HTML}{d9534f}
+\definecolor{quarto-callout-warning-color-frame}{HTML}{f0ad4e}
+\definecolor{quarto-callout-tip-color-frame}{HTML}{02b875}
+\definecolor{quarto-callout-caution-color-frame}{HTML}{fd7e14}
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Fig}
+\else
+  \newcommand\figurename{Fig}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\usepackage{pdflscape}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+
+\ifLuaTeX
+\usepackage[bidi=basic]{babel}
+\else
+\usepackage[bidi=default]{babel}
+\fi
+\babelprovide[main,import]{british}
+% get rid of language-specific shorthands (see #6817):
+\let\LanguageShortHands\languageshorthands
+\def\languageshorthands#1{}
+\ifLuaTeX
+  \usepackage[english]{selnolig} % disable illegal ligatures
+\fi
+\usepackage{bookmark}
+
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same} % disable monospaced font for URLs
+\hypersetup{
+  pdftitle={Neoadjuvant trastuzumab deruxtecan for HER2 positive early breast cancer: systematic review and Bayesian network meta-analysis of pathological complete response},
+  pdfauthor={{[}Authors to be completed{]}},
+  pdflang={en-GB},
+  pdfkeywords={trastuzumab deruxtecan, HER2-positive breast
+cancer, neoadjuvant therapy, network meta-analysis, pathological
+complete response},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{Neoadjuvant trastuzumab deruxtecan for HER2 positive early breast
+cancer: systematic review and Bayesian network meta-analysis of
+pathological complete response}
+\author{{[}Authors to be completed{]}}
+\date{2026-12-08}
+
+\begin{document}
+\maketitle
+
+
+\section*{Abstract}\label{abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+\textbf{Objective} To estimate the effect on pathological complete
+response (pCR) of neoadjuvant trastuzumab deruxtecan (T-DXd) regimens
+compared with other HER2 directed regimens tested in randomised trials
+of HER2 positive early breast cancer.
+
+\textbf{Design} Systematic review and Bayesian network meta-analysis.
+
+\textbf{Data sources} PubMed and Scopus, searched on 8 December 2026;
+ClinicalTrials.gov results and the pertuzumab prescribing information
+for missing outcome data.
+
+\textbf{Eligibility criteria for selecting studies} Randomised trials in
+adults with HER2 positive stage I-III breast cancer that compared at
+least two of 11 neoadjuvant regimen classes and reported pCR (ypT0/is
+ypN0) by arm. Screening, data extraction and risk of bias assessment
+(RoB 2) were each done by two independently prompted instances of a
+large language model; no human reviewer verified the decisions or the
+extracted counts.
+
+\textbf{Results} Fourteen trials (5471 patients) formed a connected
+network of 11 regimens. Four cycles of T-DXd followed by a taxane,
+trastuzumab and pertuzumab (T-DXd-THP) could not be shown to differ from
+anthracycline based chemotherapy followed by THP (odds ratio 1.60, 95\%
+credible interval 0.72 to 3.52; low confidence); the posterior
+probability that T-DXd-THP increased pCR was 91\%, and the probability
+of an odds ratio above 1.25 was 79\%. This contrast rests on
+DESTINY-Breast11 alone, so its estimate was 1.60 or 1.61 in every
+sensitivity analysis and only its interval width depended on the assumed
+heterogeneity (1.16 to 2.20 in the fixed effect model). Indirect
+comparisons with THP (1.22, 0.37 to 3.56; posterior probability of
+benefit 68\%) and with a taxane, carboplatin, trastuzumab and pertuzumab
+(1.41, 0.51 to 3.77; 80\%) were very imprecise (very low confidence) and
+moved towards no difference when the TRAIN-2 anthracycline arm was
+modelled separately. Chemotherapy-free dual HER2 blockade was the only
+regimen classifiable as less effective than anthracycline-THP (0.23,
+0.10 to 0.54; moderate confidence). Eight cycles of T-DXd alone gave
+fewer pCRs than T-DXd-THP (0.37, 0.17 to 0.80; very low confidence).
+Inconsistency could not be assessed for any T-DXd contrast. In
+DESTINY-Breast11, grade 3 or higher adverse events occurred in 37.5\% of
+patients with T-DXd-THP and 55.8\% with anthracycline-THP.
+
+\textbf{Conclusions} T-DXd-THP may increase pCR compared with
+anthracycline based chemotherapy plus THP, but the network adds no
+independent evidence to the single trial that informs this comparison,
+and whether it outperforms anthracycline-free THP or carboplatin based
+regimens is unknown. Head-to-head trials and event-free survival data
+are needed. Because no human verified the language model's screening and
+extraction, these findings require independent verification before use
+in practice.
+
+\textbf{Systematic review registration} Not registered.
+
+\newpage{}
+
+\begin{tcolorbox}[enhanced jigsaw, left=2mm, rightrule=.15mm, arc=.35mm, breakable, leftrule=.75mm, bottomrule=.15mm, colback=white, toprule=.15mm, opacityback=0, colframe=quarto-callout-note-color-frame]
+
+\vspace{-3mm}\textbf{What is already known on this topic}\vspace{3mm}
+
+\begin{itemize}
+\tightlist
+\item
+  Trastuzumab and pertuzumab plus chemotherapy is standard neoadjuvant
+  treatment for HER2 positive early breast cancer, and anthracyclines
+  have not been shown to add to pCR
+\item
+  In DESTINY-Breast11, T-DXd followed by THP increased pCR compared with
+  anthracycline based chemotherapy plus THP and was approved in 2026,
+  but it has not been compared with anthracycline-free regimens
+\end{itemize}
+
+\subsection{What this study adds}\label{what-this-study-adds}
+
+\begin{itemize}
+\tightlist
+\item
+  In a network of 14 randomised trials, the posterior probability that
+  T-DXd-THP increases pCR compared with anthracycline based chemotherapy
+  plus THP was 91\%, but confidence was low and the estimate depends
+  entirely on DESTINY-Breast11
+\item
+  Indirect comparisons with THP and carboplatin based regimens were too
+  imprecise to show a difference and were sensitive to how anthracycline
+  arms were grouped
+\item
+  The evidence does not yet support choosing T-DXd-THP over
+  anthracycline-free regimens on the grounds of pCR
+\end{itemize}
+
+\end{tcolorbox}
+
+\newpage{}
+
+\section{Introduction}\label{introduction}
+
+Neoadjuvant systemic treatment is standard for stage II-III HER2
+positive breast cancer. At the patient level, pathological complete
+response (pCR) at surgery is strongly associated with event-free and
+overall survival.\textsuperscript{1} Response at surgery also guides
+adjuvant treatment: patients with residual invasive disease benefit from
+switching to trastuzumab emtansine (T-DM1),\textsuperscript{2} and in
+DESTINY-Breast05 trastuzumab deruxtecan (T-DXd) further reduced invasive
+disease events compared with T-DM1 in this group (hazard ratio 0.47,
+95\% confidence interval 0.34 to 0.66).\textsuperscript{3} A neoadjuvant
+regimen that achieves more pCRs therefore spares more patients escalated
+adjuvant treatment.
+
+Since NeoSphere and TRYPHAENA, dual HER2 blockade with trastuzumab and
+pertuzumab (HP) plus chemotherapy has been the backbone of neoadjuvant
+treatment,\textsuperscript{4,5} but the chemotherapy partner still
+varies. Options include anthracycline-taxane sequences, a taxane with
+carboplatin (TCbHP) and a taxane alone (THP). In TRAIN-2, adding
+anthracyclines to a carboplatin based regimen did not increase
+pCR,\textsuperscript{6} and network meta-analyses have shown that dual
+HER2 blockade with chemotherapy gives the most
+pCRs.\textsuperscript{7,8} The largest of these, with 46 trials, found
+no pCR or survival benefit from anthracycline based
+chemotherapy.\textsuperscript{8} Two recent phase 3 trials found that
+carboplatin can be omitted from taxane-HP
+regimens.\textsuperscript{9,10} Anthracycline-free regimens are
+therefore widely used.
+
+T-DXd is a HER2 directed antibody-drug conjugate with a topoisomerase I
+inhibitor payload. In DESTINY-Breast11, four cycles of T-DXd followed by
+THP achieved pCR in 67.3\% of patients, compared with 56.3\% for dose
+dense doxorubicin and cyclophosphamide followed by THP (ddAC-THP), with
+fewer grade 3 or higher adverse events.\textsuperscript{11} A third arm
+of T-DXd alone closed early on the recommendation of the independent
+data monitoring committee. On the basis of this trial, the US Food and
+Drug Administration approved T-DXd followed by THP for stage II-III HER2
+positive breast cancer in May 2026.\textsuperscript{12} Because many
+patients now receive anthracycline-free chemotherapy, the choice of
+ddAC-THP as the comparator has been questioned,\textsuperscript{13} and
+how T-DXd followed by THP compares with THP or TCbHP is unknown while
+trials designed to answer this question are still recruiting. A recent
+network meta-analysis grouped antibody-drug conjugate regimens into
+broad strategy classes and found that replacing chemotherapy with an
+antibody-drug conjugate increased pCR.\textsuperscript{14} It did not
+estimate the effect of the approved T-DXd regimen against each specific
+chemotherapy partner. We therefore conducted a systematic review and
+Bayesian network meta-analysis of randomised neoadjuvant trials in HER2
+positive early breast cancer. Our aim was to estimate the relative pCR
+of the two T-DXd regimens tested in DESTINY-Breast11 against each HER2
+directed regimen, and to state how much of that estimate rests on direct
+evidence. We also summarised the non-comparative evidence for
+neoadjuvant T-DXd in HER2 low and HER2 negative disease.
+
+\section{Methods}\label{methods}
+
+We report this systematic review and network meta-analysis in accordance
+with the PRISMA extension statement for network meta-analyses
+(PRISMA-NMA); the completed checklist is in the supplementary
+material.\textsuperscript{15} The review was not registered and no
+protocol was published before the analysis. Eligibility criteria, nodes
+and the primary model were written before data extraction but not time
+stamped, so we describe analyses as planned or post hoc.
+
+\subsection{Eligibility criteria}\label{eligibility-criteria}
+
+We included randomised trials in adults with HER2 positive stage I-III
+breast cancer, including inflammatory disease, that compared at least
+two neoadjuvant regimens and reported pCR by treatment arm. We mapped
+each arm to one of 11 regimen classes (nodes) defined by the randomised
+initial treatment: T-DXd for four cycles followed by THP (T-DXd-THP);
+T-DXd alone for eight cycles (T-DXd); anthracycline containing
+chemotherapy with HP during the taxane or platinum phase
+(anthracycline-THP); a taxane plus carboplatin with HP (TCbHP); a taxane
+with HP (THP); T-DM1 plus pertuzumab (T-DM1+P); T-DM1 alone; HP without
+chemotherapy as the initial treatment, with or without endocrine
+treatment (HP (chemotherapy-free start)); a taxane plus trastuzumab
+(TH); docetaxel plus pertuzumab (TP); and trastuzumab rezetecan alone
+(SHR-A1811).
+
+Arms that added agents outside these classes, such as immune checkpoint
+or CDK4/6 inhibitors, were excluded, and a trial was retained if at
+least two arms mapped to a node. We excluded trials of biosimilars or
+administration route, trials with all arms in one node and trials in
+HER2 negative disease. Response adapted trials were analysed according
+to randomised allocation and mapped by their initial regimen. In
+PHERGain and Neo-peaks, some patients in the chemotherapy-free or T-DM1
+arms later received chemotherapy because of poor early response (58 of
+285 and 21 of 101), so the HP node describes a strategy that starts
+without chemotherapy rather than chemotherapy-free treatment throughout.
+Multi-arm trials contributed all eligible arms, and the correlation
+between their contrasts was handled by the arm level likelihood. The two
+anthracycline arms of TRYPHAENA were pooled. Studies of neoadjuvant
+T-DXd that could not be connected to the network were summarised
+narratively.
+
+\subsection{Information sources and search
+strategy}\label{information-sources-and-search-strategy}
+
+We searched PubMed and Scopus on 8 December 2026 in two rounds,
+restricted to English language reports. The first round, from 2015,
+targeted neoadjuvant T-DXd in breast cancer. The second, from 2010,
+targeted randomised neoadjuvant trials of pertuzumab, T-DM1 or T-DXd
+containing regimens that reported pCR, to build the comparator network.
+We did not search Embase, CENTRAL or conference proceedings. Search
+strategies are in supplementary table S1. When the reports we could
+access lacked arm level pCR counts, we used ClinicalTrials.gov results,
+companion publications and the pertuzumab prescribing
+information.\textsuperscript{16} The source of the counts for each trial
+is given in table 1.
+
+\subsection{Study selection and data
+extraction}\label{study-selection-and-data-extraction}
+
+Two reviewers independently screened titles and abstracts against
+written eligibility criteria, classifying each record as include,
+unclear or exclude. Records classified as include or unclear by either
+reviewer advanced to full text review. We measured agreement with
+Cohen's κ, and a third reviewer resolved disagreements. Two extractors
+then independently recorded, for each arm, the regimen and node, the
+number of patients randomised, the number of pCR events, the definition
+of pCR and how it was assessed, breast pCR, hormone receptor status,
+stage and trial design features. Each number was supported by a verbatim
+quotation from the source document, and discrepancies were resolved by
+returning to the source. Every reviewer role in screening, extraction
+and risk of bias assessment was performed by a separate, independently
+prompted instance of a large language model ({[}model name and
+version{]}) working to written criteria, and no human reviewer verified
+the decisions or the extracted counts. Prompts, outputs and adjudication
+logs are archived with the code, and the use of artificial intelligence
+is reported following RAISE in the supplementary material.
+
+\subsection{Outcomes}\label{outcomes}
+
+The primary outcome was total pCR (ypT0/is ypN0) in the
+intention-to-treat population. Patients who had no evaluable surgical
+specimen were counted as not having achieved pCR, and when a trial
+reported pCR only in a modified intention-to-treat or evaluable
+population we placed its events over the number randomised. Safety
+outcomes from DESTINY-Breast11 were summarised descriptively.
+
+\subsection{Risk of bias and confidence in the
+estimates}\label{risk-of-bias-and-confidence-in-the-estimates}
+
+We assessed risk of bias for pCR with the revised Cochrane risk of bias
+tool for randomised trials (RoB 2).\textsuperscript{17} We rated the
+measurement domain as low risk only when pathology was reviewed
+centrally or by assessors blinded to treatment. DESTINY-Breast11 was
+assessed separately for its two T-DXd comparisons, because the
+T-DXd-alone arm closed early and part of its control arm was enrolled
+after closure.
+
+We rated confidence in each Bayesian network estimate on four of the six
+domains of the Confidence in Network Meta-Analysis (CINeMA) framework
+(within-study bias, imprecision, heterogeneity and incoherence),
+applying fixed rules, set after a first draft, to every comparison
+(supplementary table S10).\textsuperscript{18} Indirectness and
+reporting bias were not rated. Confidence started at high and was
+lowered one level for each domain with some concerns and two for each
+with major concerns. For imprecision we chose post hoc a range of no
+clinically important difference of odds ratio 0.80 to 1.25 (about 55
+fewer to 53 more pCRs per 1000 patients).
+
+\subsection{Data synthesis}\label{data-synthesis}
+
+The primary analysis was a Bayesian arm level random effects network
+meta-analysis with a binomial likelihood and logit link, fitted with the
+gemtc package (version 1.1.2) and JAGS (version 4.3.2) in R (version
+4.3.3).\textsuperscript{19} The between-trial standard deviation had a
+uniform(0, 2) prior, which allows anything from no to very large
+heterogeneity on the log odds scale. Trial baselines and treatment
+effects had vague normal priors with mean 0 and a standard deviation of
+15 times the maximum likelihood estimate of the largest treatment effect
+(the gemtc default). We ran four chains of 50 000 iterations after 5000
+adaptation iterations, thinned by 10. Convergence was assessed with the
+Gelman-Rubin potential scale reduction factor, effective sample sizes
+and trace plots, and model fit with the residual deviance.
+
+We report odds ratios with 95\% credible intervals, with
+anthracycline-THP (the DESTINY-Breast11 comparator) as the reference.
+For each comparison we report the posterior probability that the odds
+ratio exceeds 1 and 1.25. We also report the 95\% prediction interval,
+which incorporates between-trial heterogeneity and describes the effect
+expected in a new trial. We converted odds ratios to absolute
+differences in pCR per 1000 patients. The baseline risk was the pooled
+pCR rate of the anthracycline-THP arms (587 per 1000), which is close to
+the 563 per 1000 observed in DESTINY-Breast11. To draw conclusions we
+used the GRADE minimally contextualised approach with the null effect as
+the threshold.\textsuperscript{20} Each regimen was classified as more
+effective than, not convincingly different from, or less effective than
+the reference. Rankings are secondary: we report the surface under the
+cumulative ranking curve (SUCRA) with the median rank and its 95\%
+credible interval.
+
+We assessed local inconsistency by node splitting in the Bayesian model.
+We assessed global inconsistency by comparing the fit of the consistency
+model with that of an unrelated mean effects model (residual deviance
+and deviance information criterion). We also used the
+design-by-treatment interaction model in a frequentist random effects
+network meta-analysis estimated by restricted maximum likelihood
+(netmeta, version 2.9.0).\textsuperscript{21} That model also provided
+the league table, the between-trial variance (τ²), the I² statistic and
+a comparison adjusted funnel plot. To judge the plausibility of
+transitivity, we tabulated phase, region, year, stage, the proportion of
+hormone receptor positive patients and the pCR definition for each trial
+(table 1).
+
+\subsection{Sensitivity analyses}\label{sensitivity-analyses}
+
+Seven Bayesian sensitivity analyses were planned before the analysis: a
+fixed effect model; a half-normal(0, 0.5) prior for the between-trial
+standard deviation; denominators restricted to evaluable patients;
+exclusion of the DESTINY-Breast11 T-DXd-alone arm, which had partly
+non-concurrent controls; exclusion of the response adapted trials
+(PHERGain and Neo-peaks); exclusion of trials whose counts were derived
+from reported percentages; and exclusion of trials conducted only in
+China. Four were added after the primary results were known: the Turner
+2015 empirical prior for the between-trial variance of log odds ratios
+between pharmacological interventions (log-normal with mean −2.29 and
+standard deviation 1.58);\textsuperscript{22} the Turner 2012 empirical
+prior for semi-objective outcomes;\textsuperscript{23} the TRYPHAENA pCR
+rates reported in its primary publication instead of those in the
+prescribing information; and a separate node for the TRAIN-2
+anthracycline arm, which combined anthracyclines with carboplatin.
+Because one trial informs the contrast with anthracycline-THP, we also
+report the indirect contrasts with THP and TCbHP.
+
+After the primary analysis we examined whether the exchangeability
+assumption of the network model was plausible.\textsuperscript{24,25} We
+plotted the pCR rate of every arm against year of publication, conduct
+in China only and risk of bias, joining arms of the same trial, and
+compared odds ratios from the contrast-based model with those from
+direct evidence only, an arm-based model that pools absolute risks
+across trials (pcnetmeta)\textsuperscript{26} and naive pooling of arms;
+a ratio of odds ratios outside 0.80 to 1.25 was taken to show dependence
+on the exchangeability assumption.
+
+\subsection{Patient and public
+involvement}\label{patient-and-public-involvement}
+
+Patients and members of the public were not involved in the design,
+conduct or reporting of this review, which had no dedicated funding.
+
+\section{Results}\label{results}
+
+\subsection{Study selection and
+characteristics}\label{study-selection-and-characteristics}
+
+The searches identified 690 records (229 from PubMed and 461 from
+Scopus), of which 492 remained after removal of 198 duplicates
+(fig~\ref{fig-prisma}). Agreement between the two screening reviewers
+was 97.4\% (κ=0.906 across three categories and 0.948 for advance versus
+exclude). We assessed 77 reports on 45 trials or analyses in full, and
+14 randomised trials (35 reports) met the criteria for the network. We
+excluded 31 trials or analyses (supplementary table S2): eight trials of
+biosimilars or administration route, five with all arms in one node,
+eight with only one mappable arm, four with no mappable arm, I-SPY2
+(model based pCR estimates only), I-SPY2.2 (HER2 negative disease,
+summarised below) and four pooled or secondary analyses.
+
+The 14 trials randomised 5471 patients to the 31 arms included in the
+network (table 1; fig~\ref{fig-network}). Six were phase 3 and eight
+phase 2 trials, and they were published between 2012 and 2026. Four were
+global, five European, three conducted in China, one in Japan and one
+multinational within Asia. The populations differed: the proportion of
+hormone receptor positive patients ranged from 0\% (WSG-ADAPT-HER2+/HR-)
+to 100\% (WSG-TP-II), and DESTINY-Breast11 enrolled only high risk
+disease (cT3 or node positive), whereas PHERGain and WSG-TP-II included
+stage I disease. pCR was assessed centrally or by independent review in
+DESTINY-Breast11, Neo-peaks and PEONY, and locally or by an unstated
+method in the other trials. SHR-A1811 did not report its definition of
+pCR.
+
+The two extractors recorded identical event counts and denominators for
+29 of the 32 extracted arms. For the three TRYPHAENA arms, the second
+extractor found no total pCR count in the sources available to it. The
+first extractor used the rates in the pertuzumab prescribing
+information, which differ from those reported in the primary publication
+(seen by us only as a secondary citation). We used the prescribing
+information values in the primary analysis and the publication values in
+a sensitivity analysis. The NeoSphere total pCR counts also come from
+the prescribing information, because the primary report gave breast pCR
+only, and the PHERGain counts come from a companion analysis of the full
+trial population.\textsuperscript{27}
+
+Anthracycline-THP was connected to TCbHP through TRAIN-2 and TRYPHAENA,
+and TCbHP formed the hub of the network. Both T-DXd nodes were connected
+only through DESTINY-Breast11. Risk of bias for pCR was low in
+Neo-peaks, PEONY and the T-DXd-THP comparison of DESTINY-Breast11
+(fig~\ref{fig-rob}). It raised some concerns in the other 11 trials and
+in the DESTINY-Breast11 comparison of T-DXd alone, whose arm closed
+early. The most common reasons were open label designs with local
+pathology review and data available only from abstracts.
+
+\subsection{Network meta-analysis}\label{network-meta-analysis}
+
+The primary Bayesian model converged (multivariate potential scale
+reduction factor 1.00; smallest effective sample size 3476, for the
+heterogeneity parameter; supplementary figure S5). It fitted the data
+adequately, with a residual deviance of 32.3 for 31 data points. The
+median between-trial standard deviation was 0.25 (95\% credible interval
+0.02 to 0.79). The frequentist model gave a smaller point estimate
+(τ²=0.030, τ=0.17; I²=41\%, 95\% confidence interval 0\% to 74\%). Its
+confidence intervals were therefore narrower than the Bayesian credible
+intervals, which also reflect uncertainty about heterogeneity.
+
+No regimen could be classified as more effective than anthracycline-THP
+(table 2; fig~\ref{fig-forest}). Compared with anthracycline-THP, the
+odds ratio for T-DXd-THP was 1.60 (95\% credible interval 0.72 to 3.52),
+equal to the direct DESTINY-Breast11 contrast of 67.3\% versus 56.3\%.
+This corresponds to 107 more pCRs per 1000 patients (95\% credible
+interval 83 fewer to 246 more). The posterior probability of any
+increase in pCR was 91\%, and of an odds ratio above 1.25 was 79\%.
+Confidence was low because of major imprecision: the credible interval
+spanned the whole range of no clinically important difference. The 95\%
+prediction interval was 0.53 to 4.81. The frequentist random effects
+estimate was the same (1.60), with a confidence interval whose lower
+limit lay at 1.00 (1.00 to 2.55).
+
+The comparisons of T-DXd-THP with anthracycline-free regimens were
+indirect and very imprecise, and confidence in each was very low: the
+odds ratios were 1.22 (0.37 to 3.56) against THP (posterior probability
+of benefit 68\%), 1.41 (0.51 to 3.77) against TCbHP (80\%), 1.23 (0.28
+to 5.11) against T-DM1 and 1.91 (0.55 to 5.91) against T-DM1+P.
+T-DXd-THP gave more pCRs than HP (chemotherapy-free start) (6.84, 2.12
+to 22.16; moderate confidence). Full results are in supplementary tables
+S7 and S10.
+
+HP (chemotherapy-free start) was the only regimen classified as less
+effective than anthracycline-THP (0.23, 0.10 to 0.54; 338 fewer pCRs per
+1000; moderate confidence). T-DXd alone gave fewer pCRs than T-DXd-THP
+(0.37, 0.17 to 0.80; very low confidence) and could not be distinguished
+from anthracycline-THP (0.58, 0.26 to 1.30). Rankings were uncertain
+(supplementary figure S2). T-DXd-THP had the highest SUCRA (86\%), but
+its median rank was 2 (95\% credible interval 1 to 8). THP (79\%), T-DM1
+(74\%), TCbHP (68\%), SHR-A1811 (63\%) and anthracycline-THP (58\%)
+followed with widely overlapping intervals. T-DXd alone ranked eighth
+(SUCRA 29\%), above only TH, TP and HP (chemotherapy-free start).
+
+\subsection{Inconsistency and small study
+effects}\label{inconsistency-and-small-study-effects}
+
+Four comparisons could be split in the Bayesian model: TCbHP versus HP,
+TH versus HP, THP versus HP, and THP versus TCbHP. Direct and indirect
+estimates agreed in each (all P\textgreater0.73; supplementary figure
+S3). The unrelated mean effects model did not fit better than the
+consistency model (residual deviance 32.3 v 32.3; deviance information
+criterion 62.1 v 60.0). The design-by-treatment interaction test showed
+no evidence of global inconsistency (Q=0.16, df=3, P=0.98), but with
+three degrees of freedom it had little power. Inconsistency could not be
+assessed for any comparison involving T-DXd-THP, T-DXd, T-DM1, TP or
+SHR-A1811, because each of these regimens was informed by a single trial
+with no independent loop. The comparison adjusted funnel plot showed no
+asymmetry (Egger test P=0.57; supplementary figure S4). Most comparisons
+included one or two trials, however, so the funnel plot and test could
+not rule out small study effects.
+
+\subsection{Sensitivity analyses}\label{sensitivity-analyses-1}
+
+The odds ratio for T-DXd-THP against anthracycline-THP was 1.60 or 1.61
+in all 12 analyses (table 3; fig~\ref{fig-sens}). This is expected for a
+contrast informed by one trial; only the interval changed. The posterior
+probability of benefit ranged from 88\% to 100\%. The interval excluded
+1 only in the fixed effect model (1.16 to 2.20). It was narrower with
+the half-normal and empirical heterogeneity priors (0.82 to 3.11 with
+Turner 2015; 0.92 to 2.80 with Turner 2012) and wider when trials were
+removed (0.53 to 4.81 without response adapted trials).
+
+The indirect contrasts were less stable. Against THP, the odds ratio
+ranged from 0.96 (0.21 to 4.01) when the TRAIN-2 anthracycline arm
+formed its own node to 1.44 (0.41 to 5.28) when trials with derived
+counts were removed, and against TCbHP from 1.12 (0.27 to 4.30) to 1.63
+(0.51 to 5.28) in the same analyses; using the TRYPHAENA publication
+counts changed both little (1.31 and 1.52). The odds ratio for T-DXd
+alone against anthracycline-THP remained 0.58 or 0.59 in all analyses.
+Its interval excluded 1 only in the fixed effect model (0.42 to 0.81).
+
+In the exchangeability check, trial level pCR rates did not differ
+clearly across regimens (Kruskal-Wallis P=0.39), the pCR rate of the
+comparator arm was not associated with the log odds ratio (weighted
+slope −0.14, P=0.95), and direct-only estimates agreed with the network
+estimates. The arm-based model, which assumes that absolute pCR rates
+are exchangeable across trials, gave odds ratios outside the 0.80 to
+1.25 margin for T-DM1, T-DXd-THP, TH, THP and TP, with much wider
+intervals (T-DXd-THP versus anthracycline-THP 1.20, 95\% credible
+interval 0.13 to 6.16). Because the trials enrolled populations with
+different baseline pCR rates (supplementary figures S6 to S9),
+exchangeable relative effects are the more plausible assumption, and we
+kept the contrast-based model as primary.
+
+\subsection{Safety in
+DESTINY-Breast11}\label{safety-in-destiny-breast11}
+
+DESTINY-Breast11 was the only randomised source of safety data for
+neoadjuvant T-DXd.\textsuperscript{11} The table below gives adverse
+events in the T-DXd-THP, ddAC-THP and T-DXd-alone arms.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Adverse event
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+T-DXd-THP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ddAC-THP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+T-DXd alone
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Grade 3 or higher & 37.5\% & 55.8\% & 22.6\% \\
+Serious & 10.6\% & 20.2\% & 10.2\% \\
+Left ventricular dysfunction & 1.3\% & 6.1\% & 0.7\% \\
+Adjudicated drug related interstitial lung disease & 4.4\% & 5.1\% &
+4.9\% \\
+Treatment related deaths & 1 & 2 & 0 \\
+\end{longtable}
+
+According to meeting reports, the T-DXd-THP and ddAC-THP arms each had
+one fatal interstitial lung disease event.
+
+\subsection{Neoadjuvant T-DXd outside the HER2 positive
+network}\label{neoadjuvant-t-dxd-outside-the-her2-positive-network}
+
+The adaptive phase 2 I-SPY2.2 trial enrolled HER2 negative disease,
+including HER2 low and HER2 ultralow tumours.\textsuperscript{28} In
+this trial, 108 patients were randomised to rilvegostomig plus T-DXd as
+the first treatment block, and 21 of 105 treated patients (20.0\%)
+achieved pCR after that block alone. The model based pCR rate was 54\%
+in immune positive tumours, in which the arm met its graduation
+threshold, compared with 3\% to 8\% in immune negative tumours.
+Interstitial lung disease occurred in 13 of 105 patients (12.4\%).
+TALENT (NCT04553770), in hormone receptor positive, HER2 low disease,
+has been reported only at meetings.\textsuperscript{29} No results were
+available from SHAMROCK (NCT05710666), TRUDI (NCT05795101), ARIADNE
+(NCT05900206), EXTEND (NCT06548178) or WSG ADAPT-HER2-IV (NCT05704829),
+and we found no real world cohorts.
+
+\section{Discussion}\label{discussion}
+
+\subsection{Principal findings}\label{principal-findings}
+
+In this network meta-analysis of 14 randomised trials including 5471
+patients, no neoadjuvant regimen could be classified as more effective
+than anthracycline based chemotherapy followed by THP. T-DXd followed by
+THP had a 91\% posterior probability of increasing pCR compared with
+anthracycline-THP (odds ratio 1.60, 95\% credible interval 0.72 to
+3.52), with low confidence. This estimate is the DESTINY-Breast11 result
+carried into a random effects model, not new evidence. The direct trial
+result (67.3\% versus 56.3\%; difference 11.2 percentage points, 95\%
+confidence interval 4.0 to 18.3) is not in question.\textsuperscript{11}
+The network adds uncertainty about how far that result would hold in a
+different trial population. It therefore remained unchanged in every
+sensitivity analysis, and the interval width depended on the assumed
+between-trial heterogeneity. Comparisons with the anthracycline-free
+regimens THP and TCbHP were indirect, very imprecise and sensitive to
+how anthracycline arms were grouped. Their point estimates moved to
+about 1 when the TRAIN-2 anthracycline arm was modelled separately.
+T-DXd given alone gave fewer pCRs than T-DXd followed by THP.
+
+\subsection{Comparison with other
+studies}\label{comparison-with-other-studies}
+
+Our finding that THP and TCbHP could not be distinguished from
+anthracycline-THP agrees with TRAIN-2,\textsuperscript{6} in which
+anthracyclines did not increase pCR. It also agrees with a network
+meta-analysis of 46 trials that found no benefit from anthracycline
+based chemotherapy.\textsuperscript{8} HELEN-006 and neoCARHP tested the
+omission of carboplatin rather than anthracyclines; in HELEN-006 pCR was
+higher with nab-paclitaxel and HP than with TCbHP.\textsuperscript{9,10}
+A recent network meta-analysis grouped T-DXd and other antibody-drug
+conjugates into strategies and found that replacing chemotherapy with an
+antibody-drug conjugate increased pCR compared with standard
+chemotherapy (odds ratio 2.02).\textsuperscript{14} Our analysis kept
+the approved T-DXd regimen separate from T-DXd alone and from other
+conjugates and estimated it against each chemotherapy partner. It shows
+that the comparison with anthracycline-free chemotherapy cannot yet be
+answered from randomised data.
+
+The lower pCR rate with eight cycles of T-DXd alone is consistent with
+the early closure of that arm. The estimate should be interpreted with
+caution because part of its control arm was enrolled after closure, and
+a supplementary analysis presented at a meeting reported a higher pCR
+rate in that arm (51.4\%) than the intention-to-treat result. HP
+(chemotherapy-free start) ranked last. This agrees with de-escalation
+trials that select patients by early imaging or tumour biology rather
+than omitting chemotherapy for everyone.\textsuperscript{30,31} In HER2
+low and HER2 negative disease, no comparative evidence exists. In
+I-SPY2.2, pCR rates were promising when T-DXd was combined with
+rilvegostomig in immune positive tumours, and activity was low in immune
+negative tumours.\textsuperscript{28} The interstitial lung disease rate
+of 12.4\% was higher than in DESTINY-Breast11 and warrants attention in
+a curative setting, as does the 9.6\% rate, with two deaths, in the
+adjuvant DESTINY-Breast05 trial.\textsuperscript{3}
+
+\subsection{Strengths and limitations of this
+study}\label{strengths-and-limitations-of-this-study}
+
+The review placed the approved neoadjuvant T-DXd regimen within the full
+set of randomised HER2 directed neoadjuvant regimens. Every extracted
+number is traced to a verbatim source quotation. We used an arm level
+Bayesian model with a frequentist replication and reported posterior
+probabilities, prediction intervals, rank intervals and absolute
+effects. Sensitivity analyses addressed the contrasts that other trials
+can inform, as well as the single-trial contrast.
+
+The review has several limitations. Every estimate involving T-DXd
+depends on DESTINY-Breast11: inconsistency could not be tested for these
+contrasts, any bias in that trial is carried into all of them, and the
+heterogeneity of T-DXd effects was borrowed from the rest of the
+network. pCR is a surrogate outcome; trial level associations between
+gains in pCR and gains in survival are weaker than patient level
+associations,\textsuperscript{1} and event-free survival in
+DESTINY-Breast11 is immature (hazard ratio 0.56, 95\% confidence
+interval 0.26 to 1.17). The trials differed in era, stage, hormone
+receptor mix (0\% to 100\%), region and pathology review (table 1), and
+several nodes combined different schedules (weekly and three weekly
+taxanes, concurrent and sequential anthracyclines, anthracyclines with
+or without carboplatin, and HP with or without endocrine treatment or
+later chemotherapy), which may reduce the plausibility of transitivity.
+Hormone receptor status, the most plausible effect modifier of pCR in
+HER2 positive disease, could not be examined because arm level counts by
+hormone receptor status were not reported consistently.
+
+Several counts came from regulatory labels, registry results or
+companion papers, or were derived from percentages, and for TRYPHAENA
+the label and the primary publication disagree; excluding or replacing
+these counts changed the indirect contrasts but not the conclusions.
+Confidence ratings covered four of the six CINeMA domains, with a range
+of no clinically important difference and rules that we set after a
+first draft. We searched two databases without Embase, CENTRAL or
+conference proceedings, and the SHR-A1811 trial was found through the
+comparator search rather than a targeted one, so trials reported only at
+meetings may have been missed. The protocol was not registered, and four
+sensitivity analyses and the exchangeability check were added after the
+main analysis. Finally, screening, extraction and risk of bias
+assessment were performed by independent instances of a large language
+model working to criteria designed by people. Agreement between
+instances was high and each number can be traced to its source, but no
+human reviewer verified the extracted counts, and errors shared by both
+instances would not have been detected.
+
+\subsection{Implications for clinicians and
+policymakers}\label{implications-for-clinicians-and-policymakers}
+
+For patients who would otherwise receive anthracycline based
+chemotherapy, DESTINY-Breast11 shows that T-DXd followed by THP gives a
+higher pCR rate, with fewer severe and serious adverse events and less
+left ventricular dysfunction. This is the basis of its regulatory
+approval. Our network adds that a new trial in a different population
+could find a smaller or no advantage (95\% prediction interval 0.53 to
+4.81). For patients who would receive THP or TCbHP, the evidence cannot
+show that T-DXd followed by THP is better. The choice should take
+toxicity, cost and access into account until direct comparisons report.
+Interstitial lung disease occurred at similar rates with T-DXd-THP and
+ddAC-THP in DESTINY-Breast11, but each arm had one fatal event, so
+centres that adopt the regimen need protocols for early recognition and
+management of pneumonitis. T-DXd alone should not replace the taxane-HP
+phase outside clinical trials.
+
+\subsection{Implications for research}\label{implications-for-research}
+
+Three questions remain open. Firstly, direct comparisons of T-DXd
+followed by THP with TCbHP or taxane based regimens are needed. ARIADNE,
+EXTEND and WSG ADAPT-HER2-IV should be added to this network when they
+report. Secondly, whether the pCR advantage translates into longer
+event-free survival will be known only when DESTINY-Breast11 matures.
+Because trial level associations between pCR and survival are weak, the
+network should be updated with event-free survival rather than pCR
+alone. Thirdly, arm level counts or individual patient data by hormone
+receptor status would allow the most plausible effect modifier to be
+examined. Future updates should be registered prospectively, should
+search Embase, CENTRAL and conference proceedings, and should include
+human verification of the extracted data.
+
+\subsection{Conclusions}\label{conclusions}
+
+T-DXd followed by THP may increase pCR compared with anthracycline based
+chemotherapy followed by THP. Confidence in this comparison is low, and
+it rests on a single trial. Whether T-DXd followed by THP outperforms
+anthracycline-free THP or carboplatin based regimens is unknown.
+Head-to-head trials and mature survival data are needed before it can be
+regarded as the preferred regimen.
+
+\section*{Statements}\label{statements}
+\addcontentsline{toc}{section}{Statements}
+
+\textbf{Authors} {[}Author names, affiliations and ORCID identifiers to
+be completed.{]}
+
+\textbf{Contributors} {[}CRediT contributor roles to be completed. The
+guarantor accepts full responsibility for the work and the conduct of
+the study, had access to the data, and controlled the decision to
+publish.{]} The analysis was produced with the meta-pipe pipeline.
+Screening, data extraction, risk of bias assessment and drafting were
+performed by a large language model, as described in the methods and the
+supplementary AI-use disclosure. The authors take responsibility for the
+content.
+
+\textbf{Funding} {[}To be completed.{]}
+
+\textbf{Competing interests} {[}To be completed after each author has
+completed the ICMJE uniform disclosure form.{]}
+
+\textbf{Ethical approval} Not required: the review used published,
+aggregate data.
+
+\textbf{Data sharing} The extraction files, prompts, language model
+outputs, analysis scripts and model outputs are available in the project
+repository {[}archived copy with a persistent identifier to be added{]}.
+
+\textbf{Use of artificial intelligence} A large language model ({[}model
+name and version to be completed{]}) performed screening, data
+extraction, risk of bias assessment and drafting under the direction of
+the authors (see methods and supplementary material). No human reviewer
+verified the extracted data before submission.
+
+\textbf{Transparency} {[}The guarantor's transparency declaration to be
+completed.{]}
+
+\textbf{Dissemination to participants and related patient and public
+communities} Not applicable; no participants were recruited.
+
+\textbf{Provenance and peer review} Not commissioned.
+
+\begin{landscape}
+
+\section*{Tables}\label{tables}
+\addcontentsline{toc}{section}{Tables}
+
+\textbf{Table 1 \textbar{} Characteristics of the randomised trials
+included in the network meta-analysis of pathological complete response
+(pCR)}
+
+Events are total pCR (ypT0/is ypN0) over the number randomised. Where a
+trial reported pCR only in a modified intention-to-treat (mITT) or
+evaluable population, events were placed over randomised denominators,
+so that patients without an evaluable specimen count as not achieving
+pCR. The two anthracycline containing arms of TRYPHAENA (concurrent and
+sequential) are pooled into one arm. Where the source gave only a
+percentage, events were derived from the percentage and the denominator
+(``from \%''). DESTINY-Breast11 has two RoB 2 judgements because its
+T-DXd-alone arm closed early, leaving partly non-concurrent controls for
+that comparison. HR+=hormone receptor positive; LA=locally advanced;
+Label=pertuzumab prescribing information; N+=node positive; NR=not
+reported; RoB 2=revised Cochrane risk of bias tool for randomised
+trials. *The primary publication of TRYPHAENA reports lower rates
+(45.3\% and 50.7\% for the anthracycline arms, 51.9\% for TCbHP), seen
+by us only as a secondary citation; these were used in a sensitivity
+analysis (table 3).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1176}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0588}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0735}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1029}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0588}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1176}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0882}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.2794}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1029}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Trial
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Year
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Design
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Population
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+HR+, \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+pCR definition; pathology
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source of counts
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Arms: pCR events/randomised (\%)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+RoB 2 (pCR)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NeoSphere\textsuperscript{4} & 2012 & Phase II, Global & Operable, LA or
+inflammatory & 47 & ypT0/is ypN0 & Label (tpCR) & HP (chemotherapy-free
+start) 12/107 (11.2\%); TH 23/107 (21.5\%); THP 42/107 (39.3\%); TP
+17/96 (17.7\%) & Some concerns \\
+TRYPHAENA\textsuperscript{5} & 2013 & Phase II, Global & Operable, LA or
+inflammatory & \textasciitilde50 & ypT0/is ypN0 & Label (\% x ITT N)* &
+Anthracycline-THP 82/148 (55.4\%); TCbHP 49/77 (63.6\%) & Some
+concerns \\
+WSG-ADAPT-HER2+/HR-\textsuperscript{32} & 2017 & Phase II, Europe &
+cT1-4c cN0-3 & 0 & ypT0/is ypN0 & Abstract (from \%) & HP
+(chemotherapy-free start) 33/92 (35.9\%); THP 38/42 (90.5\%) & Some
+concerns \\
+KRISTINE\textsuperscript{33} & 2018 & Phase III, Global & Stage II-III &
+NR & ypT0/is ypN0; local & Abstract & TCbHP 123/221 (55.7\%); T-DM1+P
+99/223 (44.4\%) & Some concerns \\
+TRAIN-2\textsuperscript{6} & 2018 & Phase III, Europe & Stage II-III &
+58 & ypT0/is ypN0 & Abstract & Anthracycline-THP 141/219 (64.4\%); TCbHP
+140/219 (63.9\%) & Some concerns \\
+Neo-peaks (JBCRG20)\textsuperscript{34} & 2020 & Phase II, Japan &
+cT1c-3 cN0-1 & 59 & Comprehensive pCR, ypT0/is ypN0; central & Full text
+& TCbHP 29/51 (56.9\%); T-DM1+P 58/101 (57.4\%) & Low \\
+PEONY\textsuperscript{35} & 2020 & Phase III, Asia & T2-3 N0-1 or LA &
+NR & ypT0/is ypN0; independent review & Abstract & TH 24/110 (21.8\%);
+THP 86/219 (39.3\%) & Low \\
+PHERGain\textsuperscript{30} & 2021 & Phase II, Europe & Stage I-IIIA &
+66 & ypT0/is ypN0; local & Companion paper (HER2DX) & HP
+(chemotherapy-free start) 101/285 (35.4\%); TCbHP 50/71 (70.4\%) & Some
+concerns \\
+PREDIX HER2\textsuperscript{36} & 2021 & Phase II, Europe &
+\textgreater20 mm and/or N+ & 63 & ypT0/is ypN0 & Full text & T-DM1
+43/99 (43.4\%); THP 45/103 (43.7\%) & Some concerns \\
+WSG-TP-II\textsuperscript{31} & 2023 & Phase II, Europe & Stage I-III,
+HR+ & 100 & ypT0/is ypN0; local & Full text (from \%) & HP
+(chemotherapy-free start) 23/100 (23.0\%); THP 57/107 (53.3\%) & Some
+concerns \\
+HELEN-006\textsuperscript{9} & 2025 & Phase III, China & Stage II-III &
+NR & ypT0/is ypN0; mITT & Abstract & TCbHP 194/346 (56.1\%); THP 220/343
+(64.1\%) & Some concerns \\
+SHR-A1811 (Li 2025)\textsuperscript{37} & 2025 & Phase II, China & Stage
+II-III & \textasciitilde45 & Not stated & Abstract (from \%) & SHR-A1811
+55/87 (63.2\%); TCbHP 58/90 (64.4\%) & Some concerns \\
+DESTINY-Breast11\textsuperscript{11} & 2026 & Phase III, Global & High
+risk (\textgreater=cT3 N0 or N+) & 73 & ypT0/is ypN0; central & Full
+text, registry & Anthracycline-THP 180/320 (56.3\%); T-DXd 123/286
+(43.0\%); T-DXd-THP 216/321 (67.3\%) & Some concerns (T-DXd); Low
+(T-DXd-THP) \\
+neoCARHP\textsuperscript{10} & 2026 & Phase III, China & Stage II-III &
+63 & ypT0/is ypN0; local, mITT & Full text & TCbHP 253/387 (65.4\%); THP
+245/387 (63.3\%) & Some concerns \\
+\end{longtable}
+
+\newpage{}
+
+\textbf{Table 2 \textbar{} Network estimates of pathological complete
+response for each regimen compared with anthracycline based chemotherapy
+followed by THP}
+
+Bayesian random effects model (primary analysis) and frequentist random
+effects model (restricted maximum likelihood; sensitivity analysis). An
+odds ratio (OR) above 1 favours the listed regimen. P(OR\textgreater1)
+is the posterior probability that the regimen gives more pCRs than
+anthracycline-THP. Categories follow the GRADE minimally contextualised
+approach with the null effect as the threshold. Confidence was rated
+from the Bayesian estimates on four of the six CINeMA domains
+(within-study bias, imprecision, heterogeneity, incoherence) with the
+rules in supplementary table S10; indirectness and reporting bias were
+not rated. CI=confidence interval; CrI=credible interval; PrI=prediction
+interval (expected effect in a new trial); SUCRA=surface under the
+cumulative ranking curve; rank 1=highest pCR. HP (chemotherapy-free
+start)=trastuzumab and pertuzumab without chemotherapy as the randomised
+initial treatment, including arms in which non-responders later received
+chemotherapy.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1304}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1304}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1014}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0580}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0580}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1014}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1304}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0580}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1304}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1014}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Regimen (vs anthracycline-THP)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bayesian OR (95\% CrI)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+95\% PrI
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+P(OR\textgreater1), \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SUCRA, \%
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median rank (95\% CrI)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Frequentist OR (95\% CI)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Direct trials
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Category (minimally contextualised)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Confidence (CINeMA, 4/6 domains)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+T-DXd-THP & 1.60 (0.72 to 3.52) & 0.53 to 4.81 & 91 & 86 & 2 (1 to 8) &
+1.60 (1.00 to 2.55) & 1 & Not convincingly different & Low \\
+THP & 1.32 (0.63 to 3.01) & 0.48 to 4.08 & 81 & 79 & 3 (1 to 6) & 1.29
+(0.78 to 2.13) & 0 & Not convincingly different & Very low \\
+T-DM1 & 1.30 (0.41 to 4.37) & 0.34 to 5.25 & 70 & 74 & 3 (1 to 9) & 1.27
+(0.56 to 2.91) & 0 & Not convincingly different & Very low \\
+TCbHP & 1.14 (0.63 to 2.12) & 0.45 to 3.01 & 69 & 68 & 4 (2 to 7) & 1.13
+(0.75 to 1.69) & 2 & Not convincingly different & Very low \\
+SHR-A1811 & 1.08 (0.36 to 3.40) & 0.29 to 4.16 & 56 & 63 & 5 (1 to 10) &
+1.07 (0.47 to 2.40) & 0 & Not convincingly different & Very low \\
+Anthracycline-THP (reference) & 1 (reference) & & & 58 & 5 (2 to 8) & &
+& & \\
+T-DM1+P & 0.84 (0.37 to 2.14) & 0.27 to 2.81 & 32 & 47 & 7 (2 to 9) &
+0.83 (0.46 to 1.49) & 0 & Not convincingly different & Very low \\
+T-DXd & 0.58 (0.26 to 1.30) & 0.20 to 1.75 & 7 & 29 & 8 (3 to 11) & 0.59
+(0.37 to 0.94) & 1 & Not convincingly different & Very low \\
+TH & 0.55 (0.22 to 1.49) & 0.17 to 1.97 & 9 & 27 & 9 (4 to 10) & 0.55
+(0.28 to 1.07) & 0 & Not convincingly different & Very low \\
+TP & 0.43 (0.14 to 1.35) & 0.11 to 1.68 & 6 & 18 & 10 (5 to 11) & 0.43
+(0.18 to 0.98) & 0 & Not convincingly different & Very low \\
+HP (chemotherapy-free start) & 0.23 (0.10 to 0.54) & 0.08 to 0.72 & 0 &
+2 & 11 (10 to 11) & 0.24 (0.14 to 0.44) & 0 & Less effective &
+Moderate \\
+\end{longtable}
+
+\newpage{}
+
+\textbf{Table 3 \textbar{} Sensitivity analyses: odds ratios (95\%
+credible intervals) for pathological complete response and posterior
+probability that the odds ratio exceeds 1 (Bayesian models)}
+
+The first column is informed by DESTINY-Breast11 alone, so its point
+estimate cannot change when other trials are removed or re-coded; only
+the width of its interval reflects the assumed between-trial
+heterogeneity. The contrasts with THP and TCbHP are indirect and are the
+ones that the sensitivity analyses can inform. The analyses with
+empirical heterogeneity priors (Turner 2015 and 2012), TRYPHAENA
+publication counts and a separate node for the TRAIN-2 anthracycline arm
+were added after the primary analysis (post hoc). ITT=intention to
+treat.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0625}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1719}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1719}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1719}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1719}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Analysis
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Trials
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+T-DXd-THP vs anthracycline-THP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+T-DXd-THP vs THP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+T-DXd-THP vs TCbHP
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+T-DXd vs anthracycline-THP
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Primary (random effects, U(0,2) prior, ITT) & 14 & 1.60 (0.72 to 3.52);
+91\% & 1.22 (0.37 to 3.56); 68\% & 1.41 (0.51 to 3.77); 80\% & 0.58
+(0.26 to 1.30); 7\% \\
+Fixed effect & 14 & 1.60 (1.16 to 2.20); 100\% & 1.28 (0.78 to 2.09);
+83\% & 1.45 (0.92 to 2.28); 95\% & 0.59 (0.42 to 0.81); 0\% \\
+Half-normal(0, 0.5) heterogeneity prior & 14 & 1.60 (0.82 to 3.11); 94\%
+& 1.23 (0.46 to 3.03); 69\% & 1.42 (0.60 to 3.21); 82\% & 0.59 (0.30 to
+1.16); 5\% \\
+Empirical prior, Turner 2015 & 14 & 1.61 (0.82 to 3.13); 93\% & 1.22
+(0.45 to 3.04); 68\% & 1.42 (0.59 to 3.28); 82\% & 0.59 (0.30 to 1.13);
+5\% \\
+Empirical prior, Turner 2012 & 14 & 1.60 (0.92 to 2.80); 96\% & 1.24
+(0.53 to 2.66); 73\% & 1.43 (0.68 to 2.91); 86\% & 0.59 (0.33 to 1.01);
+3\% \\
+Evaluable-patient denominators & 14 & 1.60 (0.76 to 3.45); 93\% & 1.13
+(0.38 to 3.19); 62\% & 1.34 (0.52 to 3.46); 78\% & 0.59 (0.28 to 1.25);
+6\% \\
+Excluding T-DXd-alone arm & 14 & 1.60 (0.73 to 3.58); 92\% & 1.23 (0.37
+to 3.51); 68\% & 1.42 (0.51 to 3.80); 81\% & not estimable (arm
+excluded) \\
+Excluding response-adapted trials & 12 & 1.60 (0.53 to 4.81); 88\% &
+1.24 (0.25 to 5.73); 66\% & 1.40 (0.33 to 5.33); 76\% & 0.58 (0.20 to
+1.80); 11\% \\
+Excluding counts derived from percentages & 10 & 1.60 (0.72 to 3.62);
+92\% & 1.44 (0.41 to 5.28); 78\% & 1.63 (0.51 to 5.28); 86\% & 0.59
+(0.26 to 1.35); 7\% \\
+Excluding China-only trials & 11 & 1.61 (0.54 to 4.88); 88\% & 1.02
+(0.13 to 6.50); 51\% & 1.41 (0.35 to 5.46); 77\% & 0.59 (0.19 to 1.81);
+11\% \\
+TRYPHAENA publication counts & 14 & 1.60 (0.76 to 3.43); 92\% & 1.31
+(0.43 to 3.62); 74\% & 1.52 (0.58 to 3.87); 85\% & 0.59 (0.27 to 1.24);
+6\% \\
+TRAIN-2 anthracycline arm split & 14 & 1.61 (0.62 to 4.08); 90\% & 0.96
+(0.21 to 4.01); 47\% & 1.12 (0.27 to 4.30); 58\% & 0.59 (0.23 to 1.49);
+8\% \\
+\end{longtable}
+
+\end{landscape}
+
+\section*{Figures}\label{figures}
+\addcontentsline{toc}{section}{Figures}
+
+\begin{figure}
+
+\centering{
+
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio]{figures/prisma_flow.png}
+
+}
+
+\caption{\label{fig-prisma}PRISMA 2020 flow diagram of study selection.
+Records were identified in two search rounds of PubMed and Scopus;
+ClinicalTrials.gov results, the pertuzumab label and meeting reports
+supplied outcome data only. Counts of reports and of trials are given
+separately because several trials had more than one report; exclusion
+reasons are counted by study. pCR=pathological complete response;
+T-DXd=trastuzumab deruxtecan.}
+
+\end{figure}%
+
+\newpage{}
+
+\begin{figure}
+
+\centering{
+
+\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio]{figures/fig1_network.png}
+
+}
+
+\caption{\label{fig-network}Network of randomised neoadjuvant trials in
+HER2 positive early breast cancer. Node size is proportional to the
+number of randomised patients and line width to the number of trials.
+The two T-DXd nodes are connected to the network only through
+DESTINY-Breast11. HP in the graph is HP (chemotherapy-free start).
+Anthracycline-THP=anthracycline based chemotherapy followed by THP;
+HP=trastuzumab and pertuzumab without chemotherapy as the initial
+treatment (HP (chemotherapy-free start) in the tables);
+SHR-A1811=trastuzumab rezetecan; TCbHP=docetaxel, carboplatin,
+trastuzumab and pertuzumab; T-DXd=trastuzumab deruxtecan; THP=taxane,
+trastuzumab and pertuzumab; T-DM1=trastuzumab emtansine; T-DM1+P=T-DM1
+plus pertuzumab; TH=taxane and trastuzumab; TP=taxane and pertuzumab.}
+
+\end{figure}%
+
+\newpage{}
+
+\begin{figure}
+
+\centering{
+
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio]{figures/bayes_forest_main.png}
+
+}
+
+\caption{\label{fig-forest}Network estimates of pCR for each regimen
+compared with anthracycline based chemotherapy followed by THP (Bayesian
+random effects model). Squares show odds ratios and lines 95\% credible
+intervals (CrI); the diamond marks the reference regimen. An odds ratio
+above 1 favours the listed regimen. pCR=pathological complete response;
+SUCRA=surface under the cumulative ranking curve; T-DXd=trastuzumab
+deruxtecan; THP=taxane, trastuzumab and pertuzumab. Other regimen
+abbreviations as in fig~\ref{fig-network}.}
+
+\end{figure}%
+
+\newpage{}
+
+\begin{figure}
+
+\centering{
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{figures/sensitivity_forest.png}
+
+}
+
+\caption{\label{fig-sens}Sensitivity analyses for T-DXd followed by THP.
+Odds ratios for pCR against anthracycline based chemotherapy followed by
+THP (filled squares), THP (open squares) and TCbHP (triangles) in the
+primary analysis and 11 sensitivity analyses (Bayesian models); lines
+are 95\% credible intervals (CrI). The contrast with anthracycline-THP
+is informed by DESTINY-Breast11 alone, so its point estimate cannot
+change; the contrasts with THP and TCbHP are indirect. The empirical
+prior (Turner 2015 and 2012), TRYPHAENA publication count and TRAIN-2
+split analyses were post hoc. ITT=intention to treat; pCR=pathological
+complete response; TCbHP=taxane, carboplatin, trastuzumab and
+pertuzumab; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and
+pertuzumab.}
+
+\end{figure}%
+
+\newpage{}
+
+\begin{figure}
+
+\centering{
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{figures/rob2_traffic_light.png}
+
+}
+
+\caption{\label{fig-rob}Risk of bias (RoB 2) for pCR by trial and
+domain. + indicates low risk and − some concerns; no trial was at high
+risk. DESTINY-Breast11 is assessed separately for its two T-DXd
+comparisons: low risk for T-DXd-THP versus anthracycline-THP and some
+concerns for T-DXd alone, whose arm closed early and had partly
+non-concurrent controls. Domains: D1=randomisation process;
+D2=deviations from intended interventions; D3=missing outcome data;
+D4=measurement of the outcome; D5=selection of the reported result.
+pCR=pathological complete response; RoB 2=Cochrane risk of bias tool for
+randomised trials, version 2; T-DXd=trastuzumab deruxtecan; THP=taxane,
+trastuzumab and pertuzumab.}
+
+\end{figure}%
+
+\newpage{}
+
+\section*{Supplementary figures}\label{supplementary-figures}
+\addcontentsline{toc}{section}{Supplementary figures}
+
+\textbf{Supplementary figure S1.} League table from the frequentist
+random effects model (restricted maximum likelihood). Each cell gives
+the odds ratio (95\% confidence interval) for the regimen in the row
+compared with the regimen in the column; network estimates are in the
+lower triangle and direct estimates in the upper triangle. Estimates in
+bold have intervals that exclude 1 as printed (two decimal places); the
+direct and network estimates for T-DXd-THP versus anthracycline-THP
+(lower bound 1.002) are therefore not bold. Regimens are ordered by
+P-score (the frequentist analogue of SUCRA: the mean certainty that a
+regimen is better than the others). HP in the table is HP
+(chemotherapy-free start); other regimen abbreviations as in
+fig~\ref{fig-network}.
+
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{figures/fig2_league.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S2.} Rankograms from the primary Bayesian
+model, ordered by SUCRA. Bars show the probability of each rank (rank
+1=highest pCR) and the line the cumulative probability. pCR=pathological
+complete response; SUCRA=surface under the cumulative ranking curve;
+regimen abbreviations as in fig~\ref{fig-network}.
+
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio]{figures/bayes_rankogram_main.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S3.} Node splitting in the primary Bayesian
+model: direct (filled squares), indirect (open squares) and network
+(diamonds) odds ratios with 95\% credible intervals for the four
+comparisons that could be split, with the P value for inconsistency. An
+odds ratio above 1 favours the first-named regimen. Regimen
+abbreviations as in fig~\ref{fig-network}.
+
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio]{figures/bayes_nodesplit_main.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S4.} Comparison adjusted funnel plot. Each
+point is a trial specific estimate centred on the pooled estimate for
+its comparison; dashed lines show the pseudo 95\% confidence region, and
+the Egger test P value is shown. Comparisons are oriented so that the
+higher-ranked regimen (by P-score) is the first treatment. Points at an
+odds ratio of 1 are comparisons informed by a single trial, whose
+estimate equals the pooled estimate.
+
+\includegraphics[width=0.8\linewidth,height=\textheight,keepaspectratio]{figures/figS3_funnel.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S5.} Markov chain Monte Carlo trace plots
+for the basic parameters and the heterogeneity standard deviation of the
+primary Bayesian model, with the potential scale reduction factor
+(R-hat) for each. Four chains of 50 000 iterations after 5000 adaptation
+iterations, thinned by 10 (5000 retained draws per chain). log OR=log
+odds ratio of the first-named regimen against the second;
+SD=between-trial standard deviation; regimen abbreviations as in
+fig~\ref{fig-network}.
+
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio]{figures/bayes_trace_main.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S6.} Exchangeability check (post hoc): pCR
+rate of every arm plotted against candidate effect modifiers (year of
+publication, conduct in China only, risk of bias), with arms of the same
+trial joined. Parallel lines within trials support exchangeable relative
+effects even when absolute rates differ between trials. pCR=pathological
+complete response.
+
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio]{figures/exchangeability_arms.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S7.} Trial level pCR rate (mean of the
+arms) by regimen. Regimens tested in trials with higher or lower
+baseline pCR rates would bias estimators that compare average absolute
+risks. pCR=pathological complete response.
+
+\includegraphics[width=0.85\linewidth,height=\textheight,keepaspectratio]{figures/exchangeability_baseline.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S8.} L'Abbé plot: pCR rate in each regimen
+arm against the rate in the comparator arm of the same trial.
+pCR=pathological complete response.
+
+\includegraphics[width=0.8\linewidth,height=\textheight,keepaspectratio]{figures/exchangeability_labbe.png}
+
+\newpage{}
+
+\textbf{Supplementary figure S9.} Odds ratios against anthracycline-THP
+from the contrast-based network model (primary), direct evidence only,
+an arm-based model that pools absolute risks (pcnetmeta) and naive
+pooling of arms (diagnostic only; breaks randomisation). Lines are 95\%
+confidence or credible intervals. Regimen abbreviations as in
+fig~\ref{fig-network}.
+
+\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio]{figures/exchangeability_models.png}
+
+\section*{Supplementary materials}\label{supplementary-materials}
+\addcontentsline{toc}{section}{Supplementary materials}
+
+The supplementary files are built by \texttt{build\_supplement.py} from
+the analysis outputs:
+
+\begin{itemize}
+\tightlist
+\item
+  table S1: full PubMed and Scopus search strategies for both rounds
+\item
+  table S2: the 31 trials or analyses excluded at full text, with
+  reasons
+\item
+  table S3: design, population and regimen details
+\item
+  table S4: RoB 2 judgements by domain, with rationale
+\item
+  table S5: arm level pCR counts with intention-to-treat and evaluable
+  denominators
+\item
+  table S6: network geometry
+\item
+  table S7: Bayesian league table
+\item
+  table S8: SUCRA values and probabilities of being best
+\item
+  table S9: all sensitivity analyses for the key contrasts
+\item
+  table S10: confidence ratings (CINeMA domains) and posterior
+  probabilities for all 55 pairwise comparisons
+\item
+  table S11: estimates from the exchangeability check
+\item
+  the completed PRISMA-NMA checklist
+\item
+  the use of artificial intelligence, reported following RAISE (below)
+\end{itemize}
+
+\subsection{Supplementary: use of artificial
+intelligence}\label{supplementary-use-of-artificial-intelligence}
+
+Reported following RAISE (Responsible use of AI in evidence SynthEsis;
+JBI Evid Synth 2025, doi:10.11124/JBIES-25-00480). The review team takes
+full responsibility for every decision and for the content of this
+review.
+
+\subsection{Tools and tasks}\label{tools-and-tasks}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Task
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Interface
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Runs
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Records
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Period
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+data extraction, extractor 1 & agent subagents & {[}model name and
+version{]} & 1 & 43 & 2026-12-08 to 2026-12-08 \\
+data extraction, extractor 2 & agent subagents & {[}model name and
+version{]} & 1 & 45 & 2026-12-08 to 2026-12-08 \\
+full-text eligibility and network mapping & agent subagents & {[}model
+name and version{]} & 1 & 45 & 2026-12-08 to 2026-12-08 \\
+manuscript drafting and internal review & agent subagents & {[}model
+name and version{]} & 1 & 1 & 2026-12-08 to 2026-12-08 \\
+risk of bias (RoB 2) & agent subagents & {[}model name and version{]} &
+1 & 17 & 2026-12-08 to 2026-12-08 \\
+title/abstract screening, reviewer 1 & agent subagents & {[}model name
+and version{]} & 1 & 492 & 2026-12-08 to 2026-12-08 \\
+title/abstract screening, reviewer 2 & agent subagents & {[}model name
+and version{]} & 1 & 492 & 2026-12-08 to 2026-12-08 \\
+\end{longtable}
+
+\subsection{Human oversight and
+performance}\label{human-oversight-and-performance}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Records
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Agreement R1 vs R2
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cohen's kappa
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+R1 vs final
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+R2 vs final
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+R1 recall of final includes
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+R2 recall of final includes
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Title/abstract (round-01) & 492 & 98.6\% & 0.95 & 99.8\% & 98.8\% &
+100.0\% & 100.0\% \\
+\end{longtable}
+
+Decisions are compared as keep (include, maybe, unclear, advance) versus
+exclude, because uncertain records went forward to the next stage.
+Recall = share of records the final decision kept that this reviewer
+also kept.
+
+\subsection{Statements to complete}\label{statements-to-complete}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Role of AI:} every reviewer role (both screeners, both
+  extractors, risk of bias) was taken by an independently prompted AI
+  instance; no human verified the final decisions or extracted data.
+  Name the person who will verify them before submission, or keep this
+  limitation in the abstract.
+\item
+  \textbf{Prompts:} the prompts are in the pipeline repository
+  (\texttt{tooling/python/ai\_screen.py}, \texttt{assess\_rob2.py},
+  \texttt{extract\_arms\_llm.py}) at the commit used; give the commit
+  hash.
+\item
+  \textbf{Validation:} how agreement with human reviewers was measured
+  (table above) and the threshold that was required (kappa ≥ 0.60).
+\item
+  \textbf{Limitations:} model versions change over time; outputs are not
+  fully reproducible; the model may be less accurate for non-English or
+  poorly reported studies.
+\item
+  \textbf{Conflicts of interest:} none of the authors has a financial
+  relationship with the AI provider (edit if not true).
+\end{itemize}
+
+\section*{References}\label{references}
+\addcontentsline{toc}{section}{References}
+
+\phantomsection\label{refs}
+\begin{CSLReferences}{0}{1}
+\bibitem[\citeproctext]{ref-cortazar2014pcr}
+\CSLLeftMargin{1. }%
+\CSLRightInline{Cortazar P, Zhang L, Untch M, et al.
+\href{https://doi.org/10.1016/S0140-6736(13)62422-8}{Pathological
+complete response and long-term clinical benefit in breast cancer: The
+CTNeoBC pooled analysis.} Lancet. 2014;384(9938):164--72. }
+
+\bibitem[\citeproctext]{ref-vonminckwitz2019katherine}
+\CSLLeftMargin{2. }%
+\CSLRightInline{Minckwitz G von, Huang C, Mano M, et al.
+\href{https://doi.org/10.1056/NEJMoa1814017}{Trastuzumab emtansine for
+residual invasive HER2-positive breast cancer.} N Engl J Med.
+2019;380(7):617--28. }
+
+\bibitem[\citeproctext]{ref-loibl2026db05}
+\CSLLeftMargin{3. }%
+\CSLRightInline{Loibl S, Park Y, Shao Z, et al.
+\href{https://doi.org/10.1056/NEJMoa2514661}{Trastuzumab deruxtecan in
+residual {HER2}-positive early breast cancer}. N Engl J Med.
+2026;394(9):845--57. }
+
+\bibitem[\citeproctext]{ref-GianniL201222153890}
+\CSLLeftMargin{4. }%
+\CSLRightInline{Gianni L, Pienkowski T, Im Y, et al.
+\href{https://doi.org/10.1016/S1470-2045(11)70336-9}{Efficacy and safety
+of neoadjuvant pertuzumab and trastuzumab in women with locally
+advanced, inflammatory, or early HER2-positive breast cancer
+(NeoSphere): A randomised multicentre, open-label, phase 2 trial.}
+Lancet Oncol. 2012;13(1):25--32. }
+
+\bibitem[\citeproctext]{ref-SchneeweissA201323704196}
+\CSLLeftMargin{5. }%
+\CSLRightInline{Schneeweiss A, Chia S, Hickish T, et al.
+\href{https://doi.org/10.1093/annonc/mdt182}{Pertuzumab plus trastuzumab
+in combination with standard neoadjuvant anthracycline-containing and
+anthracycline-free chemotherapy regimens in patients with HER2-positive
+early breast cancer: A randomized phase II cardiac safety study
+(TRYPHAENA).} Ann Oncol. 2013;24(9):2278--84. }
+
+\bibitem[\citeproctext]{ref-vanRamshorstMS201830413379}
+\CSLLeftMargin{6. }%
+\CSLRightInline{Ramshorst M van, Voort A van der, Werkhoven E van, et
+al. \href{https://doi.org/10.1016/S1470-2045(18)30570-9}{Neoadjuvant
+chemotherapy with or without anthracyclines in the presence of dual HER2
+blockade for HER2-positive breast cancer (TRAIN-2): A multicentre,
+open-label, randomised, phase 3 trial.} Lancet Oncol.
+2018;19(12):1630--40. }
+
+\bibitem[\citeproctext]{ref-nagayama2014nma}
+\CSLLeftMargin{7. }%
+\CSLRightInline{Nagayama A, Hayashida T, Jinno H, et al.
+\href{https://doi.org/10.1093/jnci/dju203}{Comparative effectiveness of
+neoadjuvant therapy for {HER2}-positive breast cancer: A network
+meta-analysis}. J Natl Cancer Inst. 2014;106(9):dju203. }
+
+\bibitem[\citeproctext]{ref-villacampa2023landscape}
+\CSLLeftMargin{8. }%
+\CSLRightInline{Villacampa G, Matikas A, Oliveira M, et al.
+\href{https://doi.org/10.1016/j.ejca.2023.03.042}{Landscape of
+neoadjuvant therapy in {HER2}-positive breast cancer: A systematic
+review and network meta-analysis}. Eur J Cancer. 2023;190:112885. }
+
+\bibitem[\citeproctext]{ref-ChenXC202539612919}
+\CSLLeftMargin{9. }%
+\CSLRightInline{Chen X, Jiao D, Qiao J, et al.
+\href{https://doi.org/10.1016/S1470-2045(24)00581-3}{De-escalated
+neoadjuvant weekly nab-paclitaxel with trastuzumab and pertuzumab versus
+docetaxel, carboplatin, trastuzumab, and pertuzumab in patients with
+HER2-positive early breast cancer (HELEN-006): A multicentre,
+randomised, phase 3 trial.} Lancet Oncol. 2025;26(1):27--36. }
+
+\bibitem[\citeproctext]{ref-GaoHF202641576297}
+\CSLLeftMargin{10. }%
+\CSLRightInline{Gao H, Ye G, Lin Y, et al.
+\href{https://doi.org/10.1200/JCO-25-02176}{Neoadjuvant taxane plus
+trastuzumab and pertuzumab with or without carboplatin in human
+epidermal growth factor receptor 2-positive breast cancer: The
+randomized noninferiority phase III neoCARHP trial.} J Clin Oncol.
+2026;44(17):1587--96. }
+
+\bibitem[\citeproctext]{ref-HarbeckN202641130363}
+\CSLLeftMargin{11. }%
+\CSLRightInline{Harbeck N, Modi S, Pusztai L, et al.
+\href{https://doi.org/10.1016/j.annonc.2025.10.019}{Neoadjuvant
+trastuzumab deruxtecan alone or followed by paclitaxel, trastuzumab, and
+pertuzumab for high-risk HER2-positive early breast cancer
+(DESTINY-Breast11): A randomised, open-label, multicentre, phase III
+trial.} Ann Oncol. 2026;37(2):166--79. }
+
+\bibitem[\citeproctext]{ref-fda2026tdxd}
+\CSLLeftMargin{12. }%
+\CSLRightInline{US Food and Drug Administration. FDA approves two
+separate indications for fam-trastuzumab deruxtecan-nxki for
+{HER2}-positive early-stage breast cancer {[}Internet{]}. Resources for
+information: approved drugs; 2026. Available from:
+\url{https://www.fda.gov/drugs/cancer-approvals/fda-approves-two-separate-indications-fam-trastuzumab-deruxtecan-nxki-her2-positive-early-stage}}
+
+\bibitem[\citeproctext]{ref-conforti2026db11critique}
+\CSLLeftMargin{13. }%
+\CSLRightInline{Conforti F, Sala I, Pala L, et al.
+\href{https://doi.org/10.1016/j.ejca.2026.116796}{Neoadjuvant
+trastuzumab deruxtecan for high-risk HER2-positive early breast cancer:
+Does the evidence support its use as a new standard-of-care?} Eur J
+Cancer. 2026;241:116796. }
+
+\bibitem[\citeproctext]{ref-zhou2026adc}
+\CSLLeftMargin{14. }%
+\CSLRightInline{Zhou S, Tan J, Moein M, et al.
+\href{https://doi.org/10.1007/s12094-026-04618-9}{Chemotherapy-sparing
+neoadjuvant strategies in {HER2}-positive early breast cancer: A
+subgroup-specific network meta-analysis in the {ADC} era}. Clin Transl
+Oncol. 2026; }
+
+\bibitem[\citeproctext]{ref-hutton2015prismanma}
+\CSLLeftMargin{15. }%
+\CSLRightInline{Hutton B, Salanti G, Caldwell D, et al.
+\href{https://doi.org/10.7326/M14-2385}{The PRISMA extension statement
+for reporting of systematic reviews incorporating network meta-analyses
+of health care interventions: Checklist and explanations.} Ann Intern
+Med. 2015;162(11):777--84. }
+
+\bibitem[\citeproctext]{ref-perjeta_label}
+\CSLLeftMargin{16. }%
+\CSLRightInline{Genentech, Inc. PERJETA (pertuzumab) injection, for
+intravenous use: Prescribing information {[}Internet{]}. US Food and
+Drug Administration; DailyMed; Available from:
+\url{https://dailymed.nlm.nih.gov/dailymed/search.cfm?labeltype=all&query=PERJETA}}
+
+\bibitem[\citeproctext]{ref-sterne2019rob2}
+\CSLLeftMargin{17. }%
+\CSLRightInline{Sterne J, Savović J, Page M, et al.
+\href{https://doi.org/10.1136/bmj.l4898}{RoB 2: A revised tool for
+assessing risk of bias in randomised trials.} BMJ. 2019;366:l4898. }
+
+\bibitem[\citeproctext]{ref-nikolakopoulou2020cinema}
+\CSLLeftMargin{18. }%
+\CSLRightInline{Nikolakopoulou A, Higgins J, Papakonstantinou T, et al.
+\href{https://doi.org/10.1371/journal.pmed.1003082}{CINeMA: An approach
+for assessing confidence in the results of a network meta-analysis.}
+PLoS Med. 2020;17(4):e1003082. }
+
+\bibitem[\citeproctext]{ref-gemtc}
+\CSLLeftMargin{19. }%
+\CSLRightInline{Valkenhoef G van, Lu G, Brock B de, et al.
+\href{https://doi.org/10.1002/jrsm.1054}{Automating network
+meta-analysis}. Res Synth Methods. 2012;3(4):285--99. }
+
+\bibitem[\citeproctext]{ref-brignardello2020minimal}
+\CSLLeftMargin{20. }%
+\CSLRightInline{Brignardello-Petersen R, Florez I, Izcovich A, et al.
+\href{https://doi.org/10.1136/bmj.m3900}{{GRADE} approach to drawing
+conclusions from a network meta-analysis using a minimally
+contextualised framework}. BMJ. 2020;371:m3900. }
+
+\bibitem[\citeproctext]{ref-netmeta}
+\CSLLeftMargin{21. }%
+\CSLRightInline{Balduzzi S, Rücker G, Nikolakopoulou A, et al.
+\href{https://doi.org/10.18637/jss.v106.i02}{Netmeta: An {R} package for
+network meta-analysis using frequentist methods}. J Stat Softw.
+2023;106(2):1--40. }
+
+\bibitem[\citeproctext]{ref-turner2015priors}
+\CSLLeftMargin{22. }%
+\CSLRightInline{Turner RM, Jackson D, Wei Y, et al.
+\href{https://doi.org/10.1002/sim.6381}{Predictive distributions for
+between-study heterogeneity and simple methods for their application in
+{Bayesian} meta-analysis}. Stat Med. 2015;34(6):984--98. }
+
+\bibitem[\citeproctext]{ref-turner2012priors}
+\CSLLeftMargin{23. }%
+\CSLRightInline{Turner RM, Davey J, Clarke MJ, et al.
+\href{https://doi.org/10.1093/ije/dys041}{Predicting the extent of
+heterogeneity in meta-analysis, using empirical data from the {Cochrane
+Database of Systematic Reviews}}. Int J Epidemiol. 2012;41(3):818--27. }
+
+\bibitem[\citeproctext]{ref-tu2024visualizing}
+\CSLLeftMargin{24. }%
+\CSLRightInline{Tu Y, Lai P, Huang Y, et al.
+\href{https://doi.org/10.1002/jrsm.1760}{Visualizing the assumptions of
+network meta-analysis}. Res Synth Methods. 2024;15:1175--82. }
+
+\bibitem[\citeproctext]{ref-tu2026exchangeability}
+\CSLLeftMargin{25. }%
+\CSLRightInline{Tu Y, Hodges J.
+\href{https://doi.org/10.1016/j.jval.2026.04.013}{The exchangeability
+assumption in network meta-analysis: Its meaning and evaluation}. Value
+Health. 2026;29:1851--6. }
+
+\bibitem[\citeproctext]{ref-lin2017pcnetmeta}
+\CSLLeftMargin{26. }%
+\CSLRightInline{Lin L, Zhang J, Hodges J, et al.
+\href{https://doi.org/10.18637/jss.v080.i05}{Performing arm-based
+network meta-analysis in {R} with the pcnetmeta package}. J Stat Softw.
+2017;80(5). }
+
+\bibitem[\citeproctext]{ref-LlombartCussacA202438995291}
+\CSLLeftMargin{27. }%
+\CSLRightInline{Llombart-Cussac A, Pérez-García J, Brasó-Maristany F, et
+al. \href{https://doi.org/10.1158/1078-0432.CCR-24-0464}{HER2DX genomic
+assay in HER2-positive early breast cancer treated with trastuzumab and
+pertuzumab: A correlative analysis from the PHERGain phase II trial.}
+Clin Cancer Res. 2024;30(18):4123--30. }
+
+\bibitem[\citeproctext]{ref-OSullivanCC202642911610}
+\CSLLeftMargin{28. }%
+\CSLRightInline{O'Sullivan C, Kalinsky K, Yau C, et al.
+\href{https://doi.org/10.1001/jamaoncol.2026.4258}{Rilvegostomig plus
+trastuzumab-deruxtecan for early-stage breast cancer: The i-SPY2.2
+randomized clinical trial.} JAMA Oncol. 2026; }
+
+\bibitem[\citeproctext]{ref-talent_nct}
+\CSLLeftMargin{29. }%
+\CSLRightInline{TALENT: Trastuzumab deruxtecan with or without
+anastrozole for HER2-low HR+ breast cancer in the neoadjuvant setting
+(NCT04553770) {[}Internet{]}. ClinicalTrials.gov; Available from:
+\url{https://clinicaltrials.gov/study/NCT04553770}}
+
+\bibitem[\citeproctext]{ref-PrezGarcaJM202134019819}
+\CSLLeftMargin{30. }%
+\CSLRightInline{Pérez-García J, Gebhart G, Ruiz Borrego M, et al.
+\href{https://doi.org/10.1016/S1470-2045(21)00122-4}{Chemotherapy
+de-escalation using an {18F-FDG-PET-based} pathological response-adapted
+strategy in patients with HER2-positive early breast cancer (PHERGain):
+A multicentre, randomised, open-label, non-comparative, phase 2 trial.}
+Lancet Oncol. 2021;22(6):858--71. }
+
+\bibitem[\citeproctext]{ref-GluzO202337166817}
+\CSLLeftMargin{31. }%
+\CSLRightInline{Gluz O, Nitz U, Christgen M, et al.
+\href{https://doi.org/10.1001/jamaoncol.2023.0646}{Efficacy of endocrine
+therapy plus trastuzumab and pertuzumab vs de-escalated chemotherapy in
+patients with hormone receptor-positive/ERBB2-positive early breast
+cancer: The neoadjuvant WSG-TP-II randomized clinical trial.} JAMA
+Oncol. 2023;9(7):946--54. }
+
+\bibitem[\citeproctext]{ref-NitzUA201728945833}
+\CSLLeftMargin{32. }%
+\CSLRightInline{Nitz U, Gluz O, Christgen M, et al.
+\href{https://doi.org/10.1093/annonc/mdx494}{De-escalation strategies in
+HER2-positive early breast cancer (EBC): Final analysis of the WSG-ADAPT
+HER2+/HR- phase II trial: Efficacy, safety, and predictive markers for
+12 weeks of neoadjuvant dual blockade with trastuzumab and pertuzumab ±
+weekly paclitaxel.} Ann Oncol. 2017;28(11):2768--72. }
+
+\bibitem[\citeproctext]{ref-HurvitzSA201829175149}
+\CSLLeftMargin{33. }%
+\CSLRightInline{Hurvitz S, Martin M, Symmans W, et al.
+\href{https://doi.org/10.1016/S1470-2045(17)30716-7}{Neoadjuvant
+trastuzumab, pertuzumab, and chemotherapy versus trastuzumab emtansine
+plus pertuzumab in patients with HER2-positive breast cancer (KRISTINE):
+A randomised, open-label, multicentre, phase 3 trial.} Lancet Oncol.
+2018;19(1):115--26. }
+
+\bibitem[\citeproctext]{ref-MasudaN202031953696}
+\CSLLeftMargin{34. }%
+\CSLRightInline{Masuda N, Ohtani S, Takano T, et al.
+\href{https://doi.org/10.1007/s10549-020-05524-6}{A randomized, 3-arm,
+neoadjuvant, phase 2 study comparing
+docetaxel + carboplatin + trastuzumab + pertuzumab (TCbHP), TCbHP
+followed by trastuzumab emtansine and pertuzumab (t-DM1+p), and t-DM1+p
+in HER2-positive primary breast cancer.} Breast Cancer Res Treat.
+2020;180(1):135--46. }
+
+\bibitem[\citeproctext]{ref-ShaoZ202031647503}
+\CSLLeftMargin{35. }%
+\CSLRightInline{Shao Z, Pang D, Yang H, et al.
+\href{https://doi.org/10.1001/jamaoncol.2019.3692}{Efficacy, safety, and
+tolerability of pertuzumab, trastuzumab, and docetaxel for patients with
+early or locally advanced ERBB2-positive breast cancer in asia: The
+PEONY phase 3 randomized clinical trial.} JAMA Oncol. 2020;6(3):e193692.
+}
+
+\bibitem[\citeproctext]{ref-HatschekT202134165503}
+\CSLLeftMargin{36. }%
+\CSLRightInline{Hatschek T, Foukakis T, Bjöhle J, et al.
+\href{https://doi.org/10.1001/jamaoncol.2021.1932}{Neoadjuvant
+trastuzumab, pertuzumab, and docetaxel vs trastuzumab emtansine in
+patients with ERBB2-positive breast cancer: A phase 2 randomized
+clinical trial.} JAMA Oncol. 2021;7(9):1360--7. }
+
+\bibitem[\citeproctext]{ref-LiJJ202540049447}
+\CSLLeftMargin{37. }%
+\CSLRightInline{Li J, Wang Z, Chen L, et al.
+\href{https://doi.org/10.1016/j.annonc.2025.02.011}{Efficacy and safety
+of neoadjuvant SHR-A1811 with or without pyrotinib in women with locally
+advanced or early HER2-positive breast cancer: A randomized, open-label,
+phase II trial.} Ann Oncol. 2025;36(6):651--9. }
+
+\end{CSLReferences}
+
+
+
+
+\end{document}
