@@ -1,5 +1,9 @@
 # Claude CLI flag inventory (for `ai_screen.py` and friends)
 
+> Applies only when `MA_LLM_BACKEND=claude` (or `auto` resolves to it). The scripts call the CLI through
+> `llm_backend.py`, which also supports codex, gemini, OpenAI-compatible endpoints and custom commands; see
+> `docs/AGENT_PORTABILITY.md`.
+
 Tools in `tooling/python/` that shell out to the `claude` CLI assume a
 specific set of flags exist. This file pins the minimum supported Claude
 Code version and documents exactly which flags are load-bearing, so a CLI

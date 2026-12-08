@@ -247,12 +247,13 @@ def main() -> None:
     args = parser.parse_args()
 
     root = Path(args.root).resolve()
-    skills_dir = root / ".claude" / "skills"
+    # Canonical modules live at the repo root (ma-*/SKILL.md); agent skill folders hold synced copies.
+    skills_dir = root
 
     results: dict[str, list[str]] = {}
     total = 0
 
-    for skill_dir in sorted(skills_dir.glob("ma-*")):
+    for skill_dir in sorted(d for d in skills_dir.glob("ma-*") if d.is_dir() and (d / "SKILL.md").exists()):
         skill_file = skill_dir / "SKILL.md"
         if not skill_file.exists():
             results[skill_dir.name] = [f"[{skill_dir.name}] SKILL.md not found"]

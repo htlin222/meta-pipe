@@ -13,7 +13,8 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2606.28363-B31B1B?style=flat-square&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2606.28363)
 [![Citations](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.openalex.org%2Fworks%2Fdoi%3A10.48550%2Farxiv.2606.28363&query=%24.cited_by_count&label=citations&color=blue&style=flat-square)](https://openalex.org/W7166693886)
 
-**meta-pipe** runs a full systematic review and meta-analysis with [Claude Code](https://claude.com/claude-code):
+**meta-pipe** runs a full systematic review and meta-analysis with **any coding agent** (Claude Code, Codex CLI,
+Gemini CLI, Cursor, Copilot, OpenCode, Aider...) or by hand:
 literature search, dual-review screening, data extraction, risk of bias, pairwise and **network meta-analysis**,
 GRADE/CINeMA certainty and a Quarto manuscript. Every stage writes reproducible files you can audit.
 
@@ -80,10 +81,10 @@ cp .env.example .env                      # add API keys (PubMed minimum)
 uv run tooling/python/init_project.py --name my-meta-analysis
 #    edit projects/my-meta-analysis/TOPIC.txt
 
-# 3. Open Claude Code in the repo and say:
+# 3. Open your coding agent in the repo (claude, codex, gemini, cursor, ...) and say:
 ```
 
-> **"Start project my-meta-analysis"**: Claude runs the feasibility check and then the pipeline stage by stage,
+> **"Start project my-meta-analysis"**: the agent runs the feasibility check and then the pipeline stage by stage,
 > asking only for decisions that are yours (databases, outcomes, effect measure, pairwise vs network).
 
 No topic yet? Say **"Help me brainstorm a topic"**.
@@ -106,7 +107,7 @@ No topic yet? Say **"Help me brainstorm a topic"**.
 | 10 Submission | [`ma-submission-prep`](ma-submission-prep/README.md) | journal checklists, final package |
 
 Orchestration: [`ma-end-to-end`](ma-end-to-end/SKILL.md) (resume, status) and
-[`ma-agent-teams`](ma-agent-teams/SKILL.md) (parallel Claude Code teammates, experimental).
+[`ma-agent-teams`](ma-agent-teams/SKILL.md) (parallel agent sessions; automated with Claude Code agent teams, experimental).
 
 ## Example projects
 
@@ -166,7 +167,8 @@ NMA figures come in Lancet and BMJ house styles. Pairwise forest and funnel plot
 | ----- | ------- |
 | [GETTING_STARTED.md](GETTING_STARTED.md) | step-by-step manual walkthrough |
 | [ENVIRONMENT_QUICK_START.md](ENVIRONMENT_QUICK_START.md) | setup and verification |
-| [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | agent instructions (auto-loaded by Claude Code) |
+| [AGENTS.md](AGENTS.md) (= CLAUDE.md, GEMINI.md) | agent instructions, read automatically by most coding agents |
+| [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md) | per-agent setup, LLM backend for screening/extraction (`MA_LLM_BACKEND`), hooks, subagents |
 | [tests/README.md](tests/README.md) | how to run the Python and R test suites |
 | [CHANGELOG.md](CHANGELOG.md) | release notes |
 
@@ -195,4 +197,4 @@ Academic and non-commercial use. See [LICENSE](LICENSE).
 
 <sub>Keywords: systematic review, meta-analysis, network meta-analysis, NMA, evidence synthesis, PRISMA 2020,
 PROSPERO, GRADE, CINeMA, risk of bias, RoB 2, forest plot, league table, SUCRA, netmeta, gemtc, metafor, R,
-Python, Quarto, Claude Code, LLM agents, AI-assisted literature screening, clinical research, evidence-based medicine.</sub>
+Python, Quarto, Claude Code, Codex, Gemini CLI, LLM agents, AI-assisted literature screening, clinical research, evidence-based medicine.</sub>

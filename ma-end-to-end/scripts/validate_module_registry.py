@@ -5,7 +5,7 @@ Checks for:
   1. Orphan scripts  - scripts that exist but aren't documented
   2. Ghost references - docs referencing scripts that don't exist
   3. SKILL.md coverage - each module's SKILL.md mentions its scripts
-  4. CLAUDE.md coverage - main agent instructions reference the scripts
+  4. AGENTS.md coverage - main agent instructions reference the scripts (CLAUDE.md/GEMINI.md are symlinks)
   5. GETTING_STARTED.md coverage - user-facing docs reference the scripts
   6. tests/README.md coverage - test instructions exist
 
@@ -37,7 +37,7 @@ SKIP_SCRIPTS = {
 # Documentation files to check
 DOC_FILES = {
     "skill": "{module}/SKILL.md",
-    "claude": "CLAUDE.md",
+    "claude": "AGENTS.md",
     "getting_started": "GETTING_STARTED.md",
     "tests": "tests/README.md",
 }
@@ -212,11 +212,11 @@ def main() -> None:
             orphans, _ = check_doc_coverage(skill_path, scripts, f"SKILL({module_name})")
             errors.extend(orphans)
 
-    # 2. Check CLAUDE.md coverage
-    claude_path = root / "CLAUDE.md"
+    # 2. Check AGENTS.md coverage (canonical; CLAUDE.md and GEMINI.md are symlinks to it)
+    claude_path = root / "AGENTS.md"
     for module_name, scripts in modules.items():
-        orphans, _ = check_doc_coverage(claude_path, scripts, "CLAUDE.md")
-        # CLAUDE.md doesn't need to list every script; only user-facing ones
+        orphans, _ = check_doc_coverage(claude_path, scripts, "AGENTS.md")
+        # AGENTS.md doesn't need to list every script; only user-facing ones
         # So these are warnings, not errors
         warnings.extend(orphans)
 

@@ -167,7 +167,7 @@ uv run tooling/python/init_project.py --name my-meta-analysis
 
 ### Start Working
 
-Open Claude Code and say: **"start project my-meta-analysis"**
+Open your coding agent (Claude Code, Codex, Gemini CLI, Cursor, ...) in the repo and say: **"start project my-meta-analysis"**
 
 ---
 

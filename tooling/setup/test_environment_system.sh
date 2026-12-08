@@ -89,13 +89,14 @@ test_case "ENVIRONMENT_QUICK_START.md contains verification" "grep -q 'verify_en
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "5. Integration with CLAUDE.md Tests"
+echo "5. Integration with AGENTS.md Tests"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-test_case "CLAUDE.md exists" "[ -f CLAUDE.md ]"
-test_case "CLAUDE.md mentions environment setup" "grep -q 'setup.sh\|verify_environment' CLAUDE.md"
-test_case "CLAUDE.md has Quick Start section" "grep -q 'Quick Start' CLAUDE.md"
-test_case "CLAUDE.md has Rules section with environment" "grep -A5 'Rules' CLAUDE.md | grep -qi 'environment'"
+test_case "AGENTS.md exists" "[ -f AGENTS.md ]"
+test_case "CLAUDE.md and GEMINI.md point to AGENTS.md" "[ \"$(readlink CLAUDE.md)\" = AGENTS.md ] && [ \"$(readlink GEMINI.md)\" = AGENTS.md ]"
+test_case "AGENTS.md mentions environment setup" "grep -q 'setup.sh\|verify_environment' AGENTS.md"
+test_case "AGENTS.md has Quick Start section" "grep -q 'Quick Start' AGENTS.md"
+test_case "AGENTS.md has Rules section with environment" "grep -A5 'Rules' AGENTS.md | grep -qi 'environment'"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

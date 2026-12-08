@@ -430,7 +430,7 @@ cat("Saved: figures/figureN_name.png\n")
 
 **R console output tells you nothing about visual quality.** A script can run without errors and still produce figures with text collision, label overflow, blank panels, or ugly padding. The ONLY way to catch these is to look at the output.
 
-After generating any figure, Claude Code MUST read the PNG file to visually verify:
+After generating any figure, the agent MUST open the PNG file (with an image-capable model) to visually verify:
 
 ```
 Read tool → figures/figureN_name.png

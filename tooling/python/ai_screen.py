@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 AI-powered screening for meta-analysis projects.
-Uses `claude -p` CLI (OAuth) to screen studies against project eligibility criteria.
+Uses the configured LLM backend (llm_backend.py: claude / codex / gemini CLI,
+any OpenAI-compatible endpoint, or a custom command; MA_LLM_BACKEND) to screen
+studies against project eligibility criteria.
 
 Supports two stages:
   - abstract (default): screen title/abstract from screening-database.csv
@@ -23,9 +25,10 @@ import csv
 import json as _json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
+
+import llm_backend
 from typing import Optional, Dict, List
 
 
@@ -49,37 +52,10 @@ def _resolve_meta_pipe_root() -> Path:
 
 META_PIPE_ROOT = _resolve_meta_pipe_root()
 
-MIN_CLAUDE_CLI_VERSION = (2, 1, 0)
-
-
-def _assert_claude_cli() -> None:
-    """Verify `claude` is on PATH and supports the required flags."""
-    try:
-        help_out = subprocess.run(
-            ["claude", "-p", "--help"],
-            capture_output=True,
-            text=True,
-            timeout=15,
-        )
-    except FileNotFoundError:
-        raise SystemExit(
-            "ERROR: `claude` CLI not found on PATH. Install Claude Code >= "
-            f"{'.'.join(str(x) for x in MIN_CLAUDE_CLI_VERSION)}."
-        )
-    except subprocess.TimeoutExpired:
-        raise SystemExit("ERROR: `claude -p --help` timed out after 15s.")
-    if help_out.returncode != 0:
-        raise SystemExit(f"ERROR: `claude -p --help` failed: {help_out.stderr.strip()}")
-    missing = [
-        flag for flag in ("--bare", "--output-format") if flag not in help_out.stdout
-    ]
-    if missing:
-        raise SystemExit(
-            "ERROR: installed `claude` CLI is missing required flag(s): "
-            f"{', '.join(missing)}. Upgrade to Claude Code >= "
-            f"{'.'.join(str(x) for x in MIN_CLAUDE_CLI_VERSION)}. "
-            "See tooling/python/CLAUDE_CLI_FLAGS.md."
-        )
+def _assert_llm_backend() -> None:
+    """Fail fast if the configured LLM backend (MA_LLM_BACKEND) cannot run."""
+    llm_backend.check_available()
+    print(f"LLM backend: {llm_backend.describe()}", file=sys.stderr)
 
 
 EXCLUSION_CODES = """\
@@ -101,62 +77,17 @@ EXCLUSION_CODES = """\
 - NONE: No exclusion (use for INCLUDE or MAYBE decisions)"""
 
 
-_BARE_WARNING_EMITTED = False
-
-
 def _invoke_claude(prompt: str, timeout: int) -> str:
-    """Run `claude -p` and return the result text.
+    """Send one prompt to the configured LLM backend and return the answer text.
 
-    Uses --bare when ANTHROPIC_API_KEY is set, which skips hooks, LSP,
-    plugin sync, auto-memory, and CLAUDE.md auto-discovery — this is a
-    stateless single-shot call, not an interactive Claude Code session.
-    Cuts per-call input tokens from ~10k (full session context) down to
-    ~1.5k (just the prompt).
-
-    --bare explicitly refuses OAuth/keychain auth, so if only an OAuth
-    session is available we fall back to non-bare mode with a one-time
-    warning. Set ANTHROPIC_API_KEY to get the fast path.
-
-    --output-format json returns a stable envelope: {"result": "<text>", ...}.
-    We fall back to raw stdout if parsing fails so a CLI change doesn't
-    break screening.
+    Name kept for compatibility; the backend is chosen by llm_backend
+    (MA_LLM_BACKEND: claude, codex, gemini, openai-compatible HTTP, or any
+    stdin/stdout command). See docs/AGENT_PORTABILITY.md.
     """
-    global _BARE_WARNING_EMITTED
-
-    cmd = ["claude", "-p", "--output-format", "json", "--model", "haiku"]
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        cmd.insert(2, "--bare")
-    elif not _BARE_WARNING_EMITTED:
-        print(
-            "NOTE: ANTHROPIC_API_KEY not set — falling back to non-bare "
-            "`claude -p`. Screening will still work but each call pays the "
-            "full system-prompt overhead (~10k input tokens). Set "
-            "ANTHROPIC_API_KEY to drop to ~1.5k tokens per call.",
-            file=sys.stderr,
-        )
-        _BARE_WARNING_EMITTED = True
-
-    result = subprocess.run(
-        cmd,
-        input=prompt,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(f"claude -p failed: {result.stderr.strip()}")
-    stdout = result.stdout.strip()
-    if not stdout:
-        return ""
     try:
-        envelope = _json.loads(stdout)
-    except _json.JSONDecodeError:
-        return stdout
-    if isinstance(envelope, dict):
-        if envelope.get("is_error"):
-            raise RuntimeError(f"claude -p error: {envelope.get('result', envelope)}")
-        return str(envelope.get("result") or envelope.get("content") or stdout)
-    return stdout
+        return llm_backend.complete(prompt, timeout=timeout)
+    except llm_backend.LLMError as e:
+        raise RuntimeError(str(e)) from e
 
 
 def load_eligibility_criteria(project_path: Path) -> str:
@@ -178,7 +109,7 @@ def screen_fulltext_one(
     retrieval_status: str = "",
 ) -> dict:
     """
-    Call `claude -p` to re-screen a study at the full-text stage.
+    Call the LLM backend to re-screen a study at the full-text stage.
     Uses local PDF text if available, otherwise attempts to use web search.
     Returns dict with decision, reason, confidence, exclusion_code.
     """
@@ -302,7 +233,7 @@ Exclusion codes:
 
 
 def screen_batch(records: List[dict], eligibility_criteria: str) -> Dict[int, dict]:
-    """Screen several studies in one `claude -p` call.
+    """Screen several studies in one LLM call.
 
     One call per record is the most faithful method but is dominated by CLI
     startup (~14s wall for a ~10s model turn), so a large corpus becomes
@@ -387,7 +318,7 @@ Exclusion codes:
 
 def screen_one(title, abstract, year, authors, journal, eligibility_criteria) -> dict:
     """
-    Call `claude -p` to screen a single study.
+    Call the LLM backend to screen a single study.
     Returns dict with decision, reason, confidence, exclusion_code.
     """
     prompt = f"""You are an expert systematic reviewer screening studies for a meta-analysis.
@@ -1082,7 +1013,7 @@ def main() -> None:
         default=1,
         metavar="K",
         help=(
-            "Screen K records per `claude -p` call instead of one (default: 1). "
+            "Screen K records per LLM call instead of one (default: 1). "
             "Each record still gets its own explicitly-keyed decision; batching "
             "only amortises CLI startup, which dominates single-record cost "
             "(~14s wall for a ~10s model turn). Any record the model omits is "
@@ -1109,7 +1040,7 @@ def main() -> None:
     else:
         args.shard_index, args.shard_total = None, None
 
-    _assert_claude_cli()
+    _assert_llm_backend()
 
     project_path = META_PIPE_ROOT / "projects" / args.project
 

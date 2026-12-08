@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""LLM-assisted data extraction using claude CLI or codex exec."""
+"""LLM-assisted data extraction through any LLM backend (see llm_backend.py).
+
+--cli picks the backend: claude, codex, gemini, openai (OpenAI-compatible HTTP),
+cmd (MA_LLM_CMD), or auto (MA_LLM_BACKEND, else the first one available).
+"""
 
 import argparse
 import json
-import shutil
-import subprocess
 from pathlib import Path
 
-
-def check_cli_available():
-    """Check which CLI tools are available."""
-    claude = shutil.which("claude")
-    codex = shutil.which("codex")
-    return claude, codex
+import llm_backend
 
 
 def build_extraction_prompt(record_id, pdf_text, fields, data_dict_snippet):
@@ -45,40 +42,13 @@ Return JSON only (no markdown, no explanation):
     return prompt
 
 
-def call_claude_cli(prompt, timeout=120):
-    """Call claude CLI in print mode."""
+def call_llm(prompt, backend, timeout=120):
+    """One extraction call; returns (text, error)."""
     try:
-        result = subprocess.run(
-            ["claude", "-p"],
-            input=prompt,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-        if result.returncode != 0:
-            return None, f"claude CLI error: {result.stderr}"
-        return result.stdout.strip(), None
-    except subprocess.TimeoutExpired:
-        return None, "Timeout"
-    except Exception as e:
+        return llm_backend.complete(prompt, timeout=timeout, backend=backend), None
+    except llm_backend.LLMError as e:
         return None, str(e)
-
-
-def call_codex_exec(prompt, timeout=120):
-    """Call codex exec mode."""
-    try:
-        result = subprocess.run(
-            ["codex", "exec", prompt],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-        if result.returncode != 0:
-            return None, f"codex exec error: {result.stderr}"
-        return result.stdout.strip(), None
-    except subprocess.TimeoutExpired:
-        return None, "Timeout"
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - report per record, keep going
         return None, str(e)
 
 
@@ -111,41 +81,18 @@ def extract_json_from_response(text):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="LLM extraction using claude/codex CLI")
+    parser = argparse.ArgumentParser(description="LLM extraction through any LLM backend")
     parser.add_argument("--pdf-jsonl", required=True, help="PDF texts from extract_pdf_text.py")
     parser.add_argument("--data-dict", required=True, help="Data dictionary markdown")
     parser.add_argument("--out-jsonl", required=True, help="Output JSONL with extracted data")
     parser.add_argument("--limit", type=int, help="Limit number of PDFs to process")
-    parser.add_argument("--cli", choices=["claude", "codex", "auto"], default="auto")
+    parser.add_argument("--cli", choices=["auto", *llm_backend.BACKENDS], default="auto",
+                        help="LLM backend (default: MA_LLM_BACKEND, else auto-detect)")
     parser.add_argument("--timeout", type=int, default=120, help="Timeout per PDF in seconds")
     args = parser.parse_args()
 
-    # Check available CLIs
-    claude_path, codex_path = check_cli_available()
-    
-    if args.cli == "auto":
-        if claude_path:
-            cli_tool = "claude"
-            cli_func = call_claude_cli
-            print(f"✅ Using claude CLI: {claude_path}")
-        elif codex_path:
-            cli_tool = "codex"
-            cli_func = call_codex_exec
-            print(f"✅ Using codex exec: {codex_path}")
-        else:
-            raise SystemExit("❌ Neither 'claude' nor 'codex' CLI found. Please install one.")
-    elif args.cli == "claude":
-        if not claude_path:
-            raise SystemExit("❌ 'claude' CLI not found")
-        cli_tool = "claude"
-        cli_func = call_claude_cli
-        print(f"✅ Using claude CLI: {claude_path}")
-    else:  # codex
-        if not codex_path:
-            raise SystemExit("❌ 'codex' CLI not found")
-        cli_tool = "codex"
-        cli_func = call_codex_exec
-        print(f"✅ Using codex exec: {codex_path}")
+    backend = llm_backend.check_available(None if args.cli == "auto" else args.cli)
+    print(f"✅ Using LLM backend: {llm_backend.describe(backend)}")
 
     # Load data dictionary
     data_dict_path = Path(args.data_dict)
@@ -210,7 +157,7 @@ def main():
             )
             
             # Call LLM
-            response, error = cli_func(prompt, timeout=args.timeout)
+            response, error = call_llm(prompt, backend, timeout=args.timeout)
             
             if error:
                 print(f"❌ {error}")

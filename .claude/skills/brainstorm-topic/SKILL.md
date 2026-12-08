@@ -221,10 +221,10 @@ Examples:
 
 > ⚠️ Quick reality check: Many studies on [intervention] may not report [outcome]. Let me do a quick search to verify...
 
-**Then run WebSearch**:
+**Then run a web search** (your agent's web search tool, e.g. `WebSearch` in Claude Code, `google_web_search` in Gemini CLI; without one, use PubMed/ClinicalTrials.gov via `tooling/python/web_search_study_data.py`):
 
 ```
-WebSearch: "[intervention] [condition] [outcome] randomized trial"
+Web search: "[intervention] [condition] [outcome] randomized trial"
 ```
 
 Check if outcome appears in abstracts. If <30% mention it, **flag immediately**:
@@ -244,7 +244,7 @@ This is NOT optional. Run all checks below:
 **Search #1: Recent reviews**
 
 ```
-WebSearch: "[intervention] [condition] systematic review meta-analysis 2024 OR 2025 OR 2026"
+Web search: "[intervention] [condition] systematic review meta-analysis 2024 OR 2025 OR 2026"
 ```
 
 **🤖 AI SELF-CHECK**:
@@ -268,7 +268,7 @@ WebSearch: "[intervention] [condition] systematic review meta-analysis 2024 OR 2
 **Search #2: Cochrane Library** (gold standard)
 
 ```
-WebSearch: "cochrane review [intervention] [condition]"
+Web search: "cochrane review [intervention] [condition]"
 ```
 
 - Cochrane review exists and recent (<3 years)? → Probably don't compete, find different angle
@@ -282,7 +282,7 @@ WebSearch: "cochrane review [intervention] [condition]"
 **Search #3: RCT count**
 
 ```
-WebSearch: "[intervention] [population] [outcome] randomized controlled trial"
+Web search: "[intervention] [population] [outcome] randomized controlled trial"
 ```
 
 **🤖 AI SELF-CHECK**:

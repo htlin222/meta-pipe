@@ -1,7 +1,10 @@
 # Project Configuration for Claude Code
 
 Project-level guidance for Claude Code. The pipeline instructions live in the root
-[`CLAUDE.md`](../CLAUDE.md) / [`AGENTS.md`](../AGENTS.md); this file only covers the `.claude/` folder.
+[`AGENTS.md`](../AGENTS.md) (`CLAUDE.md` is a symlink to it); this file only covers the `.claude/` folder.
+
+Everything here is an **optional adapter**: the pipeline itself is agent-neutral (see
+[`docs/AGENT_PORTABILITY.md`](../docs/AGENT_PORTABILITY.md)). Put gate logic in `tooling/hooks/`, not here.
 
 ## Skills location
 
@@ -16,7 +19,8 @@ Add project skills to the local `.claude/skills/` directory so they are version-
 
 ## Local settings
 
-- `settings.json` (tracked): shared hooks, such as the pipeline progress snapshot in `hooks/pipeline-progress.sh`.
+- `settings.json` (tracked): shared hooks. The `Stop` hook calls `hooks/pipeline-progress.sh`, a thin adapter over
+  the agent-neutral `tooling/hooks/pipeline-progress.sh` (`make progress`).
 - `settings.local.json` (git-ignored): your own permissions and environment. To use agent teams, start from the
   example: `cp .claude/settings.local.json.example .claude/settings.local.json`.
 

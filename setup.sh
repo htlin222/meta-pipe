@@ -204,7 +204,7 @@ echo "2. Initialize a new project:"
 echo "   uv run tooling/python/init_project.py --name <project-name>"
 echo ""
 echo "3. Start working:"
-echo "   Open Claude Code and say 'start'"
+echo "   Open your coding agent (claude, codex, gemini, ...) in the repo and say 'start'"
 echo ""
 
 # Check for optional tools

@@ -1,0 +1,49 @@
+# Agent-neutral entry points for meta-pipe. Any coding agent, CI job or human can run these;
+# none of them needs a particular agent. See AGENTS.md and docs/AGENT_PORTABILITY.md.
+#
+#   make help
+#   make status PROJECT=my-project
+
+SHELL := /bin/bash
+PROJECT ?=
+STAGE ?=
+P := $(if $(PROJECT),--project $(PROJECT),)
+
+.PHONY: help setup verify init status progress check-stage skills test lint-length llm-check
+
+help: ## list targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+setup: ## one-time environment setup (R, Python, Quarto)
+	bash setup.sh
+
+verify: ## check the environment
+	bash verify_environment.sh
+
+init: ## create a project skeleton: make init PROJECT=name
+	@test -n "$(PROJECT)" || { echo "usage: make init PROJECT=name"; exit 2; }
+	uv run tooling/python/init_project.py --name $(PROJECT)
+
+status: ## stage-by-stage status: make status PROJECT=name
+	@test -n "$(PROJECT)" || { echo "usage: make status PROJECT=name"; exit 2; }
+	cd tooling/python && uv run project_status.py --project $(PROJECT) --verbose
+
+progress: ## write projects/<name>/.progress/ snapshot (what agent hooks call)
+	bash tooling/hooks/pipeline-progress.sh $(P)
+
+check-stage: ## stage gate: make check-stage STAGE=03 [PROJECT=name]
+	@test -n "$(STAGE)" || { echo "usage: make check-stage STAGE=01..09 [PROJECT=name]"; exit 2; }
+	bash tooling/hooks/check-stage.sh $(P) $(STAGE)
+
+lint-length: ## manuscript length linter: make lint-length PROJECT=name
+	@test -n "$(PROJECT)" || { echo "usage: make lint-length PROJECT=name"; exit 2; }
+	uv run ma-manuscript-quarto/scripts/length_lint.py --dir projects/$(PROJECT)/07_manuscript
+
+skills: ## copy ma-*/ skills into .claude/skills (= .agents/skills); TARGET=dir for another agent
+	bash tooling/sync-skills.sh $(if $(TARGET),--target $(TARGET),)
+
+llm-check: ## show which LLM backend the scripted steps will use, and ping it
+	cd tooling/python && uv run llm_backend.py "Reply with the single word OK."
+
+test: ## Python unit tests
+	cd tooling/python && uv run pytest -q tests
