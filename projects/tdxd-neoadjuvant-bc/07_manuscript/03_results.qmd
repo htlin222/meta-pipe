@@ -24,7 +24,7 @@ The odds ratio for T-DXd-THP against anthracycline-THP was 1.60 or 1.61 in all t
 
 ## Safety in DESTINY-Breast11
 
-DESTINY-Breast11 was the only randomised source of safety data for neoadjuvant T-DXd.[@HarbeckN202641130363] Grade 3 or higher adverse events occurred in 37.5% of patients receiving T-DXd-THP, 55.8% receiving ddAC-THP and 22.6% receiving T-DXd alone; left ventricular dysfunction occurred in 1.3%, 6.1% and 0.7%, and adjudicated drug related interstitial lung disease in 4.4%, 5.1% and 4.9%, respectively. The T-DXd-THP and ddAC-THP arms each had one grade 5 interstitial lung disease event, according to a meeting report.
+DESTINY-Breast11 was the only randomised source of safety data for neoadjuvant T-DXd.[@HarbeckN202641130363] Grade 3 or higher adverse events occurred in 37.5% of patients receiving T-DXd-THP, 55.8% receiving dose dense doxorubicin and cyclophosphamide followed by THP (ddAC-THP) and 22.6% receiving T-DXd alone; left ventricular dysfunction occurred in 1.3%, 6.1% and 0.7%, and adjudicated drug related interstitial lung disease in 4.4%, 5.1% and 4.9%, respectively. The T-DXd-THP and ddAC-THP arms each had one grade 5 interstitial lung disease event, according to a meeting report.
 
 ## Neoadjuvant T-DXd outside the HER2 positive network
 

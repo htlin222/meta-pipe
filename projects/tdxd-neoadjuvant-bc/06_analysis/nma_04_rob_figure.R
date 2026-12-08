@@ -8,13 +8,14 @@ lv <- c("Low", "Some concerns", "High")
 # display names consistent with the other figures and the text
 relabel <- c("LiJJ2025 (SHR-A1811)" = "SHR-A1811 (Li 2025)",
              "DESTINY-Breast11 (T-DXd-THP vs ddAC-THP)" = "DESTINY-Breast11 (T-DXd-THP vs anthracycline-THP)",
-             "DESTINY-Breast11 (T-DXd alone vs ddAC-THP)" = "DESTINY-Breast11 (T-DXd vs anthracycline-THP)")
+             "DESTINY-Breast11 (T-DXd alone vs ddAC-THP)" = "DESTINY-Breast11 (T-DXd vs anthracycline-THP)",
+             "WSG-ADAPT-HER2+/HR-" = "WSG-ADAPT HER2+/HR\u2212")
 r$trial <- ifelse(r$trial %in% names(relabel), relabel[r$trial], r$trial)
 l <- r %>% select(trial, D1_randomisation:overall) %>% pivot_longer(-trial, names_to = "domain", values_to = "j") %>%
   mutate(j = factor(j, levels = lv), trial = factor(trial, levels = rev(unique(trial)[order(tolower(unique(trial)))])),
          domain = factor(domain, levels = c("D1_randomisation", "D2_deviations", "D3_missing", "D4_measurement", "D5_selection", "overall"),
                          labels = c("D1", "D2", "D3", "D4", "D5", "Overall")))
-sym <- c(Low = "+", "Some concerns" = "-", High = "x")
+sym <- c(Low = "+", "Some concerns" = "\u2212", High = "\u00d7")
 fil <- c(Low = "#2e7d32", "Some concerns" = "#f2b01e", High = "#c62828")
 present <- lv[lv %in% l$j]
 g <- ggplot(l, aes(domain, trial)) +
@@ -22,11 +23,11 @@ g <- ggplot(l, aes(domain, trial)) +
   geom_text(aes(label = sym[as.character(j)]), size = 4.2, family = FONT, fontface = "bold",
             colour = ifelse(l$j == "Some concerns", "black", "white")) +
   geom_vline(xintercept = 5.5, linewidth = 0.3, colour = "grey60") +
-  scale_fill_manual(values = fil[present], breaks = present, labels = sprintf("%s  %s", sym[present], present), name = "Judgement") +
+  scale_fill_manual(values = fil[present], guide = "none") +
   scale_x_discrete(position = "top") +
   labs(x = NULL, y = NULL,
-       caption = "D1 randomisation process; D2 deviations from intended interventions; D3 missing outcome data;\nD4 measurement of the outcome; D5 selection of the reported result.") +
-  guides(fill = guide_legend(override.aes = list(size = 4))) +
+       caption = paste0("Judgement: ", paste(sprintf("%s %s", sym[present], tolower(c(Low = "low risk of bias", "Some concerns" = "some concerns", High = "high risk of bias")[present])), collapse = "; "), ".\n",
+                        "D1 randomisation process; D2 deviations from intended interventions; D3 missing outcome data;\nD4 measurement of the outcome; D5 selection of the reported result.")) +
   theme_minimal(base_size = BASE, base_family = FONT) +
   theme(panel.grid = element_blank(), legend.position = "bottom", axis.text = element_text(colour = "black"),
         axis.text.x.top = element_text(face = "bold"), plot.caption = element_text(hjust = 0, size = BASE - 1),

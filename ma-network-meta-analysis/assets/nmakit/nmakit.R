@@ -53,6 +53,7 @@ nma_defaults <- function() list(
   colour_by     = NULL,          # forest markers: significance | certainty | none (default from style)
   digits        = 2,
   number_style  = NULL,          # "bmj": full-stop decimals and "1.60 (0.72 to 3.52)" intervals in any style
+  league_note   = TRUE,          # FALSE: no in-figure footnote (the manuscript caption carries it)
   labels        = NULL,          # named vector: c(A = "Placebo", B = "Drug B") display names
   columns       = list(),        # explicit column mapping, e.g. list(study="trial", est="pfs_hr", lci="pfs_hr_lci", uci="pfs_hr_uci")
   scale         = list(),        # per-figure size multiplier, e.g. list(network = 1.2, league = 0.9)
@@ -858,7 +859,13 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   rlo <- round(.tf(cl$lower, sm), d); rhi <- round(.tf(cl$upper, sm), d); nul <- if (.is_ratio(sm)) 1 else 0
   cl$sig <- !is.na(cl$TE) & (rlo > nul | rhi < nul)
   cl$face <- ifelse(cl$part == "diag" | cl$sig, "bold", "plain")
-  cl$tsize <- ifelse(cl$part == "diag", dsize[as.character(cl$rowf)], fs)
+  # cell text: the largest size (6.5-7 pt, never below 5.5) at which the widest interval fits the cell;
+  # published league tables (e.g. Karlsson 2024 BMJ) print cell text at 6.5-7 pt
+  wide <- cl$ci2[which.max(nchar(cl$ci2))]
+  for (f in c(7, 6.5, 6, 5.5)) {
+    if (systemfonts::string_width(wide, family = font, size = f, weight = "bold", res = 72) / 72 <= 0.97 * cell || f == 5.5) { fs_cell <- max(fs, f); break }
+  }
+  cl$tsize <- ifelse(cl$part == "diag", dsize[as.character(cl$rowf)], fs_cell)
   heat <- st$name == "heat"
   if (heat) { cl$face[cl$part == "direct" & !cl$sig] <- "italic"; cl$face[cl$part == "direct" & cl$sig] <- "bold.italic" }
   cl$fillcat <- c(diag = "Treatment", nma = "Network estimate (row vs column)", direct = "Direct estimate (row vs column)")[cl$part]
@@ -871,7 +878,7 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
              else sprintf(paste0("Data are %s (95%% CI) of the row treatment vs the column treatment; \u2013 no direct evidence. ",
                                  "Bold: 95%% CI excludes %s. Treatments ordered by P-score.%s"), sm, ref_txt,
                           if (any(ab != names(ab))) paste0(" ", paste(sprintf("%s=%s", ab[ab != names(ab)], names(ab)[ab != names(ab)]), collapse = "; "), ".") else "")
-  cap <- .wrapc(cap_txt, w - 0.1, cfg$base_size - 1.5)
+  cap <- if (isFALSE(cfg$league_note)) list(text = NULL, height = 0) else .wrapc(cap_txt, w - 0.1, cfg$base_size - 1.5)
   p <- ggplot(cl, aes(colf, rowf))
   if (heat) {
     cl$fillv <- ifelse(cl$part == "nma", cl$benefit, NA)

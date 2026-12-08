@@ -64,7 +64,9 @@ fp <- bind_rows(fx |> select(treatment, OR, OR_lo, OR_hi),
          est = ifelse(treatment == REF, "1 (reference)", ci(OR, OR_lo, OR_hi)),
          suc = sprintf("%.0f", 100 * SUCRA))
 ny <- nrow(fp); ylim <- c(-0.1, ny + 1.1); hdr <- ny + 0.85
-fav <- c(paste("Favours", lab[REF]), "Favours regimen"); if (DIRN == -1) fav <- rev(fav)
+# BMJ: lower-case the first letter of an ordinary word ("anthracycline-THP"), never of an acronym ("T-DXd")
+lc1 <- function(s) ifelse(grepl("^[A-Z][a-z]", s), paste0(tolower(substr(s, 1, 1)), substring(s, 2)), s)
+fav <- c(paste("Favours", lc1(lab[REF])), "Favours regimen"); if (DIRN == -1) fav <- rev(fav)
 txt_col <- function(col, head, hj = 0) ggplot(fp, aes(0, y)) +
   geom_text(aes(label = .data[[col]]), hjust = hj, size = BASE / .pt, family = FONT) +
   annotate("text", 0, hdr, label = head, hjust = hj, fontface = "bold", size = BASE / .pt, family = FONT) +
@@ -72,7 +74,8 @@ txt_col <- function(col, head, hj = 0) ggplot(fp, aes(0, y)) +
   coord_cartesian(ylim = ylim, clip = "off") + theme_void() + theme(plot.margin = margin(2, 2, 22, 2))
 br <- log_breaks(min(fp$OR_lo, na.rm = TRUE), max(fp$OR_hi, na.rm = TRUE))
 p_for <- ggplot(fp, aes(OR, y)) +
-  geom_vline(xintercept = 1, linewidth = 0.3, colour = "grey35") +
+  # null line spans the data rows only, not the header (as in published table-style forests)
+  annotate("segment", x = 1, xend = 1, y = 0.4, yend = ny + 0.5, linewidth = 0.3, colour = "grey35") +
   geom_segment(aes(x = OR_lo, xend = OR_hi, yend = y), linewidth = 0.45, colour = INK, na.rm = TRUE) +
   geom_point(aes(shape = treatment == REF), size = 1.9, colour = INK, fill = "white") +
   scale_shape_manual(values = c(`FALSE` = 15, `TRUE` = 23), guide = "none") +
@@ -98,7 +101,8 @@ rpl <- as.data.frame(as.table(unclass(rp))); names(rpl) <- c("treatment", "rank"
 rpl <- rpl |> mutate(rank = as.integer(rank), treatment = as.character(treatment)) |>
   group_by(treatment) |> arrange(rank, .by_group = TRUE) |> mutate(cum = cumsum(p)) |> ungroup() |>
   left_join(rk |> select(treatment, SUCRA), by = "treatment") |>
-  mutate(panel = factor(sprintf("%s (SUCRA %.0f%%)", lab[treatment], 100 * SUCRA)))
+  # name on line 1, SUCRA on line 2: no stacked parentheses, and a long name never pushes the value off the panel
+  mutate(panel = factor(sprintf("%s\nSUCRA %.0f%%", lab[treatment], 100 * SUCRA)))
 rpl$panel <- factor(rpl$panel, levels = unique(rpl$panel[order(-rpl$SUCRA)]))
 nc <- if (k <= 6) 3 else 4
 g2 <- ggplot(rpl, aes(rank, p)) +

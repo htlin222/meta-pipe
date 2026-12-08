@@ -1,6 +1,6 @@
 # Figures {.unnumbered}
 
-![PRISMA 2020 flow diagram of study selection. Records were identified in two search rounds of PubMed and Scopus; ClinicalTrials.gov results, the pertuzumab label and meeting reports supplied outcome data only. Counts of reports and of trials are given separately because several trials had more than one report.](figures/prisma_flow.png){#fig-prisma width=95%}
+![PRISMA 2020 flow diagram of study selection. Records were identified in two search rounds of PubMed and Scopus; ClinicalTrials.gov results, the pertuzumab label and meeting reports supplied outcome data only. Counts of reports and of trials are given separately because several trials had more than one report; exclusion reasons are counted by study. pCR=pathological complete response; T-DXd=trastuzumab deruxtecan.](figures/prisma_flow.png){#fig-prisma width=95%}
 
 {{< pagebreak >}}
 
@@ -22,7 +22,7 @@
 
 # Supplementary figures {.unnumbered}
 
-**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1. Regimens are ordered by P-score. Regimen abbreviations as in @fig-network.
+**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1. Regimens are ordered by P-score (the frequentist analogue of SUCRA: the mean certainty that a regimen is better than the others). Regimen abbreviations as in @fig-network.
 
 ![](figures/fig2_league.png){width=100%}
 
@@ -34,13 +34,13 @@
 
 {{< pagebreak >}}
 
-**Supplementary figure S3.** Node splitting in the primary Bayesian model: direct (filled squares), indirect (open squares) and network (diamonds) odds ratios with 95% credible intervals for the four comparisons that could be split, with the P value for inconsistency. Regimen abbreviations as in @fig-network.
+**Supplementary figure S3.** Node splitting in the primary Bayesian model: direct (filled squares), indirect (open squares) and network (diamonds) odds ratios with 95% credible intervals for the four comparisons that could be split, with the P value for inconsistency. An odds ratio above 1 favours the first-named regimen. Regimen abbreviations as in @fig-network.
 
 ![](figures/bayes_nodesplit_main.png){width=95%}
 
 {{< pagebreak >}}
 
-**Supplementary figure S4.** Comparison adjusted funnel plot. Each point is a trial specific estimate centred on the pooled estimate for its comparison; dashed lines show the pseudo 95% confidence region, and the Egger test P value is shown.
+**Supplementary figure S4.** Comparison adjusted funnel plot. Each point is a trial specific estimate centred on the pooled estimate for its comparison; dashed lines show the pseudo 95% confidence region, and the Egger test P value is shown. Comparisons are oriented so that the higher-ranked regimen (by P-score) is the first treatment. Points at an odds ratio of 1 are comparisons informed by a single trial, whose estimate equals the pooled estimate.
 
 ![](figures/figS3_funnel.png){width=65%}
 

@@ -87,7 +87,8 @@ rows[[length(rows) + 1]] <- list(phase = "Screening",
   main = c("Reports assessed for eligibility", sprintf("(n = %s)", fmt(Sc$assessed)),
            if (!is.null(Sc$assessed_note)) Sc$assessed_note),
   side = c(if (unit != "reports" && !is.null(Sc$excluded_reports_n))
-             sprintf("Reports excluded (n = %s), from %s %s:", fmt(Sc$excluded_reports_n), fmt(sum(unlist(Sc$excluded_reports))), unit)
+             # reasons are counted in `unit`, so the box total is in that unit too (PRISMA 2020 item 16a)
+             sprintf("%s excluded (n = %s; %s reports):", tools::toTitleCase(unit), fmt(sum(unlist(Sc$excluded_reports))), fmt(Sc$excluded_reports_n))
            else sprintf("%s%s excluded (n = %s):", toupper(substr(unit, 1, 1)), substring(unit, 2), fmt(sum(unlist(Sc$excluded_reports)))),
            paste0("  ", items(Sc$excluded_reports))))
 rows[[length(rows) + 1]] <- list(phase = "Included", main = unlist(S$included), side = NULL)

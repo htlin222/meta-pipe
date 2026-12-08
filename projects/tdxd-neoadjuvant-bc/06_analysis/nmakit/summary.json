@@ -1,7 +1,7 @@
 {
   "status": "ok",
   "nmakit": "1.2.0",
-  "seconds": 12.5,
+  "seconds": 12.6,
   "outdir": "/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/06_analysis/nmakit",
   "format": "long_binary",
   "sm": "OR",
@@ -125,11 +125,11 @@
     {
       "figure": "fig2_league",
       "clipped_edges": "",
-      "fill_w": 0.983,
-      "fill_h": 0.976,
+      "fill_w": 0.981,
+      "fill_h": 0.983,
       "blank": false,
       "width_in": 7.15,
-      "height_in": 7.63,
+      "height_in": 7.4,
       "width_ok": true,
       "pass": true,
       "iteration": 1,

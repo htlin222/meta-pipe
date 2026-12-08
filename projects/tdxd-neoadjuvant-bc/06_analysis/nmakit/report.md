@@ -1,6 +1,6 @@
 # Network meta-analysis report — Outcome
 
-_Generated 2026-12-08 17:05 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
+_Generated 2026-12-08 17:16 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
 
 ## Quality checklist
 
@@ -120,7 +120,7 @@ _Automated rules; reviewer must confirm, and add indirectness and reporting-bias
 | figure | pass | clipped_edges | fill_w | fill_h | width_in | height_in | iteration |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | fig1_network | TRUE |  | 0.766 | 0.877 | 6.50 | 4.08 | 1 |
-| fig2_league | TRUE |  | 0.983 | 0.976 | 7.15 | 7.63 | 1 |
+| fig2_league | TRUE |  | 0.981 | 0.983 | 7.15 | 7.40 | 1 |
 | fig3_forest | TRUE |  | 0.978 | 0.976 | 7.20 | 4.42 | 1 |
 | fig4_beading | TRUE |  | 0.964 | 0.828 | 7.20 | 2.90 | 1 |
 | figS1_netsplit | TRUE |  | 0.974 | 0.935 | 7.20 | 4.08 | 1 |
