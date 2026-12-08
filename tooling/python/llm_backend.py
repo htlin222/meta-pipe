@@ -52,6 +52,39 @@ class LLMError(RuntimeError):
     """The backend failed or returned an error envelope."""
 
 
+AI_USE_LOG = Path("00_overview") / "ai_use_log.jsonl"
+
+
+def record_use(project_path: Path | str, step: str, n_records: int, output: str = "", note: str = "") -> Path:
+    """Append one line to <project>/00_overview/ai_use_log.jsonl.
+
+    The log feeds the RAISE-style AI-use disclosure (ai_disclosure.py): which
+    step used which backend and model, on how many records, when. It never
+    holds prompts, answers or secrets. Failures to write are reported, not
+    raised, so a full disk never loses a finished screening run.
+    """
+    import datetime as _dt
+
+    backend = resolve_backend()
+    entry = {
+        "timestamp": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+        "step": step,
+        "backend": backend,
+        "model": resolve_model(backend) or "backend default",
+        "n_records": int(n_records),
+        "output": str(output),
+        "note": note,
+    }
+    path = Path(project_path) / AI_USE_LOG
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError as e:  # pragma: no cover - disk errors
+        print(f"[llm_backend] could not write {path}: {e}", file=sys.stderr)
+    return path
+
+
 def _note_once(key: str, msg: str) -> None:
     if key not in _notes_emitted:
         print(msg, file=sys.stderr)

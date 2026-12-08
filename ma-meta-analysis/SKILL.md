@@ -26,6 +26,9 @@ Analyze extracted data using standard meta-analysis methods and produce validate
 - `06_analysis/08_bias.R`
 - `06_analysis/09_validation.R`
 - `06_analysis/07_export_tables.R`
+- `06_analysis/10_robustness.R` → `tables/robustness_<tag>.csv`, `figures/robustness_<tag>.png`, `figures/tsa_<tag>.png`
+- `06_analysis/11_dose_response.R` → `tables/dose_response_<tag>.csv`, `figures/dose_response_<tag>.png` (dose-response questions only)
+- `06_analysis/manuscript_snippets/*_{methods,results}.md` (collected into the manuscript by `ma-manuscript-quarto`)
 - `06_analysis/figures/` PNG files at 300 dpi
 - `06_analysis/tables/` PNG + HTML + DOCX + CSV tables (via `gt` + `flextable`)
 - `06_analysis/validation.md`
@@ -67,13 +70,27 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 9. Export tables as PNG/HTML/DOCX via `gt` + `flextable` for manuscript sync.
    - In `06_analysis/07_export_tables.R`
    - Write to `06_analysis/tables/*.png`, `06_analysis/tables/*.html`, `06_analysis/tables/*.docx`
-10. Summarize key results and decisions in `06_analysis/validation.md`.
+10. **Robustness set** (always, after the primary model): `Rscript 10_robustness.R [infile] [tag]`.
+    Bayesian posterior probabilities against the protocol MID (`MA_MID`, half-normal τ priors 0.5 / 1.0),
+    TSA as a supplement (`TSA_RRR`, `TSA_PC`; package `tsaskill`), and the publication-bias set (PET-PEESE,
+    selection model, limit meta-analysis, trim-and-fill for comparison). Pair it with a ROB-ME judgement.
+    Guide: `references/robustness-analyses.md`.
+11. **Dose-response** (only when exposure is graded): `Rscript 11_dose_response.R [infile] [tag]`.
+    One-stage restricted cubic spline (Crippa 2019) primary, two-stage sensitivity; GRADE Guidance 38 for the
+    gradient. Guide: `references/dose-response.md`.
+12. **Rare events** (any arm with < 5 events): binomial GLMM (`metafor::rma.glmm(model = "UM.FS")`) or
+    beta-binomial as primary, MH without continuity correction as sensitivity; keep double-zero studies.
+13. Summarize key results and decisions in `06_analysis/validation.md`.
     - Write to `06_analysis/validation.md`
 
 ## Resources
 
 - `assets/r/` provides a scaffolded R workflow that maps to the standard steps.
 - `references/r-meta-roadmap.md` summarizes the expected analysis tasks.
+- `references/robustness-analyses.md` — Bayesian / TSA / publication-bias set and how to read disagreement.
+- `references/dose-response.md` — dose-response best practice and input format.
+- `../ma-end-to-end/references/methods-best-practices.md` — current methodology defaults (estimand, Core GRADE, ROB-ME, zero events, RVE, E-values).
+- Diagnostic accuracy questions use `/ma-diagnostic-accuracy` instead of this module.
 
 ## Validation
 

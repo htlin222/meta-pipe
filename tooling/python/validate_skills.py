@@ -62,6 +62,7 @@ KNOWN_MODULES = {
     "ma-network-meta-analysis",
     "ma-agent-teams",
     "ma-submission-prep",
+    "ma-diagnostic-accuracy",
 }
 
 # --- Parsing ---

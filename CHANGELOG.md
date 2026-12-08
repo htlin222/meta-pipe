@@ -4,6 +4,18 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Methods best practices (2024–2026 literature)**, mapped to pipeline steps in `ma-end-to-end/references/methods-best-practices.md`: estimand + MID in the protocol, Core GRADE and minimally contextualised NMA conclusions, ROB-ME template, zero-event defaults, threshold analysis (`nmathresh`), population-adjustment decision tree (ML-NMR / MAIC / STC), RVE, E-values, ROBINS-E
+  - `pico-template.yaml` gains `estimand:` (target population, summary measure, intercurrent events, MID, effect modifiers) and `certainty:` blocks
+- **Pairwise robustness set** `ma-meta-analysis/assets/r/10_robustness.R`: REML+HK with prediction interval and Q-profile τ CI; Bayesian posterior P(benefit) / P(beyond MID) with half-normal τ priors (`bayesmeta`); trial sequential analysis as a supplement via `tsaskill` (htlin222/trial-sequential-analysis-skill); PET-PEESE, 3-parameter selection model, limit meta-analysis, trim-and-fill. Guide: `references/robustness-analyses.md`
+- **Dose-response** `ma-meta-analysis/assets/r/11_dose_response.R`: Greenland-Longnecker, one-stage restricted cubic spline (Crippa 2019) primary, two-stage sensitivity, Wald test for non-linearity, GRADE Guidance 38 wording
+- **NMA exchangeability check** `ma-network-meta-analysis/assets/r/nma_17_exchangeability.R` (Step 4b): arm outcome vs effect modifiers, trial risk by treatment, L'Abbé-type plot, contrast-based vs direct vs arm-based (`pcnetmeta`) vs naive estimates with disagreement flags (Tu & Hodges 2026; Elliott & Meyer example)
+- **New module `ma-diagnostic-accuracy`** (Stage 06c): bivariate binomial GLMM with SROC confidence/prediction regions, LR±, DOR, per-1,000 consequences (`dta_01_bivariate.R`); Bayesian DTA network meta-analysis, Nyaga ANOVA model (`dta_02_nma_bayes.R`); QUADAS-3 / QUADAS-C / GRADE DTA / PRISMA-DTA guide
+- **Manuscript integration**: every analysis script writes Methods/Results paragraphs with the real numbers to `06_analysis/manuscript_snippets/`; `ma-manuscript-quarto/scripts/collect_snippets.py` (run by `build_manuscript.sh` and `render_manuscript.py`) collects them and the supplementary figures into `07_manuscript/_generated/*.md`, which the Quarto scaffold includes. Snippets not included by any `.qmd` are flagged
+- **RAISE AI-use disclosure**: `llm_backend.record_use()` logs every scripted LLM step to `00_overview/ai_use_log.jsonl`; `tooling/python/ai_disclosure.py` writes the supplementary disclosure (tools, models, records, AI-vs-human agreement and kappa) and a Methods paragraph
+- `tooling/setup/install_methods_r_deps.R` installs the R packages for the new scripts (tsaskill from GitHub)
+- Tests: `tooling/python/tests/test_methods_scripts.py` (AI log, disclosure, collector; R smoke tests on fixtures, skipped without R)
+
 ### Changed
 - **Platform-agnostic pipeline**: runs with any coding agent (Claude Code, Codex CLI, Gemini CLI, Cursor, Copilot, OpenCode, Aider) or none; guide in `docs/AGENT_PORTABILITY.md`
   - `AGENTS.md` is the canonical instruction file; `CLAUDE.md` and new `GEMINI.md` are symlinks. It now states the conventions: `/ma-xyz` means "read `ma-xyz/SKILL.md`", and "subagent" or "web search" mean whatever the agent offers, with scripted fallbacks

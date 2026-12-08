@@ -217,6 +217,7 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
+    llm_backend.record_use(proj, "arm-level data extraction", len(rows), str(out_csv))
 
 
 if __name__ == "__main__":

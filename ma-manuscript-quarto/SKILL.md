@@ -345,6 +345,29 @@ make          # Sync + render all formats
 | `tables/*.png`          | `tables/`                      | `tables.qmd`          |
 | `tables/*.csv`          | `tables/`                      | Reference data        |
 
+### Analysis snippets → manuscript (automatic)
+
+Every Stage 06 analysis script writes Methods and Results paragraphs **with the real numbers** to
+`06_analysis/manuscript_snippets/<analysis>_<tag>_{methods,results}.md`, and its supplementary figures and tables
+to `06_analysis/figures|tables/`. `scripts/collect_snippets.py` (run by `build_manuscript.sh` step 1 and by
+`render_manuscript.py`) gathers them into include files:
+
+| Generated file (`07_manuscript/_generated/`) | Included in (scaffold) | Sources |
+|---|---|---|
+| `methods_snippets.md` | `02_methods.qmd`, Statistical Analysis | `10_robustness.R`, `11_dose_response.R`, `nma_17_exchangeability.R`, `dta_01/02`, `ai_disclosure.py` |
+| `results_snippets.md` | `03_results.qmd`, Sensitivity and Subgroup Analyses | same scripts |
+| `supplement_snippets.md` | `index.qmd`, Supplementary Material | robustness / TSA / dose-response / exchangeability / SROC / DTA-NMA figures + data tables |
+| `ai_use_disclosure.md` | `index.qmd`, Supplementary Material | `tooling/python/ai_disclosure.py` (RAISE) |
+
+Rules:
+- The generated files are overwritten on every build. To change wording permanently, copy the paragraph into the
+  `.qmd` and delete the include, or edit the R script's snippet template.
+- Before submission, run `uv run tooling/python/ai_disclosure.py --project <name>` so the AI-use disclosure is
+  current.
+- `collect_snippets.py --check` (and a WARN in the build) flags snippets that no `.qmd` includes, so an analysis
+  that was run never silently misses the paper.
+- Projects that predate the scaffold change: add the three `{{< include _generated/... >}}` lines by hand.
+
 ### Sync Direction
 
 **One-way**: `06_analysis → 07_manuscript`. Never edit PNGs in `07_manuscript/` directly; regenerate from R scripts in `06_analysis/` and re-run `make sync`.
@@ -583,6 +606,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 - `scripts/results_consistency_report.py` checks claim/output/citation consistency.
 - `scripts/init_submission_checklist.py` seeds a journal submission checklist.
 - `scripts/render_manuscript.py` validates checklists before rendering.
+- `scripts/collect_snippets.py` gathers `06_analysis/manuscript_snippets/*` and supplementary figures into `07_manuscript/_generated/*.md` Quarto includes (see *Analysis snippets → manuscript*).
 - `scripts/build_manuscript.sh` **all-in-one build script** — sync, validate citations, word counts, lint, DOI check, render. Runs standalone without AI. Usage: `bash ma-manuscript-quarto/scripts/build_manuscript.sh --project <name> [--fix] [--render] [--all]`.
 
 ## Validation

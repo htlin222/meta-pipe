@@ -26,3 +26,22 @@ analysis_type:
   single_arm_proportion: ""  # estimated % of single-arm studies
   transitivity_plausible: "" # yes | uncertain | no
   network_connected: ""      # yes | no | unknown
+# --- Estimand (fill before the search; see ma-end-to-end/references/methods-best-practices.md) ---
+# Pre-specify WHAT the pooled number estimates, so model choice follows the question.
+# Phillippo DM, et al. Res Synth Methods 2025, doi:10.1017/rsm.2025.2;
+# Remiro-Azócar A, et al. Res Synth Methods 2026, doi:10.1017/rsm.2026.10107.
+estimand:
+  target_population: ""      # population the result should apply to (e.g. "trial populations" or a named target)
+  summary_measure: ""        # RR | OR | HR | RD | MD | SMD | sens/spec; marginal or conditional
+  intercurrent_events: ""    # ICH E9(R1) strategy: treatment policy | hypothetical | composite | while on treatment
+  scale_of_interpretation: "" # relative effect | absolute risk per 1,000 (baseline risk source: "")
+  mid:                       # minimal important difference, used for Bayesian P(beyond MID) and Core GRADE
+    value: ""
+    source: ""               # published anchor / guideline panel / clinician survey
+  pre_specified_effect_modifiers: []  # used for the exchangeability plot and meta-regression
+# --- Evidence-certainty framework ---
+certainty:
+  framework: "Core GRADE"    # Core GRADE (BMJ 2025) | GRADE | CINeMA (NMA)
+  nma_conclusions: "minimally contextualised"  # categories vs the reference, not SUCRA headlines
+  rob_tool: ""               # RoB 2 | ROBINS-I V2 | ROBINS-E | QUADAS-3 | QUADAS-C
+  rob_me: true               # ROB-ME (or ROB-MEN for NMA) for missing evidence

@@ -522,6 +522,12 @@ def _write_and_summarise(
         print(f"  {label}: {n} ({n / total * 100:.1f}%)")
     print(f"{'=' * 60}")
     print(f"\nOutput: {output_csv}")
+    llm_backend.record_use(
+        Path(round_dir).parent.parent,
+        f"title/abstract screening, reviewer {args.reviewer}",
+        len(records),
+        str(output_csv),
+    )
 
 
 def run_abstract_screening(args, project_path: Path) -> None:
@@ -678,6 +684,9 @@ def run_abstract_screening(args, project_path: Path) -> None:
     print(f"  maybe:   {may} ({may / total * 100:.1f}%)")
     print(f"{'=' * 60}")
     print(f"\nOutput: {output_csv}")
+    llm_backend.record_use(
+        project_path, f"title/abstract screening, reviewer {args.reviewer}", screened, str(output_csv)
+    )
 
     if args.reviewer == 1:
         print(
@@ -929,6 +938,9 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         writer = csv.DictWriter(f, fieldnames=ft_fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(out_rows)
+    llm_backend.record_use(
+        project_path, f"full-text eligibility, reviewer {args.reviewer}", len(records), str(output_csv)
+    )
 
     # Summary
     decisions = [r.get(decision_col, "").lower() for r in records]

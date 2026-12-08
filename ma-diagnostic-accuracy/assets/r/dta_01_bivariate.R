@@ -1,0 +1,148 @@
+# =============================================================================
+# dta_01_bivariate.R — Diagnostic test accuracy meta-analysis, one test at a time
+# =============================================================================
+# Bivariate binomial-normal GLMM (exact binomial within-study likelihood,
+# correlated random effects for logit sensitivity and logit specificity),
+# as recommended by the Cochrane Handbook for DTA Reviews v2 (2023, ch. 10).
+# Falls back to the Reitsma normal-approximation model (mada) if the GLMM
+# does not converge. For each test: pooled sensitivity/specificity (95% CI),
+# 95% prediction region, SROC plot with confidence and prediction ellipses,
+# DOR, LR+ / LR-, paired forest plot, and consequences per 1,000 tested at
+# the stated prevalence (GRADE for DTA: TP, FP, FN, TN per 1,000).
+#
+# Input CSV: study, test, TP, FP, FN, TN   (test may be a single value)
+# Usage (from 06_analysis/):
+#   Rscript dta_01_bivariate.R [infile] [tag]
+#   defaults: ../05_extraction/dta_input.csv main
+# Configuration (environment variables):
+#   DTA_PREV      comma-separated prevalences for per-1,000 tables (default 0.05,0.10,0.20)
+#   DTA_TARGET    target condition label (default "the target condition")
+# Outputs: tables/dta_pooled_<tag>.csv, tables/dta_per1000_<tag>.csv,
+#          figures/dta_sroc_<tag>_<test>.png, figures/dta_forest_<tag>_<test>.png,
+#          dta_<tag>.md, manuscript_snippets/dta_<tag>_{methods,results}.md
+# =============================================================================
+suppressPackageStartupMessages({ library(lme4); library(ggplot2) })
+env <- function(k, d) { v <- Sys.getenv(k); if (nzchar(v)) v else d }
+args   <- commandArgs(trailingOnly = TRUE)
+infile <- if (length(args) >= 1) args[1] else "../05_extraction/dta_input.csv"
+tag    <- if (length(args) >= 2) args[2] else "main"
+PREV   <- as.numeric(strsplit(env("DTA_PREV", "0.05,0.10,0.20"), ",")[[1]])
+TARGET <- env("DTA_TARGET", "the target condition")
+for (dd in c("tables", "figures", "manuscript_snippets")) dir.create(dd, showWarnings = FALSE)
+
+d <- read.csv(infile)
+stopifnot(all(c("study", "TP", "FP", "FN", "TN") %in% names(d)))
+if (!"test" %in% names(d)) d$test <- "Index test"
+d$test <- as.character(d$test)
+safe <- function(s) gsub("[^A-Za-z0-9]+", "_", s)
+
+fit_bivariate <- function(x) {
+  long <- rbind(data.frame(study = x$study, sens = 1, spec = 0, pos = x$TP, n = x$TP + x$FN),
+                data.frame(study = x$study, sens = 0, spec = 1, pos = x$TN, n = x$TN + x$FP))
+  m <- tryCatch(suppressWarnings(glmer(cbind(pos, n - pos) ~ 0 + sens + spec + (0 + sens + spec | study),
+                                      data = long, family = binomial,
+                                      control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5)))),
+                error = function(e) NULL)
+  ok <- !is.null(m) && is.null(m@optinfo$conv$lme4$messages)
+  if (ok) {
+    b <- fixef(m); V <- as.matrix(vcov(m)); vc <- VarCorr(m)$study
+    return(list(method = "bivariate GLMM (lme4)", mu = unname(b[c("sens", "spec")]),
+                V = V[c("sens", "spec"), c("sens", "spec")], Sigma = as.matrix(vc)[c("sens", "spec"), c("sens", "spec")]))
+  }
+  if (!requireNamespace("mada", quietly = TRUE)) stop("GLMM failed and mada is not installed")
+  r <- mada::reitsma(data.frame(TP = x$TP, FN = x$FN, FP = x$FP, TN = x$TN))
+  cf <- coef(r)   # tsens, tfpr (logit sens, logit fpr)
+  V <- vcov(r)[1:2, 1:2]; J <- diag(c(1, -1))
+  list(method = "Reitsma bivariate (mada, normal approximation)", mu = c(cf[1], -cf[2]),
+       V = J %*% V %*% J, Sigma = J %*% r$Psi %*% J)
+}
+
+ellipse_pts <- function(mu, S, level = 0.95, n = 200) {
+  r <- sqrt(qchisq(level, 2)); th <- seq(0, 2 * pi, length.out = n)
+  e <- t(mu + t(chol(S)) %*% rbind(cos(th), sin(th)) * r)
+  data.frame(sens = plogis(e[, 1]), fpr = 1 - plogis(e[, 2]))
+}
+
+pooled <- list(); per1000 <- list()
+for (tt in unique(d$test)) {
+  x <- d[d$test == tt, ]
+  if (nrow(x) < 2) { message("skip ", tt, ": fewer than 2 studies"); next }
+  f <- fit_bivariate(x)
+  se <- sqrt(diag(f$V)); z <- qnorm(0.975)
+  sens <- plogis(f$mu[1] + c(0, -z, z) * se[1]); spec <- plogis(f$mu[2] + c(0, -z, z) * se[2])
+  # delta-method intervals for DOR and LRs on the log scale
+  g_dor <- c(1, 1); ldor <- sum(f$mu); se_dor <- sqrt(drop(t(g_dor) %*% f$V %*% g_dor))
+  ps <- sens[1]; pp <- spec[1]
+  lrp <- ps / (1 - pp); lrn <- (1 - ps) / pp
+  g_lrp <- c(1 - ps, pp); g_lrn <- c(-ps, -(1 - pp))
+  se_lrp <- sqrt(drop(t(g_lrp) %*% f$V %*% g_lrp)); se_lrn <- sqrt(drop(t(g_lrn) %*% f$V %*% g_lrn))
+  pooled[[tt]] <- data.frame(test = tt, studies = nrow(x), participants = sum(x$TP + x$FP + x$FN + x$TN), method = f$method,
+    sens = sens[1], sens_lo = sens[2], sens_hi = sens[3], spec = spec[1], spec_lo = spec[2], spec_hi = spec[3],
+    dor = exp(ldor), dor_lo = exp(ldor - z * se_dor), dor_hi = exp(ldor + z * se_dor),
+    lr_pos = lrp, lr_pos_lo = exp(log(lrp) - z * se_lrp), lr_pos_hi = exp(log(lrp) + z * se_lrp),
+    lr_neg = lrn, lr_neg_lo = exp(log(lrn) - z * se_lrn), lr_neg_hi = exp(log(lrn) + z * se_lrn),
+    tau_sens = sqrt(f$Sigma[1, 1]), tau_spec = sqrt(f$Sigma[2, 2]),
+    rho = f$Sigma[1, 2] / sqrt(f$Sigma[1, 1] * f$Sigma[2, 2]))
+  for (p in PREV) per1000[[paste(tt, p)]] <- data.frame(test = tt, prevalence = p,
+    TP = round(1000 * p * ps), FN = round(1000 * p * (1 - ps)),
+    FP = round(1000 * (1 - p) * (1 - pp)), TN = round(1000 * (1 - p) * pp),
+    PPV = p * ps / (p * ps + (1 - p) * (1 - pp)), NPV = (1 - p) * pp / ((1 - p) * pp + p * (1 - ps)))
+
+  # SROC: study points, summary point, 95% confidence and prediction regions
+  obs <- data.frame(sens = x$TP / (x$TP + x$FN), fpr = x$FP / (x$FP + x$TN), n = x$TP + x$FP + x$FN + x$TN)
+  conf <- ellipse_pts(f$mu, f$V); pred <- ellipse_pts(f$mu, f$V + f$Sigma)
+  g <- ggplot() +
+    geom_abline(slope = 1, intercept = 0, colour = "grey80", linetype = 3) +
+    geom_point(data = obs, aes(fpr, sens, size = n), shape = 1, colour = "grey30") +
+    geom_path(data = pred, aes(fpr, sens), linetype = 2, colour = "#B2182B") +
+    geom_path(data = conf, aes(fpr, sens), colour = "#2166AC") +
+    annotate("point", x = 1 - spec[1], y = sens[1], shape = 18, size = 4, colour = "#2166AC") +
+    scale_size_area(max_size = 6, guide = "none") +
+    coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+    labs(x = "1 - specificity", y = "Sensitivity", title = sprintf("%s: SROC space (%d studies)", tt, nrow(x)),
+         subtitle = sprintf("Summary sens %.2f, spec %.2f.\nSolid: 95%% confidence region; dashed: 95%% prediction region.", sens[1], spec[1])) +
+    theme_minimal(base_size = 9) + theme(plot.title.position = "plot")
+  ggsave(file.path("figures", sprintf("dta_sroc_%s_%s.png", tag, safe(tt))), g, width = 5.2, height = 5.4, dpi = 300, bg = "white")
+
+  # paired forest plot (Wilson intervals per study)
+  wil <- function(k, n) { p <- k / n; z2 <- qnorm(0.975)^2; c0 <- (p + z2 / (2 * n)) / (1 + z2 / n)
+    h <- sqrt(p * (1 - p) / n + z2 / (4 * n^2)) * sqrt(z2) / (1 + z2 / n); cbind(p, c0 - h, c0 + h) }
+  fs <- rbind(data.frame(study = x$study, what = "Sensitivity", wil(x$TP, x$TP + x$FN)),
+              data.frame(study = x$study, what = "Specificity", wil(x$TN, x$TN + x$FP)))
+  names(fs)[3:5] <- c("est", "lo", "hi")
+  pool <- data.frame(what = c("Sensitivity", "Specificity"), est = c(sens[1], spec[1]), lo = c(sens[2], spec[2]), hi = c(sens[3], spec[3]))
+  gf <- ggplot(fs, aes(est, reorder(study, -seq_along(study)))) +
+    geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.25, orientation = "y") + geom_point(size = 1.6) +
+    geom_rect(data = pool, aes(xmin = lo, xmax = hi, ymin = -Inf, ymax = Inf), inherit.aes = FALSE, alpha = 0.12, fill = "#2166AC") +
+    geom_vline(data = pool, aes(xintercept = est), colour = "#2166AC") +
+    facet_wrap(~what) + scale_x_continuous(limits = c(0, 1)) +
+    labs(x = "Estimate (95% CI); band = pooled 95% CI", y = NULL, title = sprintf("%s: paired forest plot", tt)) +
+    theme_minimal(base_size = 9) + theme(plot.title.position = "plot")
+  ggsave(file.path("figures", sprintf("dta_forest_%s_%s.png", tag, safe(tt))), gf, width = 7.2, height = 1.6 + 0.22 * nrow(x), dpi = 300, bg = "white")
+}
+P <- do.call(rbind, pooled); K <- do.call(rbind, per1000)
+write.csv(P, file.path("tables", paste0("dta_pooled_", tag, ".csv")), row.names = FALSE)
+write.csv(K, file.path("tables", paste0("dta_per1000_", tag, ".csv")), row.names = FALSE)
+
+f2 <- function(x) formatC(x, format = "f", digits = 2)
+md <- c(sprintf("# Diagnostic accuracy (%s)", tag), "",
+        "| Test | Studies (n) | Sensitivity (95% CI) | Specificity (95% CI) | LR+ | LR- | Model |", "|---|---|---|---|---|---|---|",
+        sprintf("| %s | %d (%s) | %s (%s-%s) | %s (%s-%s) | %s | %s | %s |", P$test, P$studies, format(P$participants, big.mark = ","),
+                f2(P$sens), f2(P$sens_lo), f2(P$sens_hi), f2(P$spec), f2(P$spec_lo), f2(P$spec_hi), f2(P$lr_pos), f2(P$lr_neg), P$method),
+        "", "Per 1,000 people tested (GRADE for DTA):", "",
+        "| Test | Prevalence | TP | FN | FP | TN | PPV | NPV |", "|---|---|---|---|---|---|---|---|",
+        sprintf("| %s | %.0f%% | %d | %d | %d | %d | %.0f%% | %.0f%% |", K$test, 100 * K$prevalence, K$TP, K$FN, K$FP, K$TN, 100 * K$PPV, 100 * K$NPV))
+writeLines(md, paste0("dta_", tag, ".md"))
+writeLines(paste0(
+  "We extracted 2x2 data (true positives, false positives, false negatives, true negatives) for each index test against the reference standard. ",
+  "For each test we fitted a bivariate binomial-normal random-effects model (generalised linear mixed model with exact binomial within-study likelihood), ",
+  "which jointly pools logit sensitivity and logit specificity and accounts for their correlation; the Reitsma normal-approximation model was used when the mixed model did not converge. ",
+  "We report summary sensitivity and specificity with 95% confidence intervals, 95% prediction regions in SROC space, likelihood ratios, and the consequences per 1,000 people tested ",
+  sprintf("at prevalences of %s, following GRADE guidance for test accuracy. ", paste0(100 * PREV, "%", collapse = ", ")),
+  "Risk of bias and applicability were assessed with QUADAS-3 (QUADAS-C for comparative accuracy), and reporting follows PRISMA-DTA."),
+  file.path("manuscript_snippets", paste0("dta_", tag, "_methods.md")))
+writeLines(paste(sprintf("For %s (%d studies, %s participants), summary sensitivity was %s (95%% CI %s to %s) and specificity %s (%s to %s).",
+                         P$test, P$studies, format(P$participants, big.mark = ","), f2(P$sens), f2(P$sens_lo), f2(P$sens_hi),
+                         f2(P$spec), f2(P$spec_lo), f2(P$spec_hi)), collapse = " "),
+           file.path("manuscript_snippets", paste0("dta_", tag, "_results.md")))
+cat(paste(md, collapse = "\n"), "\n")
