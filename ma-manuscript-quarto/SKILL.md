@@ -230,6 +230,8 @@ Once the outline is approved, write each section following it exactly.
 24. Initialize the submission checklist with `scripts/init_submission_checklist.py`.
 25. Run `scripts/lint_qmd.py --dir 07_manuscript/` — must pass with exit code 0 (no errors).
     - **If errors**: fix with `--fix` flag, then re-run to confirm.
+25b. Run the length linter: `uv run ma-manuscript-quarto/scripts/length_lint.py --dir 07_manuscript/` (see "Length linter" below). No FAIL allowed; resolve every WARN or state why it stands.
+    - **Loop until done**: lengthen or cut sections, merge short paragraphs and split long ones, then re-run. Never pad: every added sentence must carry a number or a point already supported by the results.
 26. Sync, validate, and render with the all-in-one build script:
     ```bash
     bash ma-manuscript-quarto/scripts/build_manuscript.sh --project <name> --all
@@ -273,7 +275,7 @@ bash ma-manuscript-quarto/scripts/build_manuscript.sh --project <name> --render 
 |------|-------|---------|
 | 1 | Sync | Copy figures/tables from `06_analysis/` to `07_manuscript/` |
 | 2 | Citations | Verify all `[@key]` in QMD match `references.bib`; report unused bib entries |
-| 3 | Word counts | Per-section word count vs journal targets |
+| 3 | Lengths | `length_lint.py`: section totals, paragraph counts and median paragraph length vs published articles (`LENGTH_BENCHMARK` to change the benchmark) |
 | 4 | QMD lint | Run `lint_qmd.py` (15 rules), optional `--fix` |
 | 5 | DOI coverage | Check % of bib entries with DOI fields (target: >=90%) |
 | 6 | File check | Verify all figures/tables referenced in QMD exist on disk |
@@ -494,6 +496,30 @@ See `references/quarto-syntax-guide.md` for the complete reference covering:
 
 **Key rules**: labels must be lowercase, use hyphens (not underscores), and always include the prefix.
 
+## Length linter (sections and paragraphs vs published articles)
+
+`scripts/length_lint.py` counts words the way they are counted in published articles (citations, headings, tables, figures, legends and back matter removed; summary box separate) and compares the draft with a benchmark of real articles:
+
+- Abstract, summary box, and Introduction/Methods/Results/Discussion totals, plus the main text: PASS inside the published range, WARN within 10% of it, FAIL beyond (exit code 1).
+- Per section: number of paragraphs and median words per paragraph (WARN outside the range).
+- Single paragraphs longer than the longest, or shorter than the shortest, published paragraph in that section (WARN, with the paragraph's first words).
+
+```bash
+uv run ma-manuscript-quarto/scripts/length_lint.py --dir projects/<project>/07_manuscript \
+  [--benchmark ma-manuscript-quarto/references/length-benchmarks/bmj_nma.json] [--strict] [--out-md projects/<project>/09_qa/length_lint.md]
+```
+
+The default benchmark is four BMJ network meta-analyses (Karlsson 2024, Yao 2024, Händel 2023, Xu 2018). For another journal or design, build a benchmark from 3-6 open-access articles of the same type (only counts are stored):
+
+```bash
+uv run ma-manuscript-quarto/scripts/build_length_benchmark.py \
+  --article Name2024=PMC1234567 --article Other2023=PMC7654321 \
+  --label "Lancet Oncology pairwise meta-analyses" --journal "Lancet Oncol" --design pairwise \
+  --out ma-manuscript-quarto/references/length-benchmarks/lanconc_pairwise.json
+```
+
+Journal word limits still apply on top of this: check the journal's article-type page; the benchmark shows how published papers of that type actually distribute their words.
+
 ## QMD Linter & Formatter
 
 Run `scripts/lint_qmd.py` to validate manuscript files against Quarto best practices:
@@ -544,6 +570,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 - `references/quarto-syntax-guide.md` — Quarto syntax reference for meta-analysis manuscripts.
 - `scripts/verify_doi.py` verifies DOI existence via Crossref API and finds missing DOIs by title search. Outputs markdown report + optional CSV. Supports auto-patching.
 - `scripts/lint_qmd.py` validates and auto-fixes QMD/MD files against Quarto best practices.
+- `scripts/length_lint.py` checks section totals and paragraph shape against published articles; `scripts/build_length_benchmark.py` builds a benchmark from PMC open-access articles; benchmarks live in `references/length-benchmarks/`.
 - `scripts/prisma_flow.py` generates a PRISMA flow diagram summary and optional SVG.
 - `scripts/insert_search_report.py` injects search report content into Methods.
 - `scripts/build_evidence_map.py` creates a checklist of outputs to base writing on.
@@ -592,6 +619,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 ### Final validation (after all writing)
 
 - Run `scripts/lint_qmd.py --dir 07_manuscript/` — must pass with exit code 0 (no errors).
+- Run `scripts/length_lint.py --dir 07_manuscript/` — no FAIL; every WARN resolved or justified.
 - Verify academic writing style compliance (`references/academic-writing-style.md`):
   - 0 contractions in prose (search `n't`, `'re`, `'ve`, `'ll`; exclude Crohn's, Hodgkin's).
   - 0 sentence fragments in prose paragraphs.

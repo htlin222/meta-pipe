@@ -252,48 +252,28 @@ echo ""
 # -------------------------------------------------------------------
 # 3. Per-section word count
 # -------------------------------------------------------------------
-info "Step 4: Word counts"
+info "Step 4: Section and paragraph lengths vs published articles"
 
-printf "  %-20s %6s  %s\n" "Section" "Words" "Target"
-printf "  %-20s %6s  %s\n" "-------" "-----" "------"
-
-count_words() {
-  local file="$1"
-  if [ -f "$file" ]; then
-    # Strip markdown formatting, count words
-    sed 's/\[@[^]]*\]//g; s/#//g; s/\*//g; s/---//g; s/^>.*//g' "$file" \
-      | grep -v '^\*\*Word Count\*\*' \
-      | grep -v '^## Cross-References' \
-      | grep -v '^## Supplementary' \
-      | grep -v '^- \*\*' \
-      | wc -w | tr -d ' '
+# length_lint.py compares each section, its paragraph count and median paragraph length, and the
+# main text with counts measured from published articles (default: BMJ network meta-analyses).
+# Set LENGTH_BENCHMARK to another JSON built with build_length_benchmark.py for other journals/designs.
+LEN_SCRIPT="$REPO_ROOT/ma-manuscript-quarto/scripts/length_lint.py"
+LEN_BENCH="${LENGTH_BENCHMARK:-$REPO_ROOT/ma-manuscript-quarto/references/length-benchmarks/bmj_nma.json}"
+if [ -f "$LEN_SCRIPT" ] && [ -f "$LEN_BENCH" ]; then
+  set +e
+  len_output=$(cd "$REPO_ROOT" && uv run "$LEN_SCRIPT" --dir "$MS_DIR" --benchmark "$LEN_BENCH" 2>&1)
+  len_rc=$?
+  set -e
+  echo "$len_output" | grep -v UV_NATIVE_TLS
+  if [ "$len_rc" -eq 0 ]; then
+    ok "Lengths: within the published range (check any WARN rows)"
   else
-    echo "0"
+    fail "Lengths: a section or the main text is outside the published range by more than 10%"
+    ERRORS=$((ERRORS+1))
   fi
-}
-
-# Standard IMRaD sections — auto-detect which exist
-sections=(
-  "00_abstract.qmd:Abstract:250"
-  "01_introduction.qmd:Introduction:600-700"
-  "02_methods.qmd:Methods:800-900"
-  "03_results.qmd:Results:1000-1200"
-  "04_discussion.qmd:Discussion:1000-1200"
-  "05_conclusion.qmd:Conclusion:100-120"
-)
-
-total_words=0
-for entry in "${sections[@]}"; do
-  IFS=':' read -r file name target <<< "$entry"
-  if [ -f "$MS_DIR/$file" ]; then
-    wc=$(count_words "$MS_DIR/$file")
-    total_words=$((total_words + wc))
-    printf "  %-20s %6d  %s\n" "$name" "$wc" "$target"
-  fi
-done
-
-echo ""
-printf "  %-20s %6d  %s\n" "TOTAL" "$total_words" "~4000"
+else
+  warn "length_lint.py or benchmark not found, skipping length check"
+fi
 echo ""
 
 # -------------------------------------------------------------------
