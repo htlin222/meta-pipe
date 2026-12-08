@@ -3,9 +3,15 @@
 
 import argparse
 import json
+import threading
 from pathlib import Path
 
 import pdfplumber
+
+# The LLM steps call this from worker threads. Parsing is CPU-bound pure Python
+# (serialised by the GIL anyway), so one lock costs nothing and rules out any
+# shared-state surprise inside pdfminer.
+_PDF_LOCK = threading.Lock()
 
 
 def extract_text_from_pdf(pdf_path, max_pages=None):
@@ -30,7 +36,7 @@ def extract_text_from_pdf(pdf_path, max_pages=None):
     }
 
     try:
-        with pdfplumber.open(pdf_path) as pdf:
+        with _PDF_LOCK, pdfplumber.open(pdf_path) as pdf:
             result["total_pages"] = len(pdf.pages)
 
             # Limit pages if specified

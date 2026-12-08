@@ -27,6 +27,25 @@ suppressPackageStartupMessages({
   library(gemtc); library(coda); library(dplyr); library(ggplot2); library(readr)
 })
 env <- function(k, d) { v <- Sys.getenv(k); if (nzchar(v)) v else d }
+# Reproducible MCMC. rjags seeds each chain from the clock unless the inits carry .RNG.seed,
+# so set.seed() alone never made gemtc / pcnetmeta fits repeatable. Give every chain a seed
+# drawn from R's RNG (inits that already set one are kept); NMA_SEED then fixes every fit,
+# serial or parallel.
+if (requireNamespace("rjags", quietly = TRUE)) invisible(suppressMessages(trace(
+  "jags.model", where = asNamespace("rjags"), print = FALSE, tracer = quote({
+    nc <- if (is.numeric(n.chains)) n.chains else 1L
+    base_inits <- if (is.function(inits)) lapply(seq_len(nc), function(i) inits())
+                  else if (is.list(inits) && length(inits) && is.list(inits[[1]])) inits
+                  else if (is.list(inits) && length(inits)) rep(list(inits), nc) else rep(list(list()), nc)
+    inits <- lapply(seq_len(nc), function(i) {
+      x <- base_inits[[i]]
+      if (is.null(x[[".RNG.seed"]])) {
+        x[[".RNG.name"]] <- "base::Mersenne-Twister"
+        x[[".RNG.seed"]] <- sample.int(.Machine$integer.max, 1)
+      }
+      x
+    })
+  }))))
 set.seed(as.integer(env("NMA_SEED", "20260101")))
 args   <- commandArgs(trailingOnly = TRUE)
 infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"
@@ -60,7 +79,19 @@ mod <- if (lm == "fixed") {
   mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random",
             n.chain = 4, hy.prior = HY)
 }
-res <- mtc.run(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
+# Chains run in parallel (nma_parallel_chains.R, next to this script): same draws as mtc.run()
+# up to floating-point rounding, about chains-times faster; node-splitting's models too.
+# NMA_PARALLEL=no (or Windows) runs everything serially; without the helper file, mtc.run() is used.
+here <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])))
+if (file.exists(file.path(here, "nma_parallel_chains.R"))) {
+  source(file.path(here, "nma_parallel_chains.R"))
+} else {
+  mtc_run_par <- function(model, ...) mtc.run(model, ...)
+  with_parallel_chains <- function(expr) expr
+}
+SEED <- as.integer(env("NMA_SEED", "20260101"))
+want_ns <- tag == "main" && lm == "random"
+res <- mtc_run_par(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
 
 sink(sprintf("bayes_summary_%s.txt", tag))
 cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")
@@ -102,12 +133,13 @@ for (i in trts) for (j in trts) {
 write.csv(M, sprintf("tables/bayes_league_%s.csv", tag))
 
 # Node-splitting (main run only; silently skipped when the network has no closed loops)
-if (tag == "main" && lm == "random") {
-  ns <- tryCatch(mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-                               n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY),
-                 error = function(e) NULL)
-  if (!is.null(ns)) {
-    nss <- summary(ns)
+if (want_ns) {
+  set.seed(SEED + 1L)   # its own seed: node-splitting results do not depend on what ran before
+  nss <- tryCatch(summary(with_parallel_chains(
+    mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
+                  n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY))),
+    error = function(e) NULL)
+  if (!is.null(nss)) {
     sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
     saveRDS(nss, sprintf("bayes_nodesplit_%s_summary.rds", tag))   # read by nma_15_bayes_figures.R
   }

@@ -181,7 +181,9 @@ nice <- function(p) {
   q <- strsplit(sub("^d\\.", "", p), ".", fixed = TRUE)[[1]]
   if (length(q) == 2) sprintf("%s vs %s (log OR)", lab[q[2]], lab[q[1]]) else p
 }
-long$panel <- factor(sprintf("%s\nR-hat %.2f", vapply(long$par, nice, ""), psrf[long$par]))
+pars <- unique(long$par)   # label each parameter once, not each of its draws
+panel_of <- setNames(sprintf("%s\nR-hat %.2f", vapply(pars, nice, ""), psrf[pars]), pars)
+long$panel <- factor(panel_of[long$par], levels = sort(unique(panel_of)))
 g4 <- ggplot(long, aes(iter, value, colour = chain)) + geom_line(linewidth = 0.12, alpha = 0.7) +
   facet_wrap(~ panel, ncol = 3, scales = "free_y") +
   scale_colour_manual(values = c("#1f3b57", "#c0392b", "#2e8b57", "#d4a017"), name = "Chain") +

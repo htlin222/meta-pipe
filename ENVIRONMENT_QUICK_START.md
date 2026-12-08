@@ -76,20 +76,19 @@ uv run python -c "import pandas; print('✅ OK')"
 ### R
 
 ```bash
-# Run R setup script
-Rscript tooling/setup/setup_r_environment.R
+# Install whatever is missing (prebuilt binaries, built in parallel); ~1 minute on a clean machine
+Rscript tooling/setup/r_deps.R            # or: make r-deps
 
-# Or manually:
-R
+# Only some groups (core, manuscript, nma, methods; see tooling/setup/r-packages.txt)
+Rscript tooling/setup/r_deps.R --groups core,manuscript
+
+# Report only, install nothing (under a second)
+Rscript tooling/setup/r_deps.R --check    # or: make r-deps CHECK=1
 ```
 
-**In R console**:
-```r
-install.packages("renv")
-renv::init()
-install.packages(c("meta", "metafor", "ggplot2", "dplyr", "gt"))
-renv::snapshot()
-```
+All R packages are listed once in `tooling/setup/r-packages.txt`. The tool uses Posit Package Manager
+binaries on Linux and CRAN binaries on macOS/Windows, so nothing is compiled from source unless no
+binary exists. renv is optional: with a `renv.lock`, `setup.sh` restores it first.
 
 ---
 
@@ -210,6 +209,6 @@ renv::snapshot()
 
 ---
 
-**Setup time**: 30-60 minutes (first time)
+**Setup time**: a few minutes (first time; R packages install as binaries)
 **Verification**: 2 minutes
 **Status**: Run `bash verify_environment.sh` anytime

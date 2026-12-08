@@ -91,6 +91,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
     ap.add_argument("--shard", default=None)
+    ap.add_argument("--workers", type=int, default=None,
+                    help="parallel LLM calls (default MA_LLM_CONCURRENCY, else 6; 1 = serial)")
     args = ap.parse_args()
 
     proj = _root() / "projects" / args.project
@@ -108,8 +110,10 @@ def main() -> None:
         out_csv = proj / "08_reviews" / "rob2_assessment.csv"
 
     epmc = proj / "05_extraction/sources/epmc"
-    rows = []
-    for k, rec in enumerate(inc, 1):
+    def _one(item):
+        """Everything for one record; independent of every other record, so safe in a thread."""
+        k, rec = item
+        out = []
         rid = rec["record_id"]
         m = man.get(rid, {})
         base = {c: "" for c in COLS} | {
@@ -137,9 +141,9 @@ def main() -> None:
                 "No full text retrieved. RoB 2 needs the methods section; an abstract "
                 "cannot support a judgement, so no domain is rated."
             )
-            rows.append(base)
-            print(f"[{k}/{len(inc)}] {rid}: not assessable (no full text)")
-            continue
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: not assessable (no full text)")
+            return out
         try:
             txt = claude(PROMPT.format(body=body))
             mm = re.search(r"\{.*\}", txt, re.S)
@@ -148,13 +152,23 @@ def main() -> None:
             base["source_tier"] = tier
             base["overall"] = "error"
             base["overall_rationale"] = f"assessment error: {e}"[:150]
-            rows.append(base)
-            print(f"[{k}/{len(inc)}] {rid}: ERROR")
-            continue
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: ERROR")
+            return out
         base.update({c: str(d.get(c, ""))[:400] for c in COLS if c in d})
         base["source"], base["source_tier"] = src, tier
-        rows.append(base)
-        print(f"[{k}/{len(inc)}] {rid}: overall={base.get('overall','')}")
+        out.append(base)
+        llm_backend.say(f"[{k}/{len(inc)}] {rid}: overall={base.get('overall','')}")
+        return out
+
+    # One independent LLM call per record, run concurrently (--workers /
+    # MA_LLM_CONCURRENCY); rows are collected in input order, so the CSV is
+    # identical to a serial run's.
+    rows = []
+    for out, err in llm_backend.map_ordered(_one, list(enumerate(inc, 1)), args.workers, label="trials"):
+        if err is not None:
+            raise err
+        rows.extend(out)
 
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=COLS)

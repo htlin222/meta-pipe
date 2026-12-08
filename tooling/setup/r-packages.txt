@@ -1,0 +1,16 @@
+# R packages used by the pipeline: the single list read by tooling/setup/r_deps.R.
+#
+# Format: <group> <kind> <package> [<package> ...]
+#   kind = required  must install; r_deps.R exits 1 if one is missing
+#          optional  installed when possible; a failure is reported, not fatal
+#          github    owner/repo=package, installed with remotes::install_github
+# Groups: core (every analysis), manuscript (tables and documents), nma (network
+# meta-analysis; needs system JAGS), methods (robustness, dose-response,
+# exchangeability, DTA). rjags, netmeta and igraph get special handling in r_deps.R.
+
+core        required  dplyr readr tidyr stringr jsonlite meta metafor ggplot2 ggrepel patchwork scales knitr rmarkdown remotes optparse
+manuscript  required  gt flextable gtsummary forestplot openxlsx writexl
+nma         required  coda rjags netmeta gemtc igraph
+methods     required  bayesmeta metasens dosresmeta pcnetmeta lme4 mada ellipse
+methods     optional  RTSA weightr nmathresh clubSandwich EValue MBNMAdose CaMeA
+methods     github    htlin222/trial-sequential-analysis-skill=tsaskill

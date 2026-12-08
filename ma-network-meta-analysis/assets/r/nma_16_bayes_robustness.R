@@ -25,6 +25,25 @@ suppressPackageStartupMessages({ library(gemtc); library(dplyr); library(readr) 
 args <- commandArgs(trailingOnly = TRUE)
 infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"
 tag    <- if (length(args) >= 2) args[2] else "main"
+# Reproducible MCMC. rjags seeds each chain from the clock unless the inits carry .RNG.seed,
+# so set.seed() alone never made gemtc / pcnetmeta fits repeatable. Give every chain a seed
+# drawn from R's RNG (inits that already set one are kept); NMA_SEED then fixes every fit,
+# serial or parallel.
+if (requireNamespace("rjags", quietly = TRUE)) invisible(suppressMessages(trace(
+  "jags.model", where = asNamespace("rjags"), print = FALSE, tracer = quote({
+    nc <- if (is.numeric(n.chains)) n.chains else 1L
+    base_inits <- if (is.function(inits)) lapply(seq_len(nc), function(i) inits())
+                  else if (is.list(inits) && length(inits) && is.list(inits[[1]])) inits
+                  else if (is.list(inits) && length(inits)) rep(list(inits), nc) else rep(list(list()), nc)
+    inits <- lapply(seq_len(nc), function(i) {
+      x <- base_inits[[i]]
+      if (is.null(x[[".RNG.seed"]])) {
+        x[[".RNG.name"]] <- "base::Mersenne-Twister"
+        x[[".RNG.seed"]] <- sample.int(.Machine$integer.max, 1)
+      }
+      x
+    })
+  }))))
 set.seed(as.integer(Sys.getenv("NMA_SEED", "20260101")))
 dir.create("tables", showWarnings = FALSE)
 
@@ -91,10 +110,34 @@ cls <- pi_tab[pi_tab$comparator == lab[REF], ] |>
 write_csv(cls |> select(contrast, OR, CrI_lo, CrI_hi, category), sprintf("tables/bayes_grade_categories_%s.csv", tag))
 
 # 5. UME model and contrasts without an independent loop ----------------------------------
+# The UME model and the two empirical-prior models are independent fits: on Unix they run
+# in parallel (one forked process each, each with its own fixed seed, so reproducible).
+# NMA_PARALLEL=no, or Windows, fits them one after another as before.
+SEED <- as.integer(Sys.getenv("NMA_SEED", "20260101"))
 hy <- res$model$hy.prior
-ume <- tryCatch(mtc.run(mtc.model(net, likelihood = "binom", link = "logit", type = "ume",
-                                  linearModel = res$model$linearModel, n.chain = 4, hy.prior = hy),
-                        n.adapt = 5000, n.iter = 30000, thin = 10), error = function(e) NULL)
+jobs <- list(ume = function() mtc.run(mtc.model(net, likelihood = "binom", link = "logit", type = "ume",
+                                                linearModel = res$model$linearModel, n.chain = 4, hy.prior = hy),
+                                      n.adapt = 5000, n.iter = 30000, thin = 10))
+if (tolower(Sys.getenv("NMA_TURNER", "yes")) == "yes" && res$model$linearModel == "random") {
+  t15 <- as.numeric(strsplit(Sys.getenv("NMA_TURNER15", "-2.29,1.58"), ",")[[1]])
+  t12 <- strsplit(Sys.getenv("NMA_TURNER12", "semi-objective,pharma-pharma"), ",")[[1]]
+  pri <- list(turner15 = mtc.hy.prior("var", "dlnorm", t15[1], 1 / t15[2]^2),   # dlnorm takes a precision
+              turner12 = mtc.hy.empirical.lor(t12[1], t12[2]))
+  for (nm in names(pri)) local({
+    p <- pri[[nm]]
+    jobs[[nm]] <<- function() mtc.run(mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random",
+                                                n.chain = 4, hy.prior = p), n.adapt = 5000, n.iter = 50000, thin = 10)
+  })
+}
+run_job <- function(k) { set.seed(SEED + k); tryCatch(jobs[[k]](), error = function(e) NULL) }
+par_ok <- .Platform$OS.type == "unix" && tolower(Sys.getenv("NMA_PARALLEL", "yes")) != "no"
+fits <- if (par_ok) {
+  parallel::mclapply(seq_along(jobs), run_job, mc.cores = length(jobs), mc.set.seed = FALSE)
+} else {
+  lapply(seq_along(jobs), run_job)
+}
+names(fits) <- names(jobs)
+ume <- fits$ume
 dev <- function(r) c(Dbar = unname(r$deviance$Dbar), pD = unname(r$deviance$pD), DIC = unname(r$deviance$DIC))
 inc <- data.frame(model = c("consistency", "UME"),
                   rbind(dev(res), if (!is.null(ume)) dev(ume) else c(NA, NA, NA)),
@@ -127,15 +170,7 @@ write_run <- function(r, newtag) {
   writeLines(sprintf("tau median %.3f (95%% CrI %.3f to %.3f); PSRF %.3f", tq[1], tq[2], tq[3], gelman.diag(r$samples)$mpsrf),
              sprintf("tables/bayes_tau_%s.txt", newtag))
 }
-if (tolower(Sys.getenv("NMA_TURNER", "yes")) == "yes" && res$model$linearModel == "random") {
-  t15 <- as.numeric(strsplit(Sys.getenv("NMA_TURNER15", "-2.29,1.58"), ",")[[1]])
-  t12 <- strsplit(Sys.getenv("NMA_TURNER12", "semi-objective,pharma-pharma"), ",")[[1]]
-  pri <- list(turner15 = mtc.hy.prior("var", "dlnorm", t15[1], 1 / t15[2]^2),   # dlnorm takes a precision
-              turner12 = mtc.hy.empirical.lor(t12[1], t12[2]))
-  for (nm in names(pri)) {
-    r <- mtc.run(mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random", n.chain = 4, hy.prior = pri[[nm]]),
-                 n.adapt = 5000, n.iter = 50000, thin = 10)
-    write_run(r, nm)
-  }
+for (nm in setdiff(names(fits), "ume")) {
+  if (is.null(fits[[nm]])) warning("empirical-prior model ", nm, " failed") else write_run(fits[[nm]], nm)
 }
 cat("robustness outputs written for", tag, "\n")

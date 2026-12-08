@@ -96,39 +96,18 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 
 R_OK=true
 if command -v R &> /dev/null; then
-    # Check renv
-    if Rscript -e "library(renv)" &> /dev/null; then
-        echo -e "${GREEN}✅ renv initialized${NC}"
-
-        # Check core packages
-        R_PACKAGES=("meta" "metafor" "ggplot2" "dplyr" "gt")
-        for pkg in "${R_PACKAGES[@]}"; do
-            if Rscript -e "library($pkg)" &> /dev/null; then
-                VERSION=$(Rscript -e "cat(as.character(packageVersion('$pkg')))" 2>/dev/null || echo "installed")
-                echo -e "${GREEN}✅ $pkg${NC} - $VERSION"
-            else
-                echo -e "${RED}❌ $pkg not installed${NC}"
-                R_OK=false
-            fi
-        done
-
-        # Check NMA packages (optional)
-        echo ""
-        echo "Network Meta-Analysis packages (optional):"
-        NMA_PACKAGES=("gemtc" "rjags" "netmeta")
-        for pkg in "${NMA_PACKAGES[@]}"; do
-            if Rscript -e "library($pkg)" &> /dev/null; then
-                VERSION=$(Rscript -e "cat(as.character(packageVersion('$pkg')))" 2>/dev/null || echo "installed")
-                echo -e "${GREEN}✅ $pkg${NC} - $VERSION"
-            else
-                echo -e "${YELLOW}⚠️  $pkg not installed (install if needed for NMA)${NC}"
-            fi
-        done
+    # One fast check of the whole manifest (tooling/setup/r-packages.txt): no package is loaded,
+    # so this takes well under a second. renv is optional and not required here.
+    if Rscript tooling/setup/r_deps.R --check --groups core,manuscript; then
+        echo -e "${GREEN}✅ Core and manuscript R packages installed${NC}"
     else
-        echo -e "${RED}❌ renv not initialized${NC}"
-        echo "   Run: Rscript -e \"install.packages('renv'); renv::init()\""
+        echo -e "${RED}❌ R packages missing${NC} - run: Rscript tooling/setup/r_deps.R"
         R_OK=false
     fi
+    echo ""
+    echo "Network meta-analysis and methods packages (optional):"
+    Rscript tooling/setup/r_deps.R --check --groups nma,methods \
+        || echo -e "${YELLOW}⚠️  Install with: Rscript tooling/setup/r_deps.R --groups nma,methods (needs JAGS)${NC}"
 else
     echo -e "${RED}❌ R not installed${NC}"
     R_OK=false

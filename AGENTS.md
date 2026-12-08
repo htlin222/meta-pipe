@@ -234,7 +234,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 ## Rules
 
 - **Environment**:
-  - First-time setup: `bash setup.sh` (30-60 min, one-time)
+  - First-time setup: `bash setup.sh` (a few minutes, one-time); R packages: `make r-deps` (`tooling/setup/r_deps.R`, one manifest `r-packages.txt`, binaries)
   - Verify anytime: `bash verify_environment.sh` (2 min)
   - See [ENVIRONMENT_QUICK_START.md](ENVIRONMENT_QUICK_START.md) for details
 - **Python**: Always `uv run`, never `python3` directly
@@ -246,7 +246,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 - **Rounds**: Keep all `round-XX` data, never overwrite
 - **Delete**: Use `rip` not `rm`
 - **AI disclosure**: scripted LLM steps log to `00_overview/ai_use_log.jsonl`; run `uv run tooling/python/ai_disclosure.py --project <name>` before submission (RAISE)
-- **LLM backend**: scripted LLM steps use `MA_LLM_BACKEND` / `MA_LLM_MODEL` (see [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md)); never hard-code one vendor's CLI in new scripts, import `tooling/python/llm_backend.py`
+- **LLM backend**: scripted LLM steps use `MA_LLM_BACKEND` / `MA_LLM_MODEL` and run `MA_LLM_CONCURRENCY` (default 6) calls in parallel, with output identical to a serial run (see [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md)); never hard-code one vendor's CLI in new scripts, import `tooling/python/llm_backend.py`
 
 ---
 
@@ -282,7 +282,7 @@ Only ask if information is missing from TOPIC.txt:
 - [NMA R Guide](ma-network-meta-analysis/references/nma-r-guide.md) - Step-by-step Bayesian NMA workflow (30-45 min)
 - [NMA Completion Checklist](ma-network-meta-analysis/references/nma-completion-checklist.md) - 25-item systematic checklist
 - [NMA Publication Figures (nmakit)](ma-network-meta-analysis/assets/nmakit/README.md) - one-call journal-style network graph / league table / forest / beading plot with figure QC loop. Template: `nma_14_publication_figures.R`, then `uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py --root ../../projects/<project-name>` checks its QC
-- [Arm-level Bayesian NMA template](ma-network-meta-analysis/assets/r/nma_15_bayes_armlevel.R) - one-file gemtc model for binary arm-level counts, plus `nma_15_run_sensitivity.sh`; install R deps with `Rscript tooling/setup/install_nma_r_deps.R`
+- [Arm-level Bayesian NMA template](ma-network-meta-analysis/assets/r/nma_15_bayes_armlevel.R) - one-file gemtc model for binary arm-level counts, plus `nma_15_run_sensitivity.sh`; install R deps with `Rscript tooling/setup/r_deps.R --groups nma`
 - [NMA Figure Styles](ma-network-meta-analysis/references/nma-figure-styles.md) - Lancet / BMJ house conventions (set `NMA_FIG_STYLE`)
 
 **R Resources**:

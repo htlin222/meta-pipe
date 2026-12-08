@@ -38,12 +38,18 @@ uv run tooling/python/ai_screen.py --project <project-name> --reviewer 2
 uv run tooling/python/ai_screen.py --project <project-name> --round round-02
 ```
 
-### Parallel Screening (`--shard`) — required for corpora above a few hundred records
+### Parallel Screening (`--workers`, `--shard`)
 
-`ai_screen.py` makes one LLM call per record per reviewer and runs
-serially: roughly **14 s per record** measured. A 2,700-record corpus under dual
-review is ~21 hours that way. `--shard i/n` splits the work so shards run
-concurrently.
+`ai_screen.py` makes one LLM call per record per reviewer (~5-14 s each). Since 2026-12 it runs
+**6 calls in parallel by default** (`--workers N` or `MA_LLM_CONCURRENCY`; `1` = serial). Results are
+applied in input order, so `decisions.csv` is byte-identical to a serial run, and transient errors
+(timeouts, rate limits, overload) are retried with backoff (`MA_LLM_RETRIES`, default 2). Measured on
+24 real records: 119 s serial, 22 s with 6 workers, with identical decisions. The same applies to
+full-text screening, `assess_rob2.py`, `extract_arms_llm.py` and `llm_extract_cli.py`.
+
+Raise `--workers` until the backend starts rate-limiting (retries absorb occasional 429s). For very
+large corpora, or to spread work over several machines, `--shard i/n` additionally splits the corpus
+into independent processes.
 
 ```bash
 # Build the input ai_screen.py expects (nothing else in the pipeline creates it)
@@ -138,6 +144,7 @@ prompt, say: "keep scratch scripts and notes in `<round>/work_<reviewer>_<shard>
   `MA_LLM_MODEL`. With `claude` it uses `claude -p --model haiku` (OAuth works, no API key needed). Record the backend
   and model in the methods; re-run the pilot round if you change them
 - **Skips already-decided rows**: safe to re-run if interrupted
+- **`--workers N`**: parallel LLM calls (default 6, `MA_LLM_CONCURRENCY`); output identical to a serial run
 - **`--shard i/n`**: screen one stride-selected shard, for concurrent execution (see above)
 - **Liberal screening**: when uncertain, defaults to MAYBE (standard practice at title/abstract stage)
 - **Generic exclusion codes**: P1/P2 (population), I1/I2 (intervention), C1 (comparator), S1-S4 (study design), O1/O2 (outcomes), T1/T2 (time), L1 (language), D1 (duplicate)
