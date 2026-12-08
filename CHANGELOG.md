@@ -4,6 +4,13 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+### Performance
+- **Parallel LLM steps**: `ai_screen.py` (abstract and full text, single and batched), `assess_rob2.py`, `extract_arms_llm.py` and `llm_extract_cli.py` run `MA_LLM_CONCURRENCY` / `--workers` calls at once (default 6) through `llm_backend.map_ordered`. Results are applied in input order, so the output files are byte-identical to a serial run (tested). Measured on 24 real abstracts: 119 s serial vs 22 s parallel, decisions identical
+- **Retries**: transient backend failures (timeout, 429, 5xx, overload, dropped connection) are retried with exponential backoff and jitter (`MA_LLM_RETRIES`, default 2); permanent errors fail at once. A subprocess timeout is now reported as an LLM error instead of crashing the step
+- **R**: `nma_15_bayes_armlevel.R` fits node-splitting in a forked process alongside the main model; `nma_16_bayes_robustness.R` fits the UME and the two empirical-prior models in parallel; `nma_15_run_sensitivity.sh` defaults to one job per CPU core. Every forked fit has its own fixed seed, so serial (`NMA_PARALLEL=no`, or Windows) and parallel runs give identical numbers
+- **Reproducible Bayesian fits (fix)**: rjags seeded every chain from the clock unless the inits carried `.RNG.seed`, so `set.seed()` never made gemtc or pcnetmeta runs repeatable, and two runs of `nma_15` gave slightly different numbers. `nma_15`, `nma_16` and `nma_17` now give each chain a seed drawn from R's RNG, so `NMA_SEED` reproduces every table exactly (verified: two runs, and serial vs parallel, byte-identical). Measured on the T-DXd network: `nma_15` 52 s → 42 s, `nma_16` 31 s → 16 s
+- `extract_pdf_text.py` serialises pdfplumber parsing behind a lock so it is safe to call from worker threads
+
 ### Added
 - **Methods best practices (2024–2026 literature)**, mapped to pipeline steps in `ma-end-to-end/references/methods-best-practices.md`: estimand + MID in the protocol, Core GRADE and minimally contextualised NMA conclusions, ROB-ME template, zero-event defaults, threshold analysis (`nmathresh`), population-adjustment decision tree (ML-NMR / MAIC / STC), RVE, E-values, ROBINS-E
   - `pico-template.yaml` gains `estimand:` (target population, summary measure, intercurrent events, MID, effect modifiers) and `certainty:` blocks

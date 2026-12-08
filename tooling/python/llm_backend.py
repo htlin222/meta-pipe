@@ -32,11 +32,16 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Callable, Iterable, TypeVar
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -50,6 +55,19 @@ _notes_emitted: set[str] = set()
 
 class LLMError(RuntimeError):
     """The backend failed or returned an error envelope."""
+
+
+class TransientLLMError(LLMError):
+    """A failure worth retrying: timeout, rate limit, overload, 5xx, dropped connection."""
+
+
+_TRANSIENT_MARKERS = ("rate limit", "rate_limit", "429", "overloaded", "529", "503", "502", "500 ",
+                      "timed out", "timeout", "temporarily", "connection reset", "econnreset", "try again")
+
+
+def _is_transient(msg: str) -> bool:
+    m = msg.lower()
+    return any(t in m for t in _TRANSIENT_MARKERS)
 
 
 AI_USE_LOG = Path("00_overview") / "ai_use_log.jsonl"
@@ -164,8 +182,11 @@ def _run(cmd: list[str], prompt: str, timeout: int, name: str) -> str:
         r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError:
         raise LLMError(f"{name}: `{cmd[0]}` not found on PATH")
+    except subprocess.TimeoutExpired:
+        raise TransientLLMError(f"{name} timed out after {timeout}s")
     if r.returncode != 0:
-        raise LLMError(f"{name} failed (exit {r.returncode}): {r.stderr.strip()[:500]}")
+        msg = f"{name} failed (exit {r.returncode}): {(r.stderr.strip() or r.stdout.strip())[:500]}"
+        raise (TransientLLMError if _is_transient(msg) else LLMError)(msg)
     return r.stdout.strip()
 
 
@@ -186,7 +207,8 @@ def _claude(prompt: str, timeout: int, model: str | None) -> str:
         return out
     if isinstance(env, dict):
         if env.get("is_error"):
-            raise LLMError(f"claude -p error: {env.get('result', env)}")
+            msg = f"claude -p error: {env.get('result', env)}"
+            raise (TransientLLMError if _is_transient(msg) else LLMError)(msg)
         return str(env.get("result") or env.get("content") or out)
     return out
 
@@ -234,9 +256,10 @@ def _openai(prompt: str, timeout: int, model: str | None) -> str:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.loads(r.read())
     except urllib.error.HTTPError as e:
-        raise LLMError(f"openai-compatible endpoint returned HTTP {e.code}: {e.read()[:300]!r}")
-    except urllib.error.URLError as e:
-        raise LLMError(f"openai-compatible endpoint unreachable: {e.reason}")
+        msg = f"openai-compatible endpoint returned HTTP {e.code}: {e.read()[:300]!r}"
+        raise (TransientLLMError if e.code == 429 or e.code >= 500 else LLMError)(msg)
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        raise TransientLLMError(f"openai-compatible endpoint unreachable: {getattr(e, 'reason', e)}")
     try:
         return str(data["choices"][0]["message"]["content"]).strip()
     except (KeyError, IndexError, TypeError):
@@ -253,10 +276,92 @@ def _cmd(prompt: str, timeout: int, model: str | None) -> str:
 _DISPATCH = {"claude": _claude, "codex": _codex, "gemini": _gemini, "openai": _openai, "cmd": _cmd}
 
 
-def complete(prompt: str, timeout: int = 240, *, backend: str | None = None, model: str | None = None) -> str:
-    """Send one prompt and return the answer text."""
+def _env_int(name: str, default: int, lo: int) -> int:
+    try:
+        return max(lo, int(os.environ.get(name, default)))
+    except ValueError:
+        return default
+
+
+def complete(prompt: str, timeout: int = 240, *, backend: str | None = None, model: str | None = None,
+             retries: int | None = None) -> str:
+    """Send one prompt and return the answer text.
+
+    Transient failures (timeout, rate limit, overload, 5xx) are retried with
+    exponential backoff and jitter, MA_LLM_RETRIES times (default 2). Other
+    errors raise at once: retrying a malformed request only wastes time.
+    """
     b = resolve_backend(backend)
-    return _DISPATCH[b](prompt, timeout, resolve_model(b, model))
+    m = resolve_model(b, model)
+    n = _env_int("MA_LLM_RETRIES", 2, 0) if retries is None else retries
+    for attempt in range(n + 1):
+        try:
+            return _DISPATCH[b](prompt, timeout, m)
+        except TransientLLMError as e:
+            if attempt == n:
+                raise
+            wait = min(60.0, 2.0 * 2 ** attempt) * (0.5 + random.random())
+            print(f"   transient LLM error ({e}); retry {attempt + 1}/{n} in {wait:.0f}s", file=sys.stderr)
+            time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
+# ---------------------------------------------------------------------------
+# Concurrency. LLM calls are network/subprocess bound, so threads give a near
+# linear speed-up; results are returned in INPUT order, so every output file is
+# identical to what a serial run writes.
+# ---------------------------------------------------------------------------
+
+T = TypeVar("T")
+R = TypeVar("R")
+_print_lock = threading.Lock()
+
+
+def concurrency(requested: int | None = None) -> int:
+    """Worker count: an explicit value, else MA_LLM_CONCURRENCY, else 6. 1 = serial."""
+    if requested is not None and requested > 0:
+        return requested
+    return _env_int("MA_LLM_CONCURRENCY", 6, 1)
+
+
+def say(*a, **k) -> None:
+    """print() that does not interleave lines across worker threads."""
+    with _print_lock:
+        print(*a, **k, flush=True)
+
+
+def map_ordered(fn: Callable[[T], R], items: Iterable[T], workers: int | None = None,
+                label: str = "") -> list[tuple[R | None, BaseException | None]]:
+    """Run fn over items with a thread pool; return [(result, error)] in input order.
+
+    A failing item never stops the others: its error is returned in its slot so
+    the caller applies the same fallback it used in the serial loop.
+    """
+    items = list(items)
+    out: list[tuple[R | None, BaseException | None]] = [(None, None)] * len(items)
+    if not items:
+        return out
+    w = min(concurrency(workers), len(items))
+    if w == 1:
+        for i, it in enumerate(items):
+            try:
+                out[i] = (fn(it), None)
+            except Exception as e:  # noqa: BLE001 - reported per item
+                out[i] = (None, e)
+        return out
+    done = 0
+    with ThreadPoolExecutor(max_workers=w) as ex:
+        futs = {ex.submit(fn, it): i for i, it in enumerate(items)}
+        for f in as_completed(futs):
+            i = futs[f]
+            try:
+                out[i] = (f.result(), None)
+            except Exception as e:  # noqa: BLE001
+                out[i] = (None, e)
+            done += 1
+            if label and (done % max(1, len(items) // 20) == 0 or done == len(items)):
+                say(f"   {label}: {done}/{len(items)} done ({w} parallel)")
+    return out
 
 
 if __name__ == "__main__":  # quick check: `uv run llm_backend.py "Say OK"`

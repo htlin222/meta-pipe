@@ -48,6 +48,25 @@ suppressPackageStartupMessages({
   library(meta); library(netmeta)
 })
 env <- function(k, d) { v <- Sys.getenv(k); if (nzchar(v)) v else d }
+# Reproducible MCMC. rjags seeds each chain from the clock unless the inits carry .RNG.seed,
+# so set.seed() alone never made gemtc / pcnetmeta fits repeatable. Give every chain a seed
+# drawn from R's RNG (inits that already set one are kept); NMA_SEED then fixes every fit,
+# serial or parallel.
+if (requireNamespace("rjags", quietly = TRUE)) invisible(suppressMessages(trace(
+  "jags.model", where = asNamespace("rjags"), print = FALSE, tracer = quote({
+    nc <- if (is.numeric(n.chains)) n.chains else 1L
+    base_inits <- if (is.function(inits)) lapply(seq_len(nc), function(i) inits())
+                  else if (is.list(inits) && length(inits) && is.list(inits[[1]])) inits
+                  else if (is.list(inits) && length(inits)) rep(list(inits), nc) else rep(list(list()), nc)
+    inits <- lapply(seq_len(nc), function(i) {
+      x <- base_inits[[i]]
+      if (is.null(x[[".RNG.seed"]])) {
+        x[[".RNG.name"]] <- "base::Mersenne-Twister"
+        x[[".RNG.seed"]] <- sample.int(.Machine$integer.max, 1)
+      }
+      x
+    })
+  }))))
 set.seed(as.integer(env("NMA_SEED", "20260101")))
 args   <- commandArgs(trailingOnly = TRUE)
 infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"

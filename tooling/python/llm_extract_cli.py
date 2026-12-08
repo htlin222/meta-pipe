@@ -86,6 +86,8 @@ def main():
     parser.add_argument("--data-dict", required=True, help="Data dictionary markdown")
     parser.add_argument("--out-jsonl", required=True, help="Output JSONL with extracted data")
     parser.add_argument("--limit", type=int, help="Limit number of PDFs to process")
+    parser.add_argument("--workers", type=int, default=None,
+                        help="parallel LLM calls (default MA_LLM_CONCURRENCY, else 6; 1 = serial)")
     parser.add_argument("--cli", choices=["auto", *llm_backend.BACKENDS], default="auto",
                         help="LLM backend (default: MA_LLM_BACKEND, else auto-detect)")
     parser.add_argument("--timeout", type=int, default=120, help="Timeout per PDF in seconds")
@@ -141,23 +143,30 @@ def main():
     success_count = 0
     error_count = 0
     
+    # LLM calls run concurrently in windows; each window's results are written in
+    # input order before the next starts, so the JSONL matches a serial run and a
+    # crash loses at most one window.
+    workers = llm_backend.concurrency(args.workers)
+    window = max(1, workers * 4)
     with out_jsonl.open("w", encoding="utf-8") as f:
-        for i, pdf_rec in enumerate(pdf_records, 1):
-            record_id = pdf_rec["record_id"]
-            pdf_text = pdf_rec["text"]
-            
-            print(f"\n[{i}/{len(pdf_records)}] Processing {record_id}...", end=" ")
-            
-            # Build prompt
-            prompt = build_extraction_prompt(
-                record_id=record_id,
-                pdf_text=pdf_text,
+      for w0 in range(0, len(pdf_records), window):
+        chunk = pdf_records[w0 : w0 + window]
+        prompts = [
+            build_extraction_prompt(
+                record_id=r["record_id"],
+                pdf_text=r["text"],
                 fields=unique_fields,
                 data_dict_snippet=data_dict_text,
             )
-            
-            # Call LLM
-            response, error = call_llm(prompt, backend, timeout=args.timeout)
+            for r in chunk
+        ]
+        answers = llm_backend.map_ordered(
+            lambda pr: call_llm(pr, backend, timeout=args.timeout), prompts, workers
+        )
+        for i, pdf_rec, (answer, exc) in zip(range(w0 + 1, w0 + len(chunk) + 1), chunk, answers):
+            record_id = pdf_rec["record_id"]
+            print(f"\n[{i}/{len(pdf_records)}] Processing {record_id}...", end=" ")
+            response, error = answer if exc is None else (None, str(exc))
             
             if error:
                 print(f"❌ {error}")

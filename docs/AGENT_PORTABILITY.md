@@ -51,6 +51,11 @@ All four call `tooling/python/llm_backend.py`, so they run on whatever you have:
 
 - `MA_LLM_MODEL` sets the model. The defaults are `haiku` for `claude` and the CLI's own default for
   `codex` and `gemini`.
+- `MA_LLM_CONCURRENCY` (default 6) sets how many LLM calls the scripted steps run in parallel; each
+  script also takes `--workers N`, and `1` restores serial calls. Results are always applied in
+  input order, so the output files do not depend on it.
+- `MA_LLM_RETRIES` (default 2) sets how many times a transient failure (timeout, HTTP 429/5xx, "overloaded",
+  dropped connection) is retried with exponential backoff. Other errors fail at once.
 - `llm_extract_cli.py --cli <backend>` overrides the backend for one run.
 - `make llm-check` shows the backend the scripts will use and sends it one test prompt.
 

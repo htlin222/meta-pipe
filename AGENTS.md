@@ -246,7 +246,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 - **Rounds**: Keep all `round-XX` data, never overwrite
 - **Delete**: Use `rip` not `rm`
 - **AI disclosure**: scripted LLM steps log to `00_overview/ai_use_log.jsonl`; run `uv run tooling/python/ai_disclosure.py --project <name>` before submission (RAISE)
-- **LLM backend**: scripted LLM steps use `MA_LLM_BACKEND` / `MA_LLM_MODEL` (see [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md)); never hard-code one vendor's CLI in new scripts, import `tooling/python/llm_backend.py`
+- **LLM backend**: scripted LLM steps use `MA_LLM_BACKEND` / `MA_LLM_MODEL` and run `MA_LLM_CONCURRENCY` (default 6) calls in parallel, with output identical to a serial run (see [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md)); never hard-code one vendor's CLI in new scripts, import `tooling/python/llm_backend.py`
 
 ---
 

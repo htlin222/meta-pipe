@@ -394,6 +394,7 @@ def _run_batched(
     decision_col: str,
     reason_col: str,
     reviewer: int,
+    workers: int | None = None,
 ) -> None:
     """Screen in batches, falling back to one-by-one for anything not returned.
 
@@ -404,43 +405,37 @@ def _run_batched(
     pending = [r for r in records if not r.get(decision_col, "").strip()]
     print(f"Batched screening: {len(pending)} records, batch size {batch_size}")
 
-    done = 0
-    repaired = 0
-    for start in range(0, len(pending), batch_size):
-        chunk = pending[start : start + batch_size]
-        try:
-            results = screen_batch(chunk, eligibility)
-        except Exception as exc:  # noqa: BLE001 - one bad batch must not abort the run
+    chunks = [pending[i : i + batch_size] for i in range(0, len(pending), batch_size)]
+    # Batches are independent LLM calls: run them concurrently. Results come back
+    # in input order, so decisions are applied exactly as in a serial run.
+    batch_results = llm_backend.map_ordered(
+        lambda chunk: screen_batch(chunk, eligibility), chunks, workers, label="batches"
+    )
+    missing = []
+    for chunk, (results, exc) in zip(chunks, batch_results):
+        if exc is not None:  # one bad batch must not abort the run
             print(f"   batch error: {exc}")
-            results = {}
-
-        missing = []
+        results = results or {}
         for idx, record in enumerate(chunk, 1):
             res = results.get(idx)
             if res is None:
                 missing.append(record)
-                continue
-            _apply(record, res, decision_col, reason_col, reviewer)
-            done += 1
-
-        for record in missing:
-            repaired += 1
-            try:
-                res = screen_one(
-                    record.get("Title", ""),
-                    record.get("Abstract", ""),
-                    record.get("Year", ""),
-                    record.get("Authors", ""),
-                    record.get("Journal", ""),
-                    eligibility,
-                )
+            else:
                 _apply(record, res, decision_col, reason_col, reviewer)
-            except Exception as exc:  # noqa: BLE001
-                record[decision_col] = "maybe"
-                record[reason_col] = f"AI error: {exc}"
-            done += 1
 
-        print(f"   {done}/{len(pending)} screened (individual repairs: {repaired})")
+    # Anything the model omitted is retried individually (also concurrently).
+    repairs = llm_backend.map_ordered(
+        lambda r: screen_one(r.get("Title", ""), r.get("Abstract", ""), r.get("Year", ""),
+                             r.get("Authors", ""), r.get("Journal", ""), eligibility),
+        missing, workers, label="individual repairs",
+    )
+    for record, (res, exc) in zip(missing, repairs):
+        if exc is None:
+            _apply(record, res, decision_col, reason_col, reviewer)
+        else:
+            record[decision_col] = "maybe"
+            record[reason_col] = f"AI error: {exc}"
+    print(f"   {len(pending)}/{len(pending)} screened (individual repairs: {len(missing)})")
 
     undecided = [r for r in records if not r.get(decision_col, "").strip()]
     if undecided:
@@ -609,32 +604,31 @@ def run_abstract_screening(args, project_path: Path) -> None:
     batch_size = getattr(args, "batch", 1) or 1
     if batch_size > 1:
         _run_batched(
-            records, batch_size, eligibility, decision_col, reason_col, args.reviewer
+            records, batch_size, eligibility, decision_col, reason_col, args.reviewer,
+            getattr(args, "workers", None),
         )
         _write_and_summarise(
             records, fieldnames, output_csv, decision_col, args, round_dir, prior_counts
         )
         return
 
+    pending = [r for r in records if not r.get(decision_col, "").strip()]
+    skipped = len(records) - len(pending)
     screened = 0
-    skipped = 0
-    for i, record in enumerate(records, 1):
-        if record.get(decision_col, "").strip():
-            skipped += 1
-            continue
-
-        pmid = record.get("PMID", "")
-        title = record.get("Title", "")
-        abstract = record.get("Abstract", "")
-        year = record.get("Year", "")
-        authors = record.get("Authors", "")
-        journal = record.get("Journal", "")
-
-        print(f"\n[{i}/{len(records)}] PMID {pmid}")
-        print(f"   {title[:80]}...")
+    # One independent LLM call per record, run concurrently; results are applied
+    # in input order, so the output file is identical to a serial run's.
+    outcomes = llm_backend.map_ordered(
+        lambda r: screen_one(r.get("Title", ""), r.get("Abstract", ""), r.get("Year", ""),
+                             r.get("Authors", ""), r.get("Journal", ""), eligibility),
+        pending, getattr(args, "workers", None), label="records",
+    )
+    for i, (record, (result, err)) in enumerate(zip(pending, outcomes), 1):
+        print(f"\n[{i}/{len(pending)}] PMID {record.get('PMID', '')}")
+        print(f"   {record.get('Title', '')[:80]}...")
 
         try:
-            result = screen_one(title, abstract, year, authors, journal, eligibility)
+            if err is not None:
+                raise err
             record[decision_col] = result["decision"]
             record[reason_col] = (
                 f"{result['exclusion_code']}: {result['reason']}"
@@ -840,6 +834,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
 
     screened = 0
     skipped = 0
+    jobs = []  # (index, record, kwargs) for every record this reviewer still has to decide
     for i, record in enumerate(records, 1):
         # Skip if this reviewer already decided
         if record.get(decision_col, "").strip():
@@ -871,22 +866,28 @@ def run_fulltext_screening(args, project_path: Path) -> None:
                 else:
                     pdf_path = (project_path / "04_fulltext" / pdf_path).resolve()
 
-        print(f"\n[{i}/{len(records)}] {rid}")
-        print(f"   {title[:80]}...")
+        jobs.append((i, record, dict(
+            title=title, rid=rid, doi=doi, pmid=pmid, pdf_path=pdf_path,
+            abstract=abstracts.get(rid, ""),
+            retrieval_status=(m_by_id.get(rid, {}) or {}).get("retrieval_status", ""),
+        )))
+
+    # Each full text is an independent LLM call: run them concurrently and apply
+    # the results in input order (identical output to a serial run).
+    outcomes = llm_backend.map_ordered(
+        lambda j: screen_fulltext_one(
+            j[2]["title"], j[2]["rid"], j[2]["doi"], j[2]["pmid"], eligibility, j[2]["pdf_path"],
+            abstract=j[2]["abstract"], retrieval_status=j[2]["retrieval_status"],
+        ),
+        jobs, getattr(args, "workers", None), label="full texts",
+    )
+    for (i, record, kw), (result, err) in zip(jobs, outcomes):
+        print(f"\n[{i}/{len(records)}] {kw['rid']}")
+        print(f"   {kw['title'][:80]}...")
 
         try:
-            result = screen_fulltext_one(
-                title,
-                rid,
-                doi,
-                pmid,
-                eligibility,
-                pdf_path,
-                abstract=abstracts.get(rid, ""),
-                retrieval_status=(m_by_id.get(rid, {}) or {}).get(
-                    "retrieval_status", ""
-                ),
-            )
+            if err is not None:
+                raise err
             record[decision_col] = result["decision"]
             record[reason_col] = (
                 f"{result['exclusion_code']}: {result['reason']}"
@@ -1013,10 +1014,9 @@ def main() -> None:
             "assigned round-robin by position, so every shard sees a comparable "
             "mix. Each shard writes its own file under <round>/shards/ and never "
             "touches <round>/decisions.csv, so N shards can run concurrently. "
-            "Screening one record costs ~14s serially, so a large corpus needs "
-            "this: run all N shards in parallel, then merge with "
-            "merge_screening_shards.py. Omit for the original single-process "
-            "behaviour."
+            "Each process already runs --workers calls in parallel; shard on "
+            "top of that for very large corpora or several machines, then merge "
+            "with merge_screening_shards.py."
         ),
     )
     parser.add_argument(
@@ -1032,6 +1032,17 @@ def main() -> None:
             "retried individually, and the run aborts rather than write a "
             "decisions file with a missing decision. Use with --shard on large "
             "corpora; K=10-15 is a reasonable range."
+        ),
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        metavar="N",
+        help=(
+            "LLM calls run in parallel (default: MA_LLM_CONCURRENCY, else 6; 1 = "
+            "serial). Results are applied in input order, so the output is the "
+            "same as a serial run; transient errors are retried (MA_LLM_RETRIES)."
         ),
     )
     args = parser.parse_args()

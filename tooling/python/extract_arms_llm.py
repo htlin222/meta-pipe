@@ -138,6 +138,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
     ap.add_argument("--shard", default=None)
+    ap.add_argument("--workers", type=int, default=None,
+                    help="parallel LLM calls (default MA_LLM_CONCURRENCY, else 6; 1 = serial)")
     args = ap.parse_args()
 
     proj = _root() / "projects" / args.project
@@ -157,8 +159,10 @@ def main() -> None:
         out_csv = proj / "05_extraction" / "arms_llm.csv"
 
     epmc = proj / "05_extraction/sources/epmc"
-    rows = []
-    for k, rec in enumerate(inc, 1):
+    def _one(item):
+        """Everything for one record; independent of every other record, so safe in a thread."""
+        k, rec = item
+        out = []
         rid = rec["record_id"]
         m = man.get(rid, {})
         s = sdb.get(rid, {})
@@ -183,21 +187,21 @@ def main() -> None:
         }
         if not body.strip():
             base["extraction_notes"] = "no source text available"
-            rows.append(base)
-            print(f"[{k}/{len(inc)}] {rid}: NO SOURCE")
-            continue
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: NO SOURCE")
+            return out
         try:
             arms = parse(claude(build_prompt({**base, "title": rec.get("title", "")}, body, tier)))
         except Exception as e:
             base["extraction_notes"] = f"extraction error: {e}"
-            rows.append(base)
-            print(f"[{k}/{len(inc)}] {rid}: ERROR {e}")
-            continue
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: ERROR {e}")
+            return out
         if not arms:
             base["extraction_notes"] = "model returned no parsable arms"
-            rows.append(base)
-            print(f"[{k}/{len(inc)}] {rid}: no arms parsed")
-            continue
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: no arms parsed")
+            return out
         for a in arms:
             r = dict(base)
             for c in COLS:
@@ -209,8 +213,18 @@ def main() -> None:
                 ("pct_only_no_count" if r["pcr_pct"] else "unavailable")
             )
             r["extraction_notes"] = str(a.get("source_locator", ""))[:120]
-            rows.append(r)
-        print(f"[{k}/{len(inc)}] {rid}: {len(arms)} arms ({tier})")
+            out.append(r)
+        llm_backend.say(f"[{k}/{len(inc)}] {rid}: {len(arms)} arms ({tier})")
+        return out
+
+    # One independent LLM call per record, run concurrently (--workers /
+    # MA_LLM_CONCURRENCY); rows are collected in input order, so the CSV is
+    # identical to a serial run's.
+    rows = []
+    for out, err in llm_backend.map_ordered(_one, list(enumerate(inc, 1)), args.workers, label="reports"):
+        if err is not None:
+            raise err
+        rows.extend(out)
 
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
