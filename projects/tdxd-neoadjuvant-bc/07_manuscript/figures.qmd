@@ -22,7 +22,7 @@
 
 # Supplementary figures {.unnumbered}
 
-**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1. Regimens are ordered by P-score (the frequentist analogue of SUCRA: the mean certainty that a regimen is better than the others). HP in the table is HP (chemotherapy-free); other regimen abbreviations as in @fig-network.
+**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1 as printed (two decimal places); the direct and network estimates for T-DXd-THP versus anthracycline-THP (lower bound 1.002) are therefore not bold. Regimens are ordered by P-score (the frequentist analogue of SUCRA: the mean certainty that a regimen is better than the others). HP in the table is HP (chemotherapy-free); other regimen abbreviations as in @fig-network.
 
 ![](figures/fig2_league.png){width=100%}
 

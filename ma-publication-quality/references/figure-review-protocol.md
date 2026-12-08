@@ -73,6 +73,10 @@ If the fetch fails (offline), the reviewer uses the written conventions in the Y
 >    names are the same in every figure.
 > 6. Fitness for type: the figure contains what readers of that figure type expect (e.g. PRISMA 2020
 >    boxes and reasons with counts; network node size/edge width explained; league table orientation stated).
+> 7. Encoding claims are literally true: if the caption says "proportional", measure it (node area vs
+>    patients, line width vs trials); if bold marks intervals that exclude the null, check bounds near the
+>    null at full precision and say whether bolding uses the printed (rounded) interval.
+> 8. Key labels (league-table diagonal, panel titles, row labels) are never smaller than the values they index.
 >
 > Output, per figure: `PASS` or `FAIL`, then numbered findings, each with the location in the image,
 > what is wrong, the exemplar it departs from (file name), and a concrete fix (e.g. "move favours labels
@@ -80,6 +84,8 @@ If the fetch fails (offline), the reviewer uses the written conventions in the Y
 > editor or reader would object to. End with a table: figure | verdict | number of findings.
 
 ## What the author does with the report
+
+- Items marked "to fix" under a PASS are carried to the next round's prompt; fix them unless you record why not.
 
 - Fix the generating script and re-render; never patch the PNG.
 - If you disagree with a finding, write why in the round file; the next reviewer sees the disagreement.
