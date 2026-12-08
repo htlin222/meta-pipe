@@ -17,6 +17,7 @@ All notable changes to meta-pipe are documented in this file.
 - nmakit: non-ASCII characters in R string literals (arrows, mid-line point, minus sign, CJK aliases) are now `\u` escapes, so they survive `Rscript` parsing the file in the C locale before the UTF-8 switch runs
 
 ### Added
+- **`meta-pipe.skill` release on every update to `main`** (`.github/workflows/release-skill.yml`). `tooling/build-skill.sh` packs the modules, tooling, setup scripts and the `ici-breast-cancer` example (git-tracked files only) under a root `SKILL.md` router (`tooling/skill/SKILL.md`), validates it, and the workflow publishes it with a SHA-256 checksum as release `vYYYY.MM.DD-<sha>`
 - **nmakit — journal-style NMA publication figures with an automated figure QC loop** (`ma-network-meta-analysis/assets/nmakit/`, template `nma_14_publication_figures.R`)
   - One call: data detection/validation → netmeta (REML) → P-score, SUCRA, P(best) and 95% rank intervals → quality checks → network graph, league table, forest plot, beading plot, netsplit, rankogram, funnel → styled XLSX league table → `report.md` (quality checklist, draft methods/results, legends) → `summary.json`
   - House styles copied from published open-access NMAs: `lancet` (Cipriani 2018; mid-line decimals, significance-coloured forest, navy-diagonal league table) and `bmj` (Karlsson 2024, Yao 2024; certainty-coloured boxed forest, two-tint league table). The beading plot follows Chiang et al. 2024. Rules are written down in `references/nma-figure-styles.md`

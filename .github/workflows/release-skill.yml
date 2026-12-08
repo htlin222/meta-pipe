@@ -1,0 +1,63 @@
+name: Release skill
+
+# Every update to main (direct push or merged PR) publishes
+# meta-pipe.skill as a GitHub release. A merged PR is a push to main,
+# so the push trigger covers both.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "web/**"
+      - ".demo/**"
+      - ".devcontainer/**"
+      - ".github/FUNDING.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-skill
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute version
+        id: v
+        run: |
+          tag="v$(date -u +%Y.%m.%d)-$(git rev-parse --short=7 HEAD)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build meta-pipe.skill
+        if: steps.v.outputs.exists != 'true'
+        run: bash tooling/build-skill.sh "${{ steps.v.outputs.tag }}"
+
+      - name: Publish release
+        if: steps.v.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          cat > notes.md <<NOTES
+          **Install:** download \`meta-pipe.skill\`, then add it in Claude
+          (Settings → Capabilities → Skills → Upload skill), or unzip it into
+          \`~/.claude/skills/\` for Claude Code.
+
+          Verify: \`sha256sum -c meta-pipe.skill.sha256\`
+          NOTES
+          gh release create "$TAG" \
+            dist/meta-pipe.skill dist/meta-pipe.skill.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "meta-pipe $TAG" \
+            --notes-file notes.md \
+            --generate-notes \
+            --latest
