@@ -17,6 +17,8 @@
 literature search, dual-review screening, data extraction, risk of bias, pairwise and **network meta-analysis**,
 GRADE/CINeMA certainty and a Quarto manuscript. Every stage writes reproducible files you can audit.
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/htlin222/meta-pipe?quickstart=1)
+
 </div>
 
 <p align="center">
