@@ -1,0 +1,295 @@
+{
+ "label": "BMJ network meta-analyses (2018-2024)",
+ "journal": "BMJ",
+ "design": "nma",
+ "built": "2026-12-08",
+ "counting": "whitespace tokens per <p>; citations, headings, tables, figures, legends and back matter removed; summary box counted separately",
+ "summary": {
+  "abstract": [
+   368,
+   476
+  ],
+  "box": [
+   123,
+   132
+  ],
+  "Introduction": {
+   "words": [
+    270,
+    671
+   ],
+   "paragraphs": [
+    3,
+    3
+   ],
+   "median_paragraph": [
+    86,
+    166
+   ],
+   "shortest_paragraph": 61,
+   "longest_paragraph": 415
+  },
+  "Methods": {
+   "words": [
+    1050,
+    1483
+   ],
+   "paragraphs": [
+    10,
+    14
+   ],
+   "median_paragraph": [
+    81.5,
+    128.5
+   ],
+   "shortest_paragraph": 23,
+   "longest_paragraph": 257
+  },
+  "Results": {
+   "words": [
+    960,
+    1641
+   ],
+   "paragraphs": [
+    8,
+    15
+   ],
+   "median_paragraph": [
+    62.5,
+    181.5
+   ],
+   "shortest_paragraph": 9,
+   "longest_paragraph": 321
+  },
+  "Discussion": {
+   "words": [
+    842,
+    1551
+   ],
+   "paragraphs": [
+    5,
+    12
+   ],
+   "median_paragraph": [
+    124.0,
+    187
+   ],
+   "shortest_paragraph": 61,
+   "longest_paragraph": 508
+  },
+  "main_text": [
+   3745,
+   4933
+  ]
+ },
+ "papers": [
+  {
+   "name": "Karlsson2024",
+   "pmcid": "PMC11409395",
+   "abstract": 476,
+   "box": 132,
+   "paragraphs": {
+    "Introduction": [
+     61,
+     110,
+     99
+    ],
+    "Methods": [
+     51,
+     56,
+     179,
+     38,
+     46,
+     80,
+     178,
+     83,
+     90,
+     38,
+     95,
+     116
+    ],
+    "Results": [
+     124,
+     107,
+     177,
+     234,
+     83,
+     185,
+     89,
+     94
+    ],
+    "Discussion": [
+     75,
+     148,
+     145,
+     137,
+     101,
+     326,
+     238,
+     101,
+     61
+    ]
+   },
+   "tables": 0,
+   "figures": 7
+  },
+  {
+   "name": "Yao2024",
+   "pmcid": "PMC10823535",
+   "abstract": 368,
+   "box": 123,
+   "paragraphs": {
+    "Introduction": [
+     115,
+     142,
+     202
+    ],
+    "Methods": [
+     36,
+     144,
+     88,
+     100,
+     170,
+     217,
+     43,
+     33,
+     181,
+     80,
+     42
+    ],
+    "Results": [
+     171,
+     235,
+     117,
+     68,
+     82,
+     109,
+     120,
+     188,
+     67,
+     37,
+     139,
+     67,
+     79,
+     81,
+     81
+    ],
+    "Discussion": [
+     122,
+     205,
+     259,
+     187,
+     69
+    ]
+   },
+   "tables": 0,
+   "figures": 8
+  },
+  {
+   "name": "Handel2023",
+   "pmcid": "PMC10152340",
+   "abstract": 414,
+   "box": 123,
+   "paragraphs": {
+    "Introduction": [
+     146,
+     86,
+     81
+    ],
+    "Methods": [
+     78,
+     80,
+     182,
+     104,
+     44,
+     186,
+     35,
+     112,
+     90,
+     257,
+     49,
+     96,
+     147,
+     23
+    ],
+    "Results": [
+     71,
+     36,
+     132,
+     36,
+     89,
+     111,
+     66,
+     147,
+     47,
+     9,
+     65,
+     60,
+     39,
+     52
+    ],
+    "Discussion": [
+     96,
+     138,
+     72,
+     139,
+     156,
+     191,
+     158,
+     100,
+     204,
+     89,
+     110,
+     98
+    ]
+   },
+   "tables": 1,
+   "figures": 6
+  },
+  {
+   "name": "Xu2018",
+   "pmcid": "PMC6222274",
+   "abstract": 397,
+   "box": 130,
+   "paragraphs": {
+    "Introduction": [
+     166,
+     415,
+     90
+    ],
+    "Methods": [
+     49,
+     123,
+     134,
+     246,
+     117,
+     141,
+     210,
+     163,
+     99,
+     74
+    ],
+    "Results": [
+     288,
+     97,
+     146,
+     321,
+     171,
+     221,
+     192,
+     126
+    ],
+    "Discussion": [
+     130,
+     198,
+     316,
+     129,
+     508,
+     63
+    ]
+   },
+   "tables": 2,
+   "figures": 6
+  }
+ ]
+}

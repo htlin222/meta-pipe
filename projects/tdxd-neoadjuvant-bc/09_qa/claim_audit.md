@@ -11,12 +11,11 @@
 
 ## Numeric Consistency (Abstract vs Results)
 
-- Abstract numbers: 29
-- Results numbers: 98
+- Abstract numbers: 31
+- Results numbers: 114
 
 **⚠️ Numbers in Abstract NOT in Results:**
 - 0.91
-- 11
 
 ---
 

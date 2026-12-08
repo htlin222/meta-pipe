@@ -1,0 +1,1 @@
+splittable: HP (chemotherapy-free) vs TCbHP; HP (chemotherapy-free) vs TH; HP (chemotherapy-free) vs THP; TCbHP vs THP | nodes informed by a single trial (inconsistency not assessable): SHR-A1811, T-DM1, T-DXd, T-DXd-THP, TP

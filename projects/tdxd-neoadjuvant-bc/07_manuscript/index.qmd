@@ -1,23 +1,24 @@
 ---
-title: "Neoadjuvant Trastuzumab Deruxtecan for HER2-Positive Early Breast Cancer: A Systematic Review and Bayesian Network Meta-Analysis of Pathological Complete Response"
+title: "Neoadjuvant trastuzumab deruxtecan for HER2 positive early breast cancer: systematic review and Bayesian network meta-analysis of pathological complete response"
 subtitle: "DRAFT: prototype run of the meta-pipe pipeline (draft mode). Not for submission."
 author:
   - name: "meta-pipe draft"
 date: 2026-12-08
 keywords: [trastuzumab deruxtecan, HER2-positive breast cancer, neoadjuvant therapy, network meta-analysis, pathological complete response]
 format:
+  docx:
+    toc: false
+    number-sections: false
+    fig-cap-location: top
   html:
     toc: true
     toc-depth: 2
-    number-sections: true
+    number-sections: false
     embed-resources: true
     fig-cap-location: top
-  docx:
-    toc: false
-    number-sections: true
   typst:
     toc: false
-    number-sections: true
+    number-sections: false
     margin:
       x: 1in
       y: 1in
@@ -26,8 +27,13 @@ format:
     include-before-body:
       - text: |
           #set par(justify: false)
+crossref:
+  fig-title: "Fig"
+  tbl-title: "Table"
+  fig-prefix: "fig"
+lang: en-GB
 bibliography: references.bib
-csl: lancet.csl
+csl: bmj.csl
 ---
 
 {{< include 00_abstract.qmd >}}

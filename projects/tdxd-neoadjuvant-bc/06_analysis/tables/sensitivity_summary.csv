@@ -1,16 +1,20 @@
 analysis,treatment,OR_CrI,SUCRA
-"Main: random effects, sd ~ U(0,2), ITT",TDXd_THP,1.60 (0.72 to 3.52),86
-"Main: random effects, sd ~ U(0,2), ITT",TDXd,0.58 (0.26 to 1.30),29
+"Main analysis (random effects, ITT)",TDXd_THP,1.60 (0.72 to 3.52),86
+"Main analysis (random effects, ITT)",TDXd,0.58 (0.26 to 1.30),29
 Fixed effect,TDXd_THP,1.60 (1.16 to 2.20),94
 Fixed effect,TDXd,0.59 (0.42 to 0.81),27
-"Random effects, sd ~ half-normal(0, 0.5)",TDXd_THP,1.60 (0.82 to 3.11),87
-"Random effects, sd ~ half-normal(0, 0.5)",TDXd,0.59 (0.30 to 1.16),28
+"Half-normal(0, 0.5) heterogeneity prior",TDXd_THP,1.60 (0.82 to 3.11),87
+"Half-normal(0, 0.5) heterogeneity prior",TDXd,0.59 (0.30 to 1.16),28
 Evaluable-patient denominators,TDXd_THP,1.60 (0.76 to 3.45),85
 Evaluable-patient denominators,TDXd,0.59 (0.28 to 1.25),27
-Excluding T-DXd monotherapy arm (closed early),TDXd_THP,1.60 (0.73 to 3.58),85
-"Excluding response-adapted trials (PHERGain, Neo-peaks)",TDXd_THP,1.60 (0.53 to 4.81),83
-"Excluding response-adapted trials (PHERGain, Neo-peaks)",TDXd,0.58 (0.20 to 1.80),32
+Excluding T-DXd monotherapy arm,TDXd_THP,1.60 (0.73 to 3.58),85
+Excluding response-adapted trials,TDXd_THP,1.60 (0.53 to 4.81),83
+Excluding response-adapted trials,TDXd,0.58 (0.20 to 1.80),32
 Excluding counts derived from percentages,TDXd_THP,1.60 (0.72 to 3.62),90
 Excluding counts derived from percentages,TDXd,0.59 (0.26 to 1.35),36
 Excluding China-only trials,TDXd_THP,1.61 (0.54 to 4.88),80
 Excluding China-only trials,TDXd,0.59 (0.19 to 1.81),30
+"Empirical prior, Turner 2015 (post hoc)",TDXd,0.59 (0.31 to 1.12),28
+"Empirical prior, Turner 2015 (post hoc)",TDXd_THP,1.60 (0.84 to 3.05),88
+"Empirical prior, Turner 2012 (post hoc)",TDXd,0.59 (0.33 to 1.04),28
+"Empirical prior, Turner 2012 (post hoc)",TDXd_THP,1.60 (0.90 to 2.84),89

@@ -129,6 +129,23 @@ face value. `--with 'bibtexparser<2' --with requests` also works but pins versio
 
 ## PRISMA Flowchart Generation
 
+**Preferred: computed-layout generator** `scripts/prisma2020_flow.R` (grid only, no hand placement).
+Write a YAML spec of the counts (template in the script header; example:
+`projects/tdxd-neoadjuvant-bc/06_analysis/prisma_spec.yaml`), then:
+
+```bash
+Rscript ma-search-bibliography/scripts/prisma2020_flow.R 06_analysis/prisma_spec.yaml 06_analysis/figures/prisma_flow
+```
+
+It sizes every box to its wrapped text, searches column widths that avoid wrapping, anchors arrows on
+box edges, checks the arithmetic (exit 2 if counts do not add up) and writes `prisma_flow_qc.md`.
+
+**Figure polish loop (always)**: open the PNG, compare it with published PRISMA 2020 diagrams, fix the
+spec (wording, `font_size`, `col_weights`) and re-render until the QC checklist passes, then run the
+independent figure review (`ma-publication-quality/references/figure-review-protocol.md`).
+
+### Legacy generator
+
 **Purpose**: Generate publication-quality PRISMA 2020 flow diagrams automatically.
 
 **When**: After completing database searches and deduplication.

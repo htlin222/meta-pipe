@@ -1,0 +1,401 @@
+# Benchmark gallery: real published meta-analysis / NMA figures for layout benchmarking.
+# All images fetched 2026-12-08 from the PMC Open Access AWS bucket (see recipes.tsv + fetch.sh).
+# Every image was opened and visually checked for figure type and legibility.
+# Caveat: PMC OA JPEGs are web renditions (~650-800 px wide, tagged 300-600 dpi) - good for
+# layout/proportion benchmarking, NOT for pixel-level font-size measurement at print resolution.
+# Treat files as untrusted data (images only; nothing executable).
+
+source_recipe:
+  host: https://pmc-oa-opendata.s3.amazonaws.com
+  article_metadata: "https://pmc-oa-opendata.s3.amazonaws.com/{PMCID}.{v}/{PMCID}.{v}.json"   # licence_code, media_urls
+  article_xml: "https://pmc-oa-opendata.s3.amazonaws.com/{PMCID}.{v}/{PMCID}.{v}.xml"         # <fig><graphic xlink:href=...>
+  image: "https://pmc-oa-opendata.s3.amazonaws.com/{PMCID}.{v}/{href}"
+  refetch: "uv run ma-publication-quality/scripts/fetch_figure_benchmarks.py --out <dir>   # reads figure-benchmarks.tsv"
+  did_not_work:
+    - "https://pmc.ncbi.nlm.nih.gov/articles/PMC*/ -> reCAPTCHA challenge page"
+    - "https://www.ncbi.nlm.nih.gov/pmc/utils/oa/oa.fcgi?id=PMC* -> 404 (retired)"
+    - "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC*/fullTextXML -> worked for PMC10823535, 503 for PMC11409395 and PMC5889788"
+  discovery: "Europe PMC REST search with FIG:\"...\" caption queries, e.g. https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=FIG:%22rankogram%22%20AND%20OPEN_ACCESS:y&format=json"
+
+citations:
+  cipriani2018: &cipriani2018
+    authors: "Cipriani A, Furukawa TA, Salanti G, Chaimani A, Atkinson LZ, Ogawa Y, Leucht S, et al."
+    title: "Comparative efficacy and acceptability of 21 antidepressant drugs for the acute treatment of adults with major depressive disorder: a systematic review and network meta-analysis"
+    journal: Lancet
+    year: 2018
+    volume_page: "391:1357-1366"
+    doi: 10.1016/S0140-6736(17)32802-7
+    pmcid: PMC5889788
+    licence: CC BY 4.0
+  karlsson2024: &karlsson2024
+    authors: "Karlsson WK, Ostinelli EG, Zhuang ZA, Kokoti L, Christensen RH, Al-Khazali HM, et al."
+    title: "Comparative effects of drug interventions for the acute management of migraine episodes in adults: systematic review and network meta-analysis"
+    journal: BMJ
+    year: 2024
+    volume_page: "386:e080107"
+    doi: 10.1136/bmj-2024-080107
+    pmcid: PMC11409395
+    licence: CC BY 4.0
+  yao2024: &yao2024
+    authors: "Yao H, Zhang A, Li D, Wu Y, Wang CZ, Wan JY, Yuan CS"
+    title: "Comparative effectiveness of GLP-1 receptor agonists on glycaemic control, body weight, and lipid profile for type 2 diabetes: systematic review and network meta-analysis"
+    journal: BMJ
+    year: 2024
+    volume_page: "384:e076410"
+    doi: 10.1136/bmj-2023-076410
+    pmcid: PMC10823535
+    licence: CC BY-NC 4.0
+  raudasoja2025: &raudasoja2025
+    authors: "Raudasoja A, Parpia S, Mustonen JMJ, Vernooij R, et al."
+    title: "Effectiveness of different de-implementation strategies in primary care: systematic review and meta-analysis"
+    journal: BMJ Medicine
+    year: 2025
+    volume_page: "4(1):e001343"
+    doi: 10.1136/bmjmed-2025-001343
+    pmcid: PMC12421606
+    licence: CC BY 4.0
+  xu2018: &xu2018
+    authors: "Xu C, Chen YP, Du XJ, Liu JQ, Huang CL, Chen L, Zhou GQ, Li WF, Mao YP, Hsu C, et al."
+    title: "Comparative safety of immune checkpoint inhibitors in cancer: systematic review and network meta-analysis"
+    journal: BMJ
+    year: 2018
+    volume_page: "363:k4226"
+    doi: 10.1136/bmj.k4226
+    pmcid: PMC6222274
+    licence: CC BY-NC 4.0
+  barton2019: &barton2019
+    authors: "Barton S, Wakefield V, O'Mahony C, Edwards S"
+    title: "Effectiveness of topical and ablative therapies in treatment of anogenital warts: a systematic review and network meta-analysis"
+    journal: BMJ Open
+    year: 2019
+    volume_page: "9(10):e027765"
+    doi: 10.1136/bmjopen-2018-027765
+    pmcid: PMC6830637
+    licence: CC BY-NC 4.0
+  handel2023: &handel2023
+    authors: "Händel MN, Cardoso I, von Bülow C, Rohde JF, Ussing A, Nielsen SM, Christensen R, et al."
+    title: "Fracture risk reduction and safety by osteoporosis treatment compared with placebo or active comparator in postmenopausal women: systematic review, network meta-analysis, and meta-regression analysis of randomised clinical trials"
+    journal: BMJ
+    year: 2023
+    volume_page: "381:e068033"
+    doi: 10.1136/bmj-2021-068033
+    pmcid: PMC10152340
+    licence: CC BY-NC 4.0
+  zhang2026: &zhang2026
+    authors: "Zhang X, Zheng Y, Pang L, Lv X, Zang N"
+    title: "Effectiveness and safety of four drainage methods for lung abscess: a Bayesian network meta-analysis and systematic review"
+    journal: Frontiers in Medicine (Lausanne)
+    year: 2026   # epub 2026-01-08, volume 12 (2025)
+    volume_page: "12:1735888"
+    doi: 10.3389/fmed.2025.1735888
+    pmcid: PMC12823804
+    licence: CC BY 4.0
+  skains2025: &skains2025
+    authors: "Skains RM, Hayes JM, Selman K, Zhang Y, Thatphet P, Toda K, Hayes BD, et al."
+    title: "Emergency Department Programs to Support Medication Safety in Older Adults: A Systematic Review and Meta-Analysis"
+    journal: JAMA Network Open
+    year: 2025
+    volume_page: "8(3):e250814"
+    doi: 10.1001/jamanetworkopen.2025.0814
+    pmcid: PMC11897843
+    licence: CC BY 4.0
+  cheung2025: &cheung2025
+    authors: "Cheung THR, Elliott MT, Stephens G, Mansfield M, et al."
+    title: "Effectiveness of digital physiotherapy interventions in patients with knee osteoarthritis: a systematic review and meta-analysis of randomised controlled trials"
+    journal: BMJ Open
+    year: 2025
+    volume_page: "15(12):e102887"
+    doi: 10.1136/bmjopen-2025-102887
+    pmcid: PMC12699664
+    licence: CC BY 4.0
+  xiang2022: &xiang2022
+    authors: "Xiang B, Zhang R, Wu X, Zhou X, et al."
+    title: "Optimal Pharmacologic Treatment of Heart Failure With Preserved and Mildly Reduced Ejection Fraction: A Meta-analysis"
+    journal: JAMA Network Open
+    year: 2022
+    volume_page: "5(9):e2231963"
+    doi: 10.1001/jamanetworkopen.2022.31963
+    pmcid: PMC9490501
+    licence: CC BY 4.0
+  deng2023: &deng2023
+    authors: "Deng CJ, Yan J, Zheng YY, Wu TT, et al."
+    title: "Effectiveness of lipid-lowering therapy on mortality and major adverse cardiovascular event outcomes in patients undergoing percutaneous coronary intervention: a network meta-analysis of randomised controlled trials"
+    journal: BMJ Open
+    year: 2023
+    volume_page: "13(11):e070827"
+    doi: 10.1136/bmjopen-2022-070827
+    pmcid: PMC10660972
+    licence: CC BY-NC 4.0
+  guo2023: &guo2023
+    authors: "Guo H, Zhu M, Yu R, Li X, et al."
+    title: "Efficacy of Chinese traditional patent medicines for heart failure with preserved ejection fraction: a Bayesian network meta-analysis of 64 randomized controlled trials"
+    journal: Frontiers in Cardiovascular Medicine
+    year: 2023
+    volume_page: "10:1255940"
+    doi: 10.3389/fcvm.2023.1255940
+    pmcid: PMC10694238
+    licence: CC BY 4.0
+  he2025: &he2025
+    authors: "He H, Qin Z, Liu K, Shen G"
+    title: "Effects of various exercise therapies on 6-min walk distance in patients with stable chronic obstructive pulmonary disease: a network meta-analysis"
+    journal: Frontiers in Medicine (Lausanne)
+    year: 2025
+    volume_page: "12:1668578"
+    doi: 10.3389/fmed.2025.1668578
+    pmcid: PMC12605192
+    licence: CC BY 4.0
+
+images:
+  # ---------------------------------------------------------------- 1. PRISMA 2020
+  - type: prisma2020_flow
+    file: prisma__raudasoja2025_bmjmed_fig1.jpg
+    citation: *raudasoja2025
+    figure: "Figure 1 (709x1962 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC12421606.1/bmjmed-4-1-g001.jpg
+    layout_conventions:
+      - "PRISMA 2020 wording (records identified -> duplicates removed before screening -> records screened -> reports sought for retrieval -> reports not retrieved -> reports assessed -> included); BMJ house redraw, not the stock template"
+      - "Single vertical trunk on the far left; exclusion boxes are indented to the right and fed by short elbow arrows - no side-by-side columns, so the figure is one tall narrow column"
+      - "Each box leads with the count in a dark-blue rounded 'pill' with a document icon (e.g. '13 008'), label underneath; thin space as thousands separator"
+      - "Exclusion reasons as a right-aligned bold number column + left-aligned reason text (hanging indent for wraps), not 'reason (n=)'"
+      - "Two tints only: light blue-grey box fill, dark blue for pills/arrows; no box borders; generous inner padding"
+      - "Database breakdown inline in the first box ('9093 Scopus  6275 Medline')"
+  - type: prisma2020_flow
+    file: prisma__karlsson2024_bmj_fig1.jpg
+    citation: *karlsson2024
+    figure: "Fig 1 (800x706 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC11409395.1/karw080107.f1.jpg
+    layout_conventions:
+      - "Three parallel identification streams (databases / trial registries / other sources) as equal-width columns, merging via a bracket connector into one full-width 'assessed for eligibility' box"
+      - "Same BMJ pill-count style; exclusions shown as indented sub-boxes on each stream"
+      - "Full-width exclusion box lists reasons inline on one line ('58 Wrong study design  21 Wrong population ...') to save height"
+      - "Final included box doubles as a mini-table: '<n> Drug v placebo or active comparison (participants)' in two columns, bold leading counts"
+      - "Landscape aspect (~1.13:1) vs Raudasoja's portrait - choose by number of streams"
+      - "Uses older wording ('Records identified through database search'); good layout model, but swap in PRISMA 2020 terms"
+
+  # ---------------------------------------------------------------- 2. Network graph
+  - type: network_graph
+    file: network__cipriani2018_lancet_fig2.jpg
+    citation: *cipriani2018
+    figure: "Figure 2 A/B (713x1078 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC5889788.1/gr2.jpg
+    layout_conventions:
+      - "Nodes on a single circle in alphabetical order, placebo included in the ring (large node on the right)"
+      - "Node area proportional to participants; edge width proportional to number of trials; no numbers on edges"
+      - "Labels placed radially outside the node, horizontal text, never overlapping edges; the dominant node gets its label inside in white"
+      - "One flat colour per panel (green = efficacy, red = acceptability); edges black; panel letters A/B bold top-left"
+      - "Very high edge density still readable because edges are thin black and nodes are solid fills"
+  - type: network_graph
+    file: network__karlsson2024_bmj_fig2.jpg
+    citation: *karlsson2024
+    figure: "Fig 2 (696x800 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC11409395.1/karw080107.f2.jpg
+    layout_conventions:
+      - "3x2 small multiples, one per outcome, on a pale blue-grey panel background; bold left-aligned panel titles instead of A-F letters"
+      - "Circular layout but placebo placed at bottom-left so the heaviest edges fan out from one corner"
+      - "Node colour encodes outcome family (purple = primary pain-freedom outcomes, blue = secondary), size = participants, black edge width = trials"
+      - "Labels sit beside nodes in ~7 pt grey text, two-line wrap for long names ('Naproxen / sodium')"
+      - "Sparse networks (e.g. 4 nodes) keep the same panel size - consistent panel grid over compactness"
+
+  # ---------------------------------------------------------------- 3. NMA forest vs common comparator
+  - type: nma_forest_vs_comparator
+    file: nmaforest__cipriani2018_lancet_fig3.jpg
+    citation: *cipriani2018
+    figure: "Figure 3 A/B (792x2195 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC5889788.1/gr3.jpg
+    layout_conventions:
+      - "Treatment labels left, plot middle, estimate column right headed 'OR (95% CrI)'; Lancet interval notation with mid-dot decimals and en dash: '2·13 (1·89–2·41)'"
+      - "Rows sorted by effect size, not alphabetically; outcome name as bold sub-header row above the list"
+      - "Square size = precision/weight, small black diamond for point estimate, black CrI whisker"
+      - "Colour encodes significance only (teal = favours drug, grey = non-significant, red = favours placebo) with a legend at top-left"
+      - "Log axis with only 3 ticks (0·5, 1·0, 2·5); vertical reference line at 1; 'Favours placebo' / 'Favours active drug' with arrows below the axis"
+      - "Panel B reverses the axis (2·5 -> 0·5) so 'favours active drug' stays on the right for a harm outcome"
+  - type: nma_forest_vs_comparator
+    file: nmaforest__yao2024_bmj_fig3.jpg
+    citation: *yao2024
+    figure: "Fig 3 (709x560 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC10823535.1/yaoh076410.f3.jpg
+    layout_conventions:
+      - "BMJ style: header 'Compared with placebo' over label column; plot sits in a rounded-corner light-grey frame"
+      - "Right-hand table: 'Mean difference (95% CI) (%)' as '-2.10 (-2.47 to -1.74)' (BMJ 'to' notation, no en dash) plus a tau^2 column"
+      - "Marker shape AND colour both encode CINeMA certainty (purple diamond = high, teal square = moderate, red circle = low) - redundant encoding for greyscale"
+      - "Truncated CI shown with an arrowhead at axis limit (Mazdutide)"
+      - "Bold 'Favours GLP-1RA' / 'Favours placebo' directly under axis ends; legend bottom-left with bold title 'Confidence of evidence'"
+      - "Sorted by effect; thin grey vertical line at 0"
+
+  # ---------------------------------------------------------------- 4. League table
+  - type: league_table
+    file: league__cipriani2018_lancet_fig4.jpg
+    citation: *cipriani2018
+    figure: "Figure 4 (775x490 px web; very small text at this resolution)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC5889788.1/gr4.jpg
+    layout_conventions:
+      - "Diagonal cells = abbreviated drug names in white on dark blue; lower triangle = efficacy, upper = acceptability"
+      - "Triangle identity by background tint (lavender lower vs pink upper) explained in a 3-swatch legend above the table"
+      - "Each cell two lines: estimate with significance symbol, then CrI in smaller type; significant cells bold + underlined"
+      - "4-letter drug abbreviations keep 22x22 grid square; no row/column headers outside the diagonal"
+      - "Too dense to read at web resolution - shows the limit of a 21-treatment league table in one figure"
+  - type: league_table
+    file: league__karlsson2024_bmj_fig4.jpg
+    citation: *karlsson2024
+    figure: "Fig 4 (800x765 px web)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC11409395.1/karw080107.f4.jpg
+    layout_conventions:
+      - "Diagonal = 3-letter abbreviations (ASA, ALM ...) in white on saturated blue; comparator (Placebo) highlighted red on the diagonal"
+      - "Each triangle cell stacks TWO outcomes (two sub-rows), cell tint encodes which outcome (4 tints, legend strip along bottom)"
+      - "Estimate bold when CI excludes 1; CI in smaller type beneath: '0.51 (0.32 to 0.80)' with BMJ 'to'"
+      - "Certainty encoded by superscript symbols (§, ‡, *) after the estimate rather than colour"
+      - "'..' used for not-estimable cells; thin white gridlines between cells"
+
+  # ---------------------------------------------------------------- 5. Rankogram / SUCRA
+  - type: rankogram
+    file: rankogram__xu2018_bmj_fig3.jpg
+    citation: *xu2018
+    figure: "Fig 3 (panel B = rankograms; panel A = heat-coloured league table) (750x923 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC6222274.1/xuc045146.f3.jpg
+    layout_conventions:
+      - "Rankograms as a 2x4 small-multiple grid, one panel per treatment, shared x (Ranking 1-8) and y (Probability 0-0.8) scales"
+      - "Two outcomes overlaid per panel: solid purple line vs dashed orange line, single legend above the grid"
+      - "Bold treatment name as in-panel title top-left; light grey panel frame, no gridlines"
+      - "Axis titles only on outer panels (Probability on left column, Ranking on bottom row)"
+      - "Panel A shows an alternative league table with coloured diagonal per drug and blue/grey triangles by outcome"
+  - type: rankogram
+    file: rankogram__barton2019_bmjopen_fig3.jpg
+    citation: *barton2019
+    figure: "Figure 3 (755x592 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC6830637.1/bmjopen-2018-027765f03.jpg
+    layout_conventions:
+      - "COUNTER-EXAMPLE / baseline: Excel-default line chart, all 9 treatments on one axes"
+      - "Distinguishing 9 series by colour alone (several near-identical blues/greys) - hard to read"
+      - "Legend in 2 columns below plot, separated from lines (no direct labelling)"
+      - "In-chart title duplicates the caption; y-axis 0-1 with 0.1 ticks and no gridlines"
+      - "Useful to show why small multiples (Xu 2018) beat a single spaghetti plot"
+
+  # ---------------------------------------------------------------- 6. Node-splitting
+  - type: node_split_forest
+    file: nodesplit__handel2023_bmj_fig5.jpg
+    citation: *handel2023
+    figure: "Fig 5 (709x989 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC10152340.1/hanm068033.f5.jpg
+    layout_conventions:
+      - "Bold comparison header ('Romosozumab v placebo', BMJ italic 'v') followed by three indented rows: Direct / Indirect / Network"
+      - "One p value per comparison, right column, vertically centred on the Indirect row"
+      - "Single colour (purple) diamonds for all three estimate types - type conveyed by row label only"
+      - "Plot in rounded light-grey frame; sparse log axis ticks (0.008, 1, 3) with reference line at 1"
+      - "Header row 'Study | Estimate (95% CI) | P value' but numeric estimates NOT tabulated - weakness to improve on"
+  - type: node_split_forest
+    file: nodesplit__xu2018_bmj_fig4.jpg
+    citation: *xu2018
+    figure: "Fig 4 (750x1318 px) - direct vs NMA estimates (not a formal indirect split)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC6222274.1/xuc045146.f4.jpg
+    layout_conventions:
+      - "Full tabular forest: Groups | No of studies/patients | plot | OR (95% CI/CrI) | P value | I2 | P(chi2)"
+      - "Filled square = direct, open square = NMA; colour = outcome (purple grade 1-5, red grade 3-4); 2x2 legend at bottom"
+      - "NMA rows flagged with asterisk and dash in heterogeneity columns"
+      - "Linear axis 0-6 with arrowheads for CIs beyond the limit; blocks separated by 'X as control' bold sub-headers each with its own axis"
+      - "Favours intervention / Favours control text at bottom axis ends"
+  - type: node_split_forest
+    file: nodesplit__zhang2026_frontmed_fig5.jpg
+    citation: *zhang2026
+    figure: "Figure 5 (702x526 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC12823804.1/fmed-12-1735888-g005.jpg
+    layout_conventions:
+      - "COUNTER-EXAMPLE: raw gemtc::forest(nodesplit) default output pasted unedited"
+      - "Unrounded p values ('0.801675'), scientific notation in CIs ('1.2e+02'), comma-separated CI ('0.19 (0.071, 0.47)') with inconsistent significant figures"
+      - "Open circles, no square sizing; axis range 0.009-200 wastes width"
+      - "Lowercase direct/indirect/network labels; outcome codes ('E R', 'LPS') as section titles in serif font"
+      - "Shows what the pipeline output should NOT look like"
+
+  # ---------------------------------------------------------------- 7. RoB 2 traffic light
+  - type: rob2_traffic_light
+    file: rob2traffic__cheung2025_bmjopen_fig2.jpg
+    citation: *cheung2025
+    figure: "Figure 2 (644x1074 px) - robvis traffic-light, 25 RCTs"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC12699664.1/bmjopen-15-12-g002.jpg
+    layout_conventions:
+      - "Stock robvis rob_traffic_light(): study rows sorted by year, columns D1-D5 + Overall (Overall column shaded darker grey)"
+      - "Symbol + colour redundancy: green '+', yellow '-', red 'X', blue '?' (no information)"
+      - "Domain key (D1-D5 full names) bottom-left, judgement legend bottom-right"
+      - "Grey header strip 'Risk of bias domains' and rotated 'Study' y-axis title"
+      - "Grey cell backgrounds with white gridlines; circles nearly fill the cell"
+  - type: rob2_traffic_light
+    file: rob2traffic__skains2025_jamanetwopen_fig2.jpg
+    citation: *skains2025
+    figure: "Figure 2 (780x416 px) - robvis, journal-redrawn"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC11897843.1/jamanetwopen-e250814-g002.jpg
+    layout_conventions:
+      - "JAMA redraw of robvis: table-like grid with grey header rows and light grey alternating body, sans-serif"
+      - "Study label 'Briggs et al,36 2015' with superscript reference number"
+      - "Legend moved to a boxed strip ABOVE the table, horizontal (High / Some concerns / Low)"
+      - "Domain key omitted from image (in caption), keeping the figure compact; only 7 studies so short landscape aspect"
+      - "Same symbol+colour redundancy as robvis"
+
+  # ---------------------------------------------------------------- 8. Sensitivity-analysis forest
+  - type: sensitivity_forest
+    file: sensitivity__xiang2022_jamanetwopen_fig4.jpg
+    citation: *xiang2022
+    figure: "Figure 4 (780x465 px) - NMA sensitivity analysis vs placebo"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC9490501.1/jamanetwopen-e2231963-g004.jpg
+    layout_conventions:
+      - "JAMA layout: label column, then 'HR (95% CrI)' column LEFT of the plot, P score column far right"
+      - "JAMA interval notation with hyphen: '0.31 (0.03-1.11)'; reference row '1 [Reference]'"
+      - "Two outcomes stacked as left-aligned sub-headers with indented treatment rows; one shared axis"
+      - "Uniform small teal squares (no weighting), thin grey CrI lines, dotted vertical line at 1"
+      - "Favours labels at TOP of plot ('Favors intervention' | 'Does not favor intervention'); axis title 'HR (95% CrI)' at bottom; linear axis 0-2.0"
+  - type: sensitivity_forest
+    file: sensitivity__raudasoja2025_bmjmed_fig3.jpg
+    citation: *raudasoja2025
+    figure: "Figure 3 (716x214 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC12421606.1/bmjmed-4-1-g003.jpg
+    layout_conventions:
+      - "BMJ style: Intervention | No of trials | plot (framed) | 'Odds ratio (95% CI)' | tau^2"
+      - "'0.82 (0.71 to 0.96)' BMJ notation; rows sorted by effect"
+      - "Blue diamond + blue CI line; red vertical null line at 1 inside a grey frame"
+      - "Log axis ticks 0.2, 0.5, 1, 2; no favours labels (caption explains) - compact 3.3:1 aspect"
+      - "Heavy header rule, light row separators only under the header"
+
+  # ---------------------------------------------------------------- 9. Comparison-adjusted funnel
+  - type: comparison_adjusted_funnel
+    file: funnel__guo2023_frontcardiovascmed_fig9.jpg
+    citation: *guo2023
+    figure: "Figure 9 A-D (782x552 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC10694238.1/fcvm-10-1255940-g009.jpg
+    layout_conventions:
+      - "Stata netfunnel output: x = 'Effect size centred at comparison-specific pooled effect (y_ixy - mu_xy)', y = SE reversed (0 at top)"
+      - "Comparison encoded by colour of points, 2-column legend under each panel"
+      - "Red vertical line at 0, dashed black pseudo-95% funnel, fitted small-study regression line overlaid"
+      - "2x2 panels separated by light-blue rules, panel letters bold top-left"
+      - "Weakness: panel C axis dominated by one outlier (-2000) - no shared/clipped scale"
+  - type: comparison_adjusted_funnel
+    file: funnel__deng2023_bmjopen_fig5.jpg
+    citation: *deng2023
+    figure: "Figure 5 A-D (671x647 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC10660972.1/bmjopen-2022-070827f05.jpg
+    layout_conventions:
+      - "Monochrome: comparisons distinguished by marker SHAPE (filled/open circles, triangles, crosses, asterisks) - greyscale safe but no legend"
+      - "x = 'Odds Ratio centered at comparison-specific effect' on log scale (0.02-50), y = Standard Error reversed"
+      - "Egger and Begg-Mazumdar p values in a boxed inset top-left: 'p = 0.57 (Egger)'"
+      - "Dashed funnel lines, solid vertical line at 1; 2x2 grid with large bold panel letters"
+      - "Small axis text (~6 pt equivalent) relative to plot area"
+
+  # ---------------------------------------------------------------- 10. MCMC trace / convergence
+  - type: mcmc_trace
+    file: trace__guo2023_frontcardiovascmed_fig7.jpg
+    citation: *guo2023
+    figure: "Figure 7 A (trace) / B (density) (782x664 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC10694238.1/fcvm-10-1255940-g007.jpg
+    layout_conventions:
+      - "coda/gemtc plot(): two columns - trace left, posterior density right - one row per basic parameter (d.CWM.X)"
+      - "4 chains overplotted in distinct colours (black/red/green/blue), iterations 10 000-60 000 post burn-in"
+      - "Density subtitle 'N = 5000  Bandwidth = 0.02181' (base-R default text retained)"
+      - "Bold centred base-R titles 'Trace of d.CWM.QLQXC+CWM'; panel letters A/B"
+      - "Y-axis ticks rotated and crowded - typical base-R mfrow output"
+  - type: mcmc_trace
+    file: trace__he2025_frontmed_fig5.jpg
+    citation: *he2025
+    figure: "Figure 5 (691x708 px)"
+    source_url: https://pmc-oa-opendata.s3.amazonaws.com/PMC12605192.1/fmed-12-1668578-g005.jpg
+    layout_conventions:
+      - "Same coda trace+density layout, 8 parameter rows incl. heterogeneity sd.d"
+      - "Long parameter names with underscores ('d.Control_group.Interval_Versus_Continuous_High_Intensity_Exercise') in titles - no abbreviation"
+      - "Very flat panels (aspect ~10:1) - chains rendered as a dense band, mixing visible but detail lost"
+      - "Tiny axis text; illustrates need for abbreviations and taller panels in supplementary trace plots"

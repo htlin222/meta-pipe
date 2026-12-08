@@ -288,8 +288,9 @@ See [ma-end-to-end/SKILL.md](ma-end-to-end/SKILL.md) for complete QA threshold t
 **Key validation points**:
 
 - Dual-review kappa ≥ 0.60
-- Figure DPI ≥ 300
+- Figure DPI ≥ 300, and every figure rasterised and looped until it passes: `figure_qc.py` + an independent reviewer agent comparing it with real published figures ([figure review protocol](ma-publication-quality/references/figure-review-protocol.md))
 - PRISMA checklist 27/27 (or 32/32 for NMA)
+- Manuscript length: `length_lint.py` no FAIL — sections, paragraph counts and paragraph lengths inside the range of published articles of the same type ([length linter](ma-manuscript-quarto/SKILL.md))
 - Publication readiness score ≥ 95%
 
 ---

@@ -47,6 +47,9 @@ RE_FIGURE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
 RE_TABLE_CAPTION = re.compile(r"^:\s+(.+?)(?:\s+\{[^}]*\})?\s*$")
 RE_TABLE_LABEL = re.compile(r"\{[^}]*#tbl-[^}]*\}")
 RE_FOOTNOTE_SUPERSCRIPT = re.compile(r"[\u00b9\u00b2\u00b3\u2074-\u2079\u2070\u2071]+")
+# Exponents, not footnotes: a superscript straight after a one/two-letter symbol or a unit
+# (tau², I², R², chi², cm², m²) is a statistic or unit and is not flagged by L005.
+RE_EXPONENT_BASE = re.compile(r"(?:(?<![A-Za-z\u0370-\u03ff])[A-Za-z\u0370-\u03ff]{1,2}|cm|mm|kg|mg)$")
 RE_NEWPAGE = re.compile(r"\\newpage\b")
 RE_BARE_URL = re.compile(r"(?<![(<\[\"'])(?:https?://[^\s)>\]\"']+)(?![)>\]\"'])")
 RE_HEADING = re.compile(r"^(#{1,6})\s")
@@ -160,7 +163,9 @@ def lint_file(path: Path) -> list[Diagnostic]:
         # L003: Figure without #fig- label
         for m in RE_FIGURE.finditer(line):
             rest = line[m.end() :]
-            if not re.match(r"\s*\{[^}]*#fig-", rest):
+            # an image with empty alt text is deliberately uncaptioned (e.g. a supplementary
+            # figure captioned by a bold paragraph above it), so it needs no #fig- label
+            if m.group(1).strip() and not re.match(r"\s*\{[^}]*#fig-", rest):
                 diagnostics.append(
                     Diagnostic(
                         "L003",
@@ -187,6 +192,8 @@ def lint_file(path: Path) -> list[Diagnostic]:
 
         # L005: Footnote superscript numbers
         for m in RE_FOOTNOTE_SUPERSCRIPT.finditer(line):
+            if RE_EXPONENT_BASE.search(line[: m.start()]):
+                continue
             diagnostics.append(
                 Diagnostic(
                     "L005",
@@ -320,7 +327,11 @@ def lint_file(path: Path) -> list[Diagnostic]:
 
     # L011: Missing YAML frontmatter in .qmd
     # Skip section include files (00_abstract.qmd, 01_introduction.qmd, etc.)
-    is_section_include = re.match(r"^\d{2}_", path.name)
+    is_section_include = bool(re.match(r"^\d{2}_", path.name)) or any(
+        re.search(r"\{\{<\s*include\s+" + re.escape(path.name) + r"\s*>\}\}", q.read_text(encoding="utf-8", errors="ignore"))
+        for q in path.parent.glob("*.qmd")
+        if q != path
+    )
     if is_qmd and not yaml_started and not is_section_include:
         diagnostics.append(
             Diagnostic(

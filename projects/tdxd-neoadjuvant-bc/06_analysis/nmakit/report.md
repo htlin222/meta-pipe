@@ -1,6 +1,6 @@
 # Network meta-analysis report — Outcome
 
-_Generated 2026-12-08 16:10 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
+_Generated 2026-12-08 17:37 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
 
 ## Quality checklist
 
@@ -19,7 +19,7 @@ We performed a frequentist network meta-analysis based on graph theory using the
 
 ## Results (draft)
 
-The network included 14 studies (5,471 participants) comparing 11 treatments (10 designs, 2 multi-arm). Direct evidence was available for 15 of 55 possible pairwise comparisons. Heterogeneity was low to moderate (tau^2 = 0.030; I^2 = 41% [95% CI 0%-74%]). There was no evidence of global inconsistency (design-by-treatment Q = 0.16, df = 3, p = 0.983), and 0 of 8 split comparison(s) showed direct-indirect disagreement at p < 0.10. Compared with Anthracycline-THP, 4 treatment(s) showed a statistically significant difference (T-DXd-THP: OR 1.60 (1.00–2.55); T-DXd: OR 0.59 (0.37–0.94); TP: OR 0.43 (0.18–0.98); HP: OR 0.24 (0.14–0.44)). T-DXd-THP ranked highest (P-score 0.90; SUCRA 0.90; P(best) 0.52), and remained top-ranked in 90% of leave-one-study-out analyses.
+The network included 14 studies (5,471 participants) comparing 11 treatments (10 designs, 2 multi-arm). Direct evidence was available for 15 of 55 possible pairwise comparisons. Heterogeneity was low to moderate (tau^2 = 0.030; I^2 = 41% [95% CI 0%-74%]). There was no evidence of global inconsistency (design-by-treatment Q = 0.16, df = 3, p = 0.983), and 0 of 8 split comparison(s) showed direct-indirect disagreement at p < 0.10. Compared with Anthracycline-THP, 4 treatment(s) showed a statistically significant difference (T-DXd-THP: OR 1.60 (1.00–2.55); T-DXd: OR 0.59 (0.37–0.94); TP: OR 0.43 (0.18–0.98); HP (chemotherapy-free): OR 0.24 (0.14–0.44)). T-DXd-THP ranked highest (P-score 0.90; SUCRA 0.90; P(best) 0.52), and remained top-ranked in 90% of leave-one-study-out analyses.
 
 ## Ranking
 
@@ -35,7 +35,7 @@ The network included 14 studies (5,471 participants) comparing 11 treatments (10
 |  8 | T-DXd | 0.27 | 0.27 | 0.00 | 8.3 | 1 |
 |  9 | TH | 0.24 | 0.24 | 0.00 | 8.6 | 1 |
 | 10 | TP | 0.16 | 0.16 | 0.00 | 9.4 | 0 |
-| 11 | HP | 0.01 | 0.01 | 0.00 | 10.9 | 0 |
+| 11 | HP (chemotherapy-free) | 0.01 | 0.01 | 0.00 | 10.9 | 0 |
 
 ## Confidence in estimates (CINeMA-style pre-assessment)
 
@@ -113,16 +113,16 @@ _Automated rules; reviewer must confirm, and add indirectness and reporting-bias
 
 **figS2_rankogram** — Rank probabilities for each treatment (rankogram).
 
-**figS3_funnel** — Comparison-adjusted funnel plot; comparisons oriented from newer/more active to older/control treatments (by ranking), with Egger-type regression line.
+**figS3_funnel** — Comparison-adjusted funnel plot: each point is a study-specific effect centred at its comparison-specific pooled effect (comparisons oriented by ranking); dashed lines show the pseudo 95% confidence region; Egger-type test P value shown.
 
 ## Figure QC
 
 | figure | pass | clipped_edges | fill_w | fill_h | width_in | height_in | iteration |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| fig1_network | TRUE |  | 0.798 | 0.831 | 6.50 | 4.33 | 1 |
-| fig2_league | TRUE |  | 0.984 | 0.978 | 7.51 | 8.11 | 1 |
+| fig1_network | TRUE |  | 0.766 | 0.877 | 6.50 | 4.08 | 1 |
+| fig2_league | TRUE |  | 0.981 | 0.983 | 7.15 | 7.40 | 1 |
 | fig3_forest | TRUE |  | 0.978 | 0.976 | 7.20 | 4.42 | 1 |
 | fig4_beading | TRUE |  | 0.964 | 0.828 | 7.20 | 2.90 | 1 |
 | figS1_netsplit | TRUE |  | 0.974 | 0.935 | 7.20 | 4.08 | 1 |
-| figS2_rankogram | TRUE |  | 0.960 | 0.955 | 6.22 | 4.40 | 1 |
-| figS3_funnel | TRUE |  | 0.953 | 0.924 | 5.50 | 4.68 | 1 |
+| figS2_rankogram | TRUE |  | 0.959 | 0.955 | 6.22 | 4.40 | 1 |
+| figS3_funnel | TRUE |  | 0.959 | 0.954 | 4.50 | 3.60 | 1 |
