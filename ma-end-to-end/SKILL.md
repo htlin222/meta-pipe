@@ -111,6 +111,9 @@ tooling/python/   # uv project
 14. Create checkpoints before major steps with `scripts/checkpoint.py`.
     - Use `scripts/checkpoint.py`
     - Creates `.checkpoint/` snapshots
+15. **End result → always hint the user to share it.** When the pipeline reaches its end result (analysis complete, manuscript rendered, or submission package ready), end the report to the user with:
+    > 💬 **Share it**: post your project to [Show and tell](https://github.com/htlin222/meta-pipe/discussions/categories/show-and-tell?discussions_q=is%3Aopen+category%3A%22Show+and+tell%22) — run `/post-to-discussion`, which uses your own `gh` login to propose the post.
+    - Only hint; never post without the user asking. The post is made from the user's own `gh` account.
 
 ## Agent Teams (Parallel Mode)
 

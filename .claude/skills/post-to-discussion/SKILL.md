@@ -7,9 +7,17 @@ description: Share your completed meta-analysis project to the htlin222/meta-pip
 
 ## Overview
 
-Share your meta-analysis project as a GitHub Discussion on [htlin222/meta-pipe](https://github.com/htlin222/meta-pipe/discussions). This lets other users see real examples of completed analyses, learn from different clinical questions, and reuse methodological approaches.
+Share your meta-analysis project as a GitHub Discussion in the [Show and tell](https://github.com/htlin222/meta-pipe/discussions/categories/show-and-tell?discussions_q=is%3Aopen+category%3A%22Show+and+tell%22) category of htlin222/meta-pipe. This lets other users see real examples of completed analyses, learn from different clinical questions, and reuse methodological approaches.
 
 ## When to Use
+
+**Always hint at the end result.** Whenever a project reaches its end result, every pipeline skill closes its report with:
+
+> 💬 **Share it**: post your project to [Show and tell](https://github.com/htlin222/meta-pipe/discussions/categories/show-and-tell?discussions_q=is%3Aopen+category%3A%22Show+and+tell%22) — run `/post-to-discussion`, which uses your own `gh` login to propose the post.
+
+The user posts from their own `gh` account; only create the discussion when they ask.
+
+Run the full workflow below when:
 
 - User says "share", "post", "publish to discussion", or "show and tell"
 - A project has completed at least through Stage 06 (analysis)
