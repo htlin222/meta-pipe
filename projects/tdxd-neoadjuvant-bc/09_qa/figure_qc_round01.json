@@ -1,0 +1,236 @@
+[
+  {
+    "file": "bayes_forest_main.png",
+    "px": [
+      2130,
+      1047
+    ],
+    "dpi": 300,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      7.1,
+      3.49
+    ],
+    "margins": {
+      "top": 0.03,
+      "bottom": 0.109,
+      "left": 0.015,
+      "right": 0.03
+    },
+    "ink_fraction": 0.0402,
+    "chromatic": true,
+    "status": "PASS"
+  },
+  {
+    "file": "bayes_nodesplit_main.png",
+    "px": [
+      2130,
+      1296
+    ],
+    "dpi": 300,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      7.1,
+      4.32
+    ],
+    "margins": {
+      "top": 0.024,
+      "bottom": 0.076,
+      "left": 0.015,
+      "right": 0.05
+    },
+    "ink_fraction": 0.0402,
+    "chromatic": true,
+    "status": "PASS"
+  },
+  {
+    "file": "bayes_rankogram_main.png",
+    "px": [
+      2130,
+      1455
+    ],
+    "dpi": 300,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      7.1,
+      4.85
+    ],
+    "margins": {
+      "top": 0.023,
+      "bottom": 0.013,
+      "left": 0.008,
+      "right": 0.008
+    },
+    "ink_fraction": 0.0693,
+    "chromatic": true,
+    "status": "PASS"
+  },
+  {
+    "file": "bayes_trace_main.png",
+    "px": [
+      2130,
+      1830
+    ],
+    "dpi": 300,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      7.1,
+      6.1
+    ],
+    "margins": {
+      "top": 0.017,
+      "bottom": 0.022,
+      "left": 0.009,
+      "right": 0.008
+    },
+    "ink_fraction": 0.1817,
+    "chromatic": true,
+    "status": "PASS"
+  },
+  {
+    "file": "fig1_network.png",
+    "px": [
+      3900,
+      2596
+    ],
+    "dpi": 600,
+    "issues": [],
+    "warnings": [
+      "excess blank margin: right 16%"
+    ],
+    "inches": [
+      6.5,
+      4.33
+    ],
+    "margins": {
+      "top": 0.084,
+      "bottom": 0.084,
+      "left": 0.034,
+      "right": 0.163
+    },
+    "ink_fraction": 0.0607,
+    "chromatic": true,
+    "status": "WARN"
+  },
+  {
+    "file": "fig2_league.png",
+    "px": [
+      4350,
+      4707
+    ],
+    "dpi": 600,
+    "issues": [],
+    "warnings": [
+      "print width 7.25 in > 7.2 in: text will shrink when placed"
+    ],
+    "inches": [
+      7.25,
+      7.85
+    ],
+    "margins": {
+      "top": 0.012,
+      "bottom": 0.012,
+      "left": 0.009,
+      "right": 0.009
+    },
+    "ink_fraction": 0.8945,
+    "chromatic": true,
+    "status": "WARN"
+  },
+  {
+    "file": "figS3_funnel.png",
+    "px": [
+      2700,
+      2160
+    ],
+    "dpi": 600,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      4.5,
+      3.6
+    ],
+    "margins": {
+      "top": 0.022,
+      "bottom": 0.024,
+      "left": 0.017,
+      "right": 0.023
+    },
+    "ink_fraction": 0.0198,
+    "chromatic": false,
+    "status": "PASS"
+  },
+  {
+    "file": "prisma_flow.png",
+    "px": [
+      2130,
+      1493
+    ],
+    "dpi": 300,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      7.1,
+      4.98
+    ],
+    "margins": {
+      "top": 0.024,
+      "bottom": 0.023,
+      "left": 0.017,
+      "right": 0.016
+    },
+    "ink_fraction": 0.1444,
+    "chromatic": true,
+    "status": "PASS"
+  },
+  {
+    "file": "rob2_traffic_light.png",
+    "px": [
+      1740,
+      1665
+    ],
+    "dpi": 300,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      5.8,
+      5.55
+    ],
+    "margins": {
+      "top": 0.011,
+      "bottom": 0.011,
+      "left": 0.011,
+      "right": 0.042
+    },
+    "ink_fraction": 0.1021,
+    "chromatic": true,
+    "status": "PASS"
+  },
+  {
+    "file": "sensitivity_forest.png",
+    "px": [
+      2130,
+      1857
+    ],
+    "dpi": 300,
+    "issues": [],
+    "warnings": [],
+    "inches": [
+      7.1,
+      6.19
+    ],
+    "margins": {
+      "top": 0.012,
+      "bottom": 0.012,
+      "left": 0.029,
+      "right": 0.068
+    },
+    "ink_fraction": 0.0387,
+    "chromatic": true,
+    "status": "PASS"
+  }
+]
