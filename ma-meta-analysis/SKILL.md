@@ -48,7 +48,7 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 ## Workflow
 
 1. Initialize `renv` in `06_analysis/` and record package versions.
-   - Run `renv::init()` in `06_analysis/`
+   - `renv::init(bare = TRUE); renv::hydrate(); renv::snapshot()`: `bare` skips renv's slow dependency scan, and `hydrate()` copies the packages `Rscript tooling/setup/r_deps.R` already installed instead of rebuilding them
    - Creates `06_analysis/renv.lock`
 2. Copy the R templates from `assets/r/` into `06_analysis/` and adapt them to the study schema.
    - Copy `assets/r/01_setup.R` → `06_analysis/01_setup.R`

@@ -67,7 +67,7 @@ Both write tables, figures, a report and Methods / Results paragraphs to `06_ana
 - `assets/r/dta_01_bivariate.R`, `assets/r/dta_02_nma_bayes.R`
 - [references/quadas-and-grade-dta.md](references/quadas-and-grade-dta.md): QUADAS-3, QUADAS-C, GRADE DTA, PRISMA-DTA
 - [references/dta-nma.md](references/dta-nma.md): when and how to run a DTA network meta-analysis
-- R packages: `lme4`, `mada`, `ellipse`, `rjags`, `coda`, `ggplot2` (`Rscript tooling/setup/install_methods_r_deps.R`)
+- R packages: `lme4`, `mada`, `ellipse`, `rjags`, `coda`, `ggplot2` (`Rscript tooling/setup/r_deps.R --groups nma,methods`)
 
 ## Validation
 

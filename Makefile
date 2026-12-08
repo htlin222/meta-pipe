@@ -17,6 +17,9 @@ help: ## list targets
 setup: ## one-time environment setup (R, Python, Quarto)
 	bash setup.sh
 
+r-deps: ## install missing R packages (binaries, parallel); CHECK=1 to only report, GROUPS=core,nma
+	Rscript tooling/setup/r_deps.R $(if $(CHECK),--check,) $(if $(GROUPS),--groups $(GROUPS),)
+
 verify: ## check the environment
 	bash verify_environment.sh
 

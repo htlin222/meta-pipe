@@ -117,50 +117,20 @@ echo ""
 if [ "${R_INSTALLED}" = true ]; then
     echo "Step 5/5: Setting up R environment..."
 
-    # Check if renv.lock exists
+    # One manifest (tooling/setup/r-packages.txt), prebuilt binaries (Posit Package Manager on
+    # Linux, CRAN binaries on macOS/Windows), one parallel install of whatever is missing. It used
+    # to compile every package from source here, one after another (see CHANGELOG for timings).
     if [ -f "renv.lock" ]; then
-        echo "✅ renv.lock found, restoring packages..."
+        echo "✅ renv.lock found, restoring packages (binaries where available)..."
         Rscript -e "
-        if (!requireNamespace('renv', quietly = TRUE)) {
-          install.packages('renv', repos='https://cloud.r-project.org')
-        }
-        renv::restore()
-        "
-    else
-        echo "📦 Initializing renv and installing core packages..."
-        Rscript -e "
-        # Install renv
-        if (!requireNamespace('renv', quietly = TRUE)) {
-          install.packages('renv', repos='https://cloud.r-project.org')
-        }
-
-        # Initialize renv
-        renv::init()
-
-        # Install core meta-analysis packages
-        packages <- c(
-          'dplyr', 'readr', 'tidyr', 'stringr',
-          'meta', 'metafor',
-          'ggplot2', 'forestplot',
-          'gtsummary', 'gt', 'flextable'
-        )
-
-        install.packages(packages, repos='https://cloud.r-project.org')
-
-        # Create snapshot
-        renv::snapshot()
-
-        cat('\n✅ R environment initialized\n')
+        if (!requireNamespace('renv', quietly = TRUE)) install.packages('renv', repos = 'https://cloud.r-project.org')
+        options(Ncpus = parallel::detectCores())
+        renv::restore(prompt = FALSE)
         "
     fi
+    # rjags/gemtc/pcnetmeta (groups nma, methods) are included automatically when JAGS is installed
+    Rscript tooling/setup/r_deps.R || echo "⚠️  Some R packages are missing (see the list above)"
     echo "✅ R environment ready"
-
-    # NMA stack (gemtc/rjags/netmeta): version-aware installer that works around
-    # rjags>=5 vs JAGS 4.x, netmeta's Bioconductor dependency, and igraph's libglpk.
-    if command -v jags &> /dev/null || { command -v pkg-config &> /dev/null && pkg-config --exists jags; }; then
-        echo "📦 Installing network meta-analysis R packages..."
-        Rscript tooling/setup/install_nma_r_deps.R || echo "⚠️  Some NMA packages missing (see output above)"
-    fi
 else
     echo "Step 5/5: Skipped (R not installed)"
 fi
