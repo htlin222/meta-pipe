@@ -16,3 +16,19 @@ keywords:
   - reproducible-research
   - evidence-based-medicine
   - ai-assisted
+identifiers:
+  - type: doi
+    value: "10.48550/arXiv.2606.28363"
+    description: "arXiv preprint describing meta-pipe"
+preferred-citation:
+  type: article
+  title: "meta-pipe: An LLM-agent pipeline for end-to-end automated systematic review and meta-analysis"
+  authors:
+    - family-names: Lin
+      given-names: Hsieh-Ting
+    - family-names: Yeh
+      given-names: Jiunn-Tyng
+  year: 2026
+  journal: "arXiv preprint arXiv:2606.28363"
+  doi: "10.48550/arXiv.2606.28363"
+  url: "https://arxiv.org/abs/2606.28363"
