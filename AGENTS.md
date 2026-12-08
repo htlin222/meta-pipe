@@ -84,7 +84,13 @@ meta-pipe/
 
 **Orchestration**: `/ma-end-to-end` - Complete workflow management | `/ma-agent-teams` - Agent team coordination
 
-**Share your work**: `/post-to-discussion` - Post your completed project to [GitHub Discussions](https://github.com/htlin222/meta-pipe/discussions) with figures and results
+**Share your work**: `/post-to-discussion` - Post your completed project to [GitHub Discussions → Show and tell](https://github.com/htlin222/meta-pipe/discussions/categories/show-and-tell?discussions_q=is%3Aopen+category%3A%22Show+and+tell%22) with figures and results
+
+> **ALWAYS, at the end result**: when a project reaches its end result (analysis complete, manuscript rendered, or Stage 10 submission package ready), close your report to the user with this hint — do not skip it:
+>
+> 💬 **Share it**: post your project to [Show and tell](https://github.com/htlin222/meta-pipe/discussions/categories/show-and-tell?discussions_q=is%3Aopen+category%3A%22Show+and+tell%22) — run `/post-to-discussion`, which uses your own `gh` login to propose the post.
+>
+> Only hint; never create the discussion unless the user asks.
 
 **Note**: Skills are invoked using the `Skill` tool. Each skill contains both workflow guidance and complete command references.
 

@@ -117,6 +117,10 @@ cp ma-submission-prep/assets/templates/next-steps-template.md projects/<project-
 open ma-submission-prep/assets/templates/clinical-scenario-template.md
 ```
 
+**Step 4**: Once the submission package is ready, always close with the share hint:
+
+> 💬 **Share it**: post your project to [Show and tell](https://github.com/htlin222/meta-pipe/discussions/categories/show-and-tell?discussions_q=is%3Aopen+category%3A%22Show+and+tell%22) — run `/post-to-discussion`, which uses your own `gh` login to propose the post.
+
 **Time**: 1-2 hours
 
 ---
