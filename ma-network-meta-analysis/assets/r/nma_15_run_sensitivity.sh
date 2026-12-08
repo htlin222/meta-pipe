@@ -8,6 +8,8 @@
 set -euo pipefail
 D=${NMA_DATA_DIR:-../05_extraction}
 JOBS=${JOBS:-$( (nproc || sysctl -n hw.ncpu || echo 3) 2>/dev/null | head -1)}
+# Scenarios already fill the cores, so each runs its chains serially (same results either way)
+export NMA_PARALLEL=${NMA_PARALLEL:-no}
 R="Rscript nma_15_bayes_armlevel.R"
 run() { local tag=$1; shift; $R "$@" > "log_s_${tag}.txt" 2>&1 && echo "ok   $tag" || echo "FAIL $tag (see log_s_${tag}.txt)"; }
 throttle() { while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 2; done; }

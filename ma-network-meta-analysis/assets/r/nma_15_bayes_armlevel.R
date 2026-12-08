@@ -79,22 +79,19 @@ mod <- if (lm == "fixed") {
   mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random",
             n.chain = 4, hy.prior = HY)
 }
-# Node-splitting (main run only) is independent of the main fit, so on Unix it is fitted
-# in a forked process at the same time (wall time = the slower of the two, not the sum).
-# The fork gets its own fixed seed, so results are reproducible run to run. NMA_PARALLEL=no
-# (or Windows, which has no fork) runs it afterwards in this process, as before.
-SEED <- as.integer(env("NMA_SEED", "20260101"))
-fit_nodesplit <- function() {
-  set.seed(SEED + 1L)
-  ns <- tryCatch(mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-                               n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY),
-                 error = function(e) NULL)
-  if (is.null(ns)) NULL else summary(ns)
+# Chains run in parallel (nma_parallel_chains.R, next to this script): same draws as mtc.run()
+# up to floating-point rounding, about chains-times faster; node-splitting's models too.
+# NMA_PARALLEL=no (or Windows) runs everything serially; without the helper file, mtc.run() is used.
+here <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])))
+if (file.exists(file.path(here, "nma_parallel_chains.R"))) {
+  source(file.path(here, "nma_parallel_chains.R"))
+} else {
+  mtc_run_par <- function(model, ...) mtc.run(model, ...)
+  with_parallel_chains <- function(expr) expr
 }
+SEED <- as.integer(env("NMA_SEED", "20260101"))
 want_ns <- tag == "main" && lm == "random"
-fork_ok <- .Platform$OS.type == "unix" && tolower(env("NMA_PARALLEL", "yes")) != "no"
-ns_job <- if (want_ns && fork_ok) parallel::mcparallel(fit_nodesplit(), mc.set.seed = FALSE) else NULL
-res <- mtc.run(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
+res <- mtc_run_par(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
 
 sink(sprintf("bayes_summary_%s.txt", tag))
 cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")
@@ -137,8 +134,11 @@ write.csv(M, sprintf("tables/bayes_league_%s.csv", tag))
 
 # Node-splitting (main run only; silently skipped when the network has no closed loops)
 if (want_ns) {
-  nss <- if (!is.null(ns_job)) parallel::mccollect(ns_job, wait = TRUE)[[1]] else fit_nodesplit()
-  if (inherits(nss, "try-error")) { warning("node-splitting failed in the worker: ", nss); nss <- NULL }
+  set.seed(SEED + 1L)   # its own seed: node-splitting results do not depend on what ran before
+  nss <- tryCatch(summary(with_parallel_chains(
+    mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
+                  n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY))),
+    error = function(e) NULL)
   if (!is.null(nss)) {
     sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
     saveRDS(nss, sprintf("bayes_nodesplit_%s_summary.rds", tag))   # read by nma_15_bayes_figures.R
