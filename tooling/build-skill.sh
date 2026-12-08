@@ -49,8 +49,7 @@ grep -qE '^name: [a-z0-9-]+$' "$ROOT/SKILL.md" || fail "SKILL.md name invalid"
 desc=$(sed -n 's/^description: //p' "$ROOT/SKILL.md")
 [[ -n "$desc" && ${#desc} -le 1024 ]] || fail "description empty or > 1024 chars"
 for m in ma-*/; do
-  [[ -f "$ROOT/${m}SKILL.md" || -f "$ROOT/${m}README.md" ]] || fail "module ${m} has no SKILL.md or README.md"
-  [[ -f "$ROOT/${m}SKILL.md" ]] || echo "::warning::${m} has no SKILL.md (README.md only)"
+  [[ -f "$ROOT/${m}SKILL.md" ]] || fail "missing ${m}SKILL.md"
 done
 if find "$ROOT" -name '.env' -o -name '*.pem' -o -name 'settings.local.json' | grep -q .; then
   fail "secret-like file in bundle"

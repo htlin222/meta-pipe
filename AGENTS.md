@@ -196,7 +196,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 
 **Phase 2**: Use the **meta-manuscript-assembly** skill (6-8 hours to 90% publication-ready manuscript)
 
-**Phase 3 (QUALITY REFINEMENT)** ⚠️ **DO NOT SKIP** - See [ma-submission-prep/SKILL.md](ma-submission-prep/README.md)
+**Phase 3 (QUALITY REFINEMENT)** ⚠️ **DO NOT SKIP** - See [ma-submission-prep/SKILL.md](ma-submission-prep/SKILL.md)
 
 - Transforms 90% → 95-98% readiness (+10% acceptance rate)
 - 5 Required Items (Total: 2-3 hours)

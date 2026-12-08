@@ -1,3 +1,8 @@
+---
+name: ma-submission-prep
+description: Stage 10 pre-submission preparation for meta-analysis manuscripts. Phase 3 quality refinement (90% to 95-98% readiness), PROSPERO registration, journal-specific materials, cover letters and final checklists. Use after publication QA when the user wants to prepare for or complete journal submission.
+---
+
 # ma-submission-prep
 
 **Final submission preparation checklists and templates for meta-analysis manuscripts**
@@ -23,7 +28,7 @@ This module provides **human-oriented checklists and templates** for the final 1
 
 ```
 ma-submission-prep/
-├── README.md                                    # This file
+├── SKILL.md                                     # This file
 ├── assets/
 │   ├── quickcards/                              # ⭐ TIER 1 (Start here - 1 page)
 │   │   ├── phase3-quickcard.md                  # ✅ 20-30 lines, 5 checkboxes
@@ -216,7 +221,7 @@ When adding new templates/checklists:
 
 1. **Validate in real project** (≥1 completed meta-analysis)
 2. **Add to lessons-repository.md** (success factors or anti-patterns)
-3. **Update this README** (add to Quick Start or Key Files table)
+3. **Update this SKILL.md** (add to Quick Start or Key Files table)
 4. **Link from CLAUDE.md** (if workflow-critical)
 
 ---

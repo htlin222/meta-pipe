@@ -32,7 +32,7 @@ read the one for the current stage before acting.
 | 07 Manuscript | `ma-manuscript-quarto/` |
 | 08 GRADE, peer review | `ma-peer-review/` |
 | 09 QA, overclaim audit | `ma-publication-quality/` |
-| 10 Submission | `ma-submission-prep/` (start at its `README.md`) |
+| 10 Submission | `ma-submission-prep/` |
 
 `CLAUDE.md` holds the full operating rules; `projects/ici-breast-cancer/` is a
 worked example to copy from.
