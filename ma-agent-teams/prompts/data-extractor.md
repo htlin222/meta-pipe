@@ -62,3 +62,7 @@ uv run tooling/python/flag_low_confidence.py --project {{project-name}}
 - RoB assessment completed for every study
 - data-dictionary.md documents every column in extraction.csv
 - Low-confidence flags reviewed and resolved
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.

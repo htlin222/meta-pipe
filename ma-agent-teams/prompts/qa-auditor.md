@@ -67,3 +67,7 @@ uv run tooling/python/validate_pipeline.py --project {{project-name}}
 - Publication readiness score ≥ 95%
 - No unresolved overclaiming flags
 - All numbers in manuscript cross-referenced against analysis outputs
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.

@@ -274,8 +274,15 @@ def check_limitations_acknowledged(discussion: str) -> List[Dict]:
     if not discussion:
         return issues
 
-    # Look for limitations section
+    # Look for limitations section. A "## Limitations" heading owns everything up to the
+    # next heading (bullets and paragraphs included); otherwise fall back to the first
+    # paragraph that mentions limitations. The old regex alone stopped at the first blank
+    # line, so a headed, bulleted section was measured as just its heading ("1 words").
     limitations_section = re.search(
+        r"^#{1,6}[^\n]*\blimitations?\b[^\n]*\n(.*?)(?=^#{1,6} |\Z)",
+        discussion,
+        re.IGNORECASE | re.DOTALL | re.MULTILINE,
+    ) or re.search(
         r"(limitation|weakness|concern)s?\b.*?(?=\n\n|\n#|$)",
         discussion,
         re.IGNORECASE | re.DOTALL

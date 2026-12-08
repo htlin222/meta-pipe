@@ -132,6 +132,7 @@ projects/*
 !projects/.gitkeep
 !projects/ici-breast-cancer/
 !projects/dlbcl-frontline-nma/
+!projects/tdxd-neoadjuvant-bc/
 !projects/legacy/README.md
 worktrees/
 
@@ -142,6 +143,12 @@ worktrees/
 .demo/ACTIVE_PROJECT
 .demo/DRIVER_SESSION
 projects/*/.progress/
+# Downloaded full texts (PMC/publisher copies) are third-party content: never commit them.
+# Agents cache them under these names; keep the extracted numbers and source quotes instead.
+projects/*/04_fulltext/**/*.pdf
+projects/*/**/fulltext/
+projects/*/**/dl/
+projects/*/**/fulltext_cache/
 projects/_archive/
 .demo/runner.out
 .demo/runner.pid

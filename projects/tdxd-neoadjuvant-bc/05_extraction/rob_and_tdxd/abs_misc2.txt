@@ -1,0 +1,148 @@
+1. Breast Cancer Res Treat. 2024 Apr;204(2):299-308. doi: 
+10.1007/s10549-023-07200-x. Epub 2024 Jan 4.
+
+The role of serum thymidine kinase 1 activity in neoadjuvant-treated 
+HER2-positive breast cancer: biomarker analysis from the Swedish phase II 
+randomized PREDIX HER2 trial.
+
+Zhu Y(1), Zerdes I(2)(3), Matikas A(2)(3), Cruz IR(4), Bergqvist M(5), Elinder 
+E(6), Bosch A(7), Lindman H(8), Einbeigi Z(9), Andersson A(10), Carlsson L(11), 
+Dreifaldt AC(12), Isaksson-Friman E(13), Hellstrom M(14), Johansson H(14), Wang 
+K(2), Bergh JCS(2)(3), Hatschek T(2)(3), Foukakis T(2)(3).
+
+Author information:
+(1)Department of Oncology-Pathology, Karolinska Institutet, Karolinska Vägen 
+A2:07, Solna, 171 64, Stockholm, Sweden. yajing.zhu@ki.se.
+(2)Department of Oncology-Pathology, Karolinska Institutet, Karolinska Vägen 
+A2:07, Solna, 171 64, Stockholm, Sweden.
+(3)Breast Center, Theme Cancer, Karolinska University Hospital, Stockholm, 
+Sweden.
+(4)Division of Biostatistics, Institute of Environmental Medicine, Karolinska 
+Institutet, Stockholm, Sweden.
+(5)Biovica International, Uppsala Science Park, Uppsala, Sweden.
+(6)Department of Oncology, South Hospital, Stockholm, Sweden.
+(7)Department of Hematology, Oncology and Radiation Physics, Skåne University 
+Hospital, Lund, Sweden.
+(8)Department of Oncology, Uppsala University Hospital, Uppsala, Sweden.
+(9)Department of Oncology, Southern Älvsborg Hospital, Borås, Sweden.
+(10)Umeå University, Umeå, Sweden.
+(11)Department of Oncology, Sundsvall Hospital, Sundsvall, Sweden.
+(12)Department of Oncology, Örebro University Hospital, Örebro, Sweden.
+(13)Department of Oncology, St Göran Hospital, Stockholm, Sweden.
+(14)Centre for Clinical Cancer Studies, Theme Cancer, Karolinska University 
+Hospital, Stockholm, Sweden.
+
+BACKGROUND: Thymidine kinase 1 (TK1) plays a pivotal role in DNA synthesis and 
+cellular proliferation. TK1 has been studied as a prognostic marker and as an 
+early indicator of treatment response in human epidermal growth factor 2 
+(HER2)-negative early and metastatic breast cancer (BC). However, the prognostic 
+and predictive value of serial TK1 activity in HER2-positive BC remains unknown.
+METHODS: In the PREDIX HER2 trial, 197 HER2-positive BC patients were randomized 
+to neoadjuvant trastuzumab, pertuzumab, and docetaxel (DPH) or trastuzumab 
+emtansine (T-DM1), followed by surgery and adjuvant epirubicin and 
+cyclophosphamide. Serum samples were prospectively collected from all 
+participants at multiple timepoints: at baseline, after cycle 1, 2, 4, and 6, at 
+end of adjuvant therapy, annually for a total period of 5 years and/or at the 
+time of recurrence. The associations of sTK1 activity with baseline 
+characteristics, pathologic complete response (pCR), event-free survival (EFS), 
+and disease-free survival (DFS) were evaluated.
+RESULTS: No association was detected between baseline sTK1 levels and all the 
+baseline clinicopathologic characteristics. An increase of TK1 activity from 
+baseline to cycle 2 was seen in all cases. sTK1 level at baseline, after 2 and 4 
+cycles was not associated with pCR status. After a median follow-up of 
+58 months, 23 patients had EFS events. There was no significant effect between 
+baseline or cycle 2 sTK1 activity and time to event. A non-significant trend was 
+noted among patents with residual disease (non-pCR) and high sTK1 activity at 
+the end of treatment visit, indicating a potentially worse long-term prognosis.
+CONCLUSION: sTK1 activity increased following neoadjuvant therapy for 
+HER2-positive BC but was not associated with patient outcomes or treatment 
+benefit. However, the post-surgery prognostic value in patients that have not 
+attained pCR warrants further investigation.
+TRIAL REGISTRATION: ClinicalTrials.gov, NCT02568839. Registered on 6 October 
+2015.
+
+© 2024. The Author(s).
+
+DOI: 10.1007/s10549-023-07200-x
+PMCID: PMC10948570
+PMID: 38175448 [Indexed for MEDLINE]
+
+Conflict of interest statement: Yajing Zhu, Ioannis Zerdes, Ivette Raices Cruz, 
+Ellinor Elinder, Henrik Lindman, Zakaria Einbeigi, Ann Charlotte Dreifaldt, Anne 
+Andersson, Lena Carlsson, Erika Isaksson-Friman, Mats Hellstrom, Hemming 
+Johansson and Kang Wang have no conflicts of interest to disclose; Jonas Bergh: 
+research funding from Merck paid to Karolinska Institutet and from Amgen, Bayer, 
+Pfizer, Roche and Sanofi-Aventis paid to Karolinska University Hospital. No 
+personal payments. Payment from UpToDate for a chapter in breast cancer 
+prediction paid to Asklepios Medicine HB. Theodoros Foukakis: institutional 
+research grants from Roche, Astra Zeneca, Novartis, Veracyte and Pfizer, 
+institutional fees from Roche, Pfizer, Gilead Sciences and Astra Zeneca and 
+personal fees from Affibody, Novartis, Pfizer, Exact Sciences, Veracyte and 
+UpToDate. Alexios Matikas: consultancy to Veracyte (no financial or other 
+compensation) and Roche (no financial or other compensation). Ana Bosch: 
+Institutional honoraria from Pfizer, Roche and Lilly for consultation and 
+lectures. Participated in Advisory Board meetings for Pfizer and Novartis. 
+Co-founder and chair of the board for SACRA therapeutics. Mattias Bergqvist is 
+an employee of Biovica and holds stock in the company.
+
+
+2. J Natl Cancer Inst. 2019 Jan 1;111(1):69-77. doi: 10.1093/jnci/djy076.
+
+Tumor-Infiltrating Lymphocytes in Patients Receiving 
+Trastuzumab/Pertuzumab-Based Chemotherapy: A TRYPHAENA Substudy.
+
+Ignatiadis M(1)(2), Van den Eynden G(3), Roberto S(2)(4), Fornili M(5), Bareche 
+Y(2), Desmedt C(2), Rothé F(2), Maetens M(2), Venet D(2), Holgado E(6), McNally 
+V(7), Kiermaier A(7), Savage HM(8), Wilson TR(8), Cortes J(6)(9), Schneeweiss 
+A(10), Willard-Gallo K(3), Biganzoli E(5), Sotiriou C(1)(2).
+
+Author information:
+(1)Department of Medical Oncology, J. C. Heuson, Institut Jules Bordet, 
+Université Libre de Bruxelles, Brussels, Belgium.
+(2)Breast Cancer Translational Research Laboratory, J. C. Heuson, Institut Jules 
+Bordet, Université Libre de Bruxelles, Brussels, Belgium.
+(3)Molecular Immunology Unit, Institut Jules Bordet, Université Libre de 
+Bruxelles, Brussels, Belgium.
+(4)Department of Pathology, GZA, Antwerp, Belgium.
+(5)University of Milan, Fondazione Istituto di Ricovero e Cura a Carattere 
+Scientifico Istituto Nazionale Tumori, Milan, Italy.
+(6)Ramon y Cajal University Hospital, Madrid, Spain.
+(7)Oncology Biomarker Development, Genentech Inc., Basel, Switzerland.
+(8)Oncology Biomarker Development, Genentech Inc., South San Francisco, CA.
+(9)Vall d'Hebron Institute of Oncology (VHIO), Barcelona, Spain.
+(10)Divison of Gynecologic Oncology, National Center for Tumor Diseases, 
+University Hospital, Heidelberg, Germany.
+
+BACKGROUND: There is an urgent requirement to identify biomarkers to tailor 
+treatment in human epidermal growth factor receptor 2 (HER2)-amplified early 
+breast cancer treated with trastuzumab/pertuzumab-based chemotherapy.
+METHODS: Among the 225 patients randomly assigned to trastuzumab/pertuzumab 
+concurrently or sequentially with an anthracycline-containing regimen or 
+concurrently with an anthracycline-free regimen in the Tryphaena trial, we 
+determined the percentage of tumor-infiltrating lymphocytes (TILs) at baseline 
+in 213 patients, of which 126 demonstrated a pathological complete response 
+(pCR; ypT0/is ypN0), with 28 demonstrating event-free survival (EFS) events. We 
+investigated associations between baseline TIL percentage and either pCR or EFS 
+after adjusting for clinicopathological characteristics using logistic and Cox 
+regression models, respectively. To understand TIL biology, we evaluated 
+associations between baseline TILs and baseline tumor gene expression data (800 
+gene set by NanoString) in a subset of 173 patients. All statistical tests were 
+two-sided.
+RESULTS: Among the patients with measurable TILs at baseline, the median level 
+was 14.1% (interquartile range = 7.1%-32.4%). After adjusting for 
+clinicopathological characteristics, baseline percentage TIL was not associated 
+with pCR (adjusted odds ratio [aOR] for every 10-percentage unit increase in 
+TILs = 1.12, 95% confidence interval [CI] = 0.95 to 1.31, P = .17). At a median 
+follow-up of 4.7 years, for every increase in baseline TILs of 10%, there was a 
+25% reduction in the hazard for an EFS event (aOR = 0.75, 95% CI = 0.56 to 1.00, 
+P = .05) after adjusting for baseline clinicopathological characteristics and 
+pCR. Additionally, genes associated with epithelial-mesenchymal transition, 
+angiogenesis, and T-cell inhibition such as SNAIL1, ZEB1, NOTCH3, and B7-H3 were 
+statistically significantly inversely correlated with percentage TIL.
+CONCLUSIONS: Baseline TIL percentage provides independent prognostic information 
+in patients treated with trastuzumab/pertuzumab-based neoadjuvant chemotherapy. 
+However, further validation is required.
+
+DOI: 10.1093/jnci/djy076
+PMCID: PMC6335115
+PMID: 29788230 [Indexed for MEDLINE]

@@ -507,15 +507,29 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
   --fix --out-md /tmp/lint_report.md
 ```
 
-**Checks** (15 rules, L001-L015):
+**Checks** (16 rules, L001-L016):
 
 | Severity | Rules                                                                                                                                           |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | error    | L001 underscore in labels, L002 uppercase labels, L011 missing YAML, L012 missing bib, L013 missing include                                     |
-| warning  | L003 figure no label, L004 table no label, L005 footnote numbers, L006 \\newpage, L007 bare URL, L010 skipped heading, L014 missing figure file |
+| warning  | L003 figure no label, L004 table no label, L005 footnote numbers, L006 \\newpage, L007 bare URL, L010 skipped heading, L014 missing figure file, L016 list without a blank line before it |
 | style    | L008 trailing whitespace, L009 no blank before heading, L015 double blank lines                                                                 |
 
-**Auto-fixable**: L006, L008, L009, L015. Exit codes: 0 clean, 1 warnings, 2 errors.
+**Auto-fixable**: L006, L008, L009, L015, L016. Exit codes: 0 clean, 1 warnings, 2 errors.
+
+### Rendering pitfalls (all formats)
+
+- **Lists need a blank line before them.** Pandoc otherwise folds `- item` lines into the preceding paragraph (L016).
+- **Pipe-table column widths follow the dash counts** in the separator row. When a table generator writes `|---|---|---|`, every column gets the same width and long text columns wrap badly in DOCX/PDF. Weight the dashes by expected content length (e.g. `|----------|---|------|`).
+- **Typst output justifies text by default**, which spreads words apart in narrow table cells. Add to the `typst:` format block:
+
+  ```yaml
+  include-before-body:
+    - text: |
+        #set par(justify: false)
+  ```
+
+- **`csl:`** must point to a file that exists; the template ships `style.csl` (Vancouver). Swap in the target journal's CSL (e.g. `lancet.csl` from the Zotero style repository) when it is known.
 
 ## Resources
 

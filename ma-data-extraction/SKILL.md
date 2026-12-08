@@ -67,7 +67,18 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 - `references/data-dictionary-template.md` provides a dictionary scaffold.
 - `references/study-map-template.csv` maps `record_id` to `study_id` if needed.
 - `references/source-template.csv` for source references.
+- `references/extraction-instructions-template.md` — instructions for dual (subagent or human) arm-level extraction.
   Note: `llm_extract.py` requires a PDF parser such as `pdfplumber` or `pypdf` (install via `uv add`).
+
+## Dual Independent Extraction with Subagents
+
+When no second human extractor is available, two independent subagents can serve as extractor 1 and extractor 2:
+
+1. Copy `references/extraction-instructions-template.md` → `05_extraction/extraction_instructions.md` and fill in the outcome definition, node mapping and the preferred denominator (ITT vs evaluable).
+2. Give each subagent the same instructions and trial list, and its own output folder (`05_extraction/extractor_1/`, `extractor_2/`). Each writes `arms.csv` and `report.md`, and keeps scratch files in a private `work_<role>/` folder.
+3. Every number needs a verbatim source quote and a source (PMID, DOI, registry ID or label URL). **Numbers recalled from memory are not allowed.** If no source is found, the cell is left empty and flagged.
+4. Full texts are saved only to `04_fulltext/fulltext_cache/` (git-ignored); publisher PDFs must not be committed.
+5. The lead compares the two files arm by arm, resolves differences against the source and writes the reconciled `arms_final.csv` with a note on each resolution.
 
 ## WebSearch Extraction (Default)
 

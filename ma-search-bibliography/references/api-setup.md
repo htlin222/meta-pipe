@@ -26,6 +26,31 @@ PUBMED_API_KEY=your_key   # https://www.ncbi.nlm.nih.gov/account/
 
 ---
 
+## Keys from 1Password (recommended: no plaintext secrets on disk)
+
+`.env` can hold `op://` references instead of values. `op run` resolves them for one child process,
+and `env_utils.load_dotenv` never overrides values that are already injected.
+
+```env
+PUBMED_API_KEY=op://<vault>/<item>/<field>
+SCOPUS_API_KEY=op://<vault>/<item>/<field>
+```
+
+```bash
+op run --env-file=.env -- uv run --project tooling/python ma-search-bibliography/scripts/scopus_fetch.py ...
+```
+
+- **Find the reference without revealing the value**: list field labels and IDs only, e.g.
+  `op item get "<item>" --vault <vault> --format json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['id'], [(f['id'], f['label']) for f in d['fields']])"`
+- **Use IDs when a label is not plain ASCII** (for example a localized 1Password client shows the
+  credential field as `憑證`) or when it contains spaces or slashes: `op://<vault>/<item-id>/<field-id>`.
+  IDs survive renames too.
+- **Smoke-test inside `op run`**, never by printing the key:
+  `op run --env-file=.env -- sh -c 'curl -s -o /dev/null -w "%{http_code}\n" -H "X-ELS-APIKey: $SCOPUS_API_KEY" "https://api.elsevier.com/content/search/scopus?query=heart&count=1"'` → `200`.
+- `.env` is git-ignored. References are safe to keep in it; values are not.
+
+---
+
 ## Details by Database
 
 <details>

@@ -1,0 +1,32 @@
+trial,exclusion_reason
+ABCSG-52/ATHENE,both arms contain atezolizumab (no node)
+FDChina,route (SC vs IV) trial; both arms same node
+FeDeriCa,route (SC vs IV) trial
+GeparOcto,both arms anthracycline+HP (same node); mixed HER2+/HER2- population
+GeparSepto,"nab- vs sb-paclitaxel, same node (explicit exclusion)"
+GeparX,2x2 factorial denosumab/nab-schedule; all HER2+ arms same node
+HELEN HER-013,pyrotinib arm no node; only 1 arm maps
+HERMET,metformin arm no node; only 1 arm maps
+HLX11,biosimilar trial
+HuangJ2026 (TPPy),pyrotinib arm no node; only 1 arm maps
+I-SPY2,"all arms followed by AC (no node for TDM1P->AC / TH->AC); only Bayesian model-predicted pCR, no raw counts; THP arm partly non-randomised (converted to control)"
+I-SPY2.2,HER2-negative trial
+IMpassion050,atezolizumab arm no node; only 1 arm maps
+Immun-HER,route (SC vs IV) trial; same node
+LiJ2026 (anbenitamab),anbenitamab arm no node
+LiJJ2025 (SHR-A1811),pyrotinib arm maps to no node
+METIS,concurrent vs sequential anthracycline - same node
+MUKDEN 06,ARX788 arm no node
+MaL2026 (disitamab vedotin),neither arm maps
+Neo-peaks (JBCRG20),sequence TCbHP->T-DM1+P maps to no node
+P013,biosimilar trial
+PREFER,biosimilar trial
+QL1209,biosimilar trial
+SwainSM2022 (pooled),"pooled analysis, not a trial"
+TEAL,experimental arm no node; pCR not in abstract
+TOUCH,palbociclib arm no node; only 1 arm maps
+TQB2440,biosimilar trial
+WSG-ADAPT (imaging companions),companion analyses (no separate trial)
+WSG-ADAPT-TP,after dropping H+ET (no node) both remaining arms are TDM1 (single node)
+YuX2024 (PTC-guided),strategy trial; arms not regimen-defined
+neoCARH,no pertuzumab: EC-TH and TCH map to no node (A_HP/TCbHP require pertuzumab); flag for adjudication (TCH could be lumped with TH)

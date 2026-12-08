@@ -335,6 +335,8 @@ nma_rank <- function(net, cfg = nma_defaults()) {
   sucra <- if (rnd) rg$ranking.random else rg$ranking.common
   rmat  <- if (rnd) rg$ranking.matrix.random else rg$ranking.matrix.common
   mrank <- if (rnd) rg$meanranks.random else rg$meanranks.common
+  # netmeta < 3 has no meanranks.* in rankogram(): derive the mean rank from the rank-probability matrix
+  if (is.null(mrank)) mrank <- setNames(as.numeric(rmat %*% seq_len(ncol(rmat))), rownames(rmat))
   trts <- names(pscore)
   tab <- data.frame(treatment = trts, Pscore = as.numeric(pscore),
                     SUCRA = as.numeric(sucra[trts]), Pbest = as.numeric(rmat[trts, 1]),

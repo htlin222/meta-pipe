@@ -71,3 +71,7 @@ Rscript projects/{{project-name}}/06_analysis/02_forest.R
 - REML estimator + Hartung-Knapp adjustment for all models
 - validation.md shows all checks passed
 - renv.lock committed for reproducibility
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.

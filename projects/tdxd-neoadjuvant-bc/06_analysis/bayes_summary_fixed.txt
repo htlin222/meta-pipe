@@ -1,0 +1,86 @@
+Model: fixed  Heterogeneity prior: none 
+Data: ../05_extraction/nma_input.csv 
+Studies: 14  Arms: 31  Patients: 5471 
+
+
+Results on the Log Odds Ratio scale
+
+Iterations = 5010:55000
+Thinning interval = 10 
+Number of chains = 4 
+Sample size per chain = 5000 
+
+1. Empirical mean and standard deviation for each variable,
+   plus standard error of the mean:
+
+                     Mean     SD  Naive SE Time-series SE
+d.A_HP.TDXd      -0.53650 0.1648 0.0011650      0.0012325
+d.A_HP.TDXd_THP   0.47003 0.1632 0.0011539      0.0012202
+d.HP.TH           0.82746 0.2479 0.0017528      0.0021713
+d.HP.TP           0.56301 0.3347 0.0023664      0.0027205
+d.TCbHP.A_HP     -0.09831 0.1631 0.0011536      0.0011627
+d.TCbHP.HP       -1.56309 0.1810 0.0012802      0.0015513
+d.TCbHP.SHRA1811 -0.05335 0.3163 0.0022365      0.0022920
+d.TCbHP.TDM1P    -0.34520 0.1687 0.0011929      0.0012097
+d.TCbHP.THP       0.12852 0.1034 0.0007309      0.0007886
+d.THP.TDM1       -0.01013 0.2844 0.0020112      0.0020341
+
+2. Quantiles for each variable:
+
+                     2.5%      25%       50%      75%    97.5%
+d.A_HP.TDXd      -0.85918 -0.64756 -0.535396 -0.42485 -0.21384
+d.A_HP.TDXd_THP   0.15165  0.36083  0.468723  0.58131  0.78691
+d.HP.TH           0.34273  0.66045  0.828464  0.99368  1.31728
+d.HP.TP          -0.10116  0.34058  0.567052  0.78588  1.21138
+d.TCbHP.A_HP     -0.41825 -0.20764 -0.098810  0.01166  0.21945
+d.TCbHP.HP       -1.92158 -1.68637 -1.560651 -1.43863 -1.21787
+d.TCbHP.SHRA1811 -0.66653 -0.26751 -0.055573  0.15716  0.57652
+d.TCbHP.TDM1P    -0.67565 -0.45852 -0.345063 -0.23198 -0.01649
+d.TCbHP.THP      -0.07181  0.05816  0.128083  0.19855  0.33255
+d.THP.TDM1       -0.56436 -0.20289 -0.009295  0.18137  0.54816
+
+-- Model fit (residual deviance):
+
+    Dbar       pD      DIC 
+36.77507 23.91222 60.68729 
+
+31 data points, ratio 1.186, I^2 = 18%
+
+
+Gelman-Rubin PSRF (multivariate): 1.001098 
+Potential scale reduction factors:
+
+                 Point est. Upper C.I.
+d.A_HP.TDXd               1          1
+d.A_HP.TDXd_THP           1          1
+d.HP.TH                   1          1
+d.HP.TP                   1          1
+d.TCbHP.A_HP              1          1
+d.TCbHP.HP                1          1
+d.TCbHP.SHRA1811          1          1
+d.TCbHP.TDM1P             1          1
+d.TCbHP.THP               1          1
+d.THP.TDM1                1          1
+
+Multivariate psrf
+
+1
+
+Effective sample sizes:
+     d.A_HP.TDXd  d.A_HP.TDXd_THP          d.HP.TH          d.HP.TP 
+        17886.47         17988.86         13071.46         15195.37 
+    d.TCbHP.A_HP       d.TCbHP.HP d.TCbHP.SHRA1811    d.TCbHP.TDM1P 
+        19705.50         13664.90         19069.76         19471.23 
+     d.TCbHP.THP       d.THP.TDM1 
+        17188.25         19580.42 
+
+DIC:
+$Dbar
+[1] 36.77507
+
+$pD
+[1] 23.91222
+
+$DIC
+[1] 60.68729
+
