@@ -69,6 +69,7 @@ Gather full texts, validate completeness, and prepare a clean manifest.
 
 - `references/manifest-template.csv` provides a manifest header.
 - `scripts/unpaywall_fetch.py` queries Unpaywall for open-access links.
+- `scripts/unpaywall_fetch_robust.py` is the same query with retries; it skips failing records instead of stopping (use it for large or flaky runs).
 - `scripts/analyze_unpaywall.py` analyzes Unpaywall results and generates summary statistics.
 - `scripts/download_oa_pdfs.py` downloads open-access PDFs automatically from Unpaywall URLs.
 - `scripts/render_pdf_previews.py` renders PDF pages to PNG previews.

@@ -5,7 +5,6 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "anthropic>=0.81.0",
     "bibtexparser>=1.4.4",
     "biopython>=1.86",
     "lxml>=5.3.0",

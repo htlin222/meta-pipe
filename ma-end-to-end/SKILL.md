@@ -159,6 +159,7 @@ See `ma-agent-teams/SKILL.md` for complete orchestration details.
 - `scripts/init_project.py` creates the numbered folder tree and a checklist.
 - `scripts/run_robustness_checks.py` runs agreement stats, PRISMA flow, and GRADE summaries.
 - `scripts/validate_pipeline.py` enforces checklist completion before final render.
+- `scripts/publication_readiness_score.py` gives an objective 0-100% publication-readiness score (8 components); target ≥ 95% before submission: `uv run ma-end-to-end/scripts/publication_readiness_score.py --root projects/<name> --out 09_qa/readiness_score.md`.
 - `scripts/final_qa_report.py` generates a final QA report and blocks on failures.
 - `scripts/validate_stage_transition.py` validates continuity between stages.
 - `scripts/checkpoint.py` creates and restores pipeline checkpoints.
