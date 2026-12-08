@@ -54,3 +54,7 @@ uv run tooling/python/bib_to_csv.py --input projects/{{project-name}}/02_search/
 
 ## Important
 The lead will compute inter-rater agreement (Cohen's kappa) after BOTH reviewers finish. You do not need to reconcile disagreements — the lead handles that.
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.

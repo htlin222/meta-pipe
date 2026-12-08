@@ -107,6 +107,27 @@ uv run ma-screening-quality/scripts/dual_review_agreement.py \
 7. **Create `included.bib`** from final included studies.
    - Write to `03_screening/round-01/included.bib`
 
+## Alternative: In-Session Subagent Screening (no `claude -p`)
+
+Use when `claude -p` is unavailable (e.g. a cloud session) or the user asks for subagent screening.
+Validated on a 492-record corpus with 4 subagents (2 reviewers × 2 shards): kappa 0.906, about 4 minutes.
+
+1. Write the criteria to `03_screening/round-XX/screening_criteria.md`. Give explicit include categories,
+   exclude rules, and "when in doubt → unclear; a missing abstract is never a reason to exclude".
+2. Split the enriched CSV into shards (`shard_1.csv`, `shard_2.csv`; about 250 records each is comfortable).
+3. Spawn one background agent per (reviewer, shard), all in one message. Each writes
+   `decisions_<A|B>_shard_<i>.csv` with columns `record_id,decision,category,trial_name,reason`
+   (`decision` ∈ include/exclude/unclear). Tell reviewer B not to open any `decisions_A_*` file.
+4. Merge on `record_id` and run `scripts/dual_review_agreement.py --col-a decision_A --col-b decision_B`.
+   Report the 3-category kappa from that script. An advance (include+unclear) vs exclude kappa may be added as a secondary figure.
+5. Adjudicate disagreements yourself (third reviewer) and write `screening_final.csv` with a `resolution` column.
+
+⚠️ **Give each agent its own working directory.** Parallel agents that share one scratch path
+(e.g. the session scratchpad root) overwrite each other's helper scripts and notes. In the validation
+run, one screener read the other shard's records for a while and had to redo its work. In every
+prompt, say: "keep scratch scripts and notes in `<round>/work_<reviewer>_<shard>/`, never in a shared
+`/tmp` path", and pass input files by absolute path.
+
 ## How `ai_screen.py` Works
 
 - **Topic-agnostic**: reads `eligibility.md` from any project, passes it to Claude as screening criteria

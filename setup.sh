@@ -154,6 +154,13 @@ if [ "${R_INSTALLED}" = true ]; then
         "
     fi
     echo "✅ R environment ready"
+
+    # NMA stack (gemtc/rjags/netmeta): version-aware installer that works around
+    # rjags>=5 vs JAGS 4.x, netmeta's Bioconductor dependency, and igraph's libglpk.
+    if command -v jags &> /dev/null || { command -v pkg-config &> /dev/null && pkg-config --exists jags; }; then
+        echo "📦 Installing network meta-analysis R packages..."
+        Rscript tooling/setup/install_nma_r_deps.R || echo "⚠️  Some NMA packages missing (see output above)"
+    fi
 else
     echo "Step 5/5: Skipped (R not installed)"
 fi
@@ -207,7 +214,7 @@ if ! command -v jags &> /dev/null; then
     if [ "${PLATFORM}" = "macOS" ]; then
         echo "      Install: brew install jags"
     elif [ "${PLATFORM}" = "Linux" ]; then
-        echo "      Install: sudo apt install jags"
+        echo "      Install: sudo apt install jags libglpk40 && Rscript tooling/setup/install_nma_r_deps.R"
     fi
 fi
 

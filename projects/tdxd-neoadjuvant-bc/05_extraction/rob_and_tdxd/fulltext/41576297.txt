@@ -1,0 +1,160 @@
+INTRODUCTION
+
+Human epidermal growth factor receptor 2 (HER2)–positive breast cancer accounts for 15%-20% of all breast malignancies.[1] Neoadjuvant therapy is the standard of care for patients with stage II and III HER2-positive breast cancer.[2],[3] The taxane, carboplatin, trastuzumab, and pertuzumab (TCbHP) regimen is the preferred treatment option according to the National Comprehensive Cancer Network (NCCN) guidelines.[4] Previous studies have demonstrated synergistic antitumor activity of platinum agents and HER2-targeted therapies in advanced HER2-positive breast cancer.[5],[6] Nonetheless, the therapeutic contribution of carboplatin in TCbHP remains uncertain for lower-risk disease, despite its initial use as an alternative for anthracyclines to reduce cardiac risks.[7] The TRYPHAENA trial, primarily designed to assess cardiac safety, reported higher pathologic complete response (pCR) rates with TCbHP compared with anthracycline-based regimens, although it failed to define the contribution of carboplatin.[8] In the BCIRG-007 trial, carboplatin showed no improvement in the response rate or progression-free survival in HER2-positive metastatic breast cancer.[9] Notably, the docetaxel dose differed between the two arms (100 mg/m^2^ v 75 mg/m^2^ once every 3 weeks), which may have influenced the apparent lack of benefit from carboplatin. The GeparSixto study also failed to demonstrate a pCR benefit from carboplatin in HER2-positive breast cancer.[10] Moreover, carboplatin-containing regimens are associated with higher incidences of grade 3 and 4 hematologic toxicities and GI adverse events, often prompting dose reductions or treatment discontinuation.[10],[11] These findings challenge the necessity of carboplatin inclusion in HER2-positive breast cancer.
+
+CONTEXT
+
+Key Objective
+
+The neoadjuvant TCbHP regimen (taxane, carboplatin, trastuzumab, and pertuzumab) is widely used to treat human epidermal growth factor receptor 2 (HER2)–positive breast cancer but is associated with notable toxicity. The neoCARHP study aimed to evaluate the efficacy and safety of an alternative regimen of taxane, trastuzumab, and pertuzumab (THP) versus TCbHP in patients with HER2-positive breast cancer.
+
+Knowledge Generated
+
+With 766 included in the modified intention-to-treat population (382 in THP and 384 in TCbHP), 245 (64.1% [95% CI, 59.1 to 69.0]) patients in the THP group achieved pathologic complete response (pCR), compared with 253 (65.9% [95% CI, 60.9 to 70.6]) patients in the TCbHP group, confirming the noninferiority of THP.
+
+Relevance (A.M. Thompson)
+
+Neoadjuvant approaches for HER2-positive breast cancer continue to evolve. The neoCARPH trial provides evidence for an alternative taxane and dual antibody regimen avoiding carboplatin with comparable pCR. This trial broadens the therapeutic options for women with HER2-positive breast cancer.*
+
+*Relevance section written by JCO Consultant Editor Alastair M. Thompson, BSc(Hons), MBChB, MD, FRCSEd, FACS.
+
+Dual HER2 blockade with trastuzumab and pertuzumab has become a cornerstone of treatment. The NeoSphere trial demonstrated higher pCR rates and durable survival outcomes,[12] and the APHINITY trial confirmed long-term benefit in the adjuvant setting.[13] Recent studies have explored alternative or de-escalated chemotherapy strategies in HER2-positive breast cancer to balance toxicity and therapeutic efficacy.[14] The WSG ADAPT HER2+/HR– trial evaluated 12 weeks of dual HER2 blockade with or without once weekly paclitaxel in patients with HER2-positive and hormone receptor (HR)–negative disease. The combination of once weekly paclitaxel, trastuzumab, and pertuzumab yielded a 90.5% pCR rate and a 5-year invasive disease-free survival (iDFS) of 98% among those achieving pCR,[15],[16] although this trial was conducted in a highly selected patient population, which may partly account for the exceptionally high pCR rate and limit its generalizability. For HER2-positive and HR-positive tumors, the WSG TP-II study reported a 56.4% pCR rate using the same combination for 12 weeks.[17] These findings demonstrated that high pCR rates and durable long-term outcomes can be achieved without the inclusion of carboplatin in selected HER2-positive subgroups. The DAPHNe and the COMPASS-HER2-pCR trials further evaluated carboplatin-free de-escalation strategies in HER2-positive early breast cancer for 12 weeks,[18],[19] both reporting high pCR rates and favorable safety profiles. Furthermore, the HELEN-006 trial directly compared once weekly nab-paclitaxel with the standard docetaxel plus carboplatin regimen, both administered with trastuzumab and pertuzumab for 18 weeks as neoadjuvant therapy for HER2-positive early breast cancer.[20] The carboplatin-free nab-paclitaxel regimen achieved a higher pCR rate than the docetaxel plus carboplatin group, reinforcing the potential of carboplatin-free strategies in this setting. However, the nab-paclitaxel group experienced more grade 3 and 4 neuropathy, likely related to the once weekly schedule and the higher dose intensity (125 mg/m^2^ per week), which exceeds the standard routine dose (100 mg/m^2^). In addition, the optimal taxane dosing schedule in HER2-positive breast cancer remains controversial. Although studies have shown improved response rates and survival with once weekly paclitaxel compared with the every-three-week regimen,[21]-[26] these benefits were primarily observed in HER2-negative cases. By contrast, outcomes in HER2-positive patients appeared comparable across multiple trials.[21],[23],[27],[28]
+
+Therefore, in this multicenter, open-label, randomized, phase III, noninferiority study (neoCARHP), we assessed the efficacy and safety of an alternative neoadjuvant regimen of every-three-week taxane plus trastuzumab and pertuzumab with carboplatin (TCbHP) or without carboplatin (THP) in patients with HER2-positive early breast cancer.
+
+METHODS
+
+Study Design and Patients
+
+The neoCARHP study was a multicenter, open-label, randomized, phase III, noninferiority trial conducted across 15 hospitals. Eligible patients were women age 18 years or older with previously untreated, stage II and III, HER2-positive invasive breast cancer. Key exclusion criteria were stage IV (metastatic) disease, inflammatory breast cancer, bilateral breast cancer, and previous systemic therapy or radiotherapy for breast cancer. Full eligibility criteria are provided in the study protocol.
+
+The trial was conducted in accordance with Good Clinical Practice guidelines and the principles of the Declaration of Helsinki, and was reported following the CONSORT guidelines. Ethics approval was obtained from the institutional review board or ethics committee at each participating site. All patients provided written informed consent. The trial was registered with ClinicalTrials.gov (identifier: NCT04858529).
+
+Random Assignment
+
+Patients were enrolled and randomly assigned (1:1) to receive six 3-week cycles TCbHP or THP. Randomization was performed centrally at Guangdong Provincial People's Hospital and was stratified by HR status (estrogen receptor [ER]–positive and/or progesterone receptor [PR]–positive v ER-negative and PR-negative) and nodal status (N-negative [negative or suspicious imaging with negative biopsy] v N-positive). Treatment allocation was conducted by an interactive response system using permuted blocks of four. Both patients and investigators were aware of treatment assignment.
+
+Treatment
+
+Patients in the TCbHP group received six cycles of an investigator-selected taxane (docetaxel 75 mg/m^2^, paclitaxel 175 mg/m^2^, or nab-paclitaxel 260 mg/m^2^) and carboplatin (area under the concentration-time curve, 6 mg/mL/min) once every 3 weeks. Patients in the THP group received an investigator-selected taxane (docetaxel 100 mg/m^2^, paclitaxel 175 mg/m^2^, or nab-paclitaxel 260 mg/m^2^) without carboplatin once every 3 weeks. The 100 mg/m^2^ docetaxel dose in the THP group was selected on the basis of previous evidence from the BCIRG-007 study, where this intensity was used to maintain efficacy in the absence of carboplatin.[9] Both groups received concurrent intravenous trastuzumab (8 mg/kg loading dose followed by 6 mg/kg once every 3 weeks) and pertuzumab (840 mg loading dose followed by 420 mg once every 3 weeks). Granulocyte colony-stimulating factor (G-CSF) use was in accordance with NCCN guidelines.
+
+Adverse events were assessed and graded according to the NCI-CTCAE version 4.03. Dose modifications or treatment discontinuation of taxane and carboplatin followed predefined criteria outlined in the study protocol. For grade 2 or higher hematologic toxicities or nonhematologic toxicities, chemotherapy was postponed and resumed with a 25% dose reduction applied either to all chemotherapy agents or selectively to the drug responsible. More than two dose reductions of the same agent prompted case-by-case evaluation by the study team. These decisions were based on the patient's overall clinical condition, treatment response, the nature and severity of the observed toxicities, and the potential benefit of continuing treatment. The final decision was made in consultation with the treating physician and the patient. No dose reductions were recommended for trastuzumab or pertuzumab, while discontinuation was advised for severe toxicities attributable to these agents.
+
+Treatment continued until confirmed disease progression, intolerable toxicity, a physician's decision, or patient withdrawal. Definitive surgery was scheduled within 6 weeks after completion of neoadjuvant therapy. In the adjuvant setting, radiotherapy was delivered when clinically indicated. Patients with HR-positive tumors were prescribed endocrine therapy in accordance with standard treatment protocols. After surgery, adjuvant anti-HER2 therapy was administered according to NCCN guidelines. Patients who achieved pCR generally continued trastuzumab ± pertuzumab to complete 1 year of HER2-directed therapy. Those with residual invasive disease were eligible to receive trastuzumab emtansine (T-DM1) for 14 cycles. If T-DM1 was discontinued due to toxicity, patients resumed trastuzumab ± pertuzumab to complete a total of 1 year of anti-HER2 treatment.
+
+End Points
+
+The primary end point was locally determined pCR (ypT0/is ypN0). Secondary end points comprised the clinical response rate as defined by the RECIST version 1.1, the rate of breast-conserving surgery, event-free survival (defined as the duration from random assignment to the occurrence of disease progression, disease recurrence, or death from any cause), iDFS (measured as the time from surgery to the first documented occurrence of an event such as ipsilateral invasive breast tumor recurrence, distant recurrence, contralateral invasive breast cancer, or death from any cause), overall survival (the duration from random assignment to death from any cause), and safety (evaluated through the incidence, type, and severity of adverse events according to the NCI CTCAE version 4.03). Additional exploratory analyses included biomarker profiling, assessment of the residual cancer burden index, and various definitions of pCR. All primary and secondary and exploratory endpoints were prespecified in the study protocol.
+
+Statistical Analysis
+
+The primary objective was to demonstrate noninferiority of THP versus TCbHP in terms of pCR rate in the modified intention-to-treat (mITT) population (all randomly assigned patients who received at least one dose of study treatment). A noninferiority margin of –10% was chosen and the hypothesis was tested with a one-sided α of 0.025. The null hypothesis assumed that the difference in pCR between THP and TCbHP would be less than or equal to –10% (H0: pCR_THP_ – pCR_TCbHP_ ≤ –10%), while the alternative hypothesis held that the difference would exceed –10% (H1: pCR_THP_ – pCR_TCbHP_ > –10%). Sample size was determined using the Non-Inferiority Tests for the Difference Between Two Proportions module in PASS software (version 21.0.3). Assuming equal pCR rates of 62.8% in both groups from historical neoadjuvant trials, a noninferiority margin of –10%, a one-sided α of 0.025, and 80% statistical power (1 – β = .8), and allowing for 5% attrition, a total of 774 participants (387 per group) were required.
+
+For each treatment arm, pCR rates and their two-sided 95% CIs were estimated using the Clopper-Pearson method.[29] The between-arm absolute difference in pCR rates (Δ = pCR_THP_ – pCR_TCbHP_) and corresponding 95% CIs were calculated via the Newcombe-Wilson score method.[30] Noninferiority was assessed with a one-sided Wald test at α = .025 and was declared if the lower bound of the 95% CI for the absolute difference exceeded –10%. Efficacy analyses were performed in the mITT population. The per-protocol set (PPS) included patients who completed all six planned cycles of the assigned neoadjuvant therapy without significant protocol deviations and who had evaluable assessments of pathologic response. Analyses of the PPS were conducted to reinforce the robustness of the primary results. Safety analyses were assessed in the safety population (all patients receiving any study treatment). Statistical analyses were conducted using SAS version 9.4 and R version 4.2.2.
+
+RESULTS
+
+Between April 2021 and August 2024, 809 patients were screened, and 774 were enrolled and randomly assigned (387 per group). Seven hundred sixty-six patients received at least one dose of study treatment and were included in the mITT population (382 in THP and 384 in TCbHP; Fig 1). The median age was 52 years (IQR, 45-58) in the THP group and 51 years (IQR, 44-56) in the TCbHP group. The majority presented with stage II disease. Approximately 35.9% of patients in each arm were node-negative; 81.4% in the THP group and 78.6% in the TCbHP group had T1-2 tumors (Table 1).
+
+FIG 1. CONSORT diagram. HER2, human epidermal growth factor receptor 2; ITT, intention-to-treat.
+
+TABLE 1. Baseline Characteristics of the mITT Population
+
+Characteristic	THP (n = 382)	TCbHP (n = 384)
+Age, years, median (IQR)	52 (45-58)	51 (44-56)
+ECOG performance status, No. (%)		
+0	362 (94.8)	364 (94.8)
+1	20 (5.2)	20 (5.2)
+Menopausal status, No. (%)		
+Premenopausal	191 (50.0)	200 (52.1)
+Postmenopausal	191 (50.0)	184 (47.9)
+T stage, No. (%)		
+T1-2	311 (81.4)	302 (78.6)
+T3-4	71 (18.6)	82 (21.4)
+Nodal status, No. (%)		
+Negative	137 (35.9)	138 (35.9)
+Positive	245 (64.1)	246 (64.1)
+Disease stage, No. (%)		
+II	294 (77.0)	275 (71.6)
+III	88 (23.0)	109 (28.4)
+Histologic tumor type, No. (%)		
+Ductal	375 (98.2)	376 (97.9)
+Lobular	1 (0.3)	2 (0.5)
+Other	6 (1.6)	6 (1.6)
+Tumor grading, No. (%)		
+I	3 (0.8)	1 (0.3)
+II	205 (53.7)	187 (48.7)
+III	124 (32.5)	154 (40.1)
+Unknown	50 (13.1)	42 (10.9)
+HR status, No. (%)		
+ER-negative and PR-negative	142 (37.2)	144 (37.5)
+ER-positive and/or PR-positive	240 (62.8)	240 (62.5)
+HER2 status, No. (%)		
+Immunohistochemistry 3+	338 (88.5)	348 (90.6)
+Immunohistochemistry 2+ and ISH+	44 (11.5)	36 (9.4)
+Ki-67, No. (%)		
+≤30%	163 (42.7)	172 (44.8)
+>30%	219 (57.3)	212 (55.2)
+Taxane therapy, No. (%)		
+Nab-paclitaxel	170 (44.5)	171 (44.5)
+Docetaxel	137 (35.9)	141 (36.7)
+Paclitaxel	75 (19.6)	72 (18.8)
+
+Abbreviations: ECOG, Eastern Cooperative Oncology Group; ER, estrogen receptor; HER2, human epidermal growth factor receptor 2; HR, hormone receptor; ISH, in situ hybridization; mITT, modified intention-to-treat; PR, progesterone receptor; TCbHP, taxane, carboplatin, trastuzumab, and pertuzumab; THP, taxane, trastuzumab, and pertuzumab.
+
+In the mITT population, pCR was achieved in 245 patients (64.1% [95% CI, 59.1 to 69.0]) in the THP group and 253 patients (65.9% [95% CI, 60.9 to 70.6]) in the TCbHP group (absolute difference, –1.8% [95% CI, –8.5 to 5.0]; odds ratio, 0.93 [95% CI, 0.69 to 1.25]; P_noninferiority_ = .0089; Fig 2A). Noninferiority of the THP regimen was confirmed as the lower bound of the 95% CI for the absolute difference (–8.5%) was within the prespecified noninferiority margin of –10%. Analyses of the PPS yielded identical pCR rates in the THP and TCbHP groups (both 68.5%), with an absolute difference of 0.0% ([95% CI, –6.8 to 6.8]; P_noninferiority_ = .002). In HR-positive tumors, a pCR was observed in 134 (55.8%) of 240 patients within the THP group, compared with 141 (58.8%) of 240 patients in the TCbHP group (absolute difference –3.0% [95% CI, –11.7 to 5.9]). For patients with HR-negative tumors, pCR was noted in 111 (78.2%) of 142 patients v 112 (77.8%) of 144 patients, respectively (absolute difference 0.4% [95% CI, –9.2 to 10.0]; Fig 2B). Subgroup analyses of pCR demonstrated that THP was noninferior to TCbHP across most clinically relevant subgroups (Fig 3).
+
+FIG 2. pCRs grouped by treatment arms. (A) pCRs in the mITT population. (B) pCRs stratified by HR status. ER, estrogen receptor; HR, hormone receptor; mITT, modified intention-to-treat; OR, odds ratio; pCR, pathologic complete response; PR, progesterone receptor.
+
+FIG 3. Subgroup analyses of pCR. Nodal status and HR status were prespecified stratification factors. All other subgroup analyses were post hoc. ER, estrogen receptor; HER2, human epidermal growth factor receptor 2; HR, hormone receptor; ISH, in situ hybridization; pCR, pathologic complete response; PR, progesterone receptor; TCbHP, taxane, carboplatin, trastuzumab, and pertuzumab; THP, taxane, trastuzumab, and pertuzumab.
+
+365 of 382 (95.5%) patients in THP and 362 of 384 (94.3%) patients in TCbHP completed all six cycles of neoadjuvant treatment. In the THP group, dose reductions of taxane were required for 31 patients (8.1%). In the TCbHP group, 97 patients (25.3%) required dose reductions: 4 patients (1.0%) for taxane alone, 58 patients (15.1%) for carboplatin alone, and 35 patients (9.1%) for both agents. Treatment discontinuation was observed in 17 patients (4.5%) in THP and 22 patients (5.7%) in TCbHP (Fig 1).
+
+The overall toxicity rate was 93.5% and 95.3% for the THP and TCbHP groups, respectively. The adverse events were predominantly grade 1 and 2 in both groups (Table 2; Appendix Table A1, online only). The most common nonhematologic toxicities stratified by taxane type were listed in Appendix Table A2. Serious adverse events (SAEs) were reported in five patients (1.3%) in the THP group and 18 patients (4.7%) in the TCbHP group. No treatment-related deaths were reported.
+
+TABLE 2. Most Common Treatment-Related Adverse Events and Serious Adverse Events
+
+Adverse Event	THP (n = 382)			TCbHP (n = 384)		
+	All Grades, No. (%)	Grade ≥3, No. (%)	SAE, No. (%)	All Grades, No. (%)	Grade ≥3, No. (%)	SAE, No. (%)
+All (at least one event)	357 (93.5)	79 (20.7)	5 (1.3)	366 (95.3)	133 (34.6)	18 (4.7)
+Alopecia	277 (72.5)	0	0	275 (71.6)	0	0
+Neuropathy	167 (43.7)	1 (0.3)	0	188 (49.0)	2 (0.5)	0
+Fatigue	160 (41.9)	2 (0.5)	0	170 (44.3)	3 (0.8)	0
+Anorexia	159 (41.6)	3 (0.8)	0	216 (56.3)	6 (1.6)	0
+Anemia	134 (35.2)	8 (2.1)	0	193 (50.3)	25 (6.5)	1 (0.3)
+Insomnia	106 (27.7)	7 (1.8)	0	131 (34.1)	2 (0.5)	0
+Nausea	102 (26.7)	0	0	167 (43.5)	1 (0.3)	0
+Arthralgia	100 (26.2)	6 (1.6)	0	126 (32.8)	5 (1.3)	0
+Dyspepsia	94 (24.6)	0	0	100 (26.0)	0	0
+Diarrhea	93 (24.3)	10 (2.6)	0	109 (28.4)	16 (4.2)	0
+Increased ALT	88 (23)	6 (1.6)	0	113 (29.4)	8 (2.1)	0
+Myalgia	85 (22.3)	4 (1.0)	0	94 (24.5)	2 (0.5)	0
+Hypoalbuminemia	81 (21.2)	0	0	53 (13.8)	0	0
+Leukopenia	79 (20.7)	21 (5.5)	0	155 (40.4)	57 (14.8)	0
+Increased γ-glutamyltransferase	74 (19.4)	3 (0.8)	0	84 (21.9)	13 (3.4)	1 (0.3)
+Neutropenia	69 (18.1)	26 (6.9)	5 (1.3)	141 (36.7)	63 (16.4)	11 (2.9)
+Vomiting	66 (17.3)	0	0	114 (29.7)	2 (0.5)	0
+Increased AST	60 (15.7)	3 (0.8)	0	68 (17.7)	5 (1.3)	0
+Dysgeusia	59 (15.4)	0	0	89 (23.2)	0	0
+Constipation	39 (10.2)	0	0	46 (12.0)	0	0
+Edema	38 (9.9)	3 (0.8)	0	47 (12.2)	0	0
+Thrombocytopenia	11 (2.9)	1 (0.3)	0	69 (18.0)	16 (4.2)	6 (1.6)
+Febrile neutropenia	5 (1.3)	5 (1.3)	5 (1.3)	10 (2.6)	10 (2.6)	10 (2.6)
+
+Abbreviations: SAE, serious adverse event; TCbHP, taxane, carboplatin, trastuzumab, and pertuzumab; THP, taxane, trastuzumab, and pertuzumab.
+
+DISCUSSION
+
+In the noninferiority neoCARHP trial, the every-three-week THP achieved pCR rates comparable with those of the TCbHP regimen, while demonstrating fewer grade 3 to 4 and serious adverse events and preserving a convenient dosing schedule. These findings support omitting carboplatin as a rational alternative strategy combined with dual HER2 blockade for HER2-positive early breast cancer.
+
+TCbHP is endorsed by international guidelines as the standard neoadjuvant regimen for early-stage HER2-positive breast cancer.[7] The HELEN-006 trial compared docetaxel-carboplatin with once weekly nab-paclitaxel, and reported a higher pCR rate with the nab-paclitaxel regimen.[20] In this trial, pCR was achieved in 64.1% of patients receiving THP and 65.9% receiving TCbHP, confirming the noninferiority of THP. The overall TCbHP pCR rate was comparable with that of the TRYPHAENA study.[8] Among patients with HR-negative tumors, THP yielded a pCR rate of 78.2%, slightly lower than 86.0% as reported in HELEN-006^20^ and 90.5% in WSG-ADAPT HER2+/HR–.[16] This difference may result from disease stage, tumor size, and differences in taxane dosing schedules and requires further investigation. In HR-positive tumors, the 55.8% pCR rate was similar to that of HELEN-006^20^ and WSG-TP-II,[17] suggesting that single taxane with dual HER2 blockade remains effective even in HR-positive, HER2-positive disease. Nevertheless, fewer than 20% of patients received paclitaxel, whereas most received docetaxel. Notably, the COMPASS-HER2-pCR phase II trial suggested that paclitaxel-based THP might achieve higher pCR rates than docetaxel-based regimens.[19] Therefore, the optimal taxane backbone for THP warrants further investigation.
+
+The every-three-week dosing schedule likely contributed to lower observed toxicity by reducing cumulative dose intensity compared with standard once weekly regimens. Patients receiving THP experienced fewer SAEs than the TCbHP group. Moreover, among THP-receiving patients who experienced neuropathy, the majority had grade 1 and 2 neuropathy, and only 0.3% developed grade 3 and 4 events, substantially lower than the 13% incidence of grade 3 and 4 neuropathy in the nab-paclitaxel arm of HELEN-006[20]. These findings indicate that the THP regimen can achieve comparable efficacy to standard TCbHP while improving the safety profile. Further follow-up and patient-reported outcome data are being collected to confirm the long-term benefits of THP. Despite its logistical advantages, further studies are required to validate its efficacy relative to once weekly taxane regimens, particularly regarding cumulative dose intensity.
+
+Antibody-drug conjugates (ADCs) may serve as alternatives for conventional chemotherapy. Trastuzumab emtansine, the first ADC tested, proved inferior to standard TCbHP in the phase III KRISTINE trial.[11] Trastuzumab deruxtecan has demonstrated remarkable activity in HER2-positive metastatic breast cancer[31] and recently showed positive results in both the neoadjuvant (DESTINY-Breast11, NCT05113251) and adjuvant settings (DESTINY-Breast05, NCT04622319), potentially expanding the role of ADCs in early disease. The third-generation ADC, SHR-A1811, achieved a pCR rate of 63.2% (55/87) versus 64.4% (58/90) with TCbHP in a phase II trial, suggesting feasibility as a carboplatin-free alternative.[32] These findings suggest that ADC may reshape treatment algorithms in selected patients; however, such strategies require further validation. At present, the THP regimen remains the most evidence-based and broadly applicable alternative approach for early-stage HER2-positive breast cancer.
+
+Refining biomarker-based risk stratification is essential to identify patients suitable for de-escalated therapy while ensuring those at higher risk receive standard or intensified treatment. The phase II PHERGain trial demonstrated that ^18^F-fluorodeoxyglucose (^18^F-FDG)-PET imaging could identify patients likely to achieve pCR with chemotherapy-free dual HER2 blockade.[33] The ongoing ARIADNE study (ClinicalTrials.gov identifier: NCT05900206) uses PAM50-defined intrinsic subtypes from pretreatment biopsies to guide neoadjuvant therapy.[34] The HER2DX genomic assay, combining a 27-gene signature with clinicopathologic factors, has demonstrated strong predictive value for recurrence and pCR.[35] In COMPASS-HER2-pCR,[18] pCR rates were 68.0%, 67.0%, and 19.0% among HER2DX pCR–high, –medium, and –low groups, respectively, despite all patients receiving neoadjuvant THP, indicating its ability to identify patients less likely to benefit from de-escalation. These biomarkers need to be further validated to enable personalized treatment in early-stage HER2-positive breast cancer.
+
+The neoCARHP study has several limitations. First, the study was conducted in mainland China, which may limit the generalizability to broader populations with different genetic backgrounds. Second, the study enrolled a higher proportion of patients with stage II and node-negative disease.[16],[20] Therefore, caution is warranted when extrapolating the applicability of this regimen to patients with more advanced disease. The every-three-week administration of paclitaxel or nab-paclitaxel is also nonstandard in early breast cancer and should be interpreted cautiously. Current evidence remains limited to determine whether once weekly or every-three-week dosing provides superior efficacy in the neoadjuvant HER2-positive setting.[21]-[28] Further large-scale, adequately powered trials are warranted to define the optimal dosing schedule. Furthermore, differences in docetaxel dosing between the two arms, as well as the investigator-selected taxanes, may influence efficacy and safety outcomes. Therefore, part of the observed tolerability improvement may be attributed to taxane type and dose difference rather than carboplatin omission. Third, it should be noted that pCR is not a fully validated surrogate end point for survival across all breast cancer subtypes, as demonstrated by the CTNeoBC pooled analysis.[36] Survival follow-up in the ongoing phase of the study will be crucial to confirm the long-term benefits of THP. Finally, patients with inflammatory breast cancer were excluded from the neoCARHP trial, and the present findings are not necessarily suitable for those patients. Nonetheless, the phase II trial NCT01796197 demonstrated the promising efficacy of neoadjuvant THP(16 weeks) in patients with HER2-positive inflammatory breast cancer.[37]
+
+In conclusion, the neoCARHP study demonstrated that the THP regimen achieved noninferior pCR rates and improved tolerability. These findings suggest that omitting carboplatin may serve as an alternative neoadjuvant strategy in combination with dual HER2 blockade for patients with early-stage HER2-positive breast cancer.

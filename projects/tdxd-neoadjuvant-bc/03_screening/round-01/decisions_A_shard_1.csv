@@ -1,0 +1,247 @@
+record_id,decision,category,trial_name,reason
+KarakeciS202643115151,exclude,,,"Case report, metastatic disease"
+SaadMenezesMC202643044268,exclude,,,Meta-analysis and cost-effectiveness analysis
+FanJ202642996102,exclude,,,Decision analysis of adjuvant therapy
+IngawaleS202642979592,exclude,,,"Case report, metastatic disease"
+MargolisS202642920260,exclude,,,Systematic review and meta-analysis
+OSullivanCC202642911610,include,tdxd_prospective,I-SPY2.2,"Neoadjuvant T-DXd plus rilvegostomig arm, randomized phase 2"
+LingM202642871456,exclude,,,"Case report, metastatic disease"
+TarantinoP202642850399,exclude,,,Narrative review
+HurvitzSA202642842904,exclude,,,Narrative review
+FuseY202642823184,exclude,,,"Retrospective NAC cohort, no T-DXd"
+DuT202642811741,exclude,,,"Retrospective THP cohort, no T-DXd arm"
+TjalmaW202642724786,exclude,,,Commentary on post-neoadjuvant escalation
+KleemanSO202642715513,exclude,,,Review
+HanY202642619658,exclude,,,Network meta-analysis
+OdzerN202642596749,exclude,,,Review
+HouvenaeghelG202642588641,exclude,,,Narrative review
+RdlerPD202642550611,exclude,,,"TNBC chemotherapy trial, no T-DXd"
+Ate202642512804,exclude,,,"Retrospective NAC cohort, no T-DXd"
+YangF202642494592,exclude,,,Case report
+LipsycSharfM202642441937,exclude,,,Review
+ZhouD202642311249,exclude,,,"Case report, metastatic"
+ConfortiF202642142430,exclude,,DESTINY-Breast11,Commentary on DESTINY-Breast11
+WangS202642128020,exclude,,,"Retrospective residual disease study, no neoadjuvant T-DXd"
+ShangA202642018935,exclude,,,Review
+LawrenceL202641943661,exclude,,DESTINY-Breast05,News item on adjuvant T-DXd
+unknown202641931063,exclude,,DESTINY-Breast05,"Post-neoadjuvant T-DXd, adjuvant only"
+PoliI202641893011,exclude,,,Scoping review
+IsmailiN202641860458,exclude,,,Conference commentary
+WangXP202641845525,exclude,,,Pathology AI diagnostic study
+IsmailiN202641752108,exclude,,,Systematic review of conference evidence
+ErsoyM202641739091,exclude,,,"Retrospective NAC cohort, no T-DXd"
+SunM202541706804,exclude,,DESTINY-Breast11,Letter to editor
+FengJ202541562063,exclude,,,Case report
+KikuchiH202541546233,exclude,,,"Case report, recurrent disease"
+unknown202641539968,exclude,,,Guideline
+ChenW202641508104,exclude,,,Meta-analysis
+IsmailiN202641489230,exclude,,,Conference commentary
+SanMV202541374423,exclude,,,"Case report, metastatic"
+LoiblS202641370739,exclude,,DESTINY-Breast05,"Post-neoadjuvant T-DXd, adjuvant only"
+LeeS202541361931,exclude,,,Narrative review
+ZannoniGF202641344556,exclude,,,Review of gynecological malignancies
+AlaklabiS202641261349,exclude,,,Consensus statement
+PfisterK202541259337,exclude,,SURVIVE HERoes,"Protocol; ctDNA relapse setting, not neoadjuvant"
+ZhuJ202541258561,exclude,,,Bibliometric analysis
+PiergaJY202541232983,exclude,,,Narrative review
+KillockD202641214245,exclude,,DESTINY-Breast11,News highlight
+TrkelA202641134440,exclude,,,"Retrospective prognostic cohort, no T-DXd"
+HarbeckN202641130363,include,tdxd_prospective,DESTINY-Breast11,"Phase III RCT, neoadjuvant T-DXd arms, pCR"
+MartinsCH202541079254,exclude,,,"Case report, metastatic"
+BrezdenMasleyC202540976668,exclude,,,Metastatic real-world cohort protocol
+KainZE202640958021,exclude,,,Pathology diagnostic variability study
+LyuZ202540919150,exclude,,,Case report
+DaiF202540891579,exclude,,,Imaging prediction study
+MatikasA202540866060,exclude,,ARIADNE,"Trial in progress, protocol only, no results"
+DilawariA202540763319,exclude,,,"FDA approval summary, metastatic"
+IdamakantiM202540642740,exclude,,,"Case report, metastatic"
+vonKrogeP202540627061,exclude,,,"Case report, metastatic"
+JiangL202540548112,exclude,,,"Case report, metastatic"
+VanBaelenK202540514709,exclude,,,"Retrospective clinicopathological cohort, no T-DXd"
+NajdiT202540304863,exclude,,,Review
+KurodaA202540302988,exclude,,,"Case report, metastatic"
+MaL202640259803,exclude,,,"Retrospective cohort of standard anti-HER2 NST, no T-DXd"
+ArenosC202540248267,exclude,,,"Retrospective survival cohort, no T-DXd"
+LaroseA202540201309,exclude,,,Review
+AlonsoRonC202540002228,exclude,,,Review
+LiM202539993452,exclude,,,Bibliometric/NLP analysis
+ZhangQ202539950924,exclude,,,Translational/preclinical study
+SingerCF202539757921,exclude,,,"HER2-negative biomarker study, no T-DXd treatment"
+RandallM202439612162,exclude,,,Review
+HuangX202439534582,exclude,,,Round table discussion
+KookY202439506855,exclude,,,Retrospective genomic assay study
+SunL202439500221,exclude,,,Review
+FunakushiR202439429386,exclude,,,"Case report, metastatic"
+ShatskyRA202439277672,exclude,,I-SPY2.2,"Dato-DXd, not T-DXd; HER2-negative"
+KhouryK202439277671,exclude,,I-SPY2.2,"Dato-DXd, not T-DXd; HER2-negative"
+LeeJ202439164784,exclude,,,Preclinical resistance mechanism study
+BrasMaristanyF202438992028,exclude,,SOLTI-1805 TOT-HER3,"Patritumab deruxtecan, not T-DXd; HER2-negative"
+ScafuriL202438941050,exclude,,,Editorial
+KoukoutzeliC202438894701,exclude,,,Review
+KongZQ202438843919,exclude,,,"Retrospective prognostic cohort, no T-DXd"
+CiapponiA202438808848,exclude,,,Systematic review and network meta-analysis
+MartnM202438621469,exclude,,,Review
+BaezNavarroX202438468323,exclude,,,"Pathology TIL study, no T-DXd"
+KeskinkilicM202438341370,exclude,,,Review
+BaezNavarroX202438341307,exclude,,,"Registry NAC cohort, no T-DXd"
+DowlingGP202438233810,exclude,,SHAMROCK,"Trial in progress, protocol only, no results"
+LiX202438135153,exclude,,,Pathology assay study
+GaudioM202437923964,exclude,,,Pathology/gene expression study
+HartkopfAD202337916183,exclude,,,Narrative review/update
+FeldmanD202337875892,exclude,,,Retrospective assay study
+FranchinaM202337628975,exclude,,,Review
+KogaY202337496215,exclude,,,Review
+DempseyN202337428332,exclude,,,"Review, metastatic"
+AlexandreM202337289145,exclude,,,Review
+DebbiK202337190205,exclude,,,Literature review
+LazaratosAM202337156650,exclude,,,"Meta-analysis, leptomeningeal metastases"
+MaY202337024094,exclude,,,"Retrospective NAC cohort, no T-DXd"
+MekhealE202336659828,exclude,,,"Case report, metastatic"
+ZhouS202336535072,exclude,,,"Retrospective NAC cohort, no T-DXd"
+unknown202336484540,exclude,,TRIO-US B-12 TALENT,"News item, not primary report"
+AbelmanRO202236383904,exclude,,,Review
+BarotSV202236373394,exclude,,,"Review, adjuvant/post-neoadjuvant"
+NajjarMK202236360302,exclude,,,Review
+LiJ202238751529,exclude,,,Expert consensus
+CherifiF202236266623,exclude,,,"Retrospective NAC cohort, no T-DXd"
+KosterKL202236046357,exclude,,,Review
+HongJ202235756967,exclude,,,Review
+AlvesFR202235371692,exclude,,,"Retrospective NAC cohort, no T-DXd"
+HarbeckN202235148934,exclude,,,Review
+MalletA202134969512,exclude,,,Review
+McAndrewNP202234967814,exclude,,,Review
+TarantinoP202134647966,exclude,,,Review
+HorisawaN202234622383,exclude,,,"Retrospective prognostic cohort, no T-DXd"
+deMouraLeiteL202134409551,exclude,,,"Retrospective NAC cohort, no T-DXd"
+SchettiniF202134392185,exclude,,,Review
+FerraroE202134380530,exclude,,,Review
+BartschR202134221179,exclude,,,Conference review
+MartnezSezO202134077236,exclude,,,"Review, metastatic"
+LuxMP202133867564,exclude,,,Review/update
+KayC202133726508,exclude,,,Review
+McGuinnessJE202133089726,exclude,,,"Review, metastatic"
+TeschME202033021725,exclude,,,Review
+BredinP202032896428,exclude,,,"Review, metastatic"
+BartschR202032701032,exclude,,,Review
+KreutzfeldtJ202032368385,exclude,,,Review
+CuellarS202032282173,exclude,,,Review on biosimilars
+TolcherAW202032223669,exclude,,,Review
+FontesJPP20271,exclude,,,Deep learning diagnostic study
+XiaLY20263,exclude,,,"Retrospective TNBC NACT cohort, no T-DXd"
+WangZ20267,exclude,,,Review
+AlfehaidL20268,exclude,,,Retrospective cardiotoxicity risk study
+ErhardtD20269,exclude,,,Case series and literature review
+SilvaGBe202611,exclude,,,Systematic review and meta-analysis
+KarlssonP202614,exclude,,,Target expression profiling study
+CrupiE202615,exclude,,,Urothelial cancer commentary
+YanJ202616,exclude,,,Preclinical study
+MinashiK202619,exclude,,,"Gastric cancer, metastatic"
+BataliniF202621,exclude,,,Real-world adjuvant olaparib study
+TaylorN202622,exclude,,,ctDNA follow-up commentary
+ManriqueHernndezEF202623,exclude,,,"Retrospective prognostic cohort, no T-DXd"
+GoudaMA202624,exclude,,,Review
+NikolausY202625,exclude,,,Case report
+LiangJ202626,exclude,,,AI pathology study
+BaerMN202627,exclude,,,Review
+GuiX202630,exclude,,,Retrospective metastatic cohort
+SajiS202631,exclude,,EMERALD,"Metastatic/locally advanced first-line, not neoadjuvant"
+LvL202632,exclude,,,"Case report, metastatic"
+HarbeckN202634,exclude,,DESTINY-Breast11,Reply to letter to the editor
+OrlandiA202635,exclude,,DESTINY-Breast11,Letter to the editor
+FariasMllerNL202636,exclude,,,Vulvar cancer meta-analysis
+SeefatRL202637,exclude,,SUBITO,"HER2-negative HRD trial, no T-DXd arm"
+OSullivanCC202639,include,companion,I-SPY2.2,"Conference abstract, neoadjuvant rilvegostomig plus T-DXd results"
+LiJ202641,exclude,,,Network meta-analysis
+AntonarelliG202642,exclude,,,"Real-world post-neoadjuvant T-DM1, adjuvant only"
+JanniW202643,exclude,,SURVIVE HERoes,"Trial in progress; ctDNA relapse setting, not neoadjuvant"
+DuT202644,exclude,,,"Retrospective THP cohort, no T-DXd arm"
+TarantinoP202645,exclude,,,Real-world adjuvant eligibility analysis
+PanJ202646,exclude,,,Preclinical study
+SandnerA202647,exclude,,,Conference highlights review
+BayatL202648,exclude,,,"Case report, metastatic"
+KumarA202652,exclude,,,Consensus recommendations
+ChenG202653,exclude,,,Review
+MeiJ202655,exclude,,,Review
+LuY202659,exclude,,,Preclinical murine models
+TolaneySM202661,exclude,,DESTINY-Breast09,Metastatic first-line trial
+XuJ202664,exclude,,,Preclinical study
+JerzakKJ202668,exclude,,,"Consensus recommendations, metastatic"
+YanF202669,exclude,,,"Case report, metastatic"
+StabelliniN202674,exclude,,,Retrospective metastatic cohort
+JuarezTM202679,exclude,,,"Case report, cholangiocarcinoma"
+AydinAA202680,exclude,,,"NAC recurrence cohort, no T-DXd"
+MorigiC202681,exclude,,,Conference report
+AltundagK202682,exclude,,,Radiomics prediction study
+WangY202683,exclude,,,"Case report, metastatic"
+AntoniniM202684,exclude,,,Commentary
+BahmadHF202685,exclude,,,Fibroepithelial tumor pilot study
+RizkM202686,exclude,,,Commentary on axillary surgery
+LemaM202687,exclude,,,"Consensus, advanced disease"
+LambertiniM202688,exclude,,,Patient survey plain language summary
+LarssonKF202689,exclude,,,"Case report, metastatic"
+SingareekaRaghavendraA202690,exclude,,,Retrospective metastatic cohort
+FanucciKA202691,exclude,,,Review
+HanifS202692,exclude,,,Review
+OkabayashiT202693,exclude,,,Biliary tract cancer review
+TarakjiR202594,exclude,,,Case report
+FabiA202595,exclude,,,"Real-world brain metastases cohort, metastatic"
+BarY202596,exclude,,,Retrospective biopsy HER2 status study
+SolarewiczJ2025100,exclude,,,Pathology testing review
+AbdelwahabSI2025101,exclude,,,Bibliometric analysis
+NataniaSA2025102,exclude,,PHranceSCa,Letter to the editor
+GarberK2025103,exclude,,,"Editorial note, biotech"
+LisantiC2025105,exclude,,,"Case report, advanced disease"
+GibsonS2025109,exclude,,,"Case report, metastatic"
+YassineM2025112,exclude,,,"Conference highlights, head and neck"
+BarcoI2025113,exclude,,,"Retrospective prognostic cohort, no T-DXd"
+HatanoT2025115,exclude,,,"Retrospective NAC cohort, no T-DXd"
+HuD2025116,exclude,,,Translational/preclinical mechanism study
+CollineauB2025117,exclude,,,"Review, metastatic"
+AlkassisS2025118,exclude,,,Review
+delBarcoS2025119,exclude,,,Expert consensus
+LafciO2025121,exclude,,,Systematic review
+unknown2025122,exclude,,,Guideline
+UdovicaS2025123,exclude,,,Conference highlights review
+VenturaI2025128,exclude,,,"Systematic review, adjuvant"
+SatoA2025130,exclude,,,Retrospective prognostic FISH study
+SauraC2025131,exclude,,,Metastatic named patient program
+YanY2025132,exclude,,,Retrospective metastatic cohort
+ZhukovaL2025133,exclude,,,Real-world metastatic CNS cohort
+LealA2025136,exclude,,,"Case report, metastatic"
+ModiS2025138,exclude,,DESTINY-Breast04,"Plain language summary, metastatic trial"
+QianCY2025140,exclude,,,Review
+HuangY2025141,exclude,,,Case report
+SchlamI2024149,exclude,,,Provider survey
+LiuJ2024152,exclude,,,"Metastatic single-arm trial, no T-DXd"
+WuS2024153,exclude,,,Review
+ArandaGutierrezA2024155,exclude,,,Editorial
+BischoffH2024157,exclude,,,Review
+BartschR2024158,exclude,,,Review
+AbdullinGR2024159,exclude,,,Molecular expression study
+LaokulrathN2024160,exclude,,,Pathology review
+SmithAE2024161,exclude,,,"Review, metastatic"
+ThomasA2024162,exclude,,,Review/opinion on neoadjuvant approaches
+WuCW2024163,exclude,,,Retrospective metastatic cohort
+ParkWK2024164,exclude,,,"Retrospective prognostic cohort, no T-DXd"
+GentileG2024165,exclude,,,Systematic review
+CunioloL2024167,exclude,,,Case report
+LiJ2024169,exclude,,,Review
+CuriglianoG2024171,exclude,,,Review
+CilT2024173,exclude,,,Meeting report
+JabbourSK2024174,exclude,,,Review
+LinM2024175,exclude,,,Retrospective HER2 conversion study
+NatsuharaKH2024176,exclude,,,Review
+KrystelWhittemoreM2024177,exclude,,,Review
+MarraA2024178,exclude,,,"Review, metastatic"
+JaceneH2024179,exclude,,,"Review, metastatic"
+ZimmermanBS2024180,exclude,,,Review
+CantiniL2024182,exclude,,,Systematic review and network meta-analysis
+SchlamI2024184,exclude,,,"Review, metastatic"
+AndreF2024185,exclude,,DESTINY-Breast07,Metastatic first-line trial
+DawoudE2024186,exclude,,,Consensus
+TokatM2024187,exclude,,,"Case report, metastatic"
+DbskaSzmichS2024188,exclude,,,Review
+HeaterNK2024190,exclude,,,"Review, residual disease"
+AngelisV2024191,exclude,,,"Review, metastatic"
+GuptaMK2024192,exclude,,,Review
+PremjiSK2024193,exclude,,,"Review, metastatic"

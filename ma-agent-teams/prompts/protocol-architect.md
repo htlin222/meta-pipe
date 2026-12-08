@@ -60,3 +60,7 @@ uv run tooling/python/project_status.py --project {{project-name}} --verbose
 - eligibility.md has clear inclusion AND exclusion criteria
 - search-plan.md names at least 2 databases (PubMed + Scopus minimum)
 - analysis-type-decision.md has preliminary type with rationale
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.

@@ -61,3 +61,7 @@ uv run ma-screening-quality/scripts/dual_review_agreement.py \
 - Full-text screening kappa ≥ 0.60
 - Conflicts resolved with final decisions
 - Only `FT_Final_Decision = include` studies proceed to Stage 05
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.

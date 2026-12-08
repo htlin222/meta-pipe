@@ -1,0 +1,181 @@
+1. Cancer Med. 2026 Oct;15(10):e72331. doi: 10.1002/cam4.72331.
+
+Optimizing the ER Cutoff in HER2-Positive Breast Cancer: ER ≥ 50% Predicts Low 
+pCR Rates and Resistance to Antibody-Drug Conjugates in the Neoadjuvant Setting.
+
+Du T(1)(2), Lin M(1)(3), Liang G(1)(2), Wang Y(1)(2), Wu H(1)(2), Zhao Z(1)(2), 
+Sun L(1)(2), Tang J(1)(2).
+
+Author information:
+(1)State Key Laboratory of Oncology in South China, Guangdong Provincial 
+Clinical Research Center for Cancer, Sun Yat-Sen University Cancer Center, 
+Guangzhou, Guangdong, China.
+(2)Department of Breast Oncology, Sun Yat-Sen University Cancer Center, 
+Guangzhou, Guangdong, China.
+(3)Department of Ultrasound, Sun Yat-Sen University Cancer Center, Guangzhou, 
+Guangdong, China.
+
+BACKGROUND: Estrogen receptor (ER)-positive/HER2-positive breast cancer 
+demonstrates significantly lower rates of pathological complete response (pCR) 
+to neoadjuvant HER2-targeted therapies compared to ER-negative/HER2-positive 
+disease. However, the optimal ER positivity cutoff for clinically meaningful 
+patient stratification remains undefined.
+METHODS: We analyzed a retrospective cohort of 741 HER2-positive breast cancer 
+patients treated with neoadjuvant chemotherapy plus dual HER2 blockade 
+(trastuzumab and pertuzumab) at Sun Yat-sen University Cancer Center. The 
+optimal ER cutoff for predicting pCR was determined by ROC analysis with Youden 
+index and validated by bootstrap resampling (1000 iterations). Transcriptomic 
+data from TCGA and SCAN-B cohorts were analyzed to characterize biological 
+differences between ER subgroups. Drug response was predicted using the 
+oncoPredict algorithm, and cancer dependency was assessed using DepMap CRISPR 
+screening data.
+RESULTS: ER ≥ 50% positivity was identified as the optimal predictive cutoff 
+(bootstrap 95% CI: 25.0%-77.5%) and was an independent predictor of 
+significantly lower pCR rates in multivariate analysis (OR = 0.27; 95% CI: 
+0.19-0.40; p < 0.001). Transcriptomic analysis revealed that ER ≥ 50% tumors are 
+characterized by activated estrogen response signaling, downregulated cell cycle 
+and immune pathways. Predicted resistance to trastuzumab, T-DM1, and T-DXd was 
+consistently enriched in this subgroup, consistent with lower HER2 and CD16A 
+expression observed in ER ≥ 50% tumors. CCND1, a canonical transcriptional 
+target of ESR1, was significantly upregulated in ER ≥ 50% tumors across both 
+cohorts, and ER + /HER2 + cell lines exhibited significantly higher CCND1 and 
+CDK4 dependency scores in DepMap CRISPR screening (p < 0.05), supporting 
+activation of the ESR1-CCND1-CDK4/6 axis in this subgroup.
+CONCLUSIONS: ER ≥ 50% positivity defines a clinically and biologically distinct 
+HER2-positive subgroup with poor response to standard neoadjuvant therapy and 
+predicted resistance to ADCs, consistent with lower HER2 and CD16A expression in 
+this subgroup. The convergent transcriptomic and functional evidence for 
+ESR1-CCND1 axis activation provides mechanistic support for combining CDK4/6 
+inhibitors with endocrine and anti-HER2 therapies to improve outcomes in this 
+resistant subgroup.
+
+© 2026 The Author(s). Cancer Medicine published by John Wiley & Sons Ltd.
+
+DOI: 10.1002/cam4.72331
+PMCID: PMC13624533
+PMID: 42811741 [Indexed for MEDLINE]
+
+Conflict of interest statement: During the preparation of this work, the authors 
+used Gemini to improve language and readability. After using this tool, the 
+authors reviewed and edited the content as needed and take full responsibility 
+for the content of the publication. The authors declare no conflicts of 
+interest.
+
+
+2. BMC Cancer. 2024 Jan 17;24(1):91. doi: 10.1186/s12885-024-11851-4.
+
+Neoadjuvant trastuzumab deruxtecan (T-DXd) with response-directed definitive 
+therapy in early stage HER2-positive breast cancer: a phase II study protocol 
+(SHAMROCK study).
+
+Dowling GP(1)(2), Toomey S(3), Bredin P(3)(4), Parker I(5), Mulroe E(5), Marron 
+J(5), McLoughlin O(5), Teiserskiene A(5), Power C(3)(4), O'Shea AM(4), Greally 
+M(4), Morris PG(3)(4), Duke D(3)(4), Hill ADK(3)(4), Hennessy BT(3)(4).
+
+Author information:
+(1)Royal College of Surgeons in Ireland (RCSI) University of Medicine and Health 
+Sciences, 123 St Stephen's Green, Dublin 2, Ireland. gavindowling@rcsi.com.
+(2)Beaumont RCSI Cancer Centre, Beaumont Hospital, Dublin, Ireland. 
+gavindowling@rcsi.com.
+(3)Royal College of Surgeons in Ireland (RCSI) University of Medicine and Health 
+Sciences, 123 St Stephen's Green, Dublin 2, Ireland.
+(4)Beaumont RCSI Cancer Centre, Beaumont Hospital, Dublin, Ireland.
+(5)Cancer Trials Ireland, Dublin, Ireland.
+
+BACKGROUND: The current standard of care in the neoadjuvant setting for 
+high-risk HER2-positive (HER2 +) breast cancer is to combine systemic 
+chemotherapy with dual HER2 blockade, trastuzumab and pertuzumab. Targeted 
+therapies have significantly improved outcomes for patients with HER2-positive 
+breast cancer. To improve treatment-associated toxicity, chemotherapy-sparing 
+approaches are currently being investigated. Trastuzumab deruxtecan (T-DXd) is 
+an HER2-directed antibody-drug-conjugate (ADC) with promising results in the 
+metastatic setting for HER2-positive breast cancer. The SHAMROCK study 
+investigates neoadjuvant T-DXd in early stage HER2-positive breast cancer, using 
+pathological complete response (pCR) rate as the primary endpoint.
+METHODS: This is a phase II open-label, single arm, adaptive multi-centre trial 
+of T-DXd in the neoadjuvant setting in stage 2-3 HER2-positive breast cancer. 
+Eligible patients will receive 5.4 mg/kg of T-DXd intravenously every 3 weeks 
+for up to 6 cycles. A repeat biopsy will performed after 2 cycles for the RNA 
+disruption index (RDI) score assessment. According to their likelihood of pCR, 
+as determined by the RDI score, patients will either undergo 4 or 6 cycles of 
+T-DXd prior to imaging. Patients with imaging complete response (iCR) after 
+either 4 or 6 cycles will proceed to surgery. Patients who do not achieve iCR 
+will either undergo further systemic therapy or proceed to surgery.
+DISCUSSION: The SHAMROCK study is a chemotherapy-sparing approach to curative 
+intent treatment, investigating neoadjuvant T-DXd. We hypothesise that 
+neoadjuvant T-DXd will have a high pCR rate and be associated low toxicity in 
+early stage HER2-positive breast cancer.
+TRIAL REGISTRATION: EudraCT Number: 2022-002485-32; ClinicalTrials.gov 
+identifier: NCT05710666; Cancer Trials Ireland study number: CTRIAL-IE 22-01.
+
+© 2024. The Author(s).
+
+DOI: 10.1186/s12885-024-11851-4
+PMCID: PMC10792949
+PMID: 38233810 [Indexed for MEDLINE]
+
+Conflict of interest statement: The authors declare that they have no competing 
+interests.
+
+
+3. Eur J Cancer. 2026 Jun 18;241:116796. doi: 10.1016/j.ejca.2026.116796. Epub
+2026  May 14.
+
+"Neoadjuvant trastuzumab deruxtecan for high-risk HER2-positive early breast 
+cancer: Does the evidence support its use as a new standard-of-care?".
+
+Conforti F(1), Sala I(2), Pala L(3), Bendoni M(4), Canzian J(4), Tinterri B(4), 
+De Pas T(5), Locatelli M(5), Bagnardi V(2), Gelber R(6).
+
+Author information:
+(1)Humanitas University, Milan, Italy; Division of Medical Oncology, Humanitas 
+Gavazzeni, Bergamo, Italy. Electronic address: fabio.conforti@hunimed.eu.
+(2)Department of Statistics and Quantitative Methods, University of 
+Milan-Bicocca, Milan, Italy.
+(3)Humanitas University, Milan, Italy; Division of Medical Oncology, Humanitas 
+Gavazzeni, Bergamo, Italy.
+(4)Humanitas University, Milan, Italy.
+(5)Division of Medical Oncology, Humanitas Gavazzeni, Bergamo, Italy.
+(6)Department of Data Science, Dana-Farber Cancer Institute, Harvard Medical 
+School, Harvard T.H. Chan School of Public Health, and, Frontier Science & 
+Technology Research Foundation, Boston, USA.
+
+The therapeutic landscape for HER2-positive breast cancer (BC) is evolving 
+rapidly with the advent of antibody-drug conjugates such as trastuzumab 
+deruxtecan (T-DXd). Recently, positive results from the Destiny Breast 011 
+(DB11) randomized clinical trial were reported, seemingly supporting T-DXd 
+followed by paclitaxel, trastuzumab, and pertuzumab as a potential new 
+neoadjuvant treatment option for high-risk, HER2-positive early breast cancer 
+(eBC). However, in our view, several elements of the trial's design and conduct 
+may have affected the results both qualitatively and quantitatively. These 
+concerns include the selection of the primary endpoint, the sample-size 
+calculation, potential source of bias and the suboptimal post-recurrence 
+therapies administered to patients enrolled. Taken together, these limitations 
+substantially constrain the interpretability of the trial's findings. In this 
+commentary, we discuss why, although the DB11 results are encouraging and 
+justify continued exploration of this innovative therapeutic strategy, the 
+current evidence remains insufficient to support upfront neoadjuvant T-DXd as a 
+standard-of-care option for patients with high-risk, HER2-positive eBC.
+
+Copyright © 2026 Elsevier Ltd. All rights reserved.
+
+DOI: 10.1016/j.ejca.2026.116796
+PMID: 42142430 [Indexed for MEDLINE]
+
+Conflict of interest statement: Declaration of Competing Interest The authors 
+declare that they have no known competing financial interests or personal 
+relationships that could have appeared to influence the work reported in this 
+paper.
+
+
+4. Nat Rev Clin Oncol. 2026 Feb;23(2):89. doi: 10.1038/s41571-025-01103-0.
+
+T-DXd shows promise in neoadjuvant therapy for HER2(+) breast cancer.
+
+Killock D(1).
+
+Author information:
+(1)Nature Reviews Clinical Oncology, . d.killock@nature.com.
+
+DOI: 10.1038/s41571-025-01103-0
+PMID: 41214245

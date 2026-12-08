@@ -57,3 +57,7 @@ uv run tooling/python/bib_to_csv.py --input projects/{{project-name}}/02_search/
 - dedupe.bib has > 0 entries
 - log.md documents: date of each search, database, query, raw count, post-dedup count
 - queries.txt contains reproducible search strings
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.

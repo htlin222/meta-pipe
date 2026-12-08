@@ -61,3 +61,7 @@ cd projects/{{project-name}}/07_manuscript && quarto render index.qmd
 - Word count within target journal limits
 - PRISMA flow diagram included
 - No overclaiming (claims match evidence strength)
+
+## Working Files
+- Keep scratch scripts and notes in a directory only you use (e.g. `<your output dir>/work_<your-role>/`), never in a shared `/tmp` or scratchpad path: parallel teammates that share a scratch path overwrite each other's files.
+- Pass input files to your scripts by absolute path.
