@@ -7,16 +7,16 @@ pCR=ypT0/is ypN0 with intention-to-treat denominators; the two anthracycline con
 
 | Trial | Year | Phase | Region | Arms: pCR events/randomised (%) | RoB 2 (pCR) |
 |:----------|:---|:---|:----|:--------------------------------|:------|
-| NeoSphere [@GianniL201222153890] | 2012 | II | Global | HP 12/107 (11.2%); TH 23/107 (21.5%); THP 42/107 (39.3%); TP 17/96 (17.7%) | Some concerns |
+| NeoSphere [@GianniL201222153890] | 2012 | II | Global | HP (chemotherapy-free) 12/107 (11.2%); TH 23/107 (21.5%); THP 42/107 (39.3%); TP 17/96 (17.7%) | Some concerns |
 | TRYPHAENA [@SchneeweissA201323704196] | 2013 | II | Global | Anthracycline-THP 82/148 (55.4%); TCbHP 49/77 (63.6%) | Some concerns |
-| WSG-ADAPT-HER2+/HR- [@NitzUA201728945833] | 2017 | II | Europe | HP 33/92 (35.9%); THP 38/42 (90.5%) | Some concerns |
+| WSG-ADAPT-HER2+/HR- [@NitzUA201728945833] | 2017 | II | Europe | HP (chemotherapy-free) 33/92 (35.9%); THP 38/42 (90.5%) | Some concerns |
 | KRISTINE [@HurvitzSA201829175149] | 2018 | III | Global | TCbHP 123/221 (55.7%); T-DM1+P 99/223 (44.4%) | Some concerns |
 | TRAIN-2 [@vanRamshorstMS201830413379] | 2018 | III | Europe | Anthracycline-THP 141/219 (64.4%); TCbHP 140/219 (63.9%) | Some concerns |
 | Neo-peaks (JBCRG20) [@MasudaN202031953696] | 2020 | II | Japan | TCbHP 29/51 (56.9%); T-DM1+P 58/101 (57.4%) | Low |
 | PEONY [@ShaoZ202031647503] | 2020 | III | Asia | TH 24/110 (21.8%); THP 86/219 (39.3%) | Low |
-| PHERGain [@PrezGarcaJM202134019819] | 2021 | II | Europe | HP 101/285 (35.4%); TCbHP 50/71 (70.4%) | Some concerns |
+| PHERGain [@PrezGarcaJM202134019819] | 2021 | II | Europe | HP (chemotherapy-free) 101/285 (35.4%); TCbHP 50/71 (70.4%) | Some concerns |
 | PREDIX HER2 [@HatschekT202134165503] | 2021 | II | Europe | T-DM1 43/99 (43.4%); THP 45/103 (43.7%) | Some concerns |
-| WSG-TP-II [@GluzO202337166817] | 2023 | II | Europe | HP 23/100 (23.0%); THP 57/107 (53.3%) | Some concerns |
+| WSG-TP-II [@GluzO202337166817] | 2023 | II | Europe | HP (chemotherapy-free) 23/100 (23.0%); THP 57/107 (53.3%) | Some concerns |
 | HELEN-006 [@ChenXC202539612919] | 2025 | III | China | TCbHP 194/346 (56.1%); THP 220/343 (64.1%) | Some concerns |
 | SHR-A1811 (Li 2025) [@LiJJ202540049447] | 2025 | II | China | SHR-A1811 55/87 (63.2%); TCbHP 58/90 (64.4%) | Some concerns |
 | DESTINY-Breast11 [@HarbeckN202641130363] | 2026 | III | Global | Anthracycline-THP 180/320 (56.2%); T-DXd 123/286 (43.0%); T-DXd-THP 216/321 (67.3%) | Low |
@@ -26,20 +26,20 @@ pCR=ypT0/is ypN0 with intention-to-treat denominators; the two anthracycline con
 
 **Table 2 | Network estimates of pathological complete response for each regimen compared with anthracycline based chemotherapy followed by THP**
 
-Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. CI=confidence interval; CrI=credible interval; SUCRA=surface under the cumulative ranking curve; P(best)=probability of being the best regimen. Confidence ratings are an automated CINeMA pre-assessment covering four of six domains.
+Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. CI=confidence interval; CrI=credible interval; PrI=prediction interval (expected effect in a new trial); SUCRA=surface under the cumulative ranking curve; rank 1=highest pCR. Confidence ratings are an automated CINeMA pre-assessment covering four of six domains.
 
-| Regimen (vs anthracycline-THP) | Bayesian OR (95% CrI) | SUCRA, % | P(best), % | Frequentist OR (95% CI) | Direct trials | Confidence (CINeMA pre-assessment) |
-|:-----------|:-----------|:-----|:-----|:-----------|:-----|:----------|
-| T-DXd-THP | 1.60 (0.72 to 3.52) | 86 | 48.2 | 1.60 (1.00 to 2.55) | 1 | Moderate |
-| THP | 1.32 (0.63 to 3.01) | 79 | 11.2 | 1.29 (0.78 to 2.13) | 0 | Low |
-| T-DM1 | 1.30 (0.41 to 4.37) | 74 | 24.6 | 1.27 (0.56 to 2.91) | 0 | Low |
-| TCbHP | 1.14 (0.63 to 2.12) | 68 | 1.3 | 1.13 (0.75 to 1.69) | 2 | Low |
-| SHR-A1811 | 1.08 (0.36 to 3.40) | 63 | 11.9 | 1.07 (0.47 to 2.40) | 0 | Low |
-| T-DM1+P | 0.84 (0.37 to 2.14) | 47 | 1.6 | 0.83 (0.46 to 1.49) | 0 | Low |
-| T-DXd | 0.58 (0.26 to 1.30) | 29 | 0.3 | 0.59 (0.37 to 0.94) | 1 | Moderate |
-| TH | 0.55 (0.22 to 1.49) | 27 | 0.1 | 0.55 (0.28 to 1.07) | 0 | Low |
-| TP | 0.43 (0.14 to 1.35) | 18 | 0.2 | 0.43 (0.18 to 0.98) | 0 | Low |
-| HP | 0.23 (0.10 to 0.54) | 2 | 0.0 | 0.24 (0.14 to 0.44) | 0 | Moderate |
+| Regimen (vs anthracycline-THP) | Bayesian OR (95% CrI) | 95% PrI | SUCRA, % | Median rank (95% CrI) | Frequentist OR (95% CI) | Direct trials | Confidence (CINeMA pre-assessment) |
+|:---------|:---------|:-------|:----|:------|:---------|:----|:--------|
+| T-DXd-THP | 1.60 (0.72 to 3.52) | 0.53 to 4.81 | 86 | 2 (1 to 8) | 1.60 (1.00 to 2.55) | 1 | Moderate |
+| THP | 1.32 (0.63 to 3.01) | 0.48 to 4.08 | 79 | 3 (1 to 6) | 1.29 (0.78 to 2.13) | 0 | Low |
+| T-DM1 | 1.30 (0.41 to 4.37) | 0.34 to 5.25 | 74 | 3 (1 to 9) | 1.27 (0.56 to 2.91) | 0 | Low |
+| TCbHP | 1.14 (0.63 to 2.12) | 0.45 to 3.01 | 68 | 4 (2 to 7) | 1.13 (0.75 to 1.69) | 2 | Low |
+| SHR-A1811 | 1.08 (0.36 to 3.40) | 0.29 to 4.16 | 63 | 5 (1 to 10) | 1.07 (0.47 to 2.40) | 0 | Low |
+| T-DM1+P | 0.84 (0.37 to 2.14) | 0.27 to 2.81 | 47 | 7 (2 to 9) | 0.83 (0.46 to 1.49) | 0 | Low |
+| T-DXd | 0.58 (0.26 to 1.30) | 0.20 to 1.75 | 29 | 8 (3 to 11) | 0.59 (0.37 to 0.94) | 1 | Moderate |
+| TH | 0.55 (0.22 to 1.49) | 0.17 to 1.97 | 27 | 9 (4 to 10) | 0.55 (0.28 to 1.07) | 0 | Low |
+| TP | 0.43 (0.14 to 1.35) | 0.11 to 1.68 | 18 | 10 (5 to 11) | 0.43 (0.18 to 0.98) | 0 | Low |
+| HP (chemotherapy-free) | 0.23 (0.10 to 0.54) | 0.08 to 0.72 | 2 | 11 (10 to 11) | 0.24 (0.14 to 0.44) | 0 | Moderate |
 
 {{< pagebreak >}}
 
@@ -57,3 +57,5 @@ ITT=intention to treat.
 | Excluding response-adapted trials | 0.58 (0.20 to 1.80) | 1.60 (0.53 to 4.81) |
 | Excluding counts derived from percentages | 0.59 (0.26 to 1.35) | 1.60 (0.72 to 3.62) |
 | Excluding China-only trials | 0.59 (0.19 to 1.81) | 1.61 (0.54 to 4.88) |
+| Empirical prior, Turner 2015 (post hoc) | 0.59 (0.31 to 1.12) | 1.60 (0.84 to 3.05) |
+| Empirical prior, Turner 2012 (post hoc) | 0.59 (0.33 to 1.04) | 1.60 (0.90 to 2.84) |

@@ -1,8 +1,8 @@
 # PRISMA flow QC
 
-- Size: 7.10 x 4.98 in at 300 dpi
+- Size: 7.10 x 6.04 in at 300 dpi
 - Box overlaps: 0
-- Text width / box width: min 0.39, max 1.00 (below ~0.55 means a box is too wide for its text)
+- Text width / box width: min 0.42, max 1.00 (below ~0.55 means a box is too wide for its text)
 - Count checks: pass
 
 Visual checklist (inspect the PNG; fix and re-render until all pass):

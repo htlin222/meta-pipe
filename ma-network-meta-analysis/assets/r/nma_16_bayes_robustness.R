@@ -1,0 +1,141 @@
+# =============================================================================
+# nma_16_bayes_robustness.R — current-practice additions to the arm-level Bayesian NMA
+# =============================================================================
+# Run after nma_15_bayes_armlevel.R (main). Reads the saved main fit and adds what
+# recent methods guidance expects (ma-network-meta-analysis/references/nma-sota-methods.md):
+#   1. 95% prediction intervals (PrI) for every contrast vs the reference and for chosen pairs
+#   2. median rank with 95% CrI (not only SUCRA / P(best))
+#   3. absolute effects per 1000 from a baseline risk (pooled reference arms)
+#   4. GRADE minimally contextualised classification against the reference (null threshold)
+#   5. unrelated mean effects (UME) model: DIC / residual deviance vs the consistency model,
+#      and the list of contrasts whose inconsistency cannot be assessed (no independent loop)
+#   6. empirical heterogeneity priors (Turner 2015 and 2012) as additional sensitivity models,
+#      written in the same table format as the nma_15 runs (tags turner15, turner12)
+#
+# Usage (from 06_analysis/):  Rscript nma_16_bayes_robustness.R [infile] [tag=main]
+# Environment: NMA_REF_TREAT, NMA_SMALL_VALUES, NMA_LABELS (as nma_15), NMA_SEED,
+#   NMA_PAIRS       extra contrasts for PrI, "A:B,C:D" (A vs B), default none
+#   NMA_TURNER      "yes" (default) to fit the empirical-prior models; "no" to skip
+#   NMA_TURNER15    "mu,sigma" of log(tau^2) for the Turner 2015 category (default -2.29,1.58:
+#                   signs/symptoms reflecting continuation/end of condition, pharma vs pharma)
+#   NMA_TURNER12    "outcome,comparison" for gemtc::mtc.hy.empirical.lor (default semi-objective,pharma-pharma)
+# State in the protocol which prior is primary BEFORE fitting; if chosen afterwards, report it as post hoc.
+# =============================================================================
+suppressPackageStartupMessages({ library(gemtc); library(dplyr); library(readr) })
+args <- commandArgs(trailingOnly = TRUE)
+infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"
+tag    <- if (length(args) >= 2) args[2] else "main"
+set.seed(as.integer(Sys.getenv("NMA_SEED", "20260101")))
+dir.create("tables", showWarnings = FALSE)
+
+fit <- readRDS(sprintf("bayes_fit_%s.rds", tag)); res <- fit$res; net <- fit$net
+d0 <- read_csv(infile, show_col_types = FALSE)
+trts <- as.character(net$treatments$id)
+lab <- setNames(trts, trts)
+lf <- Sys.getenv("NMA_LABELS", "")
+if (nzchar(lf) && file.exists(lf)) { L <- read_csv(lf, show_col_types = FALSE); lab[L$treatment] <- L$label }
+REF <- Sys.getenv("NMA_REF_TREAT", trts[1])
+DIRN <- if (tolower(Sys.getenv("NMA_SMALL_VALUES", "undesirable")) == "desirable") -1 else 1
+q3 <- function(x) quantile(x, c(.5, .025, .975), names = FALSE)
+
+# --- posterior draws of every contrast vs REF (log OR), and of tau ------------------
+rel <- relative.effect(res, t1 = REF, preserve.extra = FALSE)
+S <- as.matrix(rel$samples)
+S <- S[, grepl("^d\\.", colnames(S)), drop = FALSE]
+colnames(S) <- sub(paste0("^d\\.", REF, "\\."), "", colnames(S))
+tau <- if (res$model$linearModel == "random") as.matrix(res$samples)[, "sd.d"] else rep(0, nrow(S))
+pred <- function(x) x + rnorm(length(x), 0, tau)   # predictive draw for a new trial
+
+# 1. prediction intervals vs REF and for chosen pairs ---------------------------------
+row_of <- function(name, x, comp) {
+  a <- q3(exp(x)); p <- q3(exp(pred(x)))
+  data.frame(contrast = name, comparator = comp, OR = a[1], CrI_lo = a[2], CrI_hi = a[3], PrI_lo = p[2], PrI_hi = p[3])
+}
+pi_tab <- bind_rows(lapply(colnames(S), function(t) row_of(lab[t], S[, t], lab[REF])))
+pairs <- strsplit(strsplit(Sys.getenv("NMA_PAIRS", ""), ",")[[1]], ":")
+getd <- function(t) if (t == REF) rep(0, nrow(S)) else S[, t]
+for (pr in pairs) if (length(pr) == 2 && all(pr %in% trts))
+  pi_tab <- bind_rows(pi_tab, row_of(lab[pr[1]], getd(pr[1]) - getd(pr[2]), lab[pr[2]]))
+write_csv(pi_tab, sprintf("tables/bayes_prediction_%s.csv", tag))
+
+# 2. median rank with 95% CrI ---------------------------------------------------------
+D <- cbind(0, S); colnames(D)[1] <- REF
+rk <- t(apply(DIRN * D, 1, function(v) rank(-v, ties.method = "random")))
+rank_tab <- data.frame(treatment = colnames(D), label = lab[colnames(D)],
+                       median_rank = apply(rk, 2, median),
+                       rank_lo = apply(rk, 2, quantile, .025), rank_hi = apply(rk, 2, quantile, .975)) |>
+  arrange(median_rank)
+write_csv(rank_tab, sprintf("tables/bayes_rank_ci_%s.csv", tag))
+
+# 3. absolute effects per 1000 (baseline = pooled reference arms, logit scale) -------------
+ra <- d0 |> filter(treatment == REF)
+base_logit <- if (nrow(ra)) qlogis(sum(ra$event) / sum(ra$n)) else NA
+abs_tab <- if (is.na(base_logit)) NULL else bind_rows(lapply(colnames(D), function(t) {
+  p <- plogis(base_logit + D[, t]); r <- q3(1000 * (p - plogis(base_logit)))
+  data.frame(treatment = t, label = lab[t], risk_per_1000 = round(1000 * median(p)),
+             diff_per_1000 = round(r[1]), diff_lo = round(r[2]), diff_hi = round(r[3]))
+}))
+if (!is.null(abs_tab)) {
+  abs_tab$baseline_per_1000 <- round(1000 * plogis(base_logit))
+  write_csv(abs_tab, sprintf("tables/bayes_absolute_%s.csv", tag))
+}
+
+# 4. GRADE minimally contextualised classification vs REF (null as threshold) ----------
+#    Category 1 = more effective than REF (CrI excludes null in the favourable direction),
+#    category 2 = not convincingly different from REF, category 3 = less effective than REF.
+#    Certainty must be attached from GRADE/CINeMA before the categories are reported.
+cls <- pi_tab[pi_tab$comparator == lab[REF], ] |>
+  mutate(category = ifelse(DIRN * log(CrI_lo) > 0 & DIRN * log(CrI_hi) > 0, "More effective than reference",
+                    ifelse(DIRN * log(CrI_lo) < 0 & DIRN * log(CrI_hi) < 0, "Less effective than reference",
+                           "Not convincingly different from reference")))
+write_csv(cls |> select(contrast, OR, CrI_lo, CrI_hi, category), sprintf("tables/bayes_grade_categories_%s.csv", tag))
+
+# 5. UME model and contrasts without an independent loop ----------------------------------
+hy <- res$model$hy.prior
+ume <- tryCatch(mtc.run(mtc.model(net, likelihood = "binom", link = "logit", type = "ume",
+                                  linearModel = res$model$linearModel, n.chain = 4, hy.prior = hy),
+                        n.adapt = 5000, n.iter = 30000, thin = 10), error = function(e) NULL)
+dev <- function(r) c(Dbar = unname(r$deviance$Dbar), pD = unname(r$deviance$pD), DIC = unname(r$deviance$DIC))
+inc <- data.frame(model = c("consistency", "UME"),
+                  rbind(dev(res), if (!is.null(ume)) dev(ume) else c(NA, NA, NA)),
+                  data_points = sum(!is.na(d0$event)))
+# comparisons that node-splitting can test; every other comparison involving a node reached only
+# through one trial (degree-1 in the trial graph) cannot be checked for inconsistency
+splittable <- tryCatch(mtc.nodesplit.comparisons(net), error = function(e) data.frame(t1 = character(), t2 = character()))
+by_trial <- split(as.character(net$data.ab$treatment), net$data.ab$study)
+ntrials <- sapply(trts, function(t) sum(sapply(by_trial, function(s) t %in% s)))
+spur <- names(ntrials)[ntrials == 1]
+attr_txt <- sprintf("splittable: %s | nodes informed by a single trial (inconsistency not assessable): %s",
+                    paste(sprintf("%s vs %s", lab[as.character(splittable$t1)], lab[as.character(splittable$t2)]), collapse = "; "),
+                    paste(lab[spur], collapse = ", "))
+write_csv(inc, sprintf("tables/bayes_ume_%s.csv", tag))
+writeLines(attr_txt, sprintf("tables/bayes_inconsistency_scope_%s.txt", tag))
+
+# 6. empirical heterogeneity priors as sensitivity models -------------------------------
+write_run <- function(r, newtag) {
+  s <- summary(relative.effect(r, t1 = REF, preserve.extra = FALSE))$summaries$quantiles
+  fx <- data.frame(param = rownames(s), lo = s[, "2.5%"], md = s[, "50%"], hi = s[, "97.5%"]) |>
+    filter(grepl("^d\\.", param)) |>
+    mutate(treatment = sub(paste0("^d\\.", REF, "\\."), "", param), OR = exp(md), OR_lo = exp(lo), OR_hi = exp(hi))
+  rp <- rank.probability(r, preferredDirection = DIRN)
+  sucra <- apply(rp, 1, function(p) { k <- length(p); sum(cumsum(p)[-k]) / (k - 1) })
+  rkk <- data.frame(treatment = rownames(rp), SUCRA = round(sucra, 3), P_best = round(rp[, 1], 3))
+  write_csv(left_join(fx, rkk, by = "treatment") |> select(treatment, OR, OR_lo, OR_hi, SUCRA, P_best),
+            sprintf("tables/bayes_or_vs_ref_%s.csv", newtag))
+  write_csv(rkk, sprintf("tables/bayes_sucra_%s.csv", newtag))
+  tq <- q3(as.matrix(r$samples)[, "sd.d"])
+  writeLines(sprintf("tau median %.3f (95%% CrI %.3f to %.3f); PSRF %.3f", tq[1], tq[2], tq[3], gelman.diag(r$samples)$mpsrf),
+             sprintf("tables/bayes_tau_%s.txt", newtag))
+}
+if (tolower(Sys.getenv("NMA_TURNER", "yes")) == "yes" && res$model$linearModel == "random") {
+  t15 <- as.numeric(strsplit(Sys.getenv("NMA_TURNER15", "-2.29,1.58"), ",")[[1]])
+  t12 <- strsplit(Sys.getenv("NMA_TURNER12", "semi-objective,pharma-pharma"), ",")[[1]]
+  pri <- list(turner15 = mtc.hy.prior("var", "dlnorm", t15[1], 1 / t15[2]^2),   # dlnorm takes a precision
+              turner12 = mtc.hy.empirical.lor(t12[1], t12[2]))
+  for (nm in names(pri)) {
+    r <- mtc.run(mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random", n.chain = 4, hy.prior = pri[[nm]]),
+                 n.adapt = 5000, n.iter = 50000, thin = 10)
+    write_run(r, nm)
+  }
+}
+cat("robustness outputs written for", tag, "\n")

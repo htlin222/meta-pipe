@@ -1,46 +1,46 @@
 # Figures {.unnumbered}
 
-![PRISMA 2020 flow diagram of study selection. Records were identified in two search rounds of PubMed and Scopus; ClinicalTrials.gov results, the pertuzumab label and meeting reports supplied outcome data only.](figures/prisma_flow.png){#fig-prisma width=95%}
+![PRISMA 2020 flow diagram of study selection. Records were identified in two search rounds of PubMed and Scopus; ClinicalTrials.gov results, the pertuzumab label and meeting reports supplied outcome data only. Counts of reports and of trials are given separately because several trials had more than one report.](figures/prisma_flow.png){#fig-prisma width=95%}
 
 {{< pagebreak >}}
 
-![Network of randomised neoadjuvant trials in HER2 positive early breast cancer. Node size is proportional to the number of randomised patients and line width to the number of trials. The two T-DXd nodes are connected to the network only through DESTINY-Breast11.](figures/fig1_network.png){#fig-network width=90%}
+![Network of randomised neoadjuvant trials in HER2 positive early breast cancer. Node size is proportional to the number of randomised patients and line width to the number of trials. The two T-DXd nodes are connected to the network only through DESTINY-Breast11. Anthracycline-THP=anthracycline based chemotherapy followed by THP; HP=trastuzumab and pertuzumab without chemotherapy; SHR-A1811=trastuzumab rezetecan; TCbHP=docetaxel, carboplatin, trastuzumab and pertuzumab; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab; T-DM1=trastuzumab emtansine; T-DM1+P=T-DM1 plus pertuzumab; TH=taxane and trastuzumab; TP=taxane and pertuzumab.](figures/fig1_network.png){#fig-network width=90%}
 
 {{< pagebreak >}}
 
-![Network estimates of pCR for each regimen compared with anthracycline based chemotherapy followed by THP (Bayesian random effects model). Squares show odds ratios and lines 95% credible intervals (CrI); the diamond marks the reference regimen. An odds ratio above 1 favours the listed regimen. SUCRA=surface under the cumulative ranking curve.](figures/bayes_forest_main.png){#fig-forest width=95%}
+![Network estimates of pCR for each regimen compared with anthracycline based chemotherapy followed by THP (Bayesian random effects model). Squares show odds ratios and lines 95% credible intervals (CrI); the diamond marks the reference regimen. An odds ratio above 1 favours the listed regimen. pCR=pathological complete response; SUCRA=surface under the cumulative ranking curve; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab. Other regimen abbreviations as in @fig-network.](figures/bayes_forest_main.png){#fig-forest width=95%}
 
 {{< pagebreak >}}
 
-![Sensitivity analyses for the two T-DXd regimens. Odds ratios for pCR compared with anthracycline based chemotherapy followed by THP in the main and seven sensitivity analyses (Bayesian models). Filled squares show T-DXd-THP and open squares T-DXd alone; lines are 95% credible intervals (CrI). ITT=intention to treat.](figures/sensitivity_forest.png){#fig-sens width=95%}
+![Sensitivity analyses for the two T-DXd regimens. Odds ratios for pCR compared with anthracycline based chemotherapy followed by THP in the main analysis and nine sensitivity analyses (Bayesian models), including two post hoc models with empirical heterogeneity priors (Turner 2015 and 2012). Filled squares show T-DXd-THP and open squares T-DXd alone; lines are 95% credible intervals (CrI). ITT=intention to treat; pCR=pathological complete response; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab.](figures/sensitivity_forest.png){#fig-sens width=95%}
 
 {{< pagebreak >}}
 
-![Risk of bias (RoB 2) for pCR by trial and domain. + indicates low risk and − some concerns; no trial was at high risk. DESTINY-Breast11 is assessed separately for its two T-DXd comparisons.](figures/rob2_traffic_light.png){#fig-rob width=85%}
+![Risk of bias (RoB 2) for pCR by trial and domain. + indicates low risk and − some concerns; no trial was at high risk. DESTINY-Breast11 is assessed separately for its two T-DXd comparisons. Domains: D1=randomisation process; D2=deviations from intended interventions; D3=missing outcome data; D4=measurement of the outcome; D5=selection of the reported result. pCR=pathological complete response; RoB 2=Cochrane risk of bias tool for randomised trials, version 2; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab.](figures/rob2_traffic_light.png){#fig-rob width=85%}
 
 {{< pagebreak >}}
 
 # Supplementary figures {.unnumbered}
 
-**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1.
+**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1. Regimens are ordered by P-score. Regimen abbreviations as in @fig-network.
 
 ![](figures/fig2_league.png){width=100%}
 
 {{< pagebreak >}}
 
-**Supplementary figure S2.** Rankograms from the primary Bayesian model, ordered by SUCRA. Bars show the probability of each rank (rank 1=highest pCR) and the line the cumulative probability.
+**Supplementary figure S2.** Rankograms from the primary Bayesian model, ordered by SUCRA. Bars show the probability of each rank (rank 1=highest pCR) and the line the cumulative probability. pCR=pathological complete response; SUCRA=surface under the cumulative ranking curve; regimen abbreviations as in @fig-network.
 
 ![](figures/bayes_rankogram_main.png){width=95%}
 
 {{< pagebreak >}}
 
-**Supplementary figure S3.** Node splitting in the primary Bayesian model: direct (filled squares), indirect (open squares) and network (diamonds) odds ratios with 95% credible intervals for the four comparisons that could be split, with the P value for inconsistency.
+**Supplementary figure S3.** Node splitting in the primary Bayesian model: direct (filled squares), indirect (open squares) and network (diamonds) odds ratios with 95% credible intervals for the four comparisons that could be split, with the P value for inconsistency. Regimen abbreviations as in @fig-network.
 
 ![](figures/bayes_nodesplit_main.png){width=95%}
 
 {{< pagebreak >}}
 
-**Supplementary figure S4.** Comparison adjusted funnel plot. Each point is a trial specific estimate centred on the pooled estimate for its comparison; dashed lines show the pseudo 95% confidence region.
+**Supplementary figure S4.** Comparison adjusted funnel plot. Each point is a trial specific estimate centred on the pooled estimate for its comparison; dashed lines show the pseudo 95% confidence region, and the Egger test P value is shown.
 
 ![](figures/figS3_funnel.png){width=65%}
 

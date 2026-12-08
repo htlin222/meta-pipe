@@ -1,0 +1,12 @@
+treatment,label,median_rank,rank_lo,rank_hi
+TDXd_THP,T-DXd-THP,2,1,8
+TDM1,T-DM1,3,1,9
+THP,THP,3,1,6
+TCbHP,TCbHP,4,2,7
+A_HP,Anthracycline-THP,5,2,8
+SHRA1811,SHR-A1811,5,1,10
+TDM1P,T-DM1+P,7,2,9
+TDXd,T-DXd,8,3,11
+TH,TH,9,4,10
+TP,TP,10,5,11
+HP,HP (chemotherapy-free),11,10,11

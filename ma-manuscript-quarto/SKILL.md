@@ -183,6 +183,8 @@ Once the outline is approved, write each section following it exactly.
     - Include all statistical analysis sub-items.
     - Reference traceability table and PRISMA flow.
     - **Checkpoint**: verify every Methods paragraph maps to an outline checkbox.
+    - Network meta-analysis: report the items in `ma-network-meta-analysis/references/nma-sota-methods.md` that were done (prior and its source, prediction intervals, UME/node-splitting, rank uncertainty, absolute effects, certainty framework) and say which were not and why. Label any analysis chosen after seeing the data as post hoc.
+    - If a large language model screened or extracted, say so in Methods: the task, the human check (dual review, adjudication) and agreement statistics. Give the tool and version in the form the journal asks for (RAISE guidance).
 
 17. **Write Results** (`03_results.qmd`):
     - Follow outline Section 4.4 in the specified writing order.

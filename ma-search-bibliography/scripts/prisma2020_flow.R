@@ -26,8 +26,11 @@
 #     excluded_reports: {"Reason A": 8, "Reason B": 5}
 #     excluded_unit?: "reports"                 # e.g. "trials" if counted by trial
 #   other?:                                     # "identification via other methods"
-#     sources: ["Registry results", "Regulatory labels"]
+#     sources: {"Registry records": 1}           # named counts (PRISMA 2020 wants n per source)
 #     note?: "outcome data only"
+#     lines?: [...]                              # free text instead of sources/note
+#   (if excluded_unit is not "reports": excluded_reports_n = reports excluded, assessed_studies,
+#    included_studies are checked so report and study counts both reconcile)
 #   included:                                   # one entry per paragraph
 #     - "14 RCTs (35 reports) in the network meta-analysis"
 #     - "2 studies in the narrative synthesis"
@@ -44,7 +47,8 @@ S <- read_yaml(args[1]); out <- args[2]
 dir.create(dirname(out), showWarnings = FALSE, recursive = TRUE)
 `%||%` <- function(a, b) if (is.null(a)) b else a
 fs <- S$font_size %||% 8.5; W <- S$width_in %||% 7.1; dpi <- S$dpi %||% 300
-fmt <- function(n) formatC(n, big.mark = ",", format = "d")
+# BMJ number style: no separator up to 9999, thin space from 10 000
+fmt <- function(n) ifelse(abs(n) >= 10000, formatC(n, big.mark = "\u2009", format = "d"), formatC(n, format = "d"))
 items <- function(x) sprintf("%s\u00a0(n\u00a0=\u00a0%s)", names(x), vapply(x, fmt, ""))
 
 # ---- 1. Count checks --------------------------------------------------------
@@ -59,9 +63,12 @@ chk(Sc$screened - Sc$excluded == nxt,
             if (is.null(Sc$sought)) "assessed" else "sought", nxt))
 if (!is.null(Sc$sought)) chk(Sc$sought - (Sc$not_retrieved %||% 0) == Sc$assessed,
     "sought - not retrieved != assessed")
-if (!is.null(S$included_reports) && (Sc$excluded_unit %||% "reports") == "reports")
-  chk(Sc$assessed - sum(unlist(Sc$excluded_reports)) == S$included_reports,
-      "assessed - excluded reports != included_reports")
+n_excl_rep <- if ((Sc$excluded_unit %||% "reports") == "reports") sum(unlist(Sc$excluded_reports)) else Sc$excluded_reports_n
+if (!is.null(S$included_reports) && !is.null(n_excl_rep))
+  chk(Sc$assessed - n_excl_rep == S$included_reports, "assessed - excluded reports != included_reports")
+if (!is.null(Sc$assessed_studies) && !is.null(S$included_studies) && (Sc$excluded_unit %||% "reports") != "reports")
+  chk(Sc$assessed_studies - sum(unlist(Sc$excluded_reports)) == S$included_studies,
+      "assessed studies - excluded studies != included_studies (from databases)")
 
 # ---- 2. Box text ------------------------------------------------------------
 id_txt <- c(sprintf("Records identified from%s:", if (!is.null(I$note)) paste0(" (", I$note, ")") else ""),
@@ -79,8 +86,9 @@ unit <- Sc$excluded_unit %||% "reports"
 rows[[length(rows) + 1]] <- list(phase = "Screening",
   main = c("Reports assessed for eligibility", sprintf("(n = %s)", fmt(Sc$assessed)),
            if (!is.null(Sc$assessed_note)) Sc$assessed_note),
-  side = c(sprintf("%s%s excluded (n = %s):", toupper(substr(unit, 1, 1)), substring(unit, 2),
-                   fmt(sum(unlist(Sc$excluded_reports)))),
+  side = c(if (unit != "reports" && !is.null(Sc$excluded_reports_n))
+             sprintf("Reports excluded (n = %s), from %s %s:", fmt(Sc$excluded_reports_n), fmt(sum(unlist(Sc$excluded_reports))), unit)
+           else sprintf("%s%s excluded (n = %s):", toupper(substr(unit, 1, 1)), substring(unit, 2), fmt(sum(unlist(Sc$excluded_reports)))),
            paste0("  ", items(Sc$excluded_reports))))
 rows[[length(rows) + 1]] <- list(phase = "Included", main = unlist(S$included), side = NULL)
 has_other <- !is.null(S$other)
@@ -107,8 +115,10 @@ wrap <- function(lines, width) {           # greedy wrap; keeps leading indent o
   }))
 }
 side_lines <- unlist(lapply(rows, `[[`, "side"))
-other_lines <- if (has_other) c("Records identified from:", paste0("  ", unlist(S$other$sources)),
-                                if (!is.null(S$other$note)) paste0("(", S$other$note, ")"))
+other_lines <- if (!has_other) NULL else if (!is.null(S$other$lines)) unlist(S$other$lines) else
+  c("Records identified from:",
+    paste0("  ", if (!is.null(names(S$other$sources))) items(S$other$sources) else unlist(S$other$sources)),
+    if (!is.null(S$other$note)) paste0("(", S$other$note, ")"))
 # Column widths: search the split that (1) keeps every list item on one line,
 # (2) wraps as few headers as possible, (3) gives the shortest figure.
 layout_cost <- function(cw) {
@@ -180,7 +190,7 @@ render <- function() {
     hdr <- function(x0, x1, lab, fill) { grid.rect(x0, Y(m), x1 - x0, head_h, just = c("left", "top"), default.units = "in",
       gp = gpar(fill = fill, col = NA)); grid.text(lab, (x0 + x1) / 2, Y(m + head_h / 2), default.units = "in",
       gp = gpar(fontsize = fs, fontface = "bold")) }
-    hdr(m, x_side + cw[2], "Identification of studies via databases and registers", "#f3c969")
+    hdr(m, x_side + cw[2], if (is.null(I$registers)) "Identification of studies via databases" else "Identification of studies via databases and registers", "#f3c969")
     hdr(x_other, x_other + cw[3], "Via other methods", "#d9d9d9")
   }
   for (ph in unique(vapply(B, `[[`, "", "phase"))) {       # phase bars

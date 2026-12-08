@@ -5,8 +5,13 @@ FONT <- Sys.getenv("NMA_FONT", "Inter"); BASE <- 8.5
 r <- read_csv("../05_extraction/rob_and_tdxd/rob2.csv", show_col_types = FALSE)
 r <- r %>% filter(!grepl("I-SPY2|WSG-ADAPT-TP", trial))   # not in the network
 lv <- c("Low", "Some concerns", "High")
+# display names consistent with the other figures and the text
+relabel <- c("LiJJ2025 (SHR-A1811)" = "SHR-A1811 (Li 2025)",
+             "DESTINY-Breast11 (T-DXd-THP vs ddAC-THP)" = "DESTINY-Breast11 (T-DXd-THP vs anthracycline-THP)",
+             "DESTINY-Breast11 (T-DXd alone vs ddAC-THP)" = "DESTINY-Breast11 (T-DXd vs anthracycline-THP)")
+r$trial <- ifelse(r$trial %in% names(relabel), relabel[r$trial], r$trial)
 l <- r %>% select(trial, D1_randomisation:overall) %>% pivot_longer(-trial, names_to = "domain", values_to = "j") %>%
-  mutate(j = factor(j, levels = lv), trial = factor(trial, levels = rev(sort(unique(trial)))),
+  mutate(j = factor(j, levels = lv), trial = factor(trial, levels = rev(unique(trial)[order(tolower(unique(trial)))])),
          domain = factor(domain, levels = c("D1_randomisation", "D2_deviations", "D3_missing", "D4_measurement", "D5_selection", "overall"),
                          labels = c("D1", "D2", "D3", "D4", "D5", "Overall")))
 sym <- c(Low = "+", "Some concerns" = "-", High = "x")

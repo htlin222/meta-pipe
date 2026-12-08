@@ -4,7 +4,8 @@ suppressPackageStartupMessages({library(dplyr); library(readr); library(ggplot2)
 runs <- c(main = "Main analysis (random effects, ITT)", fixed = "Fixed effect", hn05 = "Half-normal(0, 0.5) heterogeneity prior",
           evaluable = "Evaluable-patient denominators", noTDXdmono = "Excluding T-DXd monotherapy arm",
           noadaptive = "Excluding response-adapted trials",
-          noderived = "Excluding counts derived from percentages", noChina = "Excluding China-only trials")
+          noderived = "Excluding counts derived from percentages", noChina = "Excluding China-only trials",
+          turner15 = "Empirical prior, Turner 2015 (post hoc)", turner12 = "Empirical prior, Turner 2012 (post hoc)")
 tab <- bind_rows(lapply(names(runs), function(t) {
   read_csv(sprintf("tables/bayes_or_vs_ref_%s.csv", t), show_col_types = FALSE) %>%
     filter(treatment %in% c("TDXd_THP", "TDXd")) %>% mutate(analysis = runs[[t]], key = t)

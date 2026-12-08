@@ -24,6 +24,11 @@
 suppressPackageStartupMessages({ library(ggplot2); library(readr); library(dplyr); library(patchwork) })
 env <- function(k, d) { v <- Sys.getenv(k); if (nzchar(v)) v else d }
 tag   <- commandArgs(trailingOnly = TRUE)[1]; if (is.na(tag)) tag <- "main"
+# BMJ numbers: true minus sign, no separator up to 9999, thin space from 10 000
+num_bmj <- function(b) {
+  out <- ifelse(abs(b) >= 10000, formatC(abs(b), big.mark = "\u2009", format = "d"), format(abs(b), scientific = FALSE, trim = TRUE, drop0trailing = TRUE))
+  ifelse(is.na(b), NA, paste0(ifelse(b < 0, "\u2212", ""), out))
+}
 OUT   <- env("NMA_OUTCOME", "event")
 DIRN  <- if (env("NMA_SMALL_VALUES", "undesirable") == "desirable") -1 else 1
 SEP   <- env("NMA_CI_SEP", " to "); if (SEP == "-") SEP <- "–"
@@ -166,7 +171,7 @@ long$panel <- factor(sprintf("%s\nR-hat %.2f", vapply(long$par, nice, ""), psrf[
 g4 <- ggplot(long, aes(iter, value, colour = chain)) + geom_line(linewidth = 0.12, alpha = 0.7) +
   facet_wrap(~ panel, ncol = 3, scales = "free_y") +
   scale_colour_manual(values = c("#1f3b57", "#c0392b", "#2e8b57", "#d4a017"), name = "Chain") +
-  scale_x_continuous(labels = function(b) format(b, big.mark = ",", scientific = FALSE)) +
+  scale_x_continuous(labels = num_bmj) + scale_y_continuous(labels = num_bmj) +
   labs(x = "Iteration", y = NULL) + thm +
   guides(colour = guide_legend(override.aes = list(linewidth = 0.8, alpha = 1))) +
   theme(strip.text = element_text(size = BASE - 1.5, face = "bold", lineheight = 0.95), axis.text = element_text(size = BASE - 2),

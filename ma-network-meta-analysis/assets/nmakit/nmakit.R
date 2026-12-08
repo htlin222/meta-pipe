@@ -52,6 +52,7 @@ nma_defaults <- function() list(
   style         = "lancet",      # lancet | bmj | heat  (journal house looks; see ma-network-meta-analysis/references/nma-figure-styles.md)
   colour_by     = NULL,          # forest markers: significance | certainty | none (default from style)
   digits        = 2,
+  number_style  = NULL,          # "bmj": full-stop decimals and "1.60 (0.72 to 3.52)" intervals in any style
   labels        = NULL,          # named vector: c(A = "Placebo", B = "Drug B") display names
   columns       = list(),        # explicit column mapping, e.g. list(study="trial", est="pfs_hr", lci="pfs_hr_lci", uci="pfs_hr_uci")
   scale         = list(),        # per-figure size multiplier, e.g. list(network = 1.2, league = 0.9)
@@ -703,6 +704,7 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
     stop("style must be lancet, bmj or heat"))
   if (!is.null(cfg$colour_by)) s$colour_by <- cfg$colour_by
   if (!is.null(cfg$network_order)) s$network_order <- cfg$network_order
+  if (identical(cfg$number_style, "bmj")) { s$dec <- "."; s$ci_sep_ratio <- " to "; s$ci_sep_diff <- " to " }
   s
 }
 
@@ -827,11 +829,17 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   cl <- lg$cells; n <- length(lg$order)
   full <- .lab(lg$order, cfg)
   # never wider than the journal text width: shrink cells (not the font) for big networks
-  cell <- min(if (n > 8) 0.66 else 0.8, (.journal_width(cfg$journal) - 0.2) / n) * scale
+  cell <- min(if (n > 8) 0.66 else 0.8, (.journal_width(cfg$journal) - 0.3) / n) * scale
   fs <- if (n > 8) max(5, cfg$base_size - 2.5) else max(5.5, min(7, cfg$base_size - 1))
   # Diagonal labels: use the full name, wrapped at spaces/hyphens to fit the cell; abbreviate
   # only names that cannot fit in 3 lines (never truncate to an ambiguous stub like "T-DM").
   fitted <- vapply(full, function(x) .fit_label(x, cell - 0.08, fs, font) %||% NA_character_, "")
+  dsize <- stats::setNames(rep(fs, length(full)), full)
+  for (k in which(is.na(fitted))) for (f in c(0.92, 0.85, 0.78) * fs) {   # shrink (>= 5 pt) before abbreviating
+    if (f < 5) break
+    z <- .fit_label(full[k], cell - 0.08, f, font)
+    if (!is.null(z)) { fitted[k] <- z; dsize[k] <- f; break }
+  }
   ab <- stats::setNames(full, full)
   if (any(is.na(fitted))) {
     short <- .abbrev(full[is.na(fitted)], max(st$abbrev, 4), st$lab_case)
@@ -846,7 +854,11 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   cl$ci2 <- ifelse(is.na(cl$TE), "", sprintf("(%s%s%s)", .fmtS(.tf(cl$lower, sm), d, st), sep, .fmtS(.tf(cl$upper, sm), d, st)))
   cl$txt <- ifelse(cl$part == "diag", wrapn(ab[as.character(cl$rowf)]),
             ifelse(cl$est2 == "", "\u2013", paste0(cl$est2, "\n", cl$ci2)))
+  # bold = interval excludes the null AS PRINTED (a bound that rounds to 1.00 / 0.00 is not bold)
+  rlo <- round(.tf(cl$lower, sm), d); rhi <- round(.tf(cl$upper, sm), d); nul <- if (.is_ratio(sm)) 1 else 0
+  cl$sig <- !is.na(cl$TE) & (rlo > nul | rhi < nul)
   cl$face <- ifelse(cl$part == "diag" | cl$sig, "bold", "plain")
+  cl$tsize <- ifelse(cl$part == "diag", dsize[as.character(cl$rowf)], fs)
   heat <- st$name == "heat"
   if (heat) { cl$face[cl$part == "direct" & !cl$sig] <- "italic"; cl$face[cl$part == "direct" & cl$sig] <- "bold.italic" }
   cl$fillcat <- c(diag = "Treatment", nma = "Network estimate (row vs column)", direct = "Direct estimate (row vs column)")[cl$part]
@@ -874,7 +886,7 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
       scale_fill_manual(values = fills, breaks = names(fills)[-1], name = NULL)
     txtcol <- ifelse(cl$part == "diag", "white", "black")
   }
-  p <- p + geom_text(aes(label = txt, fontface = face), colour = txtcol, size = fs / .pt, family = font, lineheight = 0.9) +
+  p <- p + geom_text(aes(label = txt, fontface = face, size = tsize / .pt), colour = txtcol, family = font, lineheight = 0.9) + scale_size_identity() +
     scale_y_discrete(limits = rev, expand = c(0, 0)) + scale_x_discrete(expand = c(0, 0)) +
     labs(x = NULL, y = NULL, caption = cap$text) +
     coord_fixed(clip = "off") + theme_void(base_family = font, base_size = cfg$base_size) +

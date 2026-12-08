@@ -7,21 +7,34 @@ identification:
 screening:
   screened: 492
   excluded: 415
+  sought: 77
+  not_retrieved: 0
   assessed: 77
-  assessed_note: "45 trials"
-  excluded_unit: "trials"
+  assessed_note: "(45 studies)"
+  assessed_studies: 45
+  excluded_unit: "studies"
+  excluded_reports_n: 40
   excluded_reports:
-    "Biosimilar or IV vs SC route": 8
-    "One arm maps to a network node": 8
-    "All arms in the same node": 5
+    "Biosimilar, or intravenous vs subcutaneous route": 8
+    "Only one arm maps to a network node": 8
+    "All arms map to the same node": 5
     "No arm maps to a network node": 4
     "Pooled or secondary analyses only": 4
     "No observed pCR counts (I-SPY2)": 1
 other:
-  sources: ["ClinicalTrials.gov results", "Regulatory label (FDA)", "Meeting reports"]
-  note: "outcome data only"
+  lines:
+    - "Records identified from:"
+    - "  ClinicalTrials.gov (n = 1)"
+    - "Study included: TALENT"
+    - "Outcome data only (no new studies):"
+    - "  ClinicalTrials.gov results"
+    - "  Regulatory label"
+    - "  Meeting reports"
+included_reports: 37
+included_studies: 15
 included:
+  - "Studies included (n = 16; 38 reports and records)"
   - "Network meta-analysis:"
-  - "  14 RCTs (35 reports); 31 arms, 5,471 patients"
+  - "  14 randomised trials (35 reports); 31 arms, 5471 patients"
   - "Narrative synthesis of T-DXd outside the network:"
   - "  I-SPY2.2 (2 reports); TALENT (registry record)"

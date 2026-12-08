@@ -18,6 +18,7 @@ opt_list <- list(
   optparse::make_option("--outcome"), optparse::make_option("--mid", type = "double"),
   optparse::make_option("--figures"), optparse::make_option("--extras"), optparse::make_option("--formats"),
   optparse::make_option("--journal"), optparse::make_option("--style", help = "lancet | bmj | heat"),
+  optparse::make_option("--number-style", dest = "number_style", help = "bmj: 1.60 (0.72 to 3.52) in any style"),
   optparse::make_option("--colour-by", dest = "colour_by", help = "significance | certainty | none"), optparse::make_option("--dpi", type = "integer"),
   optparse::make_option("--font"), optparse::make_option("--base-size", dest = "base_size", type = "double"),
   optparse::make_option("--labels", help = "JSON object, e.g. '{\"A\":\"Placebo\"}'"),

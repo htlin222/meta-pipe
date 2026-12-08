@@ -3,7 +3,7 @@ import pandas as pd
 from pathlib import Path
 P = Path(__file__).resolve().parent.parent
 LAB = {'TDXd_THP': 'T-DXd-THP', 'TDXd': 'T-DXd', 'A_HP': 'Anthracycline-THP', 'TCbHP': 'TCbHP', 'THP': 'THP', 'TDM1P': 'T-DM1+P',
-       'TDM1': 'T-DM1', 'HP': 'HP', 'TH': 'TH', 'TP': 'TP', 'SHRA1811': 'SHR-A1811'}
+       'TDM1': 'T-DM1', 'HP': 'HP (chemotherapy-free)', 'TH': 'TH', 'TP': 'TP', 'SHRA1811': 'SHR-A1811'}
 KEY = {'DESTINY-Breast11': 'HarbeckN202641130363', 'NeoSphere': 'GianniL201222153890', 'TRYPHAENA': 'SchneeweissA201323704196',
        'KRISTINE': 'HurvitzSA201829175149', 'TRAIN-2': 'vanRamshorstMS201830413379', 'PREDIX HER2': 'HatschekT202134165503',
        'PHERGain': 'PrezGarcaJM202134019819', 'neoCARHP': 'GaoHF202641576297', 'Neo-peaks (JBCRG20)': 'MasudaN202031953696',
@@ -36,16 +36,21 @@ for t, g in a.groupby('trial', sort=False):
 t1 = pd.DataFrame(rows).sort_values('Year')
 
 fx = pd.read_csv(P / '06_analysis/tables/bayes_or_vs_ref_main.csv')
+pi = pd.read_csv(P / '06_analysis/tables/bayes_prediction_main.csv')
+pi = pi[pi.comparator == 'Anthracycline-THP'].set_index('contrast')
+rk = pd.read_csv(P / '06_analysis/tables/bayes_rank_ci_main.csv').set_index('treatment')
 fq = pd.read_csv(P / '06_analysis/nmakit/tables/effects_vs_reference.csv')
-fq['node'] = fq.treatment.map({v: k for k, v in LAB.items()})
+RAW = {**LAB, 'HP': 'HP'}  # names as used in the nmakit input
+fq['node'] = fq.treatment.map({v: k for k, v in RAW.items()})
 cin = pd.read_csv(P / '06_analysis/nmakit/tables/cinema_preassessment.csv')
 def conf(n):
-    lab = LAB[n]; m = cin[cin.comparison.isin([f'{lab} vs Anthracycline-THP', f'Anthracycline-THP vs {lab}'])]
+    lab = RAW[n]; m = cin[cin.comparison.isin([f'{lab} vs Anthracycline-THP', f'Anthracycline-THP vs {lab}'])]
     return m.confidence.iloc[0] if len(m) else ''
 t2 = pd.DataFrame({'Regimen (vs anthracycline-THP)': fx.treatment.map(LAB),
                    'Bayesian OR (95% CrI)': [f"{r.OR:.2f} ({r.OR_lo:.2f} to {r.OR_hi:.2f})" for r in fx.itertuples()],
+                   '95% PrI': [f"{pi.loc[LAB[t], 'PrI_lo']:.2f} to {pi.loc[LAB[t], 'PrI_hi']:.2f}" for t in fx.treatment],
                    'SUCRA, %': (100 * fx.SUCRA).round(0).astype(int),
-                   'P(best), %': (100 * fx.P_best).round(1),
+                   'Median rank (95% CrI)': [f"{rk.loc[t, 'median_rank']:.0f} ({rk.loc[t, 'rank_lo']:.0f} to {rk.loc[t, 'rank_hi']:.0f})" for t in fx.treatment],
                    'Frequentist OR (95% CI)': [fq.loc[fq.node == n, 'effect'].iloc[0].replace('–', ' to ').replace(' - ', ' to ') for n in fx.treatment],
                    'Direct trials': [int(fq.loc[fq.node == n, 'k_direct'].iloc[0]) for n in fx.treatment],
                    'Confidence (CINeMA pre-assessment)': [conf(n) for n in fx.treatment]})
@@ -70,9 +75,9 @@ pCR=ypT0/is ypN0 with intention-to-treat denominators; the two anthracycline con
 
 **Table 2 | Network estimates of pathological complete response for each regimen compared with anthracycline based chemotherapy followed by THP**
 
-Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. CI=confidence interval; CrI=credible interval; SUCRA=surface under the cumulative ranking curve; P(best)=probability of being the best regimen. Confidence ratings are an automated CINeMA pre-assessment covering four of six domains.
+Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. CI=confidence interval; CrI=credible interval; PrI=prediction interval (expected effect in a new trial); SUCRA=surface under the cumulative ranking curve; rank 1=highest pCR. Confidence ratings are an automated CINeMA pre-assessment covering four of six domains.
 
-{md(t2, [16, 16, 7, 7, 16, 7, 14])}
+{md(t2, [14, 14, 11, 6, 10, 14, 6, 12])}
 
 {{{{< pagebreak >}}}}
 

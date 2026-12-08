@@ -17,6 +17,7 @@ Analyze extracted data comparing three or more treatments using network meta-ana
 - **SUCRA + rankogram**: Most familiar ranking presentation for reviewers; produced directly from posterior distributions
 - **CINeMA (GRADE for NMA)**: More important than method choice — top reviewer concern after inconsistency and transitivity
 - **Frequentist sensitivity**: Run netmeta once, place in supplement; if results agree (almost always), one sentence establishes robustness
+- **Current-practice checklist**: [`references/nma-sota-methods.md`](references/nma-sota-methods.md) lists what recent BMJ/Lancet/JAMA NMAs and methods guidance expect (prediction intervals, empirical heterogeneity priors, UME model, median rank with 95% CrI, absolute effects per 1000, GRADE minimally contextualised categories, full CINeMA, ROB-MEN, threshold analysis, LLM transparency). Read it before writing the protocol; whatever cannot be done with the data goes into the limitations
 
 ## When to Use
 
@@ -110,6 +111,7 @@ Report both rounds in the PRISMA flow diagram.
 
 - `assets/r/` provides 10 scaffolded NMA R scripts (nma_01 through nma_10).
 - `assets/r/nma_15_bayes_armlevel.R` — one-file Bayesian NMA for arm-level binary data (study, treatment, event, n): ORs vs reference, SUCRA/P(best), league table, forest, rankogram, convergence summary, node-splitting. Configured with `NMA_REF_TREAT`, `NMA_SMALL_VALUES`, `NMA_OUTCOME`, `NMA_LABELS`. `assets/r/nma_15_run_sensitivity.sh` runs the fixed-effect and half-normal-prior models plus one model per `05_extraction/nma_input_sens_<tag>.csv`. Use it instead of nma_01–10 when the outcome is a binary response with arm-level counts.
+- `assets/r/nma_16_bayes_robustness.R` — run after nma_15 (reads `bayes_fit_<tag>.rds`, no refit of the main model): 95% prediction intervals vs the reference and for `NMA_PAIRS` ("A:B,C:D"), median rank with 95% CrI, absolute effects per 1000 (baseline = pooled reference arms), GRADE minimally contextualised categories, UME model DIC vs consistency, the list of nodes informed by one trial (inconsistency not assessable), and two empirical-prior sensitivity models (Turner 2015 `NMA_TURNER15`="mu,sigma", Turner 2012 `NMA_TURNER12`; tags `turner15`, `turner12`; skip with `NMA_TURNER=no`). Declare in the protocol which prior is primary; otherwise label these models post hoc.
 - `assets/r/nma_15_bayes_figures.R` — journal-style Bayesian figures drawn only from the saved outputs of nma_15 (no refit): table-style forest with "OR (95% CrI)" and SUCRA columns, rankograms ordered by SUCRA, node-split forest, per-parameter trace plots with R-hat. `Rscript nma_15_bayes_figures.R <tag>` with `NMA_REF_TREAT`, `NMA_LABELS` (CSV treatment,label), `NMA_OUTCOME`, `NMA_CI_SEP` (default " to ", BMJ style). Then run the figure review loop (`ma-publication-quality/references/figure-review-protocol.md`).
 - `tooling/setup/install_nma_r_deps.R` — installs gemtc/rjags/netmeta and friends, handling the JAGS-4 vs rjags-5 mismatch and the netmeta Bioconductor dependency.
 - `references/nma-overview.md` — when to use NMA vs pairwise MA.
@@ -118,6 +120,7 @@ Report both rounds in the PRISMA flow diagram.
 - `references/nma-package-comparison.md` — gemtc vs netmeta vs multinma.
 - `references/nma-assumptions.md` — transitivity, consistency, homogeneity assessment.
 - `references/nma-oncology-tte.md` — oncology time-to-event NMA: PH testing, Guyot IPD reconstruction, multinma M-splines, RMST.
+- nmakit number style: `run_nma.R --number-style bmj` (or `number_style = "bmj"`) writes intervals as "1.60 (0.72 to 3.52)" with a full stop as the decimal mark, whatever the figure `--style`.
 - `assets/nmakit/` — nmakit engine (`nmakit.R` API, `run_nma.R` JSON CLI, `selftest.R` 33 regression tests, `install_deps.R`, `examples/`). See `assets/nmakit/README.md`.
 - `assets/r/nma_14_publication_figures.R` — pipeline template that runs nmakit inside `06_analysis/`.
 - `references/nma-figure-styles.md` — Lancet/BMJ figure conventions taken from published open-access NMAs, plus the beading plot (Chiang 2024).

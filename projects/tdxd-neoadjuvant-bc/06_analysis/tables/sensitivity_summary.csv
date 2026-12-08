@@ -14,3 +14,7 @@ Excluding counts derived from percentages,TDXd_THP,1.60 (0.72 to 3.62),90
 Excluding counts derived from percentages,TDXd,0.59 (0.26 to 1.35),36
 Excluding China-only trials,TDXd_THP,1.61 (0.54 to 4.88),80
 Excluding China-only trials,TDXd,0.59 (0.19 to 1.81),30
+"Empirical prior, Turner 2015 (post hoc)",TDXd,0.59 (0.31 to 1.12),28
+"Empirical prior, Turner 2015 (post hoc)",TDXd_THP,1.60 (0.84 to 3.05),88
+"Empirical prior, Turner 2012 (post hoc)",TDXd,0.59 (0.33 to 1.04),28
+"Empirical prior, Turner 2012 (post hoc)",TDXd_THP,1.60 (0.90 to 2.84),89
