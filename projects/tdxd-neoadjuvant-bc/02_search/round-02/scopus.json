@@ -1,0 +1,1336 @@
+{
+  "query": "TITLE-ABS-KEY(breast AND (HER2 OR ERBB2 OR \"HER-2\") AND (neoadjuvant OR preoperative) AND (pertuzumab OR \"trastuzumab emtansine\" OR \"T-DM1\" OR \"trastuzumab deruxtecan\" OR \"T-DXd\") AND randomi* AND (pathologic* OR pCR)) AND PUBYEAR > 2009 AND LANGUAGE(english) AND (DOCTYPE(ar) OR DOCTYPE(cp))",
+  "retrieved": 148,
+  "timestamp": "2026-12-08T15:42:37.470281Z",
+  "entries": [
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105054337750",
+      "dc:title": "A deep learning radiomics model based on multiparametric MRI for predicting the efficacy of neoadjuvant chemotherapy in axillary lymph nodes of breast cancer",
+      "dc:creator": "Liu M.",
+      "prism:publicationName": "Magnetic Resonance Imaging",
+      "prism:coverDate": "2027-02-01",
+      "prism:doi": "10.1016/j.mri.2026.110823"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105055225700",
+      "dc:title": "Neoadjuvant concurrent or sequential anthracycline-containing chemotherapy and HER2-targeted agents for HER2-positive breast cancer: a randomized phase 2 study (METIS)",
+      "dc:creator": "Zheng Q.",
+      "prism:publicationName": "Signal Transduction and Targeted Therapy",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1038/s41392-026-02834-x"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105058148549",
+      "dc:title": "Pyrotinib plus epirubicin and cyclophosphamide followed by docetaxel and trastuzumab as neoadjuvant therapy for HER2-positive early breast cancer: A multicenter non-randomized phase II study",
+      "dc:creator": "Zhang X.",
+      "prism:publicationName": "BMC Medicine",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1186/s12916-026-05172-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105035695940",
+      "dc:title": "Tumor mutations predict HER2-targeted therapy resistance in primary HER2-positive breast cancer",
+      "dc:creator": "Van Mackelenbergh M.T.",
+      "prism:publicationName": "Npj Breast Cancer",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1038/s41523-026-00948-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105056426872",
+      "dc:title": "The landscape of cell surface target expression in treatment resistant early-stage breast cancer",
+      "dc:creator": "Karlsson P.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1007/s10549-026-08120-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105057147554",
+      "dc:title": "Identifying Predictive Biomarkers of Resistance in Patients With Breast Cancer",
+      "dc:creator": "Basu A.",
+      "prism:publicationName": "JCO Precision Oncology",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1200/PO-26-00242"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105051693241",
+      "dc:title": "Atezolizumab plus pertuzumab, trastuzumab, and chemotherapy in HER2-positive early breast cancer: final results of the phase III IMpassion050 trial",
+      "dc:creator": "Huober J.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.1016/j.esmoop.2026.108541"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105046355765",
+      "dc:title": "Final analysis of the FeDeriCa phase III study: long-term efficacy, safety and pharmacokinetics of the fixed-dose combination of pertuzumab and trastuzumab for subcutaneous injection, plus chemotherapy, in HER2-positive early breast cancer",
+      "dc:creator": "Jackisch C.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2026-08-01",
+      "prism:doi": "10.1016/j.esmoop.2026.108328"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041006029",
+      "dc:title": "Survival Analysis of the WSG TP-II Trial: Neoadjuvant Trastuzumab and Pertuzumab Plus Endocrine Therapy Versus Chemotherapy in Hormone Receptor\u2013Positive/Human Epidermal Growth Factor Receptor 2\u2013Positive Early Breast Cancer",
+      "dc:creator": "Gluz O.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-07-20",
+      "prism:doi": "10.1200/JCO-25-01047"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105038548857",
+      "dc:title": "The fixed-dose combination of pertuzumab and trastuzumab for subcutaneous injection in Chinese patients with HER2-positive early breast cancer: primary analysis of the phase III, randomized FDChina study",
+      "dc:creator": "Huang T.",
+      "prism:publicationName": "International Journal of Clinical Oncology",
+      "prism:coverDate": "2026-07-01",
+      "prism:doi": "10.1007/s10147-025-02935-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041649773",
+      "dc:title": "Neoadjuvant Taxane Plus Trastuzumab and Pertuzumab With or Without Carboplatin in Human Epidermal Growth Factor Receptor 2-Positive Breast Cancer: The Randomized Noninferiority Phase III neoCARHP Trial",
+      "dc:creator": "Gao H.F.",
+      "prism:publicationName": "Journal of Clinical Oncology Official Journal of the American Society of Clinical Oncology",
+      "prism:coverDate": "2026-06-10",
+      "prism:doi": "10.1200/JCO-25-02176"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041971329",
+      "dc:title": "Efficacy and safety of the pertuzumab biosimilar BCD-178 versus the originator pertuzumab in patients with HER2-positive locally advanced breast cancer: Results from the international, double-blind, randomized, phase III PREFER trial.",
+      "dc:creator": "Zhukova L.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.613"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041976669",
+      "dc:title": "Neoadjuvant toripalimab combined with inetetamab, pertuzumab, and nab-paclitaxel in HER2-positive breast cancer (TORCH): A phase II trial.",
+      "dc:creator": "Ni M.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.e12658"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041934418",
+      "dc:title": "Neoadjuvant pyrotinib vs pertuzumab therapy for HER2-positive early breast cancer: The HELEN HER-013 randomized clinical trial.",
+      "dc:creator": "Zhu J.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.509"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041977184",
+      "dc:title": "Predictors of pathologic complete response following neoadjuvant TCHP in HER2-positive breast cancer.",
+      "dc:creator": "Ghimirey N.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.e12519"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105032259477",
+      "dc:title": "Locoregional and symptomatic response to neoadjuvant dual HER2 blockade with chemotherapy in HER2-positive breast cancer: a pilot study",
+      "dc:creator": "Chowdhary G.S.",
+      "prism:publicationName": "Anti Cancer Drugs",
+      "prism:coverDate": "2026-04-01",
+      "prism:doi": "10.1097/CAD.0000000000001780"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023841757",
+      "dc:title": "Neoadjuvant trastuzumab deruxtecan alone or followed by paclitaxel, trastuzumab, and pertuzumab for high-risk HER2-positive early breast cancer (DESTINY-Breast11): a randomised, open-label, multicentre, phase III trial\u2606",
+      "dc:creator": "Harbeck N.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1016/j.annonc.2025.10.019"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023906695",
+      "dc:title": "Palbociclib plus letrozole versus weekly paclitaxel, both in combination with trastuzumab plus pertuzumab, as neoadjuvant treatment for patients with HR-positive/HER2-positive early breast cancer: primary results from the randomized phase II TOUCH trial (IBCSG 55-17)\u2606",
+      "dc:creator": "Malorni L.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1016/j.annonc.2025.10.016"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105027762584",
+      "dc:title": "Triple HER2 Blockade With Trastuzumab, Pertuzumab, and Pyrotinib Versus Dual HER2 Blockade in the Neoadjuvant Treatment of HER2-Positive Breast Cancer: A Randomized, Phase II Study",
+      "dc:creator": "Huang J.",
+      "prism:publicationName": "Medcomm",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1002/mco2.70611"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105055386536",
+      "dc:title": "Rilvegostomig Plus Trastuzumab-Deruxtecan for Early-Stage Breast Cancer: The I-SPY2.2 Randomized Clinical Trial",
+      "dc:creator": "O'Sullivan C.C.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1001/jamaoncol.2026.4258"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105048134073",
+      "dc:title": "Comparison of the efficacy and safety of HLX-02 plus pertuzumab versus HLX-02 plus pyrotinib in neoadjuvant therapy for HER2-positive breast cancer",
+      "dc:creator": "Tang W.",
+      "prism:publicationName": "Therapeutic Advances in Medical Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1177/17588359261470682"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105024572875",
+      "dc:title": "TQB2440 compared with reference pertuzumab for HER2-positive, ER/PgR-negative, early or locally advanced breast cancer: a multicenter, randomized, double-blind, parallel-controlled, phase III equivalence trial",
+      "dc:creator": "Wang S.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1016/j.esmoop.2025.105853"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105049671969",
+      "dc:title": "Neoadjuvant Anbenitamab and HB1801 in ERBB2 -Positive Breast Cancer: A Phase 3 Randomized Clinical Trial",
+      "dc:creator": "Li J.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1001/jamaoncol.2026.3329"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041748032",
+      "dc:title": "Assessment of Response to Neoadjuvant Chemotherapy with Single and Dual HER2 Blockade in HER2-Positive Breast Cancers: A Single-Center Experience",
+      "dc:creator": "Arumugam V.",
+      "prism:publicationName": "Indian Journal of Medical and Paediatric Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1055/s-0045-1815709"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105052030344",
+      "dc:title": "Neoadjuvant anthracycline-containing vs. anthracycline-free chemotherapy with dual HER2 blockade in HER2-Positive breast cancer: a Systematic Review and meta-analysis",
+      "dc:creator": "Bai W.",
+      "prism:publicationName": "Open Medicine Poland",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1515/med-2026-1525"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105009711600",
+      "dc:title": "Neoadjuvant ARX788 plus pyrotinib versus trastuzumab, pertuzumab, docetaxel and carboplatin for HER2-positive breast cancer: a randomised phase 2b trial",
+      "dc:creator": "Niu N.",
+      "prism:publicationName": "Nature Communications",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1038/s41467-025-61213-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105008756164",
+      "dc:title": "Combined prognostic impact of initial clinical stage and residual cancer burden after neoadjuvant systemic therapy in triple-negative and HER2-positive breast cancer: an analysis of the I-SPY2 randomized clinical trial",
+      "dc:creator": "Leon-Ferre R.A.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1186/s13058-025-02070-1"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105017395661",
+      "dc:title": "Prediction of survival after de-escalated neoadjuvant therapy in HER2-positive early breast cancer: a pooled analysis of three WSG trials",
+      "dc:creator": "Graeser M.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2025-11-01",
+      "prism:doi": "10.1016/j.annonc.2025.07.016"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105012378961",
+      "dc:title": "Neoadjuvant HER2-targeted regimens with or without anthracyclines for HER2-positive inflammatory breast cancer: a multicenter retrospective study",
+      "dc:creator": "Iwase T.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2025-11-01",
+      "prism:doi": "10.1007/s10549-025-07795-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105020798677",
+      "dc:title": "Comparing [18F]FDG\u2013positron emission tomography and breast magnetic resonance imaging to predict pathological complete response and 3-year invasive disease-free survival in HER2-positive early breast cancer patients: an unplanned exploratory analysis of the PHERGain trial",
+      "dc:creator": "Garc\u00eda-Mosquera J.J.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2025-11-01",
+      "prism:doi": "10.1016/j.esmoop.2025.105875"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105006942425",
+      "dc:title": "Efficacy and safety of inetetamab plus pertuzumab and nab-paclitaxel as neoadjuvant therapy for HER2+ breast cancer: A single-arm multicenter phase II clinical trial",
+      "dc:creator": "Zuo W.J.",
+      "prism:publicationName": "Cancer Letters",
+      "prism:coverDate": "2025-09-01",
+      "prism:doi": "10.1016/j.canlet.2025.217785"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105014466262",
+      "dc:title": "Randomised trial of trastuzumab deruxtecan and biology-driven selection of neoadjuvant treatment for HER2-positive breast cancer: A study protocol of ARIADNE",
+      "dc:creator": "Matikas A.",
+      "prism:publicationName": "BMJ Open",
+      "prism:coverDate": "2025-08-27",
+      "prism:doi": "10.1136/bmjopen-2025-102626"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105006696984",
+      "dc:title": "Efficacy and safety of neoadjuvant SHR-A1811 with or without pyrotinib in women with locally advanced or early HER2-positive breast cancer: a randomized, open-label, phase II trial",
+      "dc:creator": "Li J.J.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2025-06-01",
+      "prism:doi": "10.1016/j.annonc.2025.02.011"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105003973721",
+      "dc:title": "Chemotherapy-free neoadjuvant pembrolizumab combined with trastuzumab and pertuzumab in HER2-enriched early breast cancer (WSG-KEYRICHED-1): a single-arm, phase 2 trial",
+      "dc:creator": "Kuemmel S.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2025-05-01",
+      "prism:doi": "10.1016/S1470-2045(25)00097-X"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85212812900",
+      "dc:title": "De-escalated neoadjuvant weekly nab-paclitaxel with trastuzumab and pertuzumab versus docetaxel, carboplatin, trastuzumab, and pertuzumab in patients with HER2-positive early breast cancer (HELEN-006): a multicentre, randomised, phase 3 trial",
+      "dc:creator": "Chen X.C.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.1016/S1470-2045(24)00581-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85217518008",
+      "dc:title": "Neoadjuvant atezolizumab in combination with dual HER2 blockade plus epirubicin in women with early HER2-positive breast cancer: the randomized phase 2 ABCSG-52/ATHENE trial",
+      "dc:creator": "Rinnerthaler G.",
+      "prism:publicationName": "Nature Cancer",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.1038/s43018-024-00890-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85212686971",
+      "dc:title": "Tolerability and Preliminary Outcomes of Adjuvant T-DM1 in HER2-Positive Breast Cancer After Neoadjuvant Therapy: The ATD Study",
+      "dc:creator": "Krasniqi E.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.3390/cancers16234104"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85187151269",
+      "dc:title": "Neoadjuvant\u2013adjuvant pertuzumab in HER2-positive early breast cancer: final analysis of the randomized phase III PEONY trial",
+      "dc:creator": "Huang L.",
+      "prism:publicationName": "Nature Communications",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1038/s41467-024-45591-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85204126100",
+      "dc:title": "Datopotamab\u2013deruxtecan in early-stage breast cancer: the sequential multiple assignment randomized I-SPY2.2 phase 2 trial",
+      "dc:creator": "Khoury K.",
+      "prism:publicationName": "Nature Medicine",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1038/s41591-024-03266-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85204133271",
+      "dc:title": "Datopotamab\u2013deruxtecan plus durvalumab in early-stage breast cancer: the sequential multiple assignment randomized I-SPY2.2 phase 2 trial",
+      "dc:creator": "Shatsky R.A.",
+      "prism:publicationName": "Nature Medicine",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1038/s41591-024-03267-1"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85207009055",
+      "dc:title": "Exploring the effect of exercise training on breast cancer\u2019s pathologic response and tumor immune microenvironment after neoadjuvant chemotherapy",
+      "dc:creator": "Guedes H.",
+      "prism:publicationName": "Supportive Care in Cancer",
+      "prism:coverDate": "2024-11-01",
+      "prism:doi": "10.1007/s00520-024-08942-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85201412936",
+      "dc:title": "HER2DX Genomic Assay in HER2-Positive Early Breast Cancer Treated with Trastuzumab and Pertuzumab: A Correlative Analysis from the PHERGain Phase II Trial",
+      "dc:creator": "Llombart-Cussac A.",
+      "prism:publicationName": "Clinical Cancer Research",
+      "prism:coverDate": "2024-09-15",
+      "prism:doi": "10.1158/1078-0432.CCR-24-0464"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85196665755",
+      "dc:title": "QL1209 (pertuzumab biosimilar) versus reference pertuzumab plus trastuzumab and docetaxel in neoadjuvant treatment for HER2-positive, ER/PR-negative, early or locally advanced breast cancer: A multicenter, randomized, double-blinded, parallel-controlled, phase III equivalence trial",
+      "dc:creator": "Zuo W.",
+      "prism:publicationName": "British Journal of Cancer",
+      "prism:coverDate": "2024-09-07",
+      "prism:doi": "10.1038/s41416-024-02751-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85203117246",
+      "dc:title": "An Analysis of PIK3CA Hotspot Mutations and Response to Neoadjuvant Therapy in Patients with Breast Cancer from Four Prospective Clinical Trials",
+      "dc:creator": "Jank P.",
+      "prism:publicationName": "Clinical Cancer Research",
+      "prism:coverDate": "2024-09-01",
+      "prism:doi": "10.1158/1078-0432.CCR-24-0459"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85193741975",
+      "dc:title": "Long-term outcomes of neoadjuvant trastuzumab emtansine + pertuzumab (T-DM1 + P) and docetaxel + carboplatin + trastuzumab + pertuzumab (TCbHP) for HER2-positive primary breast cancer: results of the randomized phase 2 JBCRG20 study (Neo-peaks)",
+      "dc:creator": "Takano T.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2024-08-01",
+      "prism:doi": "10.1007/s10549-024-07333-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85196204071",
+      "dc:title": "Breast Cancer With HER2 Immunohistochemical Score 2 and Average HER2 Signals/Cell 6 or More and HER2/CEP17 Ratio Less Than 2 ('ISH Group 3'): A Multiinstitutional Cohort Analysis Emphasizing Outcome and Molecular Subtype",
+      "dc:creator": "Ajabnoor R.",
+      "prism:publicationName": "Modern Pathology",
+      "prism:coverDate": "2024-08-01",
+      "prism:doi": "10.1016/j.modpat.2024.100530"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85189686448",
+      "dc:title": "Clinicopathological and molecular predictors of [18F]FDG-PET disease detection in HER2-positive early breast cancer: RESPONSE, a substudy of the randomized PHERGain trial",
+      "dc:creator": "Llombart-Cussac A.",
+      "prism:publicationName": "European Journal of Nuclear Medicine and Molecular Imaging",
+      "prism:coverDate": "2024-07-01",
+      "prism:doi": "10.1007/s00259-024-06683-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85186877306",
+      "dc:title": "Correlation between trophoblast cell-surface antigen-2 (Trop-2) expression and pathological complete response in patients with HER2-positive early breast cancer treated with neoadjuvant docetaxel, carboplatin, trastuzumab, and pertuzumab",
+      "dc:creator": "Gion M.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2024-06-01",
+      "prism:doi": "10.1007/s10549-024-07292-z"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85186868883",
+      "dc:title": "Neoadjuvant anthracycline-based (5-FEC) or anthracycline-free (docetaxel/carboplatin) chemotherapy plus trastuzumab and pertuzmab in HER2 + BC patients according to their TOP2A: a multicentre, open-label, non-randomized phase II trial",
+      "dc:creator": "Ginzac A.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2024-06-01",
+      "prism:doi": "10.1007/s10549-024-07285-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85181496134",
+      "dc:title": "The role of serum thymidine kinase 1 activity in neoadjuvant-treated HER2-positive breast cancer: biomarker analysis from the Swedish phase II randomized PREDIX HER2 trial",
+      "dc:creator": "Zhu Y.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2024-04-01",
+      "prism:doi": "10.1007/s10549-023-07200-x"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85184204874",
+      "dc:title": "Cost-effectiveness analysis of add-on pertuzumab to trastuzumab biosimilar and chemotherapy as neoadjuvant treatment for human epidermal growth receptor 2-positive early breast cancer patients in Singapore",
+      "dc:creator": "Lim E.H.",
+      "prism:publicationName": "Expert Review of Pharmacoeconomics and Outcomes Research",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1080/14737167.2023.2295474"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023647173",
+      "dc:title": "Neoadjuvant pegylated liposomal doxorubicin-containing chemotherapy in combination with trastuzumab and pertuzumab in patients with HER2-positive early breast cancer: A randomized phase II study (METIS)",
+      "dc:creator": "Xia W.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1200/JCO.2024.42.16_suppl.596"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023292457",
+      "dc:title": "Patient-derived tumor cell clusters (PTC) guiding-neoadjuvant therapy of HER2-positive breast cancer: A prospective randomized phase II clinical trial",
+      "dc:creator": "Yu X.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1200/JCO.2024.42.16_suppl.581"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023320160",
+      "dc:title": "Comparing 18F-FDG positron emission tomography (PET) and breast magnetic resonance imaging (MRI) to predict pathological complete response (pCR) and 3-year invasive disease-free survival (3-y iDFS) in patients (pts) with HER2+ early breast cancer (EBC): An unplanned exploratory analysis of PHERGain trial",
+      "dc:creator": "Garc\u00eda J.M.P.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1200/JCO.2024.42.16_suppl.586"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85195076498",
+      "dc:title": "The efficacy and safety of trastuzumab and albumin-bound paclitaxel with or without pyrotinib as neoadjuvant therapy for HER2-positive breast cancer: a prospective observational cohort study",
+      "dc:creator": "Wang Y.",
+      "prism:publicationName": "Gland Surgery",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.21037/gs-24-81"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85186545688",
+      "dc:title": "Rational and trial design of FASCINATE-N: a prospective, randomized, precision-based umbrella trial",
+      "dc:creator": "Zuo W.J.",
+      "prism:publicationName": "Therapeutic Advances in Medical Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1177/17588359231225032"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85146140833",
+      "dc:title": "Tumor biomarkers and efficacy in patients treated with trastuzumab emtansine + pertuzumab versus standard of care in HER2-positive early breast cancer: an open-label, phase III study (KRISTINE)",
+      "dc:creator": "de Haas S.L.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2023-12-01",
+      "prism:doi": "10.1186/s13058-022-01587-z"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85178497785",
+      "dc:title": "Randomized, open-label, phase II, biomarker study of immune-mediated mechanism of action of neoadjuvant subcutaneous trastuzumab in patients with locally advanced, inflammatory, or early HER2-positive breast cancer - Immun-HER trial (GOIRC-01-2016)",
+      "dc:creator": "Pellegrino B.",
+      "prism:publicationName": "Journal for Immunotherapy of Cancer",
+      "prism:coverDate": "2023-11-28",
+      "prism:doi": "10.1136/jitc-2023-007667"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85154596932",
+      "dc:title": "Landscape of neoadjuvant therapy in HER2-positive breast cancer: a systematic review and network meta-analysis",
+      "dc:creator": "Villacampa G.",
+      "prism:publicationName": "European Journal of Cancer",
+      "prism:coverDate": "2023-09-01",
+      "prism:doi": "10.1016/j.ejca.2023.03.042"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85165687043",
+      "dc:title": "Association of HER2DX with pathological complete response and survival outcomes in HER2-positive breast cancer",
+      "dc:creator": "Villacampa G.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2023-09-01",
+      "prism:doi": "10.1016/j.annonc.2023.05.012"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85166363994",
+      "dc:title": "De-Escalated Neoadjuvant Trastuzumab-Emtansine With or Without Endocrine Therapy Versus Trastuzumab With Endocrine Therapy in HR+/HER2+ Early Breast Cancer: 5-Year Survival in the WSG-ADAPT-TP Trial",
+      "dc:creator": "Harbeck N.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2023-08-01",
+      "prism:doi": "10.1200/JCO.22.01816"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85165518876",
+      "dc:title": "Efficacy of Endocrine Therapy Plus Trastuzumab and Pertuzumab vs De-escalated Chemotherapy in Patients with Hormone Receptor-Positive/ ERBB2 -Positive Early Breast Cancer: The Neoadjuvant WSG-TP-II Randomized Clinical Trial",
+      "dc:creator": "Gluz O.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2023-07-20",
+      "prism:doi": "10.1001/jamaoncol.2023.0646"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85153618032",
+      "dc:title": "Post-mastectomy radiation therapy in HER-2 positive breast cancer after primary systemic therapy: Pooled analysis of TRYPHAENA and NeoSphere trials",
+      "dc:creator": "Saifi O.",
+      "prism:publicationName": "Radiotherapy and Oncology",
+      "prism:coverDate": "2023-07-01",
+      "prism:doi": "10.1016/j.radonc.2023.109668"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85142625772",
+      "dc:title": "Dual neoadjuvant blockade plus chemotherapy versus monotherapy for the treatment of women with non-metastatic HER2-positive breast cancer: a systematic review and meta-analysis",
+      "dc:creator": "Vazquez J.C.",
+      "prism:publicationName": "Clinical and Translational Oncology",
+      "prism:coverDate": "2023-04-01",
+      "prism:doi": "10.1007/s12094-022-02998-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85147234675",
+      "dc:title": "Survival Outcomes, Digital TILs, and On-treatment PET/ CT During Neoadjuvant Therapy for HER2-positive Breast Cancer: Results from the Randomized PREDIX HER2 Trial",
+      "dc:creator": "Matikas A.",
+      "prism:publicationName": "Clinical Cancer Research",
+      "prism:coverDate": "2023-02-01",
+      "prism:doi": "10.1158/1078-0432.CCR-22-2829"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85148250243",
+      "dc:title": "Impact of RNA Signatures on pCR and Survival after 12-Week Neoadjuvant Pertuzumab plus Trastuzumab with or without Paclitaxel in the WSG-ADAPT HER2+/ HR- Trial",
+      "dc:creator": "Graeser M.",
+      "prism:publicationName": "Clinical Cancer Research",
+      "prism:coverDate": "2023-02-01",
+      "prism:doi": "10.1158/1078-0432.CCR-22-1587"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85146605641",
+      "dc:title": "Axillary Downstaging and the Impact of Clinical Axillary Status on Efficacy of Neoadjuvant Therapy for HER2-Positive Breast Cancer: A Network Meta-Analysis",
+      "dc:creator": "Luo Y.",
+      "prism:publicationName": "Technology in Cancer Research and Treatment",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.1177/15330338221150325"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85176968235",
+      "dc:title": "RANK Expression as an Independent Predictor for Response to Neoadjuvant Chemotherapy in Luminal-Like Breast Cancer: A Translational Insight from the GeparX Trial",
+      "dc:creator": "Link T.",
+      "prism:publicationName": "Clinical Cancer Research",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.1158/1078-0432.CCR-23-1801"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85137535562",
+      "dc:title": "Comparing efficacy and safety of P013, a proposed pertuzumab biosimilar, with the reference product in HER2-positive breast cancer patients: a randomized, phase III, equivalency clinical trial",
+      "dc:creator": "Allahyari A.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1186/s12885-022-09895-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85143233576",
+      "dc:title": "Safety and efficacy of HSP90 inhibitor ganetespib for neoadjuvant treatment of stage II/III breast cancer",
+      "dc:creator": "Lang J.E.",
+      "prism:publicationName": "Npj Breast Cancer",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1038/s41523-022-00493-z"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85140628741",
+      "dc:title": "Event-Free Survival in Patients with Early HER2-Positive Breast Cancer with a Pathological Complete Response after HER2-Targeted Therapy: A Pooled Analysis",
+      "dc:creator": "Swain S.M.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2022-10-01",
+      "prism:doi": "10.3390/cancers14205051"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85137135142",
+      "dc:title": "Atezolizumab With Neoadjuvant Anti-Human Epidermal Growth Factor Receptor 2 Therapy and Chemotherapy in Human Epidermal Growth Factor Receptor 2-Positive Early Breast Cancer: Primary Results of the Randomized Phase III IMpassion050 Trial",
+      "dc:creator": "Huober J.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2022-09-01",
+      "prism:doi": "10.1200/JCO.21.02772"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85130705850",
+      "dc:title": "Effect of Denosumab Added to 2 Different nab-Paclitaxel Regimens as Neoadjuvant Therapy in Patients With Primary Breast Cancer: The GeparX 2 \u00d7 2 Randomized Clinical Trial",
+      "dc:creator": "Blohmer J.U.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2022-07-01",
+      "prism:doi": "10.1001/jamaoncol.2022.1059"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85131546627",
+      "dc:title": "Redefining breast cancer subtypes to guide treatment prioritization and maximize response: Predictive biomarkers across 10 cancer therapies",
+      "dc:creator": "Wolf D.M.",
+      "prism:publicationName": "Cancer Cell",
+      "prism:coverDate": "2022-06-13",
+      "prism:doi": "10.1016/j.ccell.2022.05.005"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85131338302",
+      "dc:title": "Predicting Pathological Complete Response in Neoadjuvant Dual Blockade With Trastuzumab and Pertuzumab in HER2 Gene Amplified Breast Cancer",
+      "dc:creator": "Xiao Y.",
+      "prism:publicationName": "Frontiers in Immunology",
+      "prism:coverDate": "2022-05-19",
+      "prism:doi": "10.3389/fimmu.2022.877825"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85129175508",
+      "dc:title": "De-escalated neoadjuvant pertuzumab plus trastuzumab therapy with or without weekly paclitaxel in HER2-positive, hormone receptor-negative, early breast cancer (WSG-ADAPT-HER2+/HR\u2013): survival outcomes from a multicentre, open-label, randomised, phase 2 trial",
+      "dc:creator": "Nitz U.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2022-05-01",
+      "prism:doi": "10.1016/S1470-2045(22)00159-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85124137602",
+      "dc:title": "Neoadjuvant pertuzumab in non-metastatic HER2-positive breast tumors: Multicentric study in Peru (NeoHer)",
+      "dc:creator": "Falcon S.",
+      "prism:publicationName": "Molecular and Clinical Oncology",
+      "prism:coverDate": "2022-03-01",
+      "prism:doi": "10.3892/mco.2022.2503"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85121400607",
+      "dc:title": "Locally advanced breast cancer",
+      "dc:creator": "Aebi S.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2022-03-01",
+      "prism:doi": "10.1016/j.breast.2021.12.011"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85133965920",
+      "dc:title": "Neoadjuvant Trastuzumab and Pertuzumab for Early HER2-Positive Breast Cancer: A Real World Experience",
+      "dc:creator": "Hall B.J.",
+      "prism:publicationName": "Breast Journal",
+      "prism:coverDate": "2022-01-01",
+      "prism:doi": "10.1155/2022/7146172"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85119328016",
+      "dc:title": "Survival analysis of the randomised phase III GeparOcto trial comparing neoadjuvant chemotherapy of intense dose-dense epirubicin, paclitaxel, cyclophosphamide versus weekly paclitaxel, liposomal doxorubicin (plus carboplatin in triple-negative breast cancer) for patients with high-risk early breast cancer",
+      "dc:creator": "Schneeweiss A.",
+      "prism:publicationName": "European Journal of Cancer",
+      "prism:coverDate": "2022-01-01",
+      "prism:doi": "10.1016/j.ejca.2021.10.011"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85118560823",
+      "dc:title": "Neoadjuvant T-DM1/pertuzumab and paclitaxel/trastuzumab/pertuzumab for HER2+ breast cancer in the adaptively randomized I-SPY2 trial",
+      "dc:creator": "Clark A.S.",
+      "prism:publicationName": "Nature Communications",
+      "prism:coverDate": "2021-12-01",
+      "prism:doi": "10.1038/s41467-021-26019-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85100453434",
+      "dc:title": "Comparison between nab-paclitaxel and solvent-based taxanes as neoadjuvant therapy in breast cancer: a systematic review and meta-analysis",
+      "dc:creator": "Liu M.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2021-12-01",
+      "prism:doi": "10.1186/s12885-021-07831-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85115214292",
+      "dc:title": "Assessment of Residual Cancer Burden and Event-Free Survival in Neoadjuvant Treatment for High-risk Breast Cancer: An Analysis of Data from the I-SPY2 Randomized Clinical Trial",
+      "dc:creator": "Symmans W.F.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2021-11-01",
+      "prism:doi": "10.1001/jamaoncol.2021.3690"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85108260231",
+      "dc:title": "The use of breast ultrasound for prediction of pathologic complete response in different subtypes of early breast cancer within the WSG-ADAPT subtrials",
+      "dc:creator": "Graeser M.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2021-10-01",
+      "prism:doi": "10.1016/j.breast.2021.06.001"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85108885363",
+      "dc:title": "Neoadjuvant Trastuzumab, Pertuzumab, and Docetaxel vs Trastuzumab Emtansine in Patients with ERBB2-Positive Breast Cancer: A Phase 2 Randomized Clinical Trial",
+      "dc:creator": "Hatschek T.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2021-09-01",
+      "prism:doi": "10.1001/jamaoncol.2021.1932"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85106950269",
+      "dc:title": "Three-Year Follow-up of Neoadjuvant Chemotherapy with or without Anthracyclines in the Presence of Dual ERBB2 Blockade in Patients with ERBB2 -Positive Breast Cancer: A Secondary Analysis of the TRAIN-2 Randomized, Phase 3 Trial",
+      "dc:creator": "Van Der Voort A.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2021-07-01",
+      "prism:doi": "10.1001/jamaoncol.2021.1371"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85107830417",
+      "dc:title": "Chemotherapy de-escalation using an 18F-FDG-PET-based pathological response-adapted strategy in patients with HER2-positive early breast cancer (PHERGain): a multicentre, randomised, open-label, non-comparative, phase 2 trial",
+      "dc:creator": "P\u00e9rez-Garc\u00eda J.M.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2021-06-01",
+      "prism:doi": "10.1016/S1470-2045(21)00122-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85101086574",
+      "dc:title": "Early response by MR imaging and ultrasound as predictor of pathologic complete response to 12-week neoadjuvant therapy for different early breast cancer subtypes: Combined analysis from the WSG ADAPT subtrials",
+      "dc:creator": "Graeser M.",
+      "prism:publicationName": "International Journal of Cancer",
+      "prism:coverDate": "2021-05-15",
+      "prism:doi": "10.1002/ijc.33495"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85103676475",
+      "dc:title": "Efficacy and safety of neoadjuvant therapy for HER2-positive early breast cancer: a network meta-analysis",
+      "dc:creator": "Zhang J.",
+      "prism:publicationName": "Therapeutic Advances in Medical Oncology",
+      "prism:coverDate": "2021-01-01",
+      "prism:doi": "10.1177/17588359211006948"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85098499000",
+      "dc:title": "Fixed-dose combination of pertuzumab and trastuzumab for subcutaneous injection plus chemotherapy in HER2-positive early breast cancer (FeDeriCa): a randomised, open-label, multicentre, non-inferiority, phase 3 study",
+      "dc:creator": "Tan A.R.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2021-01-01",
+      "prism:doi": "10.1016/S1470-2045(20)30536-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85104736236",
+      "dc:title": "Anthracycline-containing versus carboplatin-containing neoadjuvant chemotherapy in combination with trastuzumab for HER2-positive breast cancer: the neoCARH phase II randomized clinical trial",
+      "dc:creator": "Gao H.F.",
+      "prism:publicationName": "Therapeutic Advances in Medical Oncology",
+      "prism:coverDate": "2021-01-01",
+      "prism:doi": "10.1177/17588359211009003"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85090086552",
+      "dc:title": "Association of Event-Free and Distant Recurrence-Free Survival with Individual-Level Pathologic Complete Response in Neoadjuvant Treatment of Stages 2 and 3 Breast Cancer: Three-Year Follow-up Analysis for the I-SPY2 Adaptively Randomized Clinical Trial",
+      "dc:creator": "Yee D.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2020-09-01",
+      "prism:doi": "10.1001/jamaoncol.2020.2535"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85081246011",
+      "dc:title": "Locoregional recurrence risk after neoadjuvant chemotherapy: A pooled analysis of nine prospective neoadjuvant breast cancer trials",
+      "dc:creator": "Werutsky G.",
+      "prism:publicationName": "European Journal of Cancer",
+      "prism:coverDate": "2020-05-01",
+      "prism:doi": "10.1016/j.ejca.2020.02.015"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85082562138",
+      "dc:title": "MK-2206 and standard neoadjuvant chemotherapy improves response in patients with human epidermal growth factor receptor 2\u2013positive and/or hormone receptor\u2013negative breast cancers in the I-SPY 2 trial",
+      "dc:creator": "Chien A.J.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2020-04-01",
+      "prism:doi": "10.1200/JCO.19.01027"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85084809501",
+      "dc:title": "Real-world experience of neoadjuvant chemotherapy for early breast cancer patients: An observational non-interventional study in Thessaloniki, Greece",
+      "dc:creator": "Papazisis K.T.",
+      "prism:publicationName": "Journal of B U on",
+      "prism:coverDate": "2020-04-01"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85079432117",
+      "dc:title": "Neoadjuvant therapy and sentinel lymph node biopsy in HER2-positive breast cancer patients: results from the PEONY trial",
+      "dc:creator": "Sun X.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2020-04-01",
+      "prism:doi": "10.1007/s10549-020-05559-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85074198521",
+      "dc:title": "Efficacy, Safety, and Tolerability of Pertuzumab, Trastuzumab, and Docetaxel for Patients with Early or Locally Advanced ERBB2-Positive Breast Cancer in Asia: The PEONY Phase 3 Randomized Clinical Trial",
+      "dc:creator": "Shao Z.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2020-03-01",
+      "prism:doi": "10.1001/jamaoncol.2019.3692"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85074688990",
+      "dc:title": "Overuse of Neo-adjuvant Chemotherapy for Primary Breast Cancer",
+      "dc:creator": "Wadhwani N.",
+      "prism:publicationName": "Indian Journal of Surgical Oncology",
+      "prism:coverDate": "2020-03-01",
+      "prism:doi": "10.1007/s13193-019-01002-8"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85078264089",
+      "dc:title": "A randomized, 3-arm, neoadjuvant, phase 2 study comparing docetaxel + carboplatin + trastuzumab + pertuzumab (TCbHP), TCbHP followed by trastuzumab emtansine and pertuzumab (T-DM1+P), and T-DM1+P in HER2-positive primary breast cancer",
+      "dc:creator": "Masuda N.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2020-02-01",
+      "prism:doi": "10.1007/s10549-020-05524-6"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85077944340",
+      "dc:title": "HER2-Enriched Subtype and ERBB2 Expression in HER2-Positive Breast Cancer Treated with Dual HER2 Blockade",
+      "dc:creator": "Prat A.",
+      "prism:publicationName": "Journal of the National Cancer Institute",
+      "prism:coverDate": "2020-01-01",
+      "prism:doi": "10.1093/jnci/djz042"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85092122047",
+      "dc:title": "Dual HER2 Blockade in Neoadjuvant Treatment of HER2+ Breast Cancer: A Meta-Analysis and Review",
+      "dc:creator": "Wang C.",
+      "prism:publicationName": "Technology in Cancer Research and Treatment",
+      "prism:coverDate": "2020-01-01",
+      "prism:doi": "10.1177/1533033820960721"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85083098881",
+      "dc:title": "Dual HER2 Blockade versus a Single Agent in Trastuzumab-Containing Regimens for HER2-Positive Early Breast Cancer: A Systematic Review and Meta-Analysis of Randomized Controlled Trials",
+      "dc:creator": "Yu L.",
+      "prism:publicationName": "Journal of Oncology",
+      "prism:coverDate": "2020-01-01",
+      "prism:doi": "10.1155/2020/5169278"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85075974733",
+      "dc:title": "NSABP FB-7: A phase II randomized neoadjuvant trial with paclitaxel + trastuzumab and/or neratinib followed by chemotherapy and postoperative trastuzumab in HER2+ breast cancer",
+      "dc:creator": "Jacobs S.A.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2019-12-03",
+      "prism:doi": "10.1186/s13058-019-1196-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85074813656",
+      "dc:title": "Subcutaneous Trastuzumab: A Review in HER2-Positive Breast Cancer",
+      "dc:creator": "Heo Y.A.",
+      "prism:publicationName": "Targeted Oncology",
+      "prism:coverDate": "2019-12-01",
+      "prism:doi": "10.1007/s11523-019-00684-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85076128824",
+      "dc:title": "Emerging strategies in neoadjuvant treatment of patients with HER2-positive early breast cancer",
+      "dc:creator": "Harbeck N.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2019-11-01",
+      "prism:doi": "10.1016/S0960-9776(19)31134-8"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85073735055",
+      "dc:title": "Efficacy and safety of HER2 inhibitors in combination with or without pertuzumab for HER2-positive breast cancer: A systematic review and meta-analysis",
+      "dc:creator": "Chen S.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2019-10-21",
+      "prism:doi": "10.1186/s12885-019-6132-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85071756565",
+      "dc:title": "A randomized, controlled phase II trial of neoadjuvant ado-trastuzumab emtansine, lapatinib, and nab-paclitaxel versus trastuzumab, pertuzumab, and paclitaxel in HER2-positive breast cancer (TEAL study)",
+      "dc:creator": "Patel T.A.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2019-09-02",
+      "prism:doi": "10.1186/s13058-019-1186-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85071401214",
+      "dc:title": "Neoadjuvant trastuzumab emtansine and pertuzumab in human epidermal growth factor receptor 2\u2013positive breast cancer: Three-year outcomes from the phase III KristinE study",
+      "dc:creator": "Hurvitz S.A.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2019-09-01",
+      "prism:doi": "10.1200/JCO.19.00882"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85071326835",
+      "dc:title": "Nab-paclitaxel improves disease-free survival in early breast cancer: GBG 69\u2013Geparsepto",
+      "dc:creator": "Untch M.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2019-09-01",
+      "prism:doi": "10.1200/JCO.18.01842"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85066401196",
+      "dc:title": "EORTC-1203-GITCG - The \"INNOVATION\"-trial: Effect of chemotherapy alone versus chemotherapy plus trastuzumab, versus chemotherapy plus trastuzumab plus pertuzumab, in the perioperative treatment of HER2 positive, gastric and gastroesophageal junction adenocarcinoma on pathologic response rate: A randomized phase II-intergroup trial of the EORTC-Gastrointestinal Tract Cancer Group, Korean Cancer Study Group and Dutch Upper GI-Cancer group",
+      "dc:creator": "Wagner A.D.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2019-05-24",
+      "prism:doi": "10.1186/s12885-019-5675-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85063981674",
+      "dc:title": "Comparative Efficacy and Tolerability of Neoadjuvant Immunotherapy Regimens for Patients with HER2-Positive Breast Cancer: A Network Meta-Analysis",
+      "dc:creator": "Wu D.",
+      "prism:publicationName": "Journal of Oncology",
+      "prism:coverDate": "2019-01-01",
+      "prism:doi": "10.1155/2019/3406972"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85060523164",
+      "dc:title": "Targeted neoadjuvant therapy in the HER-2-positive breast cancer patients: A systematic review and meta-analysis",
+      "dc:creator": "Ma W.",
+      "prism:publicationName": "Oncotargets and Therapy",
+      "prism:coverDate": "2019-01-01",
+      "prism:doi": "10.2147/OTT.S183304"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85057831091",
+      "dc:title": "Intense dose-dense epirubicin, paclitaxel, cyclophosphamide versus weekly paclitaxel, liposomal doxorubicin (plus carboplatin in triple-negative breast cancer) for neoadjuvant treatment of high-risk early breast cancer (GeparOcto\u2014GBG 84): A randomised phase III trial",
+      "dc:creator": "Schneeweiss A.",
+      "prism:publicationName": "European Journal of Cancer",
+      "prism:coverDate": "2019-01-01",
+      "prism:doi": "10.1016/j.ejca.2018.10.015"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85056252105",
+      "dc:title": "Tumor-infiltrating lymphocytes in patients receiving trastuzumab/pertuzumab-based chemotherapy: A TRYPHAENA Substudy",
+      "dc:creator": "Ignatiadis M.",
+      "prism:publicationName": "Journal of the National Cancer Institute",
+      "prism:coverDate": "2019-01-01",
+      "prism:doi": "10.1093/jnci/djy076"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85059318947",
+      "dc:title": "Neoadjuvant chemotherapy with or without anthracyclines in the presence of dual HER2 blockade for HER2-positive breast cancer (TRAIN-2): a multicentre, open-label, randomised, phase 3 trial",
+      "dc:creator": "van Ramshorst M.S.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2018-12-01",
+      "prism:doi": "10.1016/S1470-2045(18)30570-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85050800127",
+      "dc:title": "Selection of optimal adjuvant chemotherapy and targeted therapy for early breast cancer: ASCO clinical practice guideline focused update",
+      "dc:creator": "Denduluri N.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2018-08-10",
+      "prism:doi": "10.1200/JCO.2018.78.8604"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85047462529",
+      "dc:title": "Impact of hormone receptor status on the efficacy of HER2-targeted treatment",
+      "dc:creator": "Zhao B.",
+      "prism:publicationName": "Endocrine Related Cancer",
+      "prism:coverDate": "2018-06-01",
+      "prism:doi": "10.1530/ERC-18-0029"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85046334437",
+      "dc:title": "The US Food and Drug Administration's use of pathologic complete response as regulatory endpoint: Did it pay off?",
+      "dc:creator": "Luo J.",
+      "prism:publicationName": "Journal of Cancer Policy",
+      "prism:coverDate": "2018-06-01",
+      "prism:doi": "10.1016/j.jcpo.2018.04.001"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85038877211",
+      "dc:title": "Impact of clinicopathological characteristics on the efficacy of neoadjuvant therapy in patients with human epidermal growth factor receptor-2-positive breast cancer",
+      "dc:creator": "Zhao B.",
+      "prism:publicationName": "International Journal of Cancer",
+      "prism:coverDate": "2018-02-15",
+      "prism:doi": "10.1002/ijc.31097"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85035092440",
+      "dc:title": "Neoadjuvant trastuzumab, pertuzumab, and chemotherapy versus trastuzumab emtansine plus pertuzumab in patients with HER2-positive breast cancer (KRISTINE): a randomised, open-label, multicentre, phase 3 trial",
+      "dc:creator": "Hurvitz S.A.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2018-01-01",
+      "prism:doi": "10.1016/S1470-2045(17)30716-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85037631693",
+      "dc:title": "Long-term efficacy analysis of the randomised, phase II TRYPHAENA cardiac safety study: Evaluating pertuzumab and trastuzumab plus standard neoadjuvant anthracycline-containing and anthracycline-free chemotherapy regimens in patients with HER2-positive early breast cancer",
+      "dc:creator": "Schneeweiss A.",
+      "prism:publicationName": "European Journal of Cancer",
+      "prism:coverDate": "2018-01-01",
+      "prism:doi": "10.1016/j.ejca.2017.10.021"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85039773759",
+      "dc:title": "Tumour-infiltrating lymphocytes and prognosis in different subtypes of breast cancer: a pooled analysis of 3771 patients treated with neoadjuvant therapy",
+      "dc:creator": "Denkert C.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2018-01-01",
+      "prism:doi": "10.1016/S1470-2045(17)30904-X"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85029217124",
+      "dc:title": "De-escalation strategies in human epidermal growth factor receptor 2 (HER2)-positive early breast cancer (BC): Final analysis of the West German study group Adjuvant Dynamic Marker-Adjusted Personalized Therapy Trial Optimizing Risk Assessment and Therapy Response Prediction in Early BC HER2- and hormone receptor-positive phase II randomized trial-efficacy, safety, and predictive markers for 12 weeks of neoadjuvant trastuzumab emtansine with or without endocrine therapy (ET) versus trastuzumab plus ET",
+      "dc:creator": "Harbeck N.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2017-09-10",
+      "prism:doi": "10.1200/JCO.2016.71.9815"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85023170865",
+      "dc:title": "Adjuvant pertuzumab and trastuzumab in early her2-positive breast cancer",
+      "dc:creator": "Von Minckwitz G.",
+      "prism:publicationName": "New England Journal of Medicine",
+      "prism:coverDate": "2017-07-13",
+      "prism:doi": "10.1056/NEJMoa1703643"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85015633921",
+      "dc:title": "Efficacy and safety of nab-paclitaxel 125\u00a0mg/m2 and nab-paclitaxel 150\u00a0mg/m2 compared to paclitaxel in early high-risk breast cancer. Results from the neoadjuvant randomized GeparSepto study (GBG 69)",
+      "dc:creator": "Furlanetto J.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2017-06-01",
+      "prism:doi": "10.1007/s10549-017-4200-1"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85018306603",
+      "dc:title": "Dual HER2-blockade with pertuzumab and trastuzumab in HER2-positive early breast cancer: A subanalysis of data from the randomized phase III GeparSepto trial",
+      "dc:creator": "Loibl S.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2017-03-01",
+      "prism:doi": "10.1093/annonc/mdw610"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85012070668",
+      "dc:title": "Biomarker analysis of the NeoSphere study: Pertuzumab, trastuzumab, and docetaxel versus trastuzumab plus docetaxel, pertuzumab plus trastuzumab, or pertuzumab plus docetaxel for the neoadjuvant treatment of HER2-positive breast cancer",
+      "dc:creator": "Bianchini G.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2017-02-09",
+      "prism:doi": "10.1186/s13058-017-0806-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84982671629",
+      "dc:title": "Toxicity of dual HER2-blockade with pertuzumab added to anthracycline versus non-anthracycline containing chemotherapy as neoadjuvant treatment in HER2-positive breast cancer: The TRAIN-2 study",
+      "dc:creator": "van Ramshorst M.S.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2016-10-01",
+      "prism:doi": "10.1016/j.breast.2016.07.017"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84978951843",
+      "dc:title": "Long-term outcomes of neoadjuvant treatment of HER2-positive breast cancer",
+      "dc:creator": "Zhang B.",
+      "prism:publicationName": "Clinical Advances in Hematology and Oncology",
+      "prism:coverDate": "2016-07-01"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84966539925",
+      "dc:title": "5-year analysis of neoadjuvant pertuzumab and trastuzumab in patients with locally advanced, inflammatory, or early-stage HER2-positive breast cancer (NeoSphere): a multicentre, open-label, phase 2 randomised trial",
+      "dc:creator": "Gianni L.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2016-06-01",
+      "prism:doi": "10.1016/S1470-2045(16)00163-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84960496569",
+      "dc:title": "Nab-paclitaxel versus solvent-based paclitaxel in neoadjuvant chemotherapy for early breast cancer (GeparSepto-GBG 69): A randomised, phase 3 trial",
+      "dc:creator": "Untch M.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2016-03-01",
+      "prism:doi": "10.1016/S1470-2045(15)00542-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84949965164",
+      "dc:title": "Immune modulation of pathologic complete response after neoadjuvant HER2-directed therapies in the NeoSphere trial",
+      "dc:creator": "Bianchini G.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2015-12-01",
+      "prism:doi": "10.1093/annonc/mdv395"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84938690739",
+      "dc:title": "Role of anti-HER-2 therapies in the neo-adjuvant setting: Is complete pathological response a solid surrogate?",
+      "dc:creator": "Valsecchi M.E.",
+      "prism:publicationName": "Reviews on Recent Clinical Trials",
+      "prism:coverDate": "2015-07-01",
+      "prism:doi": "10.2174/157488711002150714134341"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84924959944",
+      "dc:title": "Pertuzumab: A new anti-HER2 drug in the management of women with breast cancer",
+      "dc:creator": "Dawood S.",
+      "prism:publicationName": "Future Oncology",
+      "prism:coverDate": "2015-03-01",
+      "prism:doi": "10.2217/fon.15.7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84940379129",
+      "dc:title": "Systemic targeted therapy for HER2-positive early female breast cancer: A systematic review of the evidence for the 2014 cancer care Ontario systemic therapy guideline",
+      "dc:creator": "Mates M.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2015-03-01",
+      "prism:doi": "10.3747/co.22.2322"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84962772449",
+      "dc:title": "Should trastuzumab be administered concomitantly with anthracycline in women with early, HER2-positive breast cancer?",
+      "dc:creator": "Montemurro F.",
+      "prism:publicationName": "Translational Cancer Research",
+      "prism:coverDate": "2014-12-01",
+      "prism:doi": "10.3978/j.issn.2218-676X.2014.06.09"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84909586316",
+      "dc:title": "First FDA approval of neoadjuvant therapy for breast cancer: Pertuzumab for the treatment of patients with HER2-positive breast cancer",
+      "dc:creator": "Amiri-Kordestani L.",
+      "prism:publicationName": "Clinical Cancer Research",
+      "prism:coverDate": "2014-11-01",
+      "prism:doi": "10.1158/1078-0432.CCR-14-1268"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84908214864",
+      "dc:title": "Effect and safety of dual anti-human epidermal growth factor receptor 2 therapy compared to monotherapy in patients with human epidermal growth factor receptor 2-positive breast cancer: A systematic review",
+      "dc:creator": "Zhang X.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2014-08-28",
+      "prism:doi": "10.1186/1471-2407-14-625"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84902269231",
+      "dc:title": "Pertuzumab: Development beyond breast cancer",
+      "dc:creator": "Barth\u00e9l\u00e9my P.",
+      "prism:publicationName": "Anticancer Research",
+      "prism:coverDate": "2014-04-01"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84883359410",
+      "dc:title": "Pertuzumab plus trastuzumab in combination with standard neoadjuvant anthracycline-containing and anthracycline-free chemotherapy regimens in patients with HER2-positive early breast cancer: A randomized phase II cardiac safety study (TRYPHAENA)",
+      "dc:creator": "Schneeweiss A.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2013-09-01",
+      "prism:doi": "10.1093/annonc/mdt182"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84883463405",
+      "dc:title": "WSG ADAPT - adjuvant dynamic marker-adjusted personalized therapy trial optimizing risk assessment and therapy response prediction in early breast cancer: Study protocol for a prospective, multi-center, controlled, non-blinded, randomized, investigator initiated phase II/III trial",
+      "dc:creator": "Hofmann D.",
+      "prism:publicationName": "Trials",
+      "prism:coverDate": "2013-08-19",
+      "prism:doi": "10.1186/1745-6215-14-261"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84884707847",
+      "dc:title": "Selecting the neoadjuvant treatment by molecular subtype: How to maximize the benefit?",
+      "dc:creator": "Von Minckwitz G.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2013-08-01",
+      "prism:doi": "10.1016/j.breast.2013.07.028"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84878304582",
+      "dc:title": "Using multiple targeted therapies in oncology: Considerations for use, and progress to date in breast cancer",
+      "dc:creator": "Kelly C.M.",
+      "prism:publicationName": "Drugs",
+      "prism:coverDate": "2013-05-01",
+      "prism:doi": "10.1007/s40265-013-0044-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84866768990",
+      "dc:title": "Neoadjuvant treatment for HER-2-positive and triple-negative breast cancers",
+      "dc:creator": "Sousa B.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2012-09-01",
+      "prism:doi": "10.1093/annonc/mds348"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84855297353",
+      "dc:title": "Efficacy and safety of neoadjuvant pertuzumab and trastuzumab in women with locally advanced, inflammatory, or early HER2-positive breast cancer (NeoSphere): A randomised multicentre, open-label, phase 2 trial",
+      "dc:creator": "Gianni L.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2012-01-01",
+      "prism:doi": "10.1016/S1470-2045(11)70336-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/80054858362",
+      "dc:title": "Lessons from the neoadjuvant setting on how best to choose adjuvant therapies",
+      "dc:creator": "Von Minckwitz G.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2011-01-01",
+      "prism:doi": "10.1016/S0960-9776(11)70312-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/80054862389",
+      "dc:title": "Is there a case for anti-HER2 therapy without chemotherapy in early breast cancer?",
+      "dc:creator": "Constantinidou A.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2011-01-01",
+      "prism:doi": "10.1016/S0960-9776(11)70316-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/84855183500",
+      "dc:title": "Neoadjuvant chemotherapy and targeted therapies: A promising strategy",
+      "dc:creator": "Metzger-Filho O.",
+      "prism:publicationName": "Journal of the National Cancer Institute Monographs",
+      "prism:coverDate": "2011-01-01",
+      "prism:doi": "10.1093/jncimonographs/lgr019"
+    }
+  ]
+}

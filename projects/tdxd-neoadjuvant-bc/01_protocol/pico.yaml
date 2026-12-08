@@ -1,0 +1,18 @@
+metadata:
+  title: "Neoadjuvant trastuzumab deruxtecan in early breast cancer: systematic review and proportion meta-analysis of pCR"
+  protocol_date: "2026-12-08"
+  mode: draft
+analysis_type:
+  preliminary: pairwise          # single-arm proportion MA (metaprop); NMA not applicable
+  effect_measure: proportion     # logit-transformed, random effects (GLMM), Clopper-Pearson CIs
+population: "Adults with stage I-III (incl. inflammatory) breast cancer, any HER2 expression (positive, low, ultralow), receiving neoadjuvant therapy"
+intervention: "Neoadjuvant T-DXd alone or as part of a regimen (with ET, ICI, or sequenced with THP/chemotherapy)"
+comparison: "None required (single-arm); comparator arms extracted when present (e.g., ddAC-THP)"
+outcomes:
+  primary: "pCR (ypT0/is ypN0)"
+  secondary: ["breast pCR (ypT0/is)", "RCB 0-I", "objective response", "grade >=3 AEs", "ILD/pneumonitis (any grade, grade >=3)", "EFS when reported"]
+study_designs: ["RCT arms", "single-arm prospective trials (phase 1-3)", "retrospective cohorts (sensitivity analysis only)"]
+subgroups: ["HER2-positive vs HER2-low/ultralow", "HR status", "T-DXd monotherapy vs combination/sequenced", "design (prospective vs retrospective)"]
+databases: ["PubMed", "Scopus"]
+date_limits: "2015-01-01 to 2026-12-08"
+language: "English"

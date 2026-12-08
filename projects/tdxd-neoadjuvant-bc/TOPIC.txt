@@ -1,0 +1,7 @@
+Neoadjuvant trastuzumab deruxtecan (T-DXd, Enhertu) in early / locally advanced breast cancer:
+a systematic review and single-arm proportion meta-analysis of pathologic complete response (pCR),
+stratified by HER2 status (HER2-positive vs HER2-low/ultralow), with safety (grade >=3 AEs, ILD) as secondary outcomes.
+
+Why proportion MA: as of 2026-12 only one comparative phase 3 RCT has reported (DESTINY-Breast11);
+other trials are single-arm phase 2 (SHAMROCK, TALENT, TRUDI) or still recruiting (ARIADNE, EXTEND, Neo-DAPT).
+DESTINY-Breast11 T-DXd arms are included as single arms; the RCT contrast is reported narratively.

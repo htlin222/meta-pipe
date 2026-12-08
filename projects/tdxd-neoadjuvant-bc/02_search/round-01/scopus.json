@@ -1,0 +1,2819 @@
+{
+  "query": "TITLE-ABS-KEY((\"trastuzumab deruxtecan\" OR \"T-DXd\" OR \"DS-8201\" OR \"DS-8201a\" OR enhertu) AND breast AND (neoadjuvant OR preoperative OR \"pathologic complete response\" OR \"pathological complete response\" OR pCR OR \"early breast cancer\" OR \"early-stage\")) AND PUBYEAR > 2014 AND LANGUAGE(english)",
+  "retrieved": 313,
+  "timestamp": "2026-12-08T15:39:42.784728Z",
+  "entries": [
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105051714227",
+      "dc:title": "Deep learning framework for breast cancer subtypes detection and diagnosis",
+      "dc:creator": "Fontes J.P.P.",
+      "prism:publicationName": "Biomedical Signal Processing and Control",
+      "prism:coverDate": "2027-02-28",
+      "prism:doi": "10.1016/j.bspc.2026.111532"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105056841649",
+      "dc:title": "Rethinking cardiac monitoring in patients receiving trastuzumab-based HER2-directed therapies for breast cancer: a meta-analysis and cost-effectiveness analysis",
+      "dc:creator": "Saad Menezes M.C.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1016/j.esmoop.2026.108638"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105048196404",
+      "dc:title": "Discordance between Breast and Axillary Responses After Neoadjuvant Chemotherapy in Triple-Negative Breast Cancer: Implications for Surgical De-Escalation",
+      "dc:creator": "Xia L.Y.",
+      "prism:publicationName": "Annals of Surgical Oncology",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1245/s10434-026-20437-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105053454665",
+      "dc:title": "Right-sizing treatment for HER2-positive breast cancer: evolving algorithms across the disease continuum",
+      "dc:creator": "Tarantino P.",
+      "prism:publicationName": "Nature Reviews Clinical Oncology",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1038/s41571-026-01211-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105029453632",
+      "dc:title": "Efficacy of dual HER2 blockade in neoadjuvant HER2-positive breast cancer: a meta-analysis of RCTs",
+      "dc:creator": "Chen W.",
+      "prism:publicationName": "Systematic Reviews",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1186/s13643-025-03058-w"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105037201799",
+      "dc:title": "AI-enhanced precision: boosting pathologist confidence in HER2 ultra-low diagnosis through intelligent re-screening",
+      "dc:creator": "Wang X.P.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1186/s13058-026-02261-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105039656016",
+      "dc:title": "Breast cancer in 2025: navigating new horizons of precision-guided de-escalation",
+      "dc:creator": "Wang Z.",
+      "prism:publicationName": "Holistic Integrative Oncology",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1007/s44178-026-00258-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105043689512",
+      "dc:title": "Clinical utility of the HFA-ICOS risk tool in real-world HER2-positive breast cancer patients receiving therapy",
+      "dc:creator": "Alfehaid L.",
+      "prism:publicationName": "Cardio Oncology",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1186/s40959-026-00500-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105055711177",
+      "dc:title": "Neurological paraneoplastic syndromes in patients with breast and gynecological cancer\u2014a case series and structured literature review",
+      "dc:creator": "Erhardt D.",
+      "prism:publicationName": "Archives of Gynecology and Obstetrics",
+      "prism:coverDate": "2026-12-01",
+      "prism:doi": "10.1007/s00404-026-08513-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105050402860",
+      "dc:title": "Risk-Adapted Optimization of Neoadjuvant Therapy in Human Epidermal Growth Factor Receptor 2\u2013Positive Early-Stage Breast Cancer",
+      "dc:creator": "Kleeman S.O.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1200/JCO-26-01423"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105051868930",
+      "dc:title": "Neoadjuvant antibody-drug conjugates for early-stage breast cancer: A systematic review and meta-analysis",
+      "dc:creator": "Silva G.B.e.",
+      "prism:publicationName": "Critical Reviews in Oncology Hematology",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1016/j.critrevonc.2026.105602"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105046940943",
+      "dc:title": "Current Management of Human Epidermal Growth Factor Receptor 2\u2013Positive Breast Cancer in a Changing Landscape",
+      "dc:creator": "Lipsyc-Sharf M.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1200/JCO-26-00672"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105047757152",
+      "dc:title": "Antibody\u2013drug conjugates in breast cancer: the first-line and curative setting",
+      "dc:creator": "Odzer N.",
+      "prism:publicationName": "Current Opinion in Oncology",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1097/CCO.0000000000001265"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105056426872",
+      "dc:title": "The landscape of cell surface target expression in treatment resistant early-stage breast cancer",
+      "dc:creator": "Karlsson P.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1007/s10549-026-08120-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105037833783",
+      "dc:title": "HER2 in urothelial cancer: clinical speed outpacing diagnostic clarity",
+      "dc:creator": "Crupi E.",
+      "prism:publicationName": "Nature Reviews Urology",
+      "prism:coverDate": "2026-11-01",
+      "prism:doi": "10.1038/s41585-026-01151-w"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105052736925",
+      "dc:title": "STING reprogramming by estrogen promotes neutrophil extracellular trap formation and sex-biased resistance to ADC therapy",
+      "dc:creator": "Yan J.",
+      "prism:publicationName": "Cell",
+      "prism:coverDate": "2026-10-15",
+      "prism:doi": "10.1016/j.cell.2026.09.031"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105052650844",
+      "dc:title": "Advances in Systemic Treatment of Breast Cancer",
+      "dc:creator": "Hurvitz S.A.",
+      "prism:publicationName": "New England Journal of Medicine",
+      "prism:coverDate": "2026-10-08",
+      "prism:doi": "10.1056/NEJMra2500695"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105052329626",
+      "dc:title": "Predicting Chemoresistance in HER2-low Breast Cancer: Histologic Grade, MRI Non-mass Enhancement, and Clinical T Stage",
+      "dc:creator": "Fuse Y.",
+      "prism:publicationName": "Anticancer Research",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.21873/anticanres.18412"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105056229293",
+      "dc:title": "Clinical Impact of Trastuzumab Deruxtecan in Patients With HER2-Positive Advanced Gastric Cancer and Ascites: Findings From the EN-DEAVOR Study",
+      "dc:creator": "Minashi K.",
+      "prism:publicationName": "Journal of Gastric Cancer",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.5230/jgc.2026.26.e42"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105052057787",
+      "dc:title": "Optimizing the ER Cutoff in HER2-Positive Breast Cancer: ER \u2265 50% Predicts Low pCR Rates and Resistance to Antibody-Drug Conjugates in the Neoadjuvant Setting",
+      "dc:creator": "Du T.",
+      "prism:publicationName": "Cancer Medicine",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.1002/cam4.72331"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105054774919",
+      "dc:title": "Real-World Treatment Utilization and Patterns of Adjuvant Olaparib for Early-Stage Breast Cancer: Insights from the Komodo Research Database",
+      "dc:creator": "Batalini F.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.3390/curroncol33100589"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105046483586",
+      "dc:title": "Recurrence in Real Time: Rethinking Breast Cancer Follow-Up Evaluation with Circulating Tumor DNA",
+      "dc:creator": "Taylor N.",
+      "prism:publicationName": "Annals of Surgical Oncology",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.1245/s10434-026-20252-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105054733804",
+      "dc:title": "Is HER2-Low Breast Cancer a Distinct Prognostic Entity? Real-World Survival Outcomes from a Cohort in Colombia",
+      "dc:creator": "Manrique-Hern\u00e1ndez E.F.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.3390/cancers18203322"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105049046467",
+      "dc:title": "Tissue-Agnostic Cancer Therapy Approvals",
+      "dc:creator": "Gouda M.A.",
+      "prism:publicationName": "Hematology Oncology Clinics of North America",
+      "prism:coverDate": "2026-10-01",
+      "prism:doi": "10.1016/j.hoc.2026.05.016"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105051136004",
+      "dc:title": "Discordant pathologic response to neoadjuvant human epidermal growth factor receptor 2-directed therapy in primary breast tumour and axillary lymph node metastases",
+      "dc:creator": "Nikolaus Y.",
+      "prism:publicationName": "BMJ Case Reports",
+      "prism:coverDate": "2026-09-01",
+      "prism:doi": "10.1136/bcr-2026-273724"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105042820611",
+      "dc:title": "Spatial biomarker discovery via interpretable semantic learning in histopathology",
+      "dc:creator": "Liang J.",
+      "prism:publicationName": "Cancer Cell",
+      "prism:coverDate": "2026-08-10",
+      "prism:doi": "10.1016/j.ccell.2026.05.014"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105049428620",
+      "dc:title": "Antibody-drug Conjugates (ADCs) in Breast Cancer",
+      "dc:creator": "Ba\u015fer M.N.",
+      "prism:publicationName": "Acta Haematologica Oncologica Turcica",
+      "prism:coverDate": "2026-08-01",
+      "prism:doi": "10.4274/ahot.galenos.2026.2026-6-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105047162853",
+      "dc:title": "Small Triple-Negative and HER2-Positive Early Breast Cancer: Upfront Surgery or Neoadjuvant Chemotherapy?",
+      "dc:creator": "Houvenaeghel G.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2026-08-01",
+      "prism:doi": "10.3390/cancers18152422"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105016511933",
+      "dc:title": "HER2-low breast cancer in routine practice: a nationwide study of diagnostic variability across pathology laboratories",
+      "dc:creator": "Kain Z.E.",
+      "prism:publicationName": "Virchows Archiv",
+      "prism:coverDate": "2026-08-01",
+      "prism:doi": "10.1007/s00428-025-04266-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105048825409",
+      "dc:title": "Clinical outcomes and genomic landscape of anti-HER2 antibody-drug conjugates in HER2-positive and HER2-low metastatic breast cancer",
+      "dc:creator": "Gui X.",
+      "prism:publicationName": "Therapeutic Advances in Medical Oncology",
+      "prism:coverDate": "2026-08-01",
+      "prism:doi": "10.1177/17588359261477589"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105044978814",
+      "dc:title": "Eribulin versus taxane as first-line chemotherapy combined with dual HER2 blockade in patients with HER2-positive locally advanced or metastatic breast cancer: final survival outcomes of the JBCRG-M06/EMERALD study",
+      "dc:creator": "Saji S.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2026-08-01",
+      "prism:doi": "10.1016/j.esmoop.2026.108325"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105046821621",
+      "dc:title": "Case Report: Colonic metastasis from mixed breast carcinoma masquerading as abemaciclib-associated diarrhea",
+      "dc:creator": "Lv L.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2026-07-15",
+      "prism:doi": "10.3389/fonc.2026.1802301"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105045891160",
+      "dc:title": "HER2-Low Versus HER2-Zero Breast Cancer in the Neoadjuvant Setting: Pathological Complete Response and Exploratory Survival Outcomes in a Single-Center Cohort",
+      "dc:creator": "Ate\u015f \u00dc.",
+      "prism:publicationName": "Medicina Lithuania",
+      "prism:coverDate": "2026-07-01",
+      "prism:doi": "10.3390/medicina62071261"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105038777464",
+      "dc:title": "Reply to Letter to the Editor \u201cThe curious incident of the T-DXd alone arm killed at (DESTINY-Breast) eleven o'clock\u201d by Orlandi",
+      "dc:creator": "Harbeck N.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2026-07-01",
+      "prism:doi": "10.1016/j.annonc.2026.04.002"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105040704991",
+      "dc:title": "The curious incident of the T-DXd alone arm at (DESTINY-Breast) 11 o'clock",
+      "dc:creator": "Orlandi A.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2026-07-01",
+      "prism:doi": "10.1016/j.annonc.2026.04.001"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105044534346",
+      "dc:title": "HER2 Expression in Squamous Cell Carcinoma of the Vulva: A Systematic Review and Meta-Analysis",
+      "dc:creator": "Farias M\u00fcller N.L.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2026-07-01",
+      "prism:doi": "10.3390/cancers18132162"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105043204184",
+      "dc:title": "Targeting homologous recombination deficiency with intensified chemotherapy versus standard chemotherapy followed by olaparib in stage III breast cancer (SUBITO): an open-label, randomised, controlled, phase 3 trial",
+      "dc:creator": "Seefat R.L.",
+      "prism:publicationName": "Lancet Oncology",
+      "prism:coverDate": "2026-07-01",
+      "prism:doi": "10.1016/S1470-2045(26)00131-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105038868330",
+      "dc:title": "\u201cNeoadjuvant trastuzumab deruxtecan for high-risk HER2-positive early breast cancer: Does the evidence support its use as a new standard-of-care?\u201d",
+      "dc:creator": "Conforti F.",
+      "prism:publicationName": "European Journal of Cancer",
+      "prism:coverDate": "2026-06-18",
+      "prism:doi": "10.1016/j.ejca.2026.116796"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105049212922",
+      "dc:title": "Neoadjuvant rilvegostomig (R) + trastuzumab deruxtecan (T-DXd) in high-risk HER2-negative breast cancer: Results from the I-SPY 2.2 trial.",
+      "dc:creator": "O'Sullivan C.C.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-10",
+      "prism:doi": "10.1200/JCO.2026.44.17_suppl.LBA514"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105044402720",
+      "dc:title": "ctDNA-guided precision therapy with trastuzumab deruxtecan plus pyrotinib in HER2-positive breast cancer brain metastases: a case report",
+      "dc:creator": "Zhou D.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2026-06-02",
+      "prism:doi": "10.3389/fonc.2026.1826447"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105058808179",
+      "dc:title": "A network meta-analysis of efficacy and safety of neoadjuvant anti-HER2 treatments in HER2-positive early breast cancer.",
+      "dc:creator": "Li J.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.e12636"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041941778",
+      "dc:title": "Real-world data on post-neoadjuvant trastuzumab emtansine to benchmark DESTINY-Breast-05 and -11 emerging paradigms.",
+      "dc:creator": "Antonarelli G.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.e12516"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041955533",
+      "dc:title": "Interception of molecular relapse in breast cancer: The SURVIVE HERoes study (NCT06643585).",
+      "dc:creator": "Janni W.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.TPS646"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041997355",
+      "dc:title": "Optimizing the ER cutoff: Using ER\u226550% to define a distinct HER2+ subgroup characterized by low pCR rates, ADC resistance, and CDK4 dependency.",
+      "dc:creator": "Du T.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.e12646"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105058805943",
+      "dc:title": "Adjuvant antibody-drug conjugate (ADC) eligibility and corresponding prognosis in HER2+ early breast cancer (eBC): A US-based real-world comparison of KATHERINE and DESTINY-Breast05 populations.",
+      "dc:creator": "Tarantino P.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1200/JCO.2026.44.16_suppl.535"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041470643",
+      "dc:title": "Igniting cold tumors: reprogramming the tumor immune microenvironment with dual-payload ADCs in combination with PD-L1&4-1BB bispecific antibodies",
+      "dc:creator": "Pan J.",
+      "prism:publicationName": "Journal for Immunotherapy of Cancer",
+      "prism:coverDate": "2026-06-01",
+      "prism:doi": "10.1136/jitc-2025-014392"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105029175525",
+      "dc:title": "ESMO 2025: Highlights in breast cancer",
+      "dc:creator": "Sandner A.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2026-05-01",
+      "prism:doi": "10.1007/s12254-026-01104-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105048119868",
+      "dc:title": "Use of Next-Generation Sequencing for Highly Endocrine-Sensitive Metastatic Breast Cancer to Inform Late-Phase Treatments with Sustained Response: A Case Report",
+      "dc:creator": "Bayat L.",
+      "prism:publicationName": "Case Reports in Oncology",
+      "prism:coverDate": "2026-04-21",
+      "prism:doi": "10.1159/000552044"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105034956178",
+      "dc:title": "Erratum: Trastuzumab Deruxtecan in Residual HER2-Positive Early Breast Cancer (The New England journal of medicine (2026) 394 9 DOI: 10.1056/NEJMoa2514661.)",
+      "prism:publicationName": "New England Journal of Medicine",
+      "prism:coverDate": "2026-04-02",
+      "prism:doi": "10.1056/NEJMx260006"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105035876252",
+      "dc:title": "Differences in Responses to Neoadjuvant Anti-HER2 Therapy between HER2 2+/ISH+ and HER2 3+ in HER2-Positive Breast Cancer",
+      "dc:creator": "Ma L.",
+      "prism:publicationName": "Cancer Research and Treatment",
+      "prism:coverDate": "2026-04-01",
+      "prism:doi": "10.4143/crt.2024.1200"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105035122646",
+      "dc:title": "T-DXd shows benefit over T-DM1 in patients with early breast cancer",
+      "dc:creator": "Lawrence L.",
+      "prism:publicationName": "Cancer",
+      "prism:coverDate": "2026-04-01",
+      "prism:doi": "10.1002/cncr.70330"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105037095892",
+      "dc:title": "Guidance for Canadian Breast Cancer Practice: National Consensus Recommendations for the Systemic Treatment of Patients with HER2+ Breast Cancer in Both the Early and Metastatic Settings (2025 Update)",
+      "dc:creator": "Kumar A.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2026-04-01",
+      "prism:doi": "10.3390/curroncol33040200"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105043367198",
+      "dc:title": "Resistance mechanisms and coping strategies of CDK4/6 inhibitors in treatment of breast cancer",
+      "dc:creator": "Chen G.",
+      "prism:publicationName": "Chinese Journal of Clinical Research",
+      "prism:coverDate": "2026-04-01",
+      "prism:doi": "10.13429/j.cnki.cjcr.2026.04.008"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105029730689",
+      "dc:title": "Guidelines for managing adverse reactions to antibody-drug conjugates in breast cancer (2025 edition)",
+      "dc:creator": "Yuan P.",
+      "prism:publicationName": "Chinese Journal of Oncology",
+      "prism:coverDate": "2026-03-23",
+      "prism:doi": "10.3760/cma.j.cn112152-20251012-00502"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105035679589",
+      "dc:title": "Precision immunotherapy for breast cancer: from biomarkers to clinical practice",
+      "dc:creator": "Mei J.",
+      "prism:publicationName": "Cancer Biology and Medicine",
+      "prism:coverDate": "2026-03-15",
+      "prism:doi": "10.20892/j.issn.2095-3941.2025.0815"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105022482707",
+      "dc:title": "Management of Early and Metastatic Breast Cancer: A Consensus Statement from Oncologists in Saudi Arabia",
+      "dc:creator": "Alaklabi S.",
+      "prism:publicationName": "Oncology and Therapy",
+      "prism:coverDate": "2026-03-01",
+      "prism:doi": "10.1007/s40487-025-00404-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105019577043",
+      "dc:title": "Investigation of the prevalence of HER2-ultralow and the effects of HER2 status (HER2-null vs. HER2-ultralow) on survival in HER2-negative early-stage breast cancer",
+      "dc:creator": "T\u00fcrkel A.",
+      "prism:publicationName": "Clinical and Translational Oncology",
+      "prism:coverDate": "2026-03-01",
+      "prism:doi": "10.1007/s12094-025-04095-6"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105034335810",
+      "dc:title": "Next Frontier in HER2+/HR+ Breast Cancer: Leveraging Cell Cycle Control with CDK4/6 Inhibitors",
+      "dc:creator": "Poli I.",
+      "prism:publicationName": "Journal of Personalized Medicine",
+      "prism:coverDate": "2026-03-01",
+      "prism:doi": "10.3390/jpm16030143"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105033895989",
+      "dc:title": "Characterization of HER2-Positive Murine Breast Cancer Models for Investigating HER2-Targeted Therapy and Immunotherapy",
+      "dc:creator": "Lu Y.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2026-03-01",
+      "prism:doi": "10.3390/cancers18060997"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105031381196",
+      "dc:title": "Trastuzumab Deruxtecan in Residual HER2-Positive Early Breast Cancer",
+      "dc:creator": "Loibl S.",
+      "prism:publicationName": "New England Journal of Medicine",
+      "prism:coverDate": "2026-02-26",
+      "prism:doi": "10.1056/NEJMoa2514661"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105030032918",
+      "dc:title": "Trastuzumab Deruxtecan plus Pertuzumab for HER2-Positive Metastatic Breast Cancer",
+      "dc:creator": "Tolaney S.M.",
+      "prism:publicationName": "New England Journal of Medicine",
+      "prism:coverDate": "2026-02-05",
+      "prism:doi": "10.1056/NEJMoa2508668"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023841757",
+      "dc:title": "Neoadjuvant trastuzumab deruxtecan alone or followed by paclitaxel, trastuzumab, and pertuzumab for high-risk HER2-positive early breast cancer (DESTINY-Breast11): a randomised, open-label, multicentre, phase III trial\u2606",
+      "dc:creator": "Harbeck N.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1016/j.annonc.2025.10.019"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105031190732",
+      "dc:title": "The impact of HER2 low positivity in hormone receptor-positive, HER2-negative breast cancer treated with neoadjuvant chemotherapy",
+      "dc:creator": "Ersoy M.",
+      "prism:publicationName": "Cancer Biomarkers",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1177/18758592261427515"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105029173127",
+      "dc:title": "Targeted inhibition of FBXL2 confers susceptibility of HER2-negative breast cancer to trastuzumab deruxtecan",
+      "dc:creator": "Xu J.",
+      "prism:publicationName": "Nature Cancer",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1038/s43018-025-01112-z"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105021957905",
+      "dc:title": "T-DXd shows promise in neoadjuvant therapy for HER2+ breast cancer",
+      "dc:creator": "Killock D.",
+      "prism:publicationName": "Nature Reviews Clinical Oncology",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1038/s41571-025-01103-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105031488012",
+      "dc:title": "A Systematic Review of Major Advances in Breast Cancer Therapeutics in 2025: Synthesis of Conference and Published Evidence",
+      "dc:creator": "Ismaili N.",
+      "prism:publicationName": "International Journal of Molecular Sciences",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.3390/ijms27041971"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105024853858",
+      "dc:title": "HER2 in gynecological malignancies: Bridging the gap between standardized pathological assessment and precision therapy",
+      "dc:creator": "Zannoni G.F.",
+      "prism:publicationName": "Critical Reviews in Oncology Hematology",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.1016/j.critrevonc.2025.105046"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105031315919",
+      "dc:title": "Guidance for Canadian Breast Cancer Practice: National Consensus Recommendations for the Systemic Treatment of Patients with HR+/HER2\u2212 Metastatic Breast Cancer 2025",
+      "dc:creator": "Jerzak K.J.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2026-02-01",
+      "prism:doi": "10.3390/curroncol33020106"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105058654372",
+      "dc:title": "Sustained Clearance of Circulating Tumor DNA Supports the De-Escalation of First-Line Trastuzumab Deruxtecan in a Patient With Metastatic HER2-Positive Breast Cancer: Case Report",
+      "dc:creator": "Yan F.",
+      "prism:publicationName": "Case Reports in Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1159/cro/abzag072"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105036607723",
+      "dc:title": "Focusing on the Advances and Challenges of HER2-Targeted Therapy: Cutting-Edge Breakthroughs in Neoadjuvant Treatment for HER2-Positive Breast Cancer",
+      "dc:creator": "Shang A.",
+      "prism:publicationName": "Technology in Cancer Research and Treatment",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1177/15330338261446455"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105055386536",
+      "dc:title": "Rilvegostomig Plus Trastuzumab-Deruxtecan for Early-Stage Breast Cancer: The I-SPY2.2 Randomized Clinical Trial",
+      "dc:creator": "O'Sullivan C.C.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1001/jamaoncol.2026.4258"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105051382286",
+      "dc:title": "Residual disease in HER2-positive early breast cancer: are we escalating the RIGHT patients to T-DM1 or T-DXd?",
+      "dc:creator": "Tjalma W.",
+      "prism:publicationName": "Translational Cancer Research",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.21037/tcr-2026-1303"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105027863669",
+      "dc:title": "Case Report: Pathological complete response yet early brain relapse in HER2-positive breast cancer: a case-based review",
+      "dc:creator": "Feng J.",
+      "prism:publicationName": "Frontiers in Immunology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3389/fimmu.2025.1668995"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105027964673",
+      "dc:title": "Real-world outcomes of reduced-dose versus standard-dose antibody drug conjugates in metastatic breast cancer: a retrospective cohort study",
+      "dc:creator": "Stabellini N.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1007/s10549-025-07891-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105046816335",
+      "dc:title": "Clinical features and treatment challenges of HER2-positive primary breast squamous cell carcinoma: a case report and literature review",
+      "dc:creator": "Yang F.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3389/fonc.2026.1781401"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105050433718",
+      "dc:title": "Molecular evaluation of residual disease following neoadjuvant chemotherapy in triple-negative breast cancer CALGB 40603 (Alliance)",
+      "dc:creator": "R\u00e4dler P.D.",
+      "prism:publicationName": "Journal of Clinical Investigation",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1172/jci205962"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105026716575",
+      "dc:title": "The Major Advances of the Year in Breast Cancer: A Point of View After the ASCO 2025 Annual Meeting",
+      "dc:creator": "Ismaili N.",
+      "prism:publicationName": "Cancer Investigation",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1080/07357907.2025.2606247"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105034398063",
+      "dc:title": "ESMO 2025 and new therapies in breast cancer: does society always benefit?",
+      "dc:creator": "Ismaili N.",
+      "prism:publicationName": "Expert Review of Anticancer Therapy",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1080/14737140.2026.2649949"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105054589075",
+      "dc:title": "Complete response in unresectable HER2+ cholangiocarcinoma with histotripsy and systemic therapy followed by liver transplantation: a case report",
+      "dc:creator": "Juarez T.M.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3389/fonc.2026.1740407"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023093903",
+      "dc:title": "Beyond BMI: Metabolic and Inflammatory Determinants of Recurrence After Neoadjuvant Therapy in Breast Cancer",
+      "dc:creator": "Aydin A.A.",
+      "prism:publicationName": "Clinical Breast Cancer",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1016/j.clbc.2025.11.004"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105030695930",
+      "dc:title": "The 19th St. Gallen international breast cancer conference \u2018primary therapy of patients with early breast cancer. Evidence, controversies, consensus\u2019: key moments and breakthroughs",
+      "dc:creator": "Morigi C.",
+      "prism:publicationName": "Ecancermedicalscience",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3332/ecancer.2026.2075"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105022406881",
+      "dc:title": "Improving response evaluation and treatment adaptation in hormone receptor-positive/human epidermal growth factor receptor 2-positive breast cancer",
+      "dc:creator": "Altundag K.",
+      "prism:publicationName": "Breast Cancer",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1007/s12282-025-01801-8"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105028393383",
+      "dc:title": "Clinical complete response achieved in patients with breast cancer liver metastasis after personalized treatment: a case report and literature review",
+      "dc:creator": "Wang Y.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3389/fonc.2025.1546691"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105037615341",
+      "dc:title": "Immune profiling in residual disease: refining risk stratification after neoadjuvant therapy in HER2-positive breast cancer",
+      "dc:creator": "Antonini M.",
+      "prism:publicationName": "Translational Cancer Research",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.21037/tcr-2025-1-2880"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105029115176",
+      "dc:title": "Tumor Growth Rate Predicts Pathological Outcomes in Breast Fibroepithelial Tumors: A Pilot Study and Review of Literature",
+      "dc:creator": "Bahmad H.F.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3390/cancers18020269"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105040358928",
+      "dc:title": "Axillary surgery after neoadjuvant therapy: Rethinking completion axillary dissection for residual micrometastatic disease",
+      "dc:creator": "Rizk M.",
+      "prism:publicationName": "Translational Cancer Research",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.21037/tcr-2026-1-0017"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105028923306",
+      "dc:title": "Evidence-Based Consensus on the Diagnosis and Treatment of Advanced HER2-Positive and HER2-Low Breast Cancer in Colombia",
+      "dc:creator": "Lema M.",
+      "prism:publicationName": "Journal of Clinical Medicine",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3390/jcm15020514"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105039162888",
+      "dc:title": "Plain language summary about how patients with HER2 positive breast cancer across Europe feel about their cancer, treatment, and future health and related implications for their treatment journey",
+      "dc:creator": "Lambertini M.",
+      "prism:publicationName": "Future Oncology",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1080/14796694.2026.2666390"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105051458089",
+      "dc:title": "Exceptional response to alpelisib in a heavily pretreated patient with metastatic breast cancer carrying a PIK3CA mutation outside SOLAR-1 eligible mutations: a case report",
+      "dc:creator": "Larsson K.F.",
+      "prism:publicationName": "Acta Oncologica",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.2340/1651-226X.2026.46486"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105029096731",
+      "dc:title": "Prevalence and Outcomes of HER2-Low Versus HER2-0 Status in Patients with Metastatic Breast Cancer",
+      "dc:creator": "Singareeka Raghavendra A.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.3390/cancers18020253"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105052421476",
+      "dc:title": "Toward targeted therapeutics for lobular breast cancer",
+      "dc:creator": "Fanucci K.A.",
+      "prism:publicationName": "Journal of Clinical Investigation",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1172/JCI207629"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105041227359",
+      "dc:title": "Impact of nanocarrier mediated drug delivery systems: a deep dive into therapeutics and clinical management of breast cancer",
+      "dc:creator": "Hanif S.",
+      "prism:publicationName": "Nanomedicine",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1080/17435889.2026.2681556"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105046240863",
+      "dc:title": "Overcoming therapeutic resistance in biliary tract cancer: from resistance mechanisms to dynamic precision oncology\u2013a narrative review",
+      "dc:creator": "Okabayashi T.",
+      "prism:publicationName": "Expert Review of Anticancer Therapy",
+      "prism:coverDate": "2026-01-01",
+      "prism:doi": "10.1080/14737140.2026.2708771"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105026912543",
+      "dc:title": "Esophageal metastasis from breast cancer after two decades of remission: a case report",
+      "dc:creator": "Tarakji R.",
+      "prism:publicationName": "Annals of Esophagus",
+      "prism:coverDate": "2025-12-30",
+      "prism:doi": "10.21037/aoe-25-25"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85217873581",
+      "dc:title": "Real life outcome analysis of breast cancer brain metastases treated with Trastuzumab Deruxtecan",
+      "dc:creator": "Fabi A.",
+      "prism:publicationName": "Npj Precision Oncology",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1038/s41698-025-00801-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105000038922",
+      "dc:title": "Dynamic HER2-low status among patients with triple negative breast cancer (TNBC) and the impact of repeat biopsies",
+      "dc:creator": "Bar Y.",
+      "prism:publicationName": "Npj Breast Cancer",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1038/s41523-025-00741-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105024075048",
+      "dc:title": "HER2-Targeted Antibody-Drug Conjugate Toxicities in Breast Cancer",
+      "dc:creator": "Lee S.",
+      "prism:publicationName": "Cancer Medicine",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1002/cam4.71415"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105024442514",
+      "dc:title": "High-Risk Node-Positive Hormone Receptor-Positive/HER2-Low Breast Cancer Relapse on Adjuvant Abemaciclib Treatment with ER Loss at Metastatic Recurrence: A Case Report and Literature Review",
+      "dc:creator": "San\u00f2 M.V.",
+      "prism:publicationName": "Diagnostics",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.3390/diagnostics15233042"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105026218085",
+      "dc:title": "Bibliometric analysis of global research on breast cancer with HER2-low expression",
+      "dc:creator": "Zhu J.",
+      "prism:publicationName": "Discover Oncology",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1007/s12672-025-03820-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105014971464",
+      "dc:title": "Hormone Receptor and HER2 Testing in Breast Cancer: Latest Questions Answered",
+      "dc:creator": "Solarewicz J.",
+      "prism:publicationName": "Surgical Pathology Clinics",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1016/j.path.2025.07.004"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105009019395",
+      "dc:title": "Mapping breast cancer research on monoclonal antibodies: a data-driven approach using VOSviewer, Bibliometrix, and CiteSpace",
+      "dc:creator": "Abdelwahab S.I.",
+      "prism:publicationName": "Naunyn Schmiedeberg S Archives of Pharmacology",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1007/s00210-025-04401-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105022205269",
+      "dc:title": "Letter to the Editor Regarding the Article \u201cLong-Term Safety and Efficacy of the Fixed-Dose Combination of Pertuzumab and Trastuzumab for Subcutaneous Injection in Patients with HER2-Positive Early Breast Cancer in PHranceSCa, a Randomized, Open-Label Phase II Study\u201d",
+      "dc:creator": "Natania S A.",
+      "prism:publicationName": "Clinical Breast Cancer",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1016/j.clbc.2025.09.011"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105022427610",
+      "dc:title": "Editor\u2019s pick: Firefly Bio",
+      "dc:creator": "Garber K.",
+      "prism:publicationName": "Nature Biotechnology",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1038/s41587-025-02923-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105007866584",
+      "dc:title": "Association of HER2-low with clinicopathological features in patients with early invasive lobular breast cancer: an international multicentric study",
+      "dc:creator": "Van Baelen K.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2025-12-01",
+      "prism:doi": "10.1186/s13058-025-02058-x"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105022996382",
+      "dc:title": "Idiosyncratic Drug-Induced Liver Injury and Trastuzumab Deruxtecan in Breast Cancer: A Case Report",
+      "dc:creator": "Lisanti C.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2025-11-01",
+      "prism:doi": "10.3390/curroncol32110606"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105009980097",
+      "dc:title": "Long-term survival in a patient with brain metastases and leptomeningeal disease of breast cancer: a case report of a patient receiving trastuzumab-deruxtecan",
+      "dc:creator": "von Kroge P.",
+      "prism:publicationName": "Archives of Gynecology and Obstetrics",
+      "prism:coverDate": "2025-11-01",
+      "prism:doi": "10.1007/s00404-025-08096-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105022314871",
+      "dc:title": "Study Protocol of SURVIVE HERoes (NCT06643585): Trastuzumab Deruxtecan for molecular relapse in HER2+/ Low early breast cancer with ctDNA positivity after primary therapy",
+      "dc:creator": "Pfister K.",
+      "prism:publicationName": "Plos One",
+      "prism:coverDate": "2025-11-01",
+      "prism:doi": "10.1371/journal.pone.0322156"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105015535672",
+      "dc:title": "Medical treatment of breast cancer in 2025",
+      "dc:creator": "Pierga J.Y.",
+      "prism:publicationName": "Annales De Chirurgie Plastique Esthetique",
+      "prism:coverDate": "2025-11-01",
+      "prism:doi": "10.1016/j.anplas.2025.06.014"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105048205456",
+      "dc:title": "Complete Response With Alpelisib and Trastuzumab in a Patient With Estrogen Receptor\u2013/Progesterone Receptor\u2013Negative, Human Epidermal Growth Factor Receptor 2\u2013Positive Refractory Metastatic Breast Cancer",
+      "dc:creator": "Gibson S.",
+      "prism:publicationName": "JCO Precision Oncology",
+      "prism:coverDate": "2025-10-09",
+      "prism:doi": "10.1200/PO-25-00365"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105016768627",
+      "dc:title": "Canadian real-world hybrid longitudinal cohort study of treatment discontinuations and modifications for patients with HER2+ and HER2-low metastatic breast cancer on trastuzumab deruxtecan enrolled in a patient support programme: the HER-TEMPO study protocol",
+      "dc:creator": "Brezden-Masley C.",
+      "prism:publicationName": "BMJ Open",
+      "prism:coverDate": "2025-09-21",
+      "prism:doi": "10.1136/bmjopen-2025-100889"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105014873000",
+      "dc:title": "Prediction of HER2-Low Breast Cancer via Multimodal Ultrasound Imaging",
+      "dc:creator": "Dai F.",
+      "prism:publicationName": "Cancer Medicine",
+      "prism:coverDate": "2025-09-01",
+      "prism:doi": "10.1002/cam4.71156"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105012303843",
+      "dc:title": "Highlights from ESMO 2024 as a Young Head and Neck Oncologist",
+      "dc:creator": "Yassine M.",
+      "prism:publicationName": "Oncology Research and Treatment",
+      "prism:coverDate": "2025-09-01",
+      "prism:doi": "10.1159/000545872"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105001966539",
+      "dc:title": "Low versus null HER2 tumour expression in \u201cHER2-negative\u201d breast cancer: long-term outcomes based on phenotypes",
+      "dc:creator": "Barco I.",
+      "prism:publicationName": "Clinical and Translational Oncology",
+      "prism:coverDate": "2025-09-01",
+      "prism:doi": "10.1007/s12094-025-03882-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105014466262",
+      "dc:title": "Randomised trial of trastuzumab deruxtecan and biology-driven selection of neoadjuvant treatment for HER2-positive breast cancer: A study protocol of ARIADNE",
+      "dc:creator": "Matikas A.",
+      "prism:publicationName": "BMJ Open",
+      "prism:coverDate": "2025-08-27",
+      "prism:doi": "10.1136/bmjopen-2025-102626"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105010599882",
+      "dc:title": "High HER2 Intratumoral Heterogeneity Is Resistant to Anti-HER2 Neoadjuvant Chemotherapy in Early Stage and Locally Advanced HER2-Positive Breast Cancer",
+      "dc:creator": "Hatano T.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2025-07-01",
+      "prism:doi": "10.3390/cancers17132126"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105009055566",
+      "dc:title": "p95HER2, a truncated form of the HER2 oncoprotein, drives an immunosuppressive program in HER2+ breast cancer that limits trastuzumab deruxtecan efficacy",
+      "dc:creator": "Hu D.",
+      "prism:publicationName": "Nature Cancer",
+      "prism:coverDate": "2025-07-01",
+      "prism:doi": "10.1038/s43018-025-00969-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105011504321",
+      "dc:title": "Toxicity Profiles of Antibody\u2013Drug Conjugates: Synthesis and Graphical Insights to Optimize Patient-Centered Treatment Strategies for HER2-Negative Metastatic Breast Cancer",
+      "dc:creator": "Collineau B.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2025-07-01",
+      "prism:doi": "10.3390/cancers17142307"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105011314148",
+      "dc:title": "Revolutionizing Breast Cancer Treatment: The Promise of Antibody-Drug Conjugates",
+      "dc:creator": "Alkassis S.",
+      "prism:publicationName": "Clinical Advances in Hematology and Oncology",
+      "prism:coverDate": "2025-07-01"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85217195078",
+      "dc:title": "Strategies to enhance management of HER2-positive breast cancer in the elderly: an expert consensus perspective",
+      "dc:creator": "del Barco S.",
+      "prism:publicationName": "Clinical and Translational Oncology",
+      "prism:coverDate": "2025-07-01",
+      "prism:doi": "10.1007/s12094-024-03838-1"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105003915716",
+      "dc:title": "Navigating antibody\u2012drug conjugates (ADCs): from metastatic to early breast cancer treatment strategies",
+      "dc:creator": "Najdi T.",
+      "prism:publicationName": "Investigational New Drugs",
+      "prism:coverDate": "2025-06-01",
+      "prism:doi": "10.1007/s10637-025-01525-8"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105002755626",
+      "dc:title": "Role of imaging based response assesment for adapting neoadjuvant systemic therapy for breast cancer: A systematic review",
+      "dc:creator": "Lafci O.",
+      "prism:publicationName": "European Journal of Radiology",
+      "prism:coverDate": "2025-06-01",
+      "prism:doi": "10.1016/j.ejrad.2025.112105"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105002051828",
+      "dc:title": "Guideline for the Management Pathway and Quality Control of Breast Cancer Prevention and Treatment in China's Counties",
+      "prism:publicationName": "Cancer Innovation",
+      "prism:coverDate": "2025-06-01",
+      "prism:doi": "10.1002/cai2.70005"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105002604884",
+      "dc:title": "ESMO 2024: highlights in breast cancer",
+      "dc:creator": "Udovica S.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2025-05-01",
+      "prism:doi": "10.1007/s12254-025-01028-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105002268048",
+      "dc:title": "LINC01235 Promotes Clonal Evolution through DNA Replication Licensing-Induced Chromosomal Instability in Breast Cancer",
+      "dc:creator": "Zhang Q.",
+      "prism:publicationName": "Advanced Science",
+      "prism:coverDate": "2025-04-10",
+      "prism:doi": "10.1002/advs.202413527"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85214525217",
+      "dc:title": "HER2 and HER3 expression during neoadjuvant treatment of HER2-negative early breast cancer: potential for biomarker-driven sequencing of T-DXd and HER3-DXd",
+      "dc:creator": "Singer C.F.",
+      "prism:publicationName": "Cancer Communications",
+      "prism:coverDate": "2025-04-01",
+      "prism:doi": "10.1002/cac2.12657"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85218409195",
+      "dc:title": "From text to insight: A natural language processing-based analysis of burst and research trends in HER2-low breast cancer patients",
+      "dc:creator": "Li M.",
+      "prism:publicationName": "Ageing Research Reviews",
+      "prism:coverDate": "2025-04-01",
+      "prism:doi": "10.1016/j.arr.2025.102692"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105004287460",
+      "dc:title": "Excellent Response to Trastuzumab Deruxtecan of a Large Medullary Metastasis from Human Epidermal Growth Factor Receptor 2-Positive Breast Cancer: A Case Report",
+      "dc:creator": "Kuroda A.",
+      "prism:publicationName": "Case Reports in Oncology",
+      "prism:coverDate": "2025-03-29",
+      "prism:doi": "10.1159/000545577"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/86000646665",
+      "dc:title": "Pertuzumab in Combination with Trastuzumab and Docetaxel as Adjuvant Doublet Therapy for HER2-Positive Breast Cancer: A Systematic Review",
+      "dc:creator": "Ventura I.",
+      "prism:publicationName": "International Journal of Molecular Sciences",
+      "prism:coverDate": "2025-03-01",
+      "prism:doi": "10.3390/ijms26051908"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85218638038",
+      "dc:title": "Triple-Negative Breast Cancer Systemic Treatment: Disruptive Early-Stage Developments for Overcoming Stagnation in the Advanced Pipeline",
+      "dc:creator": "Alonso-Ron C.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2025-02-01",
+      "prism:doi": "10.3390/cancers17040633"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85211098946",
+      "dc:title": "Clinicopathological features and prognosis of breast cancer with low HER2 status evaluated by fluorescence in situ hybridization",
+      "dc:creator": "Sato A.",
+      "prism:publicationName": "Oncology Letters",
+      "prism:coverDate": "2025-02-01",
+      "prism:doi": "10.3892/ol.2024.14838"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105024853347",
+      "dc:title": "European experience of patients with HER2-positive advanced/metastatic breast cancer accessing trastuzumab deruxtecan through a named patient program: the EUROPA T-DXd study",
+      "dc:creator": "Saura C.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.3389/fonc.2025.1650981"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105017026106",
+      "dc:title": "Efficacy of Trastuzumab Deruxtecan in HER2-Positive and HER2-Low Metastatic Breast Cancer: A Real-World Retrospective Cohort Study in China",
+      "dc:creator": "Yan Y.",
+      "prism:publicationName": "Breast Cancer Targets and Therapy",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.2147/BCTT.S545308"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105024194057",
+      "dc:title": "Trastuzumab deruxtecan (T-DXd) in HER2-positive advanced breast cancer (ABC) with active CNS metastases: Real world data.",
+      "dc:creator": "Zhukova L.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.1200/JCO.2025.43.16_suppl.e13024"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105008713777",
+      "dc:title": "Case Report: Liver and bladder metastasis in a patient with HR-positive, HER2-low breast cancer",
+      "dc:creator": "Jiang L.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.3389/fonc.2025.1505354"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105004416635",
+      "dc:title": "Antibody-drug conjugates in breast cancer treatment: resistance mechanisms and the role of therapeutic sequencing",
+      "dc:creator": "Larose \u00c9.A.",
+      "prism:publicationName": "Cancer Drug Resistance",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.20517/cdr.2024.180"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105014198059",
+      "dc:title": "Case Report: Unlocking opportunities in HER2-targeted antibody-drug conjugates for bulky leptomeningeal metastatic breast cancer",
+      "dc:creator": "Leal A.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.3389/fonc.2025.1559085"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85217756676",
+      "dc:title": "Survival analysis of HER2 receptor negative and HER2 receptor low breast cancer patients at a Philippine Tertiary Government Hospital",
+      "dc:creator": "Arenos C.",
+      "prism:publicationName": "Ecancermedicalscience",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.3332/ecancer.2025.1840"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85214815935",
+      "dc:title": "Trastuzumab deruxtecan in previously treated HER2-low advanced breast cancer: a plain language summary of the DESTINY-Breast04 study",
+      "dc:creator": "Modi S.",
+      "prism:publicationName": "Future Oncology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.1080/14796694.2024.2434388"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105014899183",
+      "dc:title": "Gastric metastasis arising from invasive ductal and mucinous carcinoma of the breast: a case report and literature review",
+      "dc:creator": "Lyu Z.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.3389/fonc.2025.1576874"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105022817441",
+      "dc:title": "The mitigatory capabilities of exercise on breast cancer chemotherapy-induced cardiotoxicity",
+      "dc:creator": "Qian C.Y.",
+      "prism:publicationName": "Frontiers in Cell and Developmental Biology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.3389/fcell.2025.1681702"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105004466778",
+      "dc:title": "Intrathecal administration of PD-1 inhibitor combined with pemetrexed for leptomeningeal metastases from breast cancer: a case report",
+      "dc:creator": "Huang Y.",
+      "prism:publicationName": "Frontiers in Immunology",
+      "prism:coverDate": "2025-01-01",
+      "prism:doi": "10.3389/fimmu.2025.1567324"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85182435308",
+      "dc:title": "Neoadjuvant trastuzumab deruxtecan (T-DXd) with response-directed definitive therapy in early stage HER2-positive breast cancer: a phase II study protocol (SHAMROCK study)",
+      "dc:creator": "Dowling G.P.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1186/s12885-024-11851-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85201660659",
+      "dc:title": "The DNA repair pathway as a therapeutic target to synergize with trastuzumab deruxtecan in HER2-targeted antibody\u2013drug conjugate\u2013resistant HER2-overexpressing breast cancer",
+      "dc:creator": "Lee J.",
+      "prism:publicationName": "Journal of Experimental and Clinical Cancer Research",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1186/s13046-024-03143-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85208063541",
+      "dc:title": "Unveiling the future of breast cancer therapy: Cutting-edge antibody-drug conjugate strategies and clinical outcomes",
+      "dc:creator": "Sun L.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1016/j.breast.2024.103830"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85204133271",
+      "dc:title": "Datopotamab\u2013deruxtecan plus durvalumab in early-stage breast cancer: the sequential multiple assignment randomized I-SPY2.2 phase 2 trial",
+      "dc:creator": "Shatsky R.A.",
+      "prism:publicationName": "Nature Medicine",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1038/s41591-024-03267-1"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85204126100",
+      "dc:title": "Datopotamab\u2013deruxtecan in early-stage breast cancer: the sequential multiple assignment randomized I-SPY2.2 phase 2 trial",
+      "dc:creator": "Khoury K.",
+      "prism:publicationName": "Nature Medicine",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1038/s41591-024-03266-2"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85211783307",
+      "dc:title": "A Review of Current and Future Antibody Drug Conjugates in Breast Cancer",
+      "dc:creator": "Randall M.",
+      "prism:publicationName": "Current Treatment Options in Oncology",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1007/s11864-024-01276-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85187456274",
+      "dc:title": "HER2-low and tumor infiltrating lymphocytes in triple-negative breast cancer: Are they connected?",
+      "dc:creator": "Baez-Navarro X.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1186/s13058-024-01783-z"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85213460234",
+      "dc:title": "Awareness, Knowledge, and Treatment Patterns of Nonmetastatic Inflammatory Breast Cancer in Low- and Middle-Income Countries: The BRIDGES Study",
+      "dc:creator": "Schlam I.",
+      "prism:publicationName": "JCO Global Oncology",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1200/GO-24-00307"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85198417171",
+      "dc:title": "Patritumab deruxtecan in HER2-negative breast cancer: part B results of the window-of-opportunity SOLTI-1805 TOT-HER3 trial and biological determinants of early response",
+      "dc:creator": "Bras\u00f3-Maristany F.",
+      "prism:publicationName": "Nature Communications",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1038/s41467-024-50056-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85208689194",
+      "dc:title": "Differentiating HER2-low and HER2-zero tumors with 21-gene multigene assay in 2,295\u00a0h + HER2- breast cancer: a retrospective analysis",
+      "dc:creator": "Kook Y.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1186/s13058-024-01911-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85206807611",
+      "dc:title": "Pyrotinib combined with metronomic etoposide in heavily pretreated HER2-positive metastatic breast cancer: a single-arm, phase II study",
+      "dc:creator": "Liu J.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2024-12-01",
+      "prism:doi": "10.1186/s12885-024-13041-8"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85201459321",
+      "dc:title": "Evolving immunotherapeutic solutions for triple-negative breast carcinoma",
+      "dc:creator": "Wu S.",
+      "prism:publicationName": "Cancer Treatment Reviews",
+      "prism:coverDate": "2024-11-01",
+      "prism:doi": "10.1016/j.ctrv.2024.102817"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85215399940",
+      "dc:title": "Strategies for the treatment of hormone receptor-positive HER2-low breast cancer based on clinical practice: a round table discussion",
+      "dc:creator": "Huang X.",
+      "prism:publicationName": "Translational Breast Cancer Research",
+      "prism:coverDate": "2024-10-31",
+      "prism:doi": "10.21037/tbcr-24-40"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85205528134",
+      "dc:title": "The Disconnect between Clinical Guidelines and Reality: The Case of Trastuzumab",
+      "dc:creator": "Aranda-Gutierrez A.",
+      "prism:publicationName": "Cancer Epidemiology Biomarkers and Prevention",
+      "prism:coverDate": "2024-10-01",
+      "prism:doi": "10.1158/1055-9965.EPI-24-0906"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85197398556",
+      "dc:title": "Exploring a Novel Approach to Spare Classic Chemotherapy in HER2-Low, ER-Positive Breast Cancer Based on Trastuzumab Deruxtecan Combined with Endocrine Therapy",
+      "dc:creator": "Scafuri L.",
+      "prism:publicationName": "Oncology and Therapy",
+      "prism:coverDate": "2024-09-01",
+      "prism:doi": "10.1007/s40487-024-00286-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85201397453",
+      "dc:title": "Neoadjuvant Therapy: Current Landscape and Future Horizons for ER-Positive/HER2-Negative and Triple-Negative Early Breast Cancer",
+      "dc:creator": "Bischoff H.",
+      "prism:publicationName": "Current Treatment Options in Oncology",
+      "prism:coverDate": "2024-09-01",
+      "prism:doi": "10.1007/s11864-024-01251-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85195369051",
+      "dc:title": "Emerging drugs in breast cancer: a\u00a0focus on antibody\u2013drug conjugates and novel treatment options in luminal disease",
+      "dc:creator": "Bartsch R.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2024-09-01",
+      "prism:doi": "10.1007/s12254-024-00980-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85208753750",
+      "dc:title": "Expression of miR-21, miR-378a, miR-205, and Their Targets in ER-Positive Breast Tumors with Different HER2 Protein Levels",
+      "dc:creator": "Abdullin G.R.",
+      "prism:publicationName": "Biochemistry Moscow Supplement Series B Biomedical Chemistry",
+      "prism:coverDate": "2024-09-01",
+      "prism:doi": "10.1134/S1990750824600195"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85195451811",
+      "dc:title": "Human epidermal growth factor receptor 2 (HER2) status in breast cancer: practice points and challenges",
+      "dc:creator": "Laokulrath N.",
+      "prism:publicationName": "Histopathology",
+      "prism:coverDate": "2024-09-01",
+      "prism:doi": "10.1111/his.15213"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85202493776",
+      "dc:title": "An update on metastatic breast cancer New targeted therapies",
+      "dc:creator": "Smith A.E.",
+      "prism:publicationName": "Medicine Today",
+      "prism:coverDate": "2024-08-01"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85201326268",
+      "dc:title": "Optimizing Therapy to Match the Risk: Neoadjuvant Approaches to Human Epidermal Growth Factor Receptor 2\u2013Positive Breast Cancer",
+      "dc:creator": "Thomas A.",
+      "prism:publicationName": "JCO Oncology Practice",
+      "prism:coverDate": "2024-08-01",
+      "prism:doi": "10.1200/OP.24.00380"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85198606525",
+      "dc:title": "Using Trastuzumab Deruxtecan to treat advanced metastatic breast cancer in patients with varying HER2 expression levels: A single-center experience in Taiwan",
+      "dc:creator": "Wu C.W.",
+      "prism:publicationName": "Medicine United States",
+      "prism:coverDate": "2024-07-12",
+      "prism:doi": "10.1097/MD.0000000000038911"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85199590383",
+      "dc:title": "The Prognostic Impact of HER2-Low and Menopausal Status in Triple-Negative Breast Cancer",
+      "dc:creator": "Park W.K.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2024-07-01",
+      "prism:doi": "10.3390/cancers16142566"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85194199204",
+      "dc:title": "Assessing risks and knowledge gaps on the impact of systemic therapies in early breast cancer on female fertility: A systematic review of the literature",
+      "dc:creator": "Gentile G.",
+      "prism:publicationName": "Cancer Treatment Reviews",
+      "prism:coverDate": "2024-07-01",
+      "prism:doi": "10.1016/j.ctrv.2024.102769"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85191190738",
+      "dc:title": "Trastuzumab deruxtecan in breast cancer",
+      "dc:creator": "Mart\u00edn M.",
+      "prism:publicationName": "Critical Reviews in Oncology Hematology",
+      "prism:coverDate": "2024-06-01",
+      "prism:doi": "10.1016/j.critrevonc.2024.104355"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85194125648",
+      "dc:title": "Multidisciplinary and Tailored Treatment of Locally Advanced Breast Cancer in Progression during Neoadjuvant Chemotherapy: Case Report",
+      "dc:creator": "Cuniolo L.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2024-05-01",
+      "prism:doi": "10.3390/curroncol31050217"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85195438835",
+      "dc:title": "Clinicopathological Features and Long-Term Prognostic Role of Human Epidermal Growth Factor Receptor-2 Low Expression in Chinese Patients with Early Breast Cancer: A Single-Institution Study",
+      "dc:creator": "KONG Z.Q.",
+      "prism:publicationName": "Biomedical and Environmental Sciences",
+      "prism:coverDate": "2024-05-01",
+      "prism:doi": "10.3967/bes2024.014"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85175953000",
+      "dc:title": "Antibody drug conjugates in breast cancer in China: Highlights, challenges, and prospects",
+      "dc:creator": "Li J.",
+      "prism:publicationName": "Cancer",
+      "prism:coverDate": "2024-04-15",
+      "prism:doi": "10.1002/cncr.35093"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85184759676",
+      "dc:title": "HER2-low breast cancer and response to neoadjuvant chemotherapy: a population-based cohort study",
+      "dc:creator": "Baez-Navarro X.",
+      "prism:publicationName": "Pathology",
+      "prism:coverDate": "2024-04-01",
+      "prism:doi": "10.1016/j.pathol.2023.10.022"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85190142300",
+      "dc:title": "Open questions, current challenges, and future perspectives in targeting human epidermal growth factor receptor 2-low breast cancer",
+      "dc:creator": "Curigliano G.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2024-04-01",
+      "prism:doi": "10.1016/j.esmoop.2024.102989"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85184769354",
+      "dc:title": "Antibody-Drug Conjugates in Triple Negative Breast Cancer",
+      "dc:creator": "Keskinkilic M.",
+      "prism:publicationName": "Clinical Breast Cancer",
+      "prism:coverDate": "2024-04-01",
+      "prism:doi": "10.1016/j.clbc.2024.01.008"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85191495521",
+      "dc:title": "The Canadian Breast Cancer Symposium 2023 Meeting Report",
+      "dc:creator": "Cil T.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2024-04-01",
+      "prism:doi": "10.3390/curroncol31040135"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85187232197",
+      "dc:title": "Combinatorial Approaches for Chemotherapies and Targeted Therapies With Radiation: United Efforts to Innovate in Patient Care",
+      "dc:creator": "Jabbour S.K.",
+      "prism:publicationName": "International Journal of Radiation Oncology Biology Physics",
+      "prism:coverDate": "2024-04-01",
+      "prism:doi": "10.1016/j.ijrobp.2024.01.010"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85176105166",
+      "dc:title": "HER2-low heterogeneity between primary and paired recurrent/metastatic breast cancer: Implications in treatment and prognosis",
+      "dc:creator": "Lin M.",
+      "prism:publicationName": "Cancer",
+      "prism:coverDate": "2024-03-15",
+      "prism:doi": "10.1002/cncr.35101"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85181242861",
+      "dc:title": "Impact of Systemic Therapy on Fertility in Women with Early-Stage Breast Cancer",
+      "dc:creator": "Natsuhara K.H.",
+      "prism:publicationName": "Current Breast Cancer Reports",
+      "prism:coverDate": "2024-03-01",
+      "prism:doi": "10.1007/s12609-023-00516-z"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85182002675",
+      "dc:title": "Predictive and prognostic biomarkers in breast tumours",
+      "dc:creator": "Krystel-Whittemore M.",
+      "prism:publicationName": "Pathology",
+      "prism:coverDate": "2024-03-01",
+      "prism:doi": "10.1016/j.pathol.2023.10.014"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85181735694",
+      "dc:title": "Management of patients with advanced-stage HER2-positive breast cancer: current evidence and future perspectives",
+      "dc:creator": "Marra A.",
+      "prism:publicationName": "Nature Reviews Clinical Oncology",
+      "prism:coverDate": "2024-03-01",
+      "prism:doi": "10.1038/s41571-023-00849-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85186741537",
+      "dc:title": "The Current and Future Roles of Precision Oncology in Advanced Breast Cancer",
+      "dc:creator": "Jacene H.",
+      "prism:publicationName": "Journal of Nuclear Medicine",
+      "prism:coverDate": "2024-03-01",
+      "prism:doi": "10.2967/jnumed.122.264882"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85185909636",
+      "dc:title": "Next-Generation HER2-Targeted Antibody\u2013Drug Conjugates in Breast Cancer",
+      "dc:creator": "Zimmerman B.S.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2024-02-01",
+      "prism:doi": "10.3390/cancers16040800"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85182346985",
+      "dc:title": "Correlation of HER2 Protein Level With mRNA Level Quantified by RNAscope in Breast Cancer",
+      "dc:creator": "Li X.",
+      "prism:publicationName": "Modern Pathology",
+      "prism:coverDate": "2024-02-01",
+      "prism:doi": "10.1016/j.modpat.2023.100408"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85180569255",
+      "dc:title": "Neoadjuvant therapy in hormone Receptor-Positive/HER2-Negative breast cancer",
+      "dc:creator": "Cantini L.",
+      "prism:publicationName": "Cancer Treatment Reviews",
+      "prism:coverDate": "2024-02-01",
+      "prism:doi": "10.1016/j.ctrv.2023.102669"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85175659880",
+      "dc:title": "Unveiling the HER2-low phenomenon: exploring immunohistochemistry and gene expression to characterise HR-positive HER2-negative early breast cancer",
+      "dc:creator": "Gaudio M.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2024-02-01",
+      "prism:doi": "10.1007/s10549-023-07151-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85170676558",
+      "dc:title": "The efficacy of trastuzumab-deruxtecan for the treatment of patients with advanced HER2-low breast cancer",
+      "dc:creator": "Schlam I.",
+      "prism:publicationName": "Expert Review of Anticancer Therapy",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1080/14737140.2023.2171993"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/105023384681",
+      "dc:title": "DESTINY-Breast07: Dose-expansion interim analysis of T-DXd monotherapy and T-DXd + pertuzumab in patients with previously untreated HER2+ mBC",
+      "dc:creator": "Andre F.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1200/JCO.2024.42.16_suppl.1009"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85216267793",
+      "dc:title": "Monitoring and management of adverse effects associated with trastuzumab deruxtecan: a UAE-specific consensus",
+      "dc:creator": "Dawoud E.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.3389/fonc.2024.1443962"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85217567298",
+      "dc:title": "Case report: Near-complete response to neratinib-based treatment in HR-positive HER2-amplified metastatic breast cancer refractory to trastuzumab deruxtecan",
+      "dc:creator": "Tokat \u00dc.M.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.3389/fonc.2024.1484750"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85213011264",
+      "dc:title": "Systemic treatment in triple-negative breast cancer patients \u2014 Standard and novel approaches",
+      "dc:creator": "D\u0119bska-Szmich S.",
+      "prism:publicationName": "Oncology in Clinical Practice",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.5603/ocp.96485"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85196086774",
+      "dc:title": "Use of Antibody\u2013Drug Conjugates in the Early Setting of Breast Cancer",
+      "dc:creator": "Koukoutzeli C.",
+      "prism:publicationName": "Clinical Medicine Insights Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1177/11795549241260418"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85177573977",
+      "dc:title": "Treatment of residual disease following neoadjuvant therapy in breast cancer",
+      "dc:creator": "Heater N.K.",
+      "prism:publicationName": "Journal of Surgical Oncology",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1002/jso.27523"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85182152451",
+      "dc:title": "Systemic Therapies for HER2-Positive Advanced Breast Cancer",
+      "dc:creator": "Angelis V.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.3390/cancers16010023"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85198450771",
+      "dc:title": "Role of the Tumor Microenvironment in Mediating Resistance to Anti-HER2 Antibodies",
+      "dc:creator": "Gupta M.K.",
+      "prism:publicationName": "Critical Reviews in Oncogenesis",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1615/CritRevOncog.2024053419"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85185936067",
+      "dc:title": "Standard-of-Care Treatment for HER2+ Metastatic Breast Cancer and Emerging Therapeutic Options",
+      "dc:creator": "Premji S.K.",
+      "prism:publicationName": "Breast Cancer Basic and Clinical Research",
+      "prism:coverDate": "2024-01-01",
+      "prism:doi": "10.1177/11782234241234418"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85180672709",
+      "dc:title": "Sequencing Antibody Drug Conjugates in Breast Cancer: Exploring Future Roles",
+      "dc:creator": "Fenton M.A.",
+      "prism:publicationName": "Current Oncology",
+      "prism:coverDate": "2023-12-01",
+      "prism:doi": "10.3390/curroncol30120743"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85174946117",
+      "dc:title": "Impact of the OncotypeDX score and HER2 RNA PCR levels on HER2-low IHC levels in primary and metastasized tumors",
+      "dc:creator": "Feldman D.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2023-12-01",
+      "prism:doi": "10.1186/s12885-023-11530-w"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85172991061",
+      "dc:title": "Pyrotinib-based therapeutic approaches for HER2-positive breast cancer: the time is now",
+      "dc:creator": "Qi X.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2023-12-01",
+      "prism:doi": "10.1186/s13058-023-01694-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85173318681",
+      "dc:title": "Neratinib for HER2-positive breast cancer with an overlooked option",
+      "dc:creator": "Guo L.",
+      "prism:publicationName": "Molecular Medicine",
+      "prism:coverDate": "2023-12-01",
+      "prism:doi": "10.1186/s10020-023-00736-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85172716186",
+      "dc:title": "The role of trastuzumab deruxtecan (T-DXd) in HER2-low metastatic breast cancer treatment",
+      "dc:creator": "Wei T.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2023-10-01",
+      "prism:doi": "10.1016/j.annonc.2023.07.004"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85164329369",
+      "dc:title": "Metastatic HER2-Positive Breast Cancer: Is There an Optimal Sequence of Therapy?",
+      "dc:creator": "Dempsey N.",
+      "prism:publicationName": "Current Treatment Options in Oncology",
+      "prism:coverDate": "2023-09-01",
+      "prism:doi": "10.1007/s11864-023-01108-w"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85165611370",
+      "dc:title": "Incidence of interstitial lung disease and cardiotoxicity with trastuzumab deruxtecan in breast cancer patients: a systematic review and single-arm meta-analysis",
+      "dc:creator": "Soares L.R.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2023-08-01",
+      "prism:doi": "10.1016/j.esmoop.2023.101613"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85168731243",
+      "dc:title": "Low and Ultra-Low HER2 in Human Breast Cancer: An Effort to Define New Neoplastic Subtypes",
+      "dc:creator": "Franchina M.",
+      "prism:publicationName": "International Journal of Molecular Sciences",
+      "prism:coverDate": "2023-08-01",
+      "prism:doi": "10.3390/ijms241612795"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85163022518",
+      "dc:title": "Recommendations for the use of next-generation sequencing in patients with metastatic cancer in the Asia-Pacific region: a report from the APODDC working group",
+      "dc:creator": "Loong H.H.",
+      "prism:publicationName": "ESMO Open",
+      "prism:coverDate": "2023-08-01",
+      "prism:doi": "10.1016/j.esmoop.2023.101586"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85159220081",
+      "dc:title": "Advances in Radiotherapy for Breast Cancer",
+      "dc:creator": "Upadhyay R.",
+      "prism:publicationName": "Surgical Oncology Clinics of North America",
+      "prism:coverDate": "2023-07-01",
+      "prism:doi": "10.1016/j.soc.2023.03.002"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85165178084",
+      "dc:title": "HER-2-Positive Tumors: A Continuously Evolving Field in Cancer Research",
+      "dc:creator": "Hofheinz R.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2023-07-01",
+      "prism:doi": "10.3390/cancers15133333"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85209815822",
+      "dc:title": "Biomarker status conversion in locoregional breast cancer recurrence in a patient who had achieved pathologic complete response: a case report",
+      "dc:creator": "Maini M.",
+      "prism:publicationName": "Ame Surgical Journal",
+      "prism:coverDate": "2023-06-10",
+      "prism:doi": "10.21037/asj-21-115"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85161638467",
+      "dc:title": "Update Breast Cancer 2023 Part 1 - Early Stage Breast Cancer",
+      "dc:creator": "Hartkopf A.D.",
+      "prism:publicationName": "Geburtshilfe Und Frauenheilkunde",
+      "prism:coverDate": "2023-06-06",
+      "prism:doi": "10.1055/a-2074-0551"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85158071621",
+      "dc:title": "Intrathecal trastuzumab versus alternate routes of delivery for HER2-targeted therapies in patients with HER2+ breast cancer leptomeningeal metastases",
+      "dc:creator": "Lazaratos A.M.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2023-06-01",
+      "prism:doi": "10.1016/j.breast.2023.04.008"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85153067082",
+      "dc:title": "Immunotherapy for Metastatic Triple Negative Breast Cancer: Current Paradigm and Future Approaches",
+      "dc:creator": "Geurts V.",
+      "prism:publicationName": "Current Treatment Options in Oncology",
+      "prism:coverDate": "2023-06-01",
+      "prism:doi": "10.1007/s11864-023-01069-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85161345151",
+      "dc:title": "Hope and Hype around Immunotherapy in Triple-Negative Breast Cancer",
+      "dc:creator": "Jacobs F.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2023-06-01",
+      "prism:doi": "10.3390/cancers15112933"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85151342130",
+      "dc:title": "Individualizing Curative-Intent Therapy in HER2-Positive Early-Stage Breast Cancer",
+      "dc:creator": "Mart\u00ednez-S\u00e1ez O.",
+      "prism:publicationName": "Current Treatment Options in Oncology",
+      "prism:coverDate": "2023-05-01",
+      "prism:doi": "10.1007/s11864-023-01070-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85144835135",
+      "dc:title": "Critical evaluation of molecular tumour board outcomes following 2 years of clinical practice in a Comprehensive Cancer Centre",
+      "dc:creator": "Scheiter A.",
+      "prism:publicationName": "British Journal of Cancer",
+      "prism:coverDate": "2023-04-06",
+      "prism:doi": "10.1038/s41416-022-02120-x"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85153718956",
+      "dc:title": "Interaction between Radiation Therapy and Targeted Therapies in HER2-Positive Breast Cancer: Literature Review, Levels of Evidence for Safety and Recommendations for Optimal Treatment Sequence",
+      "dc:creator": "Debbi K.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2023-04-01",
+      "prism:doi": "10.3390/cancers15082278"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85152585490",
+      "dc:title": "Emerging Targeted Therapies for HER2-Positive Breast Cancer",
+      "dc:creator": "Mercogliano M.F.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2023-04-01",
+      "prism:doi": "10.3390/cancers15071987"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85151618341",
+      "dc:title": "Immunotherapy Approaches for Breast Cancer Patients in 2023",
+      "dc:creator": "Emens L.A.",
+      "prism:publicationName": "Cold Spring Harbor Perspectives in Medicine",
+      "prism:coverDate": "2023-04-01",
+      "prism:doi": "10.1101/cshperspect.a041332"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85148772450",
+      "dc:title": "Monoclonal antibodies in breast cancer: A critical appraisal",
+      "dc:creator": "Behl A.",
+      "prism:publicationName": "Critical Reviews in Oncology Hematology",
+      "prism:coverDate": "2023-03-01",
+      "prism:doi": "10.1016/j.critrevonc.2023.103915"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85150882034",
+      "dc:title": "Abscopal Effect Following Cryoablation in a Patient with Metastatic Breast Cancer",
+      "dc:creator": "Kaplan J.L.",
+      "prism:publicationName": "Frontiers in Bioscience Scholar",
+      "prism:coverDate": "2023-03-01",
+      "prism:doi": "10.31083/j.fbs1501002"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85147458262",
+      "dc:title": "T-DXd Keeps Shining in Breast Cancer",
+      "prism:publicationName": "Cancer Discovery",
+      "prism:coverDate": "2023-02-06",
+      "prism:doi": "10.1158/2159-8290.CD-ND2022-0020"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85144391012",
+      "dc:title": "Comparison of clinicopathological characteristics and response to neoadjuvant chemotherapy between HER2-low and HER2-zero breast cancer",
+      "dc:creator": "Zhou S.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2023-02-01",
+      "prism:doi": "10.1016/j.breast.2022.12.006"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85145491576",
+      "dc:title": "New treatment options for hormone receptor positive breast cancer in 2023",
+      "dc:creator": "L\u00fcftner D.",
+      "prism:publicationName": "Current Opinion in Obstetrics and Gynecology",
+      "prism:coverDate": "2023-02-01",
+      "prism:doi": "10.1097/GCO.0000000000000834"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85142939400",
+      "dc:title": "Systemic Therapy for Early- and Late-Stage, Human Epidermal Growth Factor Receptor-2-Positive Breast Cancer",
+      "dc:creator": "McAndrew N.P.",
+      "prism:publicationName": "Hematology Oncology Clinics of North America",
+      "prism:coverDate": "2023-02-01",
+      "prism:doi": "10.1016/j.hoc.2022.08.012"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85146339272",
+      "dc:title": "Antibody-drug conjugates and predictive biomarkers in advanced urothelial carcinoma",
+      "dc:creator": "Fenton S.E.",
+      "prism:publicationName": "Frontiers in Oncology",
+      "prism:coverDate": "2023-01-04",
+      "prism:doi": "10.3389/fonc.2022.1069356"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85175559613",
+      "dc:title": "Trastuzumab deruxtecan in the treatment of adult patients with HER2-positive breast cancer",
+      "dc:creator": "Kufel-Grabowska J.",
+      "prism:publicationName": "Oncology in Clinical Practice",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.5603/ocp.97612"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85145551165",
+      "dc:title": "Current Biological, Pathological and Clinical Landscape of HER2-Low Breast Cancer",
+      "dc:creator": "Zhang H.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.3390/cancers15010126"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85166382178",
+      "dc:title": "Prognostic Value of the Evolution of HER2-Low Expression after Neoadjuvant Chemotherapy",
+      "dc:creator": "Ma Y.",
+      "prism:publicationName": "Cancer Research and Treatment",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.4143/crt.2022.1633"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85208734889",
+      "dc:title": "Efficacy of Trastuzumab Deruxtecan in a Patient With Human Epidermal Growth Factor Receptor 2\u2013Positive Breast Cancer With Acute Intracranial Hypertension Because of Brain Metastases",
+      "dc:creator": "Dufour O.",
+      "prism:publicationName": "JCO Precision Oncology",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.1200/PO.22.00520"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85168095338",
+      "dc:title": "HER2-Low Breast Cancer: Current Landscape and Future Prospects",
+      "dc:creator": "Shirman Y.",
+      "prism:publicationName": "Breast Cancer Targets and Therapy",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.2147/BCTT.S366122"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85144310086",
+      "dc:title": "Breast cancer",
+      "dc:creator": "Satherley L.",
+      "prism:publicationName": "Medicine United Kingdom",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.1016/j.mpmed.2022.10.008"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85146502678",
+      "dc:title": "Carcinoma Erysipeloides: An Underdiagnosed Phenomenon of Cutaneous Metastases of Breast Cancer",
+      "dc:creator": "Mekheal E.",
+      "prism:publicationName": "American Journal of Case Reports",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.12659/AJCR.937843"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85164560935",
+      "dc:title": "Antibody\u2013drug conjugates: the evolving field of targeted chemotherapy for breast cancer treatment",
+      "dc:creator": "Nader-Marta G.",
+      "prism:publicationName": "Therapeutic Advances in Medical Oncology",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.1177/17588359231183679"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85170842205",
+      "dc:title": "Triple-negative breast cancers",
+      "dc:creator": "Narod S.A.",
+      "prism:publicationName": "Expert Review of Anticancer Therapy",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.1080/14737140.2023.2257393"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85133579036",
+      "dc:title": "Review of novel and supplemental approvals of the targeted cancer drugs by the Food and Drug Administration in 2021",
+      "dc:creator": "Kandemir E.A.",
+      "prism:publicationName": "Journal of Oncology Pharmacy Practice",
+      "prism:coverDate": "2023-01-01",
+      "prism:doi": "10.1177/10781552221112015"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85140211448",
+      "dc:title": "HELENA: HER2-Low as a prEdictive factor of response to Neoadjuvant chemotherapy in eArly breast cancer",
+      "dc:creator": "Cherifi F.",
+      "prism:publicationName": "BMC Cancer",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1186/s12885-022-10163-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85139984072",
+      "dc:title": "Systemic therapy for early-stage breast cancer: learning from the past to build the future",
+      "dc:creator": "Agostinetto E.",
+      "prism:publicationName": "Nature Reviews Clinical Oncology",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1038/s41571-022-00687-1"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85140599904",
+      "dc:title": "Immune Checkpoint Inhibitors and Novel Immunotherapy Approaches for Breast Cancer",
+      "dc:creator": "Cejuela M.",
+      "prism:publicationName": "Current Oncology Reports",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1007/s11912-022-01339-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85144158440",
+      "dc:title": "Evolution of HER2 Targeting in Metastatic Breast Cancer",
+      "dc:creator": "Bartsch R.",
+      "prism:publicationName": "Breast Care",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1159/000528002"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85144561709",
+      "dc:title": "Impact of the Latest Clinical Data among Patients with Breast Cancer in Low- and Middle-Income Countries",
+      "dc:creator": "Dawood S.",
+      "prism:publicationName": "Breast Care",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1159/000527987"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85143358208",
+      "dc:title": "ASCO update\u2014best of the best",
+      "dc:creator": "Petzer A.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1007/s12254-022-00851-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85136980085",
+      "dc:title": "Triple negative breast cancer: Pitfalls and progress",
+      "dc:creator": "Zagami P.",
+      "prism:publicationName": "Npj Breast Cancer",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1038/s41523-022-00468-0"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85138888847",
+      "dc:title": "The role of HER2 alterations in clinicopathological and molecular characteristics of breast cancer and HER2-targeted therapies: a comprehensive review",
+      "dc:creator": "Asgari-Karchekani S.",
+      "prism:publicationName": "Medical Oncology",
+      "prism:coverDate": "2022-12-01",
+      "prism:doi": "10.1007/s12032-022-01817-6"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85141606515",
+      "dc:title": "Antibody-Drug Conjugates for the Treatment of HER2-Positive Breast Cancer",
+      "dc:creator": "Najjar M.K.",
+      "prism:publicationName": "Genes",
+      "prism:coverDate": "2022-11-08",
+      "prism:doi": "10.3390/genes13112065"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85142401475",
+      "dc:title": "Antibody-Drug Conjugates in Breast Cancer: Spotlight on HER2",
+      "dc:creator": "Abelman R.O.",
+      "prism:publicationName": "Cancer Journal United States",
+      "prism:coverDate": "2022-11-01",
+      "prism:doi": "10.1097/PPO.0000000000000634"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85139219020",
+      "dc:title": "Breast Cancer Statistics, 2022",
+      "dc:creator": "Giaquinto A.N.",
+      "prism:publicationName": "CA Cancer Journal for Clinicians",
+      "prism:coverDate": "2022-11-01",
+      "prism:doi": "10.3322/caac.21754"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85172461316",
+      "dc:title": "Expert consensus on the clinical diagnosis and targeted therapy of HER2 breast cancer (2023 edition)",
+      "dc:creator": "Li J.",
+      "prism:publicationName": "Translational Breast Cancer Research",
+      "prism:coverDate": "2022-10-31",
+      "prism:doi": "10.21037/tbcr-22-48"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85137714176",
+      "dc:title": "Breast cancer: an up-to-date review and future perspectives",
+      "dc:creator": "Hong R.",
+      "prism:publicationName": "Cancer Communications",
+      "prism:coverDate": "2022-10-01",
+      "prism:doi": "10.1002/cac2.12358"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85131938375",
+      "dc:title": "Assessment of Predictive Biomarkers in Breast Cancer: Challenges and Updates",
+      "dc:creator": "Rakha E.A.",
+      "prism:publicationName": "Pathobiology",
+      "prism:coverDate": "2022-10-01",
+      "prism:doi": "10.1159/000525092"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85135482289",
+      "dc:title": "Neurologic, functional, and survival outcomes following surgical management of metastatic breast cancer to the spine",
+      "dc:creator": "Chan K.S.",
+      "prism:publicationName": "Clinical Neurology and Neurosurgery",
+      "prism:coverDate": "2022-09-01",
+      "prism:doi": "10.1016/j.clineuro.2022.107360"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85133855029",
+      "dc:title": "Current and future diagnostic and treatment strategies for patients with invasive lobular breast cancer",
+      "dc:creator": "Van Baelen K.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2022-08-01",
+      "prism:doi": "10.1016/j.annonc.2022.05.006"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85131751355",
+      "dc:title": "Update Breast Cancer 2022 Part 2 - Advanced Stage Breast Cancer",
+      "dc:creator": "M\u00fcller V.",
+      "prism:publicationName": "Geburtshilfe Und Frauenheilkunde",
+      "prism:coverDate": "2022-06-03",
+      "prism:doi": "10.1055/a-1811-6148"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85131350578",
+      "dc:title": "The History of Early Breast Cancer Treatment",
+      "dc:creator": "Ben-Dror J.",
+      "prism:publicationName": "Genes",
+      "prism:coverDate": "2022-06-01",
+      "prism:doi": "10.3390/genes13060960"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85132012197",
+      "dc:title": "Post-Neoadjuvant Treatment in HER2-Positive Breast Cancer: Escalation and De-Escalation Strategies",
+      "dc:creator": "Krawczyk N.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2022-06-01",
+      "prism:doi": "10.3390/cancers14123002"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85127465628",
+      "dc:title": "Breast Cancer\u2014Essential news of current guidelines",
+      "dc:creator": "Strasser-Weippl K.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2022-06-01",
+      "prism:doi": "10.1007/s12254-022-00799-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85131108896",
+      "dc:title": "The current management and biomarkers of immunotherapy in advanced gastric cancer",
+      "dc:creator": "Chang X.",
+      "prism:publicationName": "Medicine United States",
+      "prism:coverDate": "2022-05-27",
+      "prism:doi": "10.1097/MD.0000000000029304"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85124770118",
+      "dc:title": "Top advances in esophageal/gastroesophageal junction cancers in 2021",
+      "dc:creator": "Cowzer D.",
+      "prism:publicationName": "Cancer",
+      "prism:coverDate": "2022-05-15",
+      "prism:doi": "10.1002/cncr.34140"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85129888858",
+      "dc:title": "HER-2-Targeted Nanoparticles for Breast Cancer Diagnosis and Treatment",
+      "dc:creator": "Sitia L.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2022-05-01",
+      "prism:doi": "10.3390/cancers14102424"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85128744034",
+      "dc:title": "Immunotherapy for HER2-Positive Breast Cancer: Clinical Evidence and Future Perspectives",
+      "dc:creator": "Agostinetto E.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2022-05-01",
+      "prism:doi": "10.3390/cancers14092136"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85130119498",
+      "dc:title": "Antibody-Drug Conjugates as an Adjuvant Therapy for Human Epidermal Growth Factor Receptor 2-Positive Early Breast Cancer",
+      "dc:creator": "Asazuma K.",
+      "prism:publicationName": "Journal of Clinical Oncology",
+      "prism:coverDate": "2022-04-01",
+      "prism:doi": "10.1200/JCO.22.00135"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85122994202",
+      "dc:title": "Aiming at a Tailored Cure for ERBB2 -Positive Metastatic Breast Cancer: A Review",
+      "dc:creator": "Tarantino P.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2022-04-01",
+      "prism:doi": "10.1001/jamaoncol.2021.6597"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85129738585",
+      "dc:title": "Therapeutic Landscape of Human Epidermal Growth Factor Receptor 2\u2013Positive Breast Cancer",
+      "dc:creator": "Xie J.",
+      "prism:publicationName": "Cancer Control",
+      "prism:coverDate": "2022-04-01",
+      "prism:doi": "10.1177/10732748221099230"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85126389434",
+      "dc:title": "U.S. FDA Drug Approvals for Breast Cancer: A Decade in Review",
+      "dc:creator": "Arora S.",
+      "prism:publicationName": "Clinical Cancer Research",
+      "prism:coverDate": "2022-03-15",
+      "prism:doi": "10.1158/1078-0432.CCR-21-2600"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85124294846",
+      "dc:title": "Neoadjuvant and adjuvant treatment of patients with HER2-positive early breast cancer",
+      "dc:creator": "Harbeck N.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2022-03-01",
+      "prism:doi": "10.1016/j.breast.2022.01.006"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85116592608",
+      "dc:title": "The frequency of low HER2 expression in breast cancer and a comparison of prognosis between patients with HER2-low and HER2-negative breast cancer by HR status",
+      "dc:creator": "Horisawa N.",
+      "prism:publicationName": "Breast Cancer",
+      "prism:coverDate": "2022-03-01",
+      "prism:doi": "10.1007/s12282-021-01303-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85125897087",
+      "dc:title": "Post-Neoadjuvant Treatment Strategies in Breast Cancer",
+      "dc:creator": "Matuschek C.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2022-03-01",
+      "prism:doi": "10.3390/cancers14051246"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85121281951",
+      "dc:title": "Accelerating progress in early triple-negative breast cancer: A viewpoint on antibody-drug conjugates, back from St Gallen breast cancer conference 2021",
+      "dc:creator": "Trapani D.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2022-03-01",
+      "prism:doi": "10.1016/j.breast.2021.12.012"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85122767594",
+      "dc:title": "Updates on targeting human epidermal growth factor receptor 2-positive breast cancer: what\u2019s to know in 2021",
+      "dc:creator": "McAndrew N.P.",
+      "prism:publicationName": "Current Opinion in Obstetrics and Gynecology",
+      "prism:coverDate": "2022-02-01",
+      "prism:doi": "10.1097/GCO.0000000000000762"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85132338639",
+      "dc:title": "Perioperative HER2 targeted treatment in early stage HER2-positive breast cancer",
+      "dc:creator": "Hong J.",
+      "prism:publicationName": "Therapeutic Advances in Medical Oncology",
+      "prism:coverDate": "2022-01-01",
+      "prism:doi": "10.1177/17588359221106564"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85142254440",
+      "dc:title": "Optimizing adjuvant and post-neoadjuvant therapy in HER2-positive early breast cancer",
+      "dc:creator": "Barot S.V.",
+      "prism:publicationName": "Expert Review of Anticancer Therapy",
+      "prism:coverDate": "2022-01-01",
+      "prism:doi": "10.1080/14737140.2022.2146580"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85136220553",
+      "dc:title": "Optimal Choice of Neoadjuvant Chemotherapy for HER2-Negative Breast Cancer: Clinical Insights",
+      "dc:creator": "Lucas M.W.",
+      "prism:publicationName": "Cancer Management and Research",
+      "prism:coverDate": "2022-01-01",
+      "prism:doi": "10.2147/CMAR.S341466"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85129756872",
+      "dc:title": "New antibody-drug conjugates (ADCs) in breast cancer\u2014an overview of ADCs recently approved and in later stages of development",
+      "dc:creator": "Koster K.L.",
+      "prism:publicationName": "Exploration of Targeted Anti Tumor Therapy",
+      "prism:coverDate": "2022-01-01",
+      "prism:doi": "10.37349/etat.2022.00069"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85132568234",
+      "dc:title": "Clinical research progress of targeted therapy for HER2-positive breast cancer",
+      "dc:creator": "He X.",
+      "prism:publicationName": "Drug Evaluation Research",
+      "prism:coverDate": "2021-12-01",
+      "prism:doi": "10.7501/j.issn.1674-6376.2021.12.024"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85112336234",
+      "dc:title": "Implementing antibody-drug conjugates (ADCs) in HER2-positive breast cancer: state of the art and future directions",
+      "dc:creator": "Ferraro E.",
+      "prism:publicationName": "Breast Cancer Research",
+      "prism:coverDate": "2021-12-01",
+      "prism:doi": "10.1186/s13058-021-01459-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85117219586",
+      "dc:title": "Interstitial Lung Disease Induced by Anti-ERBB2 Antibody-Drug Conjugates: A Review",
+      "dc:creator": "Tarantino P.",
+      "prism:publicationName": "JAMA Oncology",
+      "prism:coverDate": "2021-12-01",
+      "prism:doi": "10.1001/jamaoncol.2021.3595"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85120774318",
+      "dc:title": "Best of ASCO 2021",
+      "dc:creator": "W\u00f6ll E.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2021-12-01",
+      "prism:doi": "10.1007/s12254-021-00768-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85112373380",
+      "dc:title": "Targeted and immuno-based therapies in sarcoma: mechanisms and advances in clinical trials",
+      "dc:creator": "Tang F.",
+      "prism:publicationName": "Biochimica Et Biophysica Acta Reviews on Cancer",
+      "prism:coverDate": "2021-12-01",
+      "prism:doi": "10.1016/j.bbcan.2021.188606"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85112783374",
+      "dc:title": "HER2-low status and response to neoadjuvant chemotherapy in HER2 negative early breast cancer",
+      "dc:creator": "de Moura Leite L.",
+      "prism:publicationName": "Breast Cancer Research and Treatment",
+      "prism:coverDate": "2021-11-01",
+      "prism:doi": "10.1007/s10549-021-06365-7"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85114796822",
+      "dc:title": "Targeting HER2 heterogeneity in breast cancer",
+      "dc:creator": "Hamilton E.",
+      "prism:publicationName": "Cancer Treatment Reviews",
+      "prism:coverDate": "2021-11-01",
+      "prism:doi": "10.1016/j.ctrv.2021.102286"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85118598314",
+      "dc:title": "Current and future management of HER2-positive metastatic breast cancer",
+      "dc:creator": "Mart\u00ednez-S\u00e1ez O.",
+      "prism:publicationName": "JCO Oncology Practice",
+      "prism:coverDate": "2021-10-01",
+      "prism:doi": "10.1200/OP.21.00172"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85112394734",
+      "dc:title": "Dissecting the biological heterogeneity of HER2-positive breast cancer",
+      "dc:creator": "Schettini F.",
+      "prism:publicationName": "Breast",
+      "prism:coverDate": "2021-10-01",
+      "prism:doi": "10.1016/j.breast.2021.07.019"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85113248295",
+      "dc:title": "Targeted Agents for HER2-Positive Breast Cancer: Optimal Use in Older Patients",
+      "dc:creator": "Singh J.C.",
+      "prism:publicationName": "Drugs and Aging",
+      "prism:coverDate": "2021-10-01",
+      "prism:doi": "10.1007/s40266-021-00889-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85118598163",
+      "dc:title": "Mastering the use of novel anti-HER2 treatment options",
+      "dc:creator": "Tarantino P.",
+      "prism:publicationName": "JCO Oncology Practice",
+      "prism:coverDate": "2021-10-01",
+      "prism:doi": "10.1200/OP.21.00216"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85114335927",
+      "dc:title": "The management of HER2-positive early breast cancer: Current and future therapies",
+      "dc:creator": "Chen J.",
+      "prism:publicationName": "Asia Pacific Journal of Clinical Oncology",
+      "prism:coverDate": "2021-09-01",
+      "prism:doi": "10.1111/ajco.13655"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85108951398",
+      "dc:title": "SABCS 2020: update on triple-negative and metastatic HER2-positive breast cancer",
+      "dc:creator": "Bartsch R.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2021-09-01",
+      "prism:doi": "10.1007/s12254-021-00722-4"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85109149762",
+      "dc:title": "Expert discussion: HER2-positive breast cancer",
+      "dc:creator": "Foukakis T.",
+      "prism:publicationName": "Breast Care",
+      "prism:coverDate": "2021-08-01",
+      "prism:doi": "10.1159/000516965"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85108854641",
+      "dc:title": "The promising role of antibody drug conjugate in cancer therapy: Combining targeting ability with cytotoxicity effectively",
+      "dc:creator": "Li W.Q.",
+      "prism:publicationName": "Cancer Medicine",
+      "prism:coverDate": "2021-07-01",
+      "prism:doi": "10.1002/cam4.4052"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85108032980",
+      "dc:title": "Tailoring therapy to be just right in HER2-positive early-stage breast cancer: The goldilocks problem",
+      "dc:creator": "Drago J.Z.",
+      "prism:publicationName": "JCO Oncology Practice",
+      "prism:coverDate": "2021-06-01",
+      "prism:doi": "10.1200/OP.21.00125"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85104967687",
+      "dc:title": "Breast cancer",
+      "dc:creator": "Loibl S.",
+      "prism:publicationName": "Lancet",
+      "prism:coverDate": "2021-05-08",
+      "prism:doi": "10.1016/S0140-6736(20)32381-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85108543899",
+      "dc:title": "Updates in HER2-positive and triple-negative breast cancers",
+      "dc:creator": "Telli M.L.",
+      "prism:publicationName": "Jnccn Journal of the National Comprehensive Cancer Network",
+      "prism:coverDate": "2021-05-01",
+      "prism:doi": "10.6004/jnccn.2021.5005"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85103929869",
+      "dc:title": "Current trends in the treatment of HR+/HER2+ breast cancer",
+      "dc:creator": "Kay C.",
+      "prism:publicationName": "Future Oncology",
+      "prism:coverDate": "2021-05-01",
+      "prism:doi": "10.2217/fon-2020-0504"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85104333814",
+      "dc:title": "Update Breast Cancer 2020 Part 5 - Moving Therapies from Advanced to Early Breast Cancer Patients",
+      "dc:creator": "Lux M.P.",
+      "prism:publicationName": "Geburtshilfe Und Frauenheilkunde",
+      "prism:coverDate": "2021-04-14",
+      "prism:doi": "10.1055/a-1397-7170"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85106394806",
+      "dc:title": "Concurrent Radiation and Modern Systemic Therapies for Breast Cancer: An Ever-Expanding Frontier",
+      "dc:creator": "Witt J.S.",
+      "prism:publicationName": "Clinical Breast Cancer",
+      "prism:coverDate": "2021-04-01",
+      "prism:doi": "10.1016/j.clbc.2020.11.019"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85098554389",
+      "dc:title": "Antibody-drug conjugates in metastatic triple negative breast cancer: a spotlight on sacituzumab govitecan, ladiratuzumab vedotin, and trastuzumab deruxtecan",
+      "dc:creator": "McGuinness J.E.",
+      "prism:publicationName": "Expert Opinion on Biological Therapy",
+      "prism:coverDate": "2021-01-01",
+      "prism:doi": "10.1080/14712598.2021.1840547"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85106228019",
+      "dc:title": "Systemic treatment of HER2-positive breast cancer patients with brain metastases: Current status and exploratory case study in a Portuguese cohort",
+      "dc:creator": "Luz P.",
+      "prism:publicationName": "Biomedical and Biopharmaceutical Research",
+      "prism:coverDate": "2021-01-01",
+      "prism:doi": "10.19277/BBR.18.1.253"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85103439757",
+      "dc:title": "Advances in breast cancer research in 2020: Changes in clinical practice",
+      "dc:creator": "Toshib G.A.",
+      "prism:publicationName": "Indian Journal of Cancer",
+      "prism:coverDate": "2021-01-01",
+      "prism:doi": "10.4103/ijc.IJC_1396_20"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85092199115",
+      "dc:title": "Targeting HER2 in Breast Cancer: Latest Developments on Treatment Sequencing and the Introduction of Biosimilars",
+      "dc:creator": "Tesch M.E.",
+      "prism:publicationName": "Drugs",
+      "prism:coverDate": "2020-11-01",
+      "prism:doi": "10.1007/s40265-020-01411-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85089261890",
+      "dc:title": "The Evolving Landscape of HER2-Directed Breast Cancer Therapy",
+      "dc:creator": "Marti J.L.G.",
+      "prism:publicationName": "Current Treatment Options in Oncology",
+      "prism:coverDate": "2020-10-01",
+      "prism:doi": "10.1007/s11864-020-00780-6"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85090310096",
+      "dc:title": "Systemic therapy for metastatic HER2-positive breast cancer",
+      "dc:creator": "Bredin P.",
+      "prism:publicationName": "Seminars in Oncology",
+      "prism:coverDate": "2020-10-01",
+      "prism:doi": "10.1053/j.seminoncol.2020.07.008"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85089456349",
+      "dc:title": "Management of Breast Cancer during the COVID-19 Pandemic: A Stage-and Subtype-Specific Approach",
+      "dc:creator": "Sheng J.Y.",
+      "prism:publicationName": "JCO Oncology Practice",
+      "prism:coverDate": "2020-10-01",
+      "prism:doi": "10.1200/OP.20.00364"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85087825285",
+      "dc:title": "San Antonio Breast Cancer Symposium 2019: human epidermal growth factor receptor\u00a02(HER2)-positive breast cancer and image-guided biopsy to detect pathologic complete response (pCR)",
+      "dc:creator": "Dormann C.",
+      "prism:publicationName": "Memo Magazine of European Medical Oncology",
+      "prism:coverDate": "2020-09-01",
+      "prism:doi": "10.1007/s12254-020-00632-x"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85089514190",
+      "dc:title": "Evolving standards of care and new challenges in the management of HER2-positive breast cancer",
+      "dc:creator": "Choong G.M.",
+      "prism:publicationName": "CA Cancer Journal for Clinicians",
+      "prism:coverDate": "2020-09-01",
+      "prism:doi": "10.3322/caac.21634"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85090679477",
+      "dc:title": "The changing paradigm for the treatment of HER2-positive breast cancer",
+      "dc:creator": "Patel A.",
+      "prism:publicationName": "Cancers",
+      "prism:coverDate": "2020-08-01",
+      "prism:doi": "10.3390/cancers12082081"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85085905508",
+      "dc:title": "Neratinib for the treatment of early-stage, hormone receptor-positive, HER2-overexpressed breast cancer",
+      "dc:creator": "Jerez Y.",
+      "prism:publicationName": "Future Oncology",
+      "prism:coverDate": "2020-06-01",
+      "prism:doi": "10.2217/fon-2020-0046"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85076860634",
+      "dc:title": "Towards personalized treatment for early stage HER2-positive breast cancer",
+      "dc:creator": "Goutsouliak K.",
+      "prism:publicationName": "Nature Reviews Clinical Oncology",
+      "prism:coverDate": "2020-04-01",
+      "prism:doi": "10.1038/s41571-019-0299-9"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85076566956",
+      "dc:title": "Mechanisms of resistance to trastuzumab emtansine (T-DM1) in HER2-positive breast cancer",
+      "dc:creator": "Hunter F.W.",
+      "prism:publicationName": "British Journal of Cancer",
+      "prism:coverDate": "2020-03-03",
+      "prism:doi": "10.1038/s41416-019-0635-y"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85078409816",
+      "dc:title": "2019 San Antonio Breast Cancer Symposium: San Antonio, TX, USA, 10\u201314 December 2019",
+      "dc:creator": "Chopra M.",
+      "prism:publicationName": "Targeted Oncology",
+      "prism:coverDate": "2020-02-01",
+      "prism:doi": "10.1007/s11523-020-00700-6"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85073983737",
+      "dc:title": "HER2-targeted therapies \u2014 a role beyond breast cancer",
+      "dc:creator": "Oh D.Y.",
+      "prism:publicationName": "Nature Reviews Clinical Oncology",
+      "prism:coverDate": "2020-01-01",
+      "prism:doi": "10.1038/s41571-019-0268-3"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85075942523",
+      "dc:title": "Recent Developments in HER2-Directed Therapy in Breast Cancer",
+      "dc:creator": "Kang I.",
+      "prism:publicationName": "Current Breast Cancer Reports",
+      "prism:coverDate": "2019-12-01",
+      "prism:doi": "10.1007/s12609-019-00347-x"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85075400710",
+      "dc:title": "Targeted Therapies for Triple-Negative Breast Cancer",
+      "dc:creator": "Lyons T.G.",
+      "prism:publicationName": "Current Treatment Options in Oncology",
+      "prism:coverDate": "2019-11-01",
+      "prism:doi": "10.1007/s11864-019-0682-x"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85070614314",
+      "dc:title": "ASCO 2019: New Results in Breast Cancer",
+      "dc:creator": "Gluz O.",
+      "prism:publicationName": "Breast Care",
+      "prism:coverDate": "2019-08-01",
+      "prism:doi": "10.1159/000501874"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85068165180",
+      "dc:title": "Investigational drugs in early stage clinical trials for the treatment of HER2+ breast cancer",
+      "dc:creator": "Gombos A.",
+      "prism:publicationName": "Expert Opinion on Investigational Drugs",
+      "prism:coverDate": "2019-07-03",
+      "prism:doi": "10.1080/13543784.2019.1633306"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85078339057",
+      "dc:title": "Recent advances and optimal management of human epidermal growth factor receptor-2-positive early-stage breast cancer",
+      "dc:creator": "Batoo S.",
+      "prism:publicationName": "Journal of Carcinogenesis",
+      "prism:coverDate": "2019-01-01",
+      "prism:doi": "10.4103/jcar.JCar_14_19"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85071743255",
+      "dc:title": "Emerging Novel Therapeutics in Triple-Negative Breast Cancer",
+      "dc:creator": "Lyons T.G.",
+      "prism:publicationName": "Advances in Experimental Medicine and Biology",
+      "prism:coverDate": "2019-01-01",
+      "prism:doi": "10.1007/978-3-030-20301-6_20"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85056339086",
+      "dc:title": "Optimizing HER2-Directed Therapy in Early-Stage Breast Cancer",
+      "dc:creator": "Roussos Torres E.T.",
+      "prism:publicationName": "Current Breast Cancer Reports",
+      "prism:coverDate": "2018-12-01",
+      "prism:doi": "10.1007/s12609-018-0296-5"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85047605754",
+      "dc:title": "Targeting the human epidermal growth factor receptor 2 (HER2) oncogene in colorectal cancer",
+      "dc:creator": "Siena S.",
+      "prism:publicationName": "Annals of Oncology",
+      "prism:coverDate": "2018-05-01",
+      "prism:doi": "10.1093/annonc/mdy100"
+    },
+    {
+      "@_fa": "true",
+      "prism:url": "https://api.elsevier.com/content/abstract/scopus_id/85026759386",
+      "dc:title": "Antibody drug conjugates for treatment of breast cancer: Novel targets and diverse approaches in ADC design",
+      "dc:creator": "Trail P.A.",
+      "prism:publicationName": "Pharmacology and Therapeutics",
+      "prism:coverDate": "2018-01-01",
+      "prism:doi": "10.1016/j.pharmthera.2017.07.013"
+    }
+  ]
+}
