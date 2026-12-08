@@ -12,7 +12,7 @@ library(ggplot2)
 library(gridExtra)
 
 # Set working directory to project root
-setwd("/Users/htlin/meta-pipe")
+# Run from the project root: projects/ici-breast-cancer/ (paths below are relative to it)
 
 # Create output directories
 dir.create("06_analysis/figures", showWarnings = FALSE, recursive = TRUE)

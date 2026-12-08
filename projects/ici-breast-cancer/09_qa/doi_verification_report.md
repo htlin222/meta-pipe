@@ -1,6 +1,6 @@
 # DOI Verification Report
 
-**Source**: `/Users/htlin/meta-pipe/projects/ici-breast-cancer/07_manuscript/references.bib`
+**Source**: `<repo-root>/projects/ici-breast-cancer/07_manuscript/references.bib`
 
 ## Summary
 

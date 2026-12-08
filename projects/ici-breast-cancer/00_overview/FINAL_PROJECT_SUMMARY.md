@@ -263,7 +263,7 @@
 ## 📂 Project File Structure
 
 ```
-/Users/htlin/meta-pipe/
+<repo-root>/
 ├── 01_protocol/
 │   └── pico.yaml (research question defined)
 ├── 05_extraction/
@@ -282,8 +282,7 @@
 │   ├── PDL1_SUBGROUP_REPORT.md ✅
 │   ├── EFS_META_ANALYSIS_REPORT.md ✅
 │   ├── OS_META_ANALYSIS_REPORT.md ✅
-│   ├── SAFETY_META_ANALYSIS_REPORT.md ✅
-│   └── ANALYSIS_PROGRESS_SUMMARY.md ✅
+│   └── SAFETY_META_ANALYSIS_REPORT.md ✅
 └── 07_manuscript/
     ├── 00_abstract.md ✅
     ├── 01_introduction.md ✅

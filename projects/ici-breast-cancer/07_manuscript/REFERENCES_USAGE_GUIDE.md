@@ -14,7 +14,7 @@
 #### Step 1: Download Lancet CSL Style
 
 ```bash
-cd /Users/htlin/meta-pipe/07_manuscript
+cd "$(git rev-parse --show-toplevel)"/07_manuscript
 wget https://www.zotero.org/styles/the-lancet -O lancet.csl
 ```
 

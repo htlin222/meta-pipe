@@ -89,9 +89,7 @@ projects/ici-breast-cancer/
 │
 ├── 00_overview/              # 12 files (summaries, feasibility)
 │   ├── FINAL_PROJECT_SUMMARY.md         # ⭐ Start here
-│   ├── FEASIBILITY_REPORT.md            # 4-hour assessment
-│   ├── CLAUDE_MD_UPDATE_SUMMARY.md      # Documentation updates
-│   └── SKILLS_GENERALIZATION_REPORT.md  # Skills extracted
+│   └── FEASIBILITY_REPORT.md            # 4-hour assessment
 │
 ├── 01_protocol/              # 5 files (PICO, eligibility)
 │   ├── pico.yaml                        # Research question
@@ -137,7 +135,6 @@ projects/ici-breast-cancer/
 │   ├── COMPLETION_SUMMARY.md            # Progress tracking
 │   └── tables/                          # 7 tables (3 main + 4 supp)
 │
-├── 08_documentation/         # 11 files (guides)
 │   ├── CLAUDE.md                        # Main agent instructions
 │   ├── MANUSCRIPT_ASSEMBLY.md           # Stage 07 workflow
 │   ├── TIME_GUIDANCE.md                 # 22-32h timeline
@@ -220,7 +217,7 @@ projects/ici-breast-cancer/
 
 ## 📞 Contact & Collaboration
 
-**Main Repository**: `/Users/htlin/meta-pipe/`
+**Main Repository**: `<repo-root>/`
 **Git Branch**: `projects/ici-breast-cancer`
 **Skills Created**: `~/.claude/skills/meta-manuscript-assembly/`
 
@@ -262,7 +259,7 @@ This project created 2 reusable Claude Code skills:
    - Multi-panel figure assembly at 300 DPI
    - Time savings: 1-2 hours vs PowerPoint
 
-See `00_overview/SKILLS_GENERALIZATION_REPORT.md` for details.
+The generalised versions live in the framework modules (`ma-*/SKILL.md`).
 
 ---
 

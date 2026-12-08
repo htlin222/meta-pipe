@@ -70,7 +70,7 @@ Unpaywall can find 40-60% of Open Access PDFs automatically.
 **Automated method**:
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # Query Unpaywall API for OA status
 uv run ../../ma-fulltext-management/scripts/unpaywall_fetch_robust.py \
@@ -202,7 +202,7 @@ Examples:
 ### Create review spreadsheet
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # Create full-text review template
 uv run create_fulltext_review_template.py \
@@ -359,7 +359,7 @@ ls 04_fulltext/round-01/pdfs/ | grep -i "{{KEY_STUDY_1}}\|{{KEY_STUDY_2}}"
 1. **Calculate inter-rater agreement**
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 uv run ../../ma-screening-quality/scripts/dual_review_agreement.py \
   --file ../../projects/{{PROJECT_NAME}}/04_fulltext/round-01/fulltext_decisions.csv \
@@ -440,7 +440,7 @@ After full-text review completion (expected 2-3 weeks), you will proceed to:
 1. **Run Unpaywall query** (1 hour)
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 uv run ../../ma-fulltext-management/scripts/unpaywall_fetch_robust.py \
   --in-bib ../../projects/{{PROJECT_NAME}}/04_fulltext/round-01/fulltext_subset.bib \
   --out-csv ../../projects/{{PROJECT_NAME}}/04_fulltext/round-01/unpaywall_results.csv \

@@ -81,7 +81,7 @@ graph LR
 ### Quick Start: One-Click Validation
 
 ```bash
-cd /Users/htlin/meta-pipe
+cd "$(git rev-parse --show-toplevel)"
 bash tooling/python/metadat_integration/run_validation_suite.sh
 ```
 
@@ -112,7 +112,7 @@ Test 1: BCG Vaccine Meta-Analysis (13 RCTs)
 #### Step 1: Import a metadat dataset
 
 ```bash
-cd /Users/htlin/meta-pipe
+cd "$(git rev-parse --show-toplevel)"
 
 source tooling/python/.venv/bin/activate
 
@@ -414,7 +414,7 @@ Rscript -e 'install.packages(c("metafor", "meta", "metadat", "dplyr", "ggplot2")
 ### Issue: Python pandas not found
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 source .venv/bin/activate
 uv pip install pandas
 ```

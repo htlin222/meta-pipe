@@ -14,7 +14,7 @@ library(readr)
 library(ggplot2)
 
 # Set working directory
-setwd("/Users/htlin/meta-pipe/06_analysis")
+# Run from projects/ici-breast-cancer/06_analysis/ (paths below are relative to it)
 
 # ============================================================================
 # 1. Load safety data

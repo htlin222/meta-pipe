@@ -22,7 +22,6 @@ projects/ici-breast-cancer/
 ├── 05_extraction/        # Data extraction (N=2402 patients)
 ├── 06_analysis/          # Meta-analysis results and R scripts
 ├── 07_manuscript/        # Manuscript sections and tables (4,921 words)
-├── 08_documentation/     # Project guides and workflows
 └── 09_scripts/           # Python utility scripts
 ```
 
@@ -52,14 +51,8 @@ projects/ici-breast-cancer/
 
 ### 00_overview
 
-- `CLAUDE_MD_UPDATE_SUMMARY.md` (12.6 KB)
-- `CURRENT_STATUS.md` (10.0 KB)
 - `FEASIBILITY_REPORT.md` (17.6 KB)
 - `FINAL_PROJECT_SUMMARY.md` (13.7 KB)
-- `PARALLEL_WORK_SUMMARY.md` (8.9 KB)
-- `PROGRESS_TRACKING_SUMMARY.md` (5.9 KB)
-- `PROJECT_STATUS_FINAL.md` (11.9 KB)
-- `SKILLS_GENERALIZATION_REPORT.md` (11.1 KB)
 - `feasibility_abstracts.json` (42.0 KB)
 - `feasibility_hour1_analysis.md` (6.5 KB)
 - `feasibility_hour2_pilot_extraction.md` (12.1 KB)
@@ -111,7 +104,6 @@ projects/ici-breast-cancer/
 - `03_EFS_meta_analysis.R` (12.7 KB)
 - `04_OS_meta_analysis.R` (14.9 KB)
 - `05_safety_meta_analysis.R` (18.9 KB)
-- `ANALYSIS_PROGRESS_SUMMARY.md` (11.6 KB)
 - `EFS_META_ANALYSIS_REPORT.md` (13.4 KB)
 - `META_ANALYSIS_SUMMARY.md` (8.8 KB)
 - `OS_META_ANALYSIS_REPORT.md` (18.0 KB)
@@ -137,7 +129,6 @@ projects/ici-breast-cancer/
 - `REFERENCES_COMPLETION_SUMMARY.md` (7.2 KB)
 - `REFERENCES_USAGE_GUIDE.md` (11.0 KB)
 - `TABLES_FIGURES_PLAN.md` (6.7 KB)
-- `TABLES_FIGURES_STATUS.md` (9.8 KB)
 - `references.bib` (17.6 KB)
 - `tables_SupplementaryTable1_RiskOfBias.md` (7.8 KB)
 - `tables_SupplementaryTable2_PDL1_Subgroup.md` (7.6 KB)
@@ -147,19 +138,6 @@ projects/ici-breast-cancer/
 - `tables_Table2_Efficacy_Summary.md` (3.1 KB)
 - `tables_Table3_Safety_Summary.md` (3.9 KB)
 
-### 08_documentation
-
-- `API_SETUP.md` (2.6 KB)
-- `CLAUDE.md` (18.5 KB)
-- `CLAUDE_MD_ADDITIONS.md` (11.0 KB)
-- `FEASIBILITY_CHECKLIST.md` (13.7 KB)
-- `GETTING_STARTED.md` (9.9 KB)
-- `JOURNAL_FORMATTING.md` (3.1 KB)
-- `MANUSCRIPT_ASSEMBLY.md` (4.1 KB)
-- `RAYYAN_SETUP.md` (9.8 KB)
-- `SKILL_GENERALIZATION.md` (4.0 KB)
-- `TIME_GUIDANCE.md` (2.7 KB)
-- `ZOTERO_SETUP.md` (15.3 KB)
 
 ### 09_scripts
 
@@ -181,7 +159,7 @@ For new reviewers or collaborators:
 
 ## 🔗 Related Resources
 
-- **Main repository**: `/Users/htlin/meta-pipe/`
+- **Main repository**: `<repo-root>/`
 - **Git branch**: `projects/ici-breast-cancer`
 - **Skills created**: `~/.claude/skills/meta-manuscript-assembly/`
 - **Documentation**: `docs/` (modular guides with progressive disclosure)

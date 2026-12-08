@@ -101,7 +101,7 @@ Conflicts of interest: None declared
 
 ```bash
 # 手動編輯
-open projects/early-immuno-timing-nma/01_protocol/pico.yaml
+open projects/<project-name>/01_protocol/pico.yaml
 ```
 
 **修改內容**：
@@ -113,7 +113,7 @@ prospero_id: "CRD42026XXXXXX"  # 替換為您的實際ID
 
 ```bash
 # 手動編輯
-open projects/early-immuno-timing-nma/07_manuscript/02_methods.qmd
+open projects/<project-name>/07_manuscript/02_methods.qmd
 ```
 
 **搜尋**：`"PROSPERO ID: [PENDING]"`
@@ -123,7 +123,7 @@ open projects/early-immuno-timing-nma/07_manuscript/02_methods.qmd
 
 ```bash
 # 手動編輯
-open projects/early-immuno-timing-nma/author_statements.md
+open projects/<project-name>/author_statements.md
 ```
 
 **搜尋**：`"PROSPERO ID: [PENDING]"`
@@ -133,7 +133,7 @@ open projects/early-immuno-timing-nma/author_statements.md
 
 ```bash
 # 手動編輯
-open projects/early-immuno-timing-nma/09_qa/prisma_nma_checklist.md
+open projects/<project-name>/09_qa/prisma_nma_checklist.md
 ```
 
 **搜尋**：`"PROSPERO ID: [PENDING]"`
@@ -144,23 +144,23 @@ open projects/early-immuno-timing-nma/09_qa/prisma_nma_checklist.md
 ### **步驟3：最終QA檢查**（10分鐘）✅ **推薦執行**
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # 1. Publication readiness score（預期95-98%）
 uv run ../../ma-end-to-end/scripts/publication_readiness_score.py \
   --root ../../projects/early-immuno-timing-nma \
-  --out ../../projects/early-immuno-timing-nma/09_qa/readiness_score.md
+  --out ../../projects/<project-name>/09_qa/readiness_score.md
 
 # 2. Enhanced claim audit（預期零overclaim）
 uv run ../../ma-publication-quality/scripts/claim_audit.py \
-  --abstract ../../projects/early-immuno-timing-nma/07_manuscript/00_abstract.qmd \
-  --results ../../projects/early-immuno-timing-nma/07_manuscript/03_results.qmd \
-  --discussion ../../projects/early-immuno-timing-nma/07_manuscript/04_discussion.qmd \
-  --out ../../projects/early-immuno-timing-nma/09_qa/claim_audit.md
+  --abstract ../../projects/<project-name>/07_manuscript/00_abstract.qmd \
+  --results ../../projects/<project-name>/07_manuscript/03_results.qmd \
+  --discussion ../../projects/<project-name>/07_manuscript/04_discussion.qmd \
+  --out ../../projects/<project-name>/09_qa/claim_audit.md
 
 # 3. 檢視結果
-cat ../../projects/early-immuno-timing-nma/09_qa/readiness_score.md
-cat ../../projects/early-immuno-timing-nma/09_qa/claim_audit.md
+cat ../../projects/<project-name>/09_qa/readiness_score.md
+cat ../../projects/<project-name>/09_qa/claim_audit.md
 ```
 
 **預期結果**：
@@ -172,7 +172,7 @@ cat ../../projects/early-immuno-timing-nma/09_qa/claim_audit.md
 ### **步驟4：最終渲染**（5分鐘）⚠️ **必須完成**
 
 ```bash
-cd /Users/htlin/meta-pipe/projects/early-immuno-timing-nma/07_manuscript
+cd "$(git rev-parse --show-toplevel)"/projects/<project-name>/07_manuscript
 
 # 渲染Word檔案（投稿用）
 make docx
@@ -242,7 +242,7 @@ Sincerely,
 [職稱、單位]
 ```
 
-**存為**：`projects/early-immuno-timing-nma/cover_letter_jama_oncology.md`
+**存為**：`projects/<project-name>/cover_letter_jama_oncology.md`
 
 ---
 
@@ -309,7 +309,7 @@ Sincerely,
 ## 📁 **關鍵檔案位置**
 
 ```
-projects/early-immuno-timing-nma/
+projects/<project-name>/
 ├── 07_manuscript/
 │   ├── index.docx                          # ⬅️ 投稿主檔（步驟4生成）
 │   ├── 00_abstract.qmd                     # Abstract原始檔

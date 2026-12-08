@@ -77,7 +77,7 @@
 **Quick Actions**:
 - [ ] Run enhanced claim audit:
   ```bash
-  cd /Users/htlin/meta-pipe/tooling/python
+  cd "$(git rev-parse --show-toplevel)"/tooling/python
   uv run ../../ma-publication-quality/scripts/claim_audit.py \
     --abstract ../../projects/<project-name>/07_manuscript/00_abstract.qmd \
     --results ../../projects/<project-name>/07_manuscript/03_results.qmd \
@@ -204,7 +204,7 @@ After completing all 5 items:
 
 - [ ] Re-run publication readiness score:
   ```bash
-  cd /Users/htlin/meta-pipe/tooling/python
+  cd "$(git rev-parse --show-toplevel)"/tooling/python
   uv run ../../ma-end-to-end/scripts/publication_readiness_score.py \
     --root ../../projects/<project-name> \
     --out ../../projects/<project-name>/09_qa/readiness_score.md

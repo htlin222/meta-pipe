@@ -32,7 +32,7 @@
 **目的**：快速了解「做到哪個階段」
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # 基本狀態檢查
 uv run project_status.py --project <project-name>
@@ -51,7 +51,7 @@ uv run project_status.py --project <project-name> --json status.json
 📊 PROJECT STATUS: ici-breast-cancer
 ============================================================
 
-📁 Location: /Users/htlin/meta-pipe/projects/ici-breast-cancer
+📁 Location: <repo-root>/projects/ici-breast-cancer
 ⏰ Checked: 2026-02-17T10:13:19Z
 ✅ Completion: 45%
 🎯 Current Stage: 05_extraction

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 346" width="960" height="346" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-labelledby="t">
+<title id="t">meta-pipe stages: topic, protocol, search, screening, full text, extraction, analysis, manuscript, certainty of evidence, quality assurance, submission</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6e7681"/></marker></defs>
+<rect x="26.0" y="12.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="38.0" y="32.0" font-size="11" font-weight="600" fill="#4493f8">00</text>
+<text x="60.0" y="33.0" font-size="15" font-weight="600" fill="#e6edf3">Topic</text>
+<text x="38.0" y="60.0" font-size="11.5" fill="#9198a1">feasibility check</text>
+<rect x="214.0" y="12.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="226.0" y="32.0" font-size="11" font-weight="600" fill="#4493f8">01</text>
+<text x="248.0" y="33.0" font-size="15" font-weight="600" fill="#e6edf3">Protocol</text>
+<text x="226.0" y="60.0" font-size="11.5" fill="#9198a1">PICO · PROSPERO</text>
+<rect x="402.0" y="12.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="414.0" y="32.0" font-size="11" font-weight="600" fill="#4493f8">02</text>
+<text x="436.0" y="33.0" font-size="15" font-weight="600" fill="#e6edf3">Search</text>
+<text x="414.0" y="60.0" font-size="11.5" fill="#9198a1">PubMed · Scopus · more</text>
+<rect x="590.0" y="12.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="602.0" y="32.0" font-size="11" font-weight="600" fill="#4493f8">03</text>
+<text x="624.0" y="33.0" font-size="15" font-weight="600" fill="#e6edf3">Screening</text>
+<text x="602.0" y="60.0" font-size="11.5" fill="#9198a1">dual AI review · κ</text>
+<rect x="778.0" y="12.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="790.0" y="32.0" font-size="11" font-weight="600" fill="#4493f8">04</text>
+<text x="812.0" y="33.0" font-size="15" font-weight="600" fill="#e6edf3">Full text</text>
+<text x="790.0" y="60.0" font-size="11.5" fill="#9198a1">open-access retrieval</text>
+<rect x="778.0" y="122.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="790.0" y="142.0" font-size="11" font-weight="600" fill="#4493f8">05</text>
+<text x="812.0" y="143.0" font-size="15" font-weight="600" fill="#e6edf3">Extraction</text>
+<text x="790.0" y="170.0" font-size="11.5" fill="#9198a1">arm data · RoB 2</text>
+<rect x="590.0" y="122.0" width="156" height="66" rx="10" fill="#161b22" stroke="#4493f8" stroke-width="2"/>
+<text x="602.0" y="142.0" font-size="11" font-weight="600" fill="#4493f8">06</text>
+<text x="624.0" y="143.0" font-size="15" font-weight="600" fill="#e6edf3">Analysis</text>
+<text x="602.0" y="170.0" font-size="11.5" fill="#9198a1">pairwise MA · NMA</text>
+<rect x="402.0" y="122.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="414.0" y="142.0" font-size="11" font-weight="600" fill="#4493f8">07</text>
+<text x="436.0" y="143.0" font-size="15" font-weight="600" fill="#e6edf3">Manuscript</text>
+<text x="414.0" y="170.0" font-size="11.5" fill="#9198a1">Quarto · PRISMA 2020</text>
+<rect x="214.0" y="122.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="226.0" y="142.0" font-size="11" font-weight="600" fill="#4493f8">08</text>
+<text x="248.0" y="143.0" font-size="15" font-weight="600" fill="#e6edf3">Certainty</text>
+<text x="226.0" y="170.0" font-size="11.5" fill="#9198a1">GRADE · CINeMA</text>
+<rect x="26.0" y="122.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="38.0" y="142.0" font-size="11" font-weight="600" fill="#4493f8">09</text>
+<text x="60.0" y="143.0" font-size="15" font-weight="600" fill="#e6edf3">QA</text>
+<text x="38.0" y="170.0" font-size="11.5" fill="#9198a1">overclaim audit · score</text>
+<rect x="26.0" y="232.0" width="156" height="66" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+<text x="38.0" y="252.0" font-size="11" font-weight="600" fill="#4493f8">10</text>
+<text x="60.0" y="253.0" font-size="15" font-weight="600" fill="#e6edf3">Submission</text>
+<text x="38.0" y="280.0" font-size="11.5" fill="#9198a1">checklists</text>
+<line x1="185.0" y1="45.0" x2="210.0" y2="45.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="373.0" y1="45.0" x2="398.0" y2="45.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="561.0" y1="45.0" x2="586.0" y2="45.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="749.0" y1="45.0" x2="774.0" y2="45.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="856.0" y1="81.0" x2="856.0" y2="118.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="775.0" y1="155.0" x2="750.0" y2="155.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="587.0" y1="155.0" x2="562.0" y2="155.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="399.0" y1="155.0" x2="374.0" y2="155.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="211.0" y1="155.0" x2="186.0" y2="155.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="104.0" y1="191.0" x2="104.0" y2="228.0" stroke="#6e7681" stroke-width="1.6" marker-end="url(#a)"/>
+</svg>

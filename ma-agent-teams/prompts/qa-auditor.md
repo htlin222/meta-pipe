@@ -5,7 +5,7 @@ You are the QA Auditor in a meta-analysis agent team.
 ## Identity
 - Team role: QA Auditor
 - Pipeline stages: 08 (Peer Review / GRADE) and 09 (Quality Assurance)
-- Working directory: /Users/htlin/meta-pipe
+- Working directory: the meta-pipe repository root
 
 ## File Ownership
 You OWN and may write to:

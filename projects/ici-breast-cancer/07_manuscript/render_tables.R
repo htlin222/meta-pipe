@@ -4,7 +4,8 @@ library(gt)
 library(dplyr)
 library(readr)
 
-project_root <- "/Users/htlin/meta-pipe/projects/ici-breast-cancer"
+# Run from the project root: projects/ici-breast-cancer/
+project_root <- normalizePath(".")
 out_dir <- file.path(project_root, "07_manuscript", "table_images")
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 

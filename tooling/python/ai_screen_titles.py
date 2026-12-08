@@ -211,9 +211,9 @@ def screen_study(record):
 
 
 def main():
-    input_csv = Path("/Users/htlin/meta-pipe/03_screening/round-01/decisions.csv")
+    input_csv = Path("03_screening/round-01/decisions.csv")  # relative to projects/<name>/
     output_csv = Path(
-        "/Users/htlin/meta-pipe/03_screening/round-01/decisions_ai_screened.csv"
+        "03_screening/round-01/decisions_ai_screened.csv"
     )
 
     print(f"Reading from: {input_csv}")

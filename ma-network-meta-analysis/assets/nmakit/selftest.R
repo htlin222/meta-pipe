@@ -46,15 +46,15 @@ check("continuous: RoB domain assessed", any(k1$fit$quality$cinema$within_study_
 
 # 6 CJK labels -> CJK font chosen, figures render
 d <- read.csv(file.path(assets, "example_continuous_long.csv"))
-map <- c(Placebo = "安慰劑", Pramipexole = "普拉克索", Ropinirole = "羅匹尼羅", Bromocriptine = "溴隱亭", Cabergoline = "卡麥角林")
+map <- c(Placebo = "\u5b89\u6170\u5291", Pramipexole = "\u666e\u62c9\u514b\u7d22", Ropinirole = "\u7f85\u5339\u5c3c\u7f85", Bromocriptine = "\u6eb4\u96b1\u4ead", Cabergoline = "\u5361\u9ea5\u89d2\u6797")
 d$treatment <- map[d$treatment]
 z <- run(d, small_values = "desirable", outdir = file.path(td, "cjk"))
-check("CJK: reference auto = 安慰劑", z$fit$net$reference.group == "安慰劑")
+check("CJK: reference auto = \u5b89\u6170\u5291", z$fit$net$reference.group == "\u5b89\u6170\u5291")
 check("CJK: CJK font picked", grepl("CJK|TC|JhengHei|PingFang|Han", z$figures$font))
 check("CJK: figures pass QC", all(z$figures$qc$pass))
 
 # 7 disconnected network -> informative error; allow_subnet -> runs
-dd <- rbind(d, data.frame(study = c("X1", "X1"), treatment = c("甲", "乙"), mean = c(-1, -2), sd = c(3, 3), n = c(50, 50), rob = "low"))
+dd <- rbind(d, data.frame(study = c("X1", "X1"), treatment = c("\u7532", "\u4e59"), mean = c(-1, -2), sd = c(3, 3), n = c(50, 50), rob = "low"))
 e <- tryCatch({ run(dd, small_values = "desirable", outdir = file.path(td, "dis")); "no error" }, error = function(e) conditionMessage(e))
 check("disconnected: stops with subnetwork list", grepl("disconnected", e))
 s <- run(dd, small_values = "desirable", allow_subnet = TRUE, outdir = file.path(td, "dis2"))

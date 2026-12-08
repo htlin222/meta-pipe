@@ -279,7 +279,7 @@ This keeps `07_manuscript/references.bib` automatically updated.
 2. Select "Export Collection"
 3. Format: **Better BibTeX** (not plain BibTeX!)
 4. Check "Keep updated" (file will auto-update when you add/modify references)
-5. Save as: `/Users/htlin/meta-pipe/07_manuscript/references.bib`
+5. Save as: `<repo-root>/07_manuscript/references.bib`
 
 **Result**: Every time you add a paper to `03_Fulltext_Include` or edit its metadata, `references.bib` is automatically updated. No manual export needed! 🎉
 
@@ -333,7 +333,7 @@ After full-text retrieval (Stage 04), you'll have PDFs in `04_fulltext/round-01/
 
 1. Install ZotFile: https://github.com/jlegewie/zotfile/releases
 2. Tools → ZotFile Preferences → General Settings:
-   - **Source Folder**: `/Users/htlin/meta-pipe/04_fulltext/round-01/pdfs`
+   - **Source Folder**: `<repo-root>/04_fulltext/round-01/pdfs`
    - **Location of Files**: Zotero default
    - **Renaming Format**: `{%a_}{%y_}{%t}`
 3. Select all references in `01_Screening_Include`

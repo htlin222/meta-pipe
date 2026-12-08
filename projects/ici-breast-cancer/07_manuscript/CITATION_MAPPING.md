@@ -140,7 +140,7 @@ pandoc manuscript.md --bibliography=references.bib --csl=lancet.csl -o manuscrip
 
 ## Status
 
-- **BibTeX file created**: ✅ `/Users/htlin/meta-pipe/07_manuscript/references.bib`
+- **BibTeX file created**: ✅ `<repo-root>/07_manuscript/references.bib`
 - **Citation mapping complete**: ✅ All 31 citations mapped
 - **Ready for journal formatting**: ⏳ Requires conversion to target journal style
 - **Next step**: Apply Lancet Oncology CSL style using Pandoc or reference manager

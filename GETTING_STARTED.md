@@ -20,7 +20,7 @@ Minimum: `PUBMED_API_KEY` — [Get from NCBI](https://www.ncbi.nlm.nih.gov/accou
 ## 1. Initialize Project
 
 ```bash
-cd /Users/htlin/meta-pipe
+cd "$(git rev-parse --show-toplevel)"
 uv run tooling/python/init_project.py --name <project-name>
 ```
 

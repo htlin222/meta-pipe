@@ -17,7 +17,7 @@
 
 **Cost**: 9+ hours wasted that could have been avoided with upfront assessment
 
-> See `docs/archive/cdk46-project/PROJECT_LESSONS_LEARNED.md` for detailed case study
+> The case study is summarised under "Case Study: Real-World Post-Mortem" below.
 
 ---
 
@@ -365,8 +365,6 @@ graph TD
 
 ## 📊 Case Study: Real-World Post-Mortem
 
-> **Full case study**: `docs/archive/cdk46-project/PROJECT_LESSONS_LEARNED.md`
-
 **Summary**: A pilot project demonstrated why this checklist matters:
 
 | Phase                  | Actual Time | With Checklist |
@@ -461,7 +459,6 @@ Day 4: Select new research question
 **Created**: 2026-02-06
 **Based on**: Lessons from pilot meta-analysis projects
 **Status**: Mandatory for all future systematic reviews
-**Case studies**: `docs/archive/cdk46-project/`
 
 ---
 

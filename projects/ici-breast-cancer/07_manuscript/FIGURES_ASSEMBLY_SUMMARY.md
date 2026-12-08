@@ -9,7 +9,7 @@
 
 ### Python Script Created
 
-- **File**: `/Users/htlin/meta-pipe/tooling/python/assemble_figures.py`
+- **File**: `<repo-root>/tooling/python/assemble_figures.py`
 - **Functionality**:
   - Loads individual PNG files at 300 DPI
   - Combines panels vertically with spacing

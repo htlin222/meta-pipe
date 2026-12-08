@@ -294,7 +294,7 @@ After conflict resolution:
 After export from Rayyan:
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 # Merge Rayyan decisions into pipeline CSV
 uv run merge_rayyan_decisions.py \

@@ -123,7 +123,7 @@ for attempt in range(max_retries):
 #### 推薦用法（新版本）
 
 ```bash
-cd /Users/htlin/meta-pipe/tooling/python
+cd "$(git rev-parse --show-toplevel)"/tooling/python
 
 uv run ../../ma-fulltext-management/scripts/unpaywall_fetch_robust.py \
   --in-bib ../../04_fulltext/round-01/fulltext_subset.bib \
