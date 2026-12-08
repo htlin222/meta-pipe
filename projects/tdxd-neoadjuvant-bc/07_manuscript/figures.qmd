@@ -4,7 +4,7 @@
 
 {{< pagebreak >}}
 
-![Network of randomised neoadjuvant trials in HER2 positive early breast cancer. Node size is proportional to the number of randomised patients and line width to the number of trials. The two T-DXd nodes are connected to the network only through DESTINY-Breast11. Anthracycline-THP=anthracycline based chemotherapy followed by THP; HP=trastuzumab and pertuzumab without chemotherapy; SHR-A1811=trastuzumab rezetecan; TCbHP=docetaxel, carboplatin, trastuzumab and pertuzumab; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab; T-DM1=trastuzumab emtansine; T-DM1+P=T-DM1 plus pertuzumab; TH=taxane and trastuzumab; TP=taxane and pertuzumab.](figures/fig1_network.png){#fig-network width=90%}
+![Network of randomised neoadjuvant trials in HER2 positive early breast cancer. Node size is proportional to the number of randomised patients and line width to the number of trials. The two T-DXd nodes are connected to the network only through DESTINY-Breast11. HP in the graph is HP (chemotherapy-free start). Anthracycline-THP=anthracycline based chemotherapy followed by THP; HP=trastuzumab and pertuzumab without chemotherapy as the initial treatment (HP (chemotherapy-free start) in the tables); SHR-A1811=trastuzumab rezetecan; TCbHP=docetaxel, carboplatin, trastuzumab and pertuzumab; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab; T-DM1=trastuzumab emtansine; T-DM1+P=T-DM1 plus pertuzumab; TH=taxane and trastuzumab; TP=taxane and pertuzumab.](figures/fig1_network.png){#fig-network width=90%}
 
 {{< pagebreak >}}
 
@@ -12,17 +12,17 @@
 
 {{< pagebreak >}}
 
-![Sensitivity analyses for the two T-DXd regimens. Odds ratios for pCR compared with anthracycline based chemotherapy followed by THP in the main analysis and nine sensitivity analyses (Bayesian models), including two post hoc models with empirical heterogeneity priors (Turner 2015 and 2012). Filled squares show T-DXd-THP and open squares T-DXd alone; lines are 95% credible intervals (CrI). ITT=intention to treat; pCR=pathological complete response; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab.](figures/sensitivity_forest.png){#fig-sens width=95%}
+![Sensitivity analyses for T-DXd followed by THP. Odds ratios for pCR against anthracycline based chemotherapy followed by THP (filled squares), THP (open squares) and TCbHP (triangles) in the primary analysis and 11 sensitivity analyses (Bayesian models); lines are 95% credible intervals (CrI). The contrast with anthracycline-THP is informed by DESTINY-Breast11 alone, so its point estimate cannot change; the contrasts with THP and TCbHP are indirect. The empirical prior (Turner 2015 and 2012), TRYPHAENA publication count and TRAIN-2 split analyses were post hoc. ITT=intention to treat; pCR=pathological complete response; TCbHP=taxane, carboplatin, trastuzumab and pertuzumab; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab.](figures/sensitivity_forest.png){#fig-sens width=85%}
 
 {{< pagebreak >}}
 
-![Risk of bias (RoB 2) for pCR by trial and domain. + indicates low risk and − some concerns; no trial was at high risk. DESTINY-Breast11 is assessed separately for its two T-DXd comparisons. Domains: D1=randomisation process; D2=deviations from intended interventions; D3=missing outcome data; D4=measurement of the outcome; D5=selection of the reported result. pCR=pathological complete response; RoB 2=Cochrane risk of bias tool for randomised trials, version 2; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab.](figures/rob2_traffic_light.png){#fig-rob width=85%}
+![Risk of bias (RoB 2) for pCR by trial and domain. + indicates low risk and − some concerns; no trial was at high risk. DESTINY-Breast11 is assessed separately for its two T-DXd comparisons: low risk for T-DXd-THP versus anthracycline-THP and some concerns for T-DXd alone, whose arm closed early and had partly non-concurrent controls. Domains: D1=randomisation process; D2=deviations from intended interventions; D3=missing outcome data; D4=measurement of the outcome; D5=selection of the reported result. pCR=pathological complete response; RoB 2=Cochrane risk of bias tool for randomised trials, version 2; T-DXd=trastuzumab deruxtecan; THP=taxane, trastuzumab and pertuzumab.](figures/rob2_traffic_light.png){#fig-rob width=85%}
 
 {{< pagebreak >}}
 
 # Supplementary figures {.unnumbered}
 
-**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1 as printed (two decimal places); the direct and network estimates for T-DXd-THP versus anthracycline-THP (lower bound 1.002) are therefore not bold. Regimens are ordered by P-score (the frequentist analogue of SUCRA: the mean certainty that a regimen is better than the others). HP in the table is HP (chemotherapy-free); other regimen abbreviations as in @fig-network.
+**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1 as printed (two decimal places); the direct and network estimates for T-DXd-THP versus anthracycline-THP (lower bound 1.002) are therefore not bold. Regimens are ordered by P-score (the frequentist analogue of SUCRA: the mean certainty that a regimen is better than the others). HP in the table is HP (chemotherapy-free start); other regimen abbreviations as in @fig-network.
 
 ![](figures/fig2_league.png){width=100%}
 
@@ -50,6 +50,46 @@
 
 ![](figures/bayes_trace_main.png){width=95%}
 
+{{< pagebreak >}}
+
+**Supplementary figure S6.** Exchangeability check (post hoc): pCR rate of every arm plotted against candidate effect modifiers (year of publication, conduct in China only, risk of bias), with arms of the same trial joined. Parallel lines within trials support exchangeable relative effects even when absolute rates differ between trials. pCR=pathological complete response.
+
+![](figures/exchangeability_arms.png){width=95%}
+
+{{< pagebreak >}}
+
+**Supplementary figure S7.** Trial level pCR rate (mean of the arms) by regimen. Regimens tested in trials with higher or lower baseline pCR rates would bias estimators that compare average absolute risks. pCR=pathological complete response.
+
+![](figures/exchangeability_baseline.png){width=85%}
+
+{{< pagebreak >}}
+
+**Supplementary figure S8.** L'Abbé plot: pCR rate in each regimen arm against the rate in the comparator arm of the same trial. pCR=pathological complete response.
+
+![](figures/exchangeability_labbe.png){width=80%}
+
+{{< pagebreak >}}
+
+**Supplementary figure S9.** Odds ratios against anthracycline-THP from the contrast-based network model (primary), direct evidence only, an arm-based model that pools absolute risks (pcnetmeta) and naive pooling of arms (diagnostic only; breaks randomisation). Lines are 95% confidence or credible intervals. Regimen abbreviations as in @fig-network.
+
+![](figures/exchangeability_models.png){width=90%}
+
 # Supplementary materials {.unnumbered}
 
-The supplementary files are built by `build_supplement.py` from the analysis outputs: full PubMed and Scopus search strategies for both rounds (table S1); trials excluded at full text, with reasons (table S2); design, population and regimen details (table S3); RoB 2 judgements by domain, with rationale (table S4); arm level pCR counts with intention-to-treat and evaluable denominators (table S5); network geometry (table S6); the Bayesian league table (table S7); SUCRA values and probabilities of being best (table S8); and all sensitivity analyses (table S9).
+The supplementary files are built by `build_supplement.py` from the analysis outputs:
+
+- table S1: full PubMed and Scopus search strategies for both rounds
+- table S2: the 31 trials or analyses not in the network (30 excluded at full text, with reasons, and I-SPY2.2, summarised narratively)
+- table S3: design, population and regimen details
+- table S4: RoB 2 judgements by domain, with rationale
+- table S5: arm level pCR counts with intention-to-treat and evaluable denominators
+- table S6: network geometry
+- table S7: Bayesian league table
+- table S8: SUCRA values and probabilities of being best
+- table S9: all sensitivity analyses for the key contrasts
+- table S10: confidence ratings (CINeMA domains) and posterior probabilities for all 55 pairwise comparisons, with the rating rules (table_s10_confidence_rules.md)
+- table S11: estimates from the exchangeability check
+- the completed PRISMA-NMA checklist
+- the use of artificial intelligence, reported following RAISE (below)
+
+{{< include _generated/ai_use_disclosure.md >}}

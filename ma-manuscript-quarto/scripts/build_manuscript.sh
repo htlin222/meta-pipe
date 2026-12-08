@@ -418,16 +418,23 @@ if $DO_RENDER; then
   IFS=',' read -ra fmt_list <<< "$FORMATS"
   for fmt in "${fmt_list[@]}"; do
     fmt=$(echo "$fmt" | tr -d ' ')
+    to="$fmt"
+    # PDF: use the typst engine when the manuscript declares it (no LaTeX needed),
+    # or when no LaTeX engine is installed.
+    if [ "$fmt" = "pdf" ] && { grep -qE '^\s*typst:' "$MS_DIR/index.qmd" || ! command -v xelatex >/dev/null 2>&1; }; then
+      to="typst"
+    fi
     set +e
-    render_output=$(cd "$MS_DIR" && quarto render index.qmd --to "$fmt" 2>&1)
+    render_output=$(cd "$MS_DIR" && quarto render index.qmd --to "$to" 2>&1)
     render_rc=$?
     set -e
 
     if [ $render_rc -eq 0 ]; then
-      ok "Rendered $fmt"
+      if [ "$to" != "$fmt" ]; then ok "Rendered $fmt (via $to)"; else ok "Rendered $fmt"; fi
     else
       if [ "$fmt" = "pdf" ]; then
-        warn "PDF render failed (SVG conversion issue — use DOCX for submission)"
+        warn "PDF render failed (use DOCX for submission); last lines:"
+        echo "$render_output" | tail -5
       else
         fail "Render $fmt failed"
         echo "$render_output" | tail -10

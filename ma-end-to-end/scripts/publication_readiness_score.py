@@ -154,36 +154,30 @@ def check_supplementary_materials(
     issues = []
     score = 15
 
-    # Standard tables/figures for all MA
-    required_standard = [
-        "table_s1_search_strategies",
-        "table_s2_excluded_studies",
-        "table_s3_study_characteristics",
-        "table_s4_risk_of_bias",
-        "figure_s1_rob_summary",
-        "figure_s2_funnel_plot",
-        "figure_s3_sensitivity",
+    # Required content, matched by name rather than by number: journals and manuscripts number supplementary
+    # items differently, and some (risk of bias, network graph, sensitivity forest) are often main-text figures.
+    # (label, filename keywords, also acceptable as a main-text figure in 07_manuscript/figures)
+    required = [
+        ("search strategies", ["search_strateg"], False),
+        ("excluded studies", ["excluded"], False),
+        ("study characteristics", ["study_characteristics", "characteristics"], False),
+        ("risk of bias table", ["risk_of_bias", "rob2"], False),
+        ("risk of bias figure", ["rob_summary", "rob2_traffic", "traffic_light", "rob"], True),
+        ("funnel plot", ["funnel"], True),
+        ("sensitivity analyses", ["sensitivity"], True),
     ]
-
-    # Additional for NMA
-    required_nma = [
-        "table_s6_network_geometry",
-        "table_s7_league_table",
-        "table_s8_rankings",
-        "figure_s4_network_graph",
-        "figure_s5_rankograms",
-    ]
-
-    required = required_standard
     if analysis_type == "nma":
-        required.extend(required_nma)
-
-    missing = []
-    for item in required:
-        # Check for file with this prefix (any extension)
-        matches = list(supp_dir.glob(f"{item}.*"))
-        if not matches:
-            missing.append(item)
+        required += [
+            ("network geometry", ["network_geometry", "geometry"], False),
+            ("league table", ["league"], True),
+            ("rankings", ["ranking", "sucra", "rankogram"], True),
+            ("network graph", ["network_graph", "network"], True),
+        ]
+    supp = [p.name.lower() for p in supp_dir.iterdir()]
+    fig_dir = project_root / "07_manuscript" / "figures"
+    main = [p.name.lower() for p in fig_dir.glob("*.png")] if fig_dir.is_dir() else []
+    missing = [lab for lab, keys, main_ok in required
+               if not any(k in n for k in keys for n in supp + (main if main_ok else []))]
 
     if missing:
         issues.append(
@@ -218,7 +212,7 @@ def check_author_statements(project_root: Path) -> Tuple[int, int, List[str]]:
             score -= 2.5
 
     # Check for boilerplate text (not filled in)
-    if "[TBD]" in content or "TODO" in content or "FILL" in content:
+    if any(t in content for t in ("[TBD]", "TODO", "FILL", "to be completed", "[to be")):
         issues.append("Contains placeholder text - needs completion")
         score -= 3
 

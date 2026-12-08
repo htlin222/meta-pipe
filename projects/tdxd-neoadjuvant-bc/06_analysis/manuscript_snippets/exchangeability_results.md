@@ -1,0 +1,1 @@
+Trial-level risk did not differ clearly across treatments (P = 0.39). Direct-only estimates agreed with the contrast-based model for all treatments. Arm-based estimates differed from the contrast-based model for T-DM1, T-DXd-THP, TH, THP, TP. Exchangeability plots are shown in the supplement.

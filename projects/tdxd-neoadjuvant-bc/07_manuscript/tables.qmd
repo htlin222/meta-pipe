@@ -1,61 +1,72 @@
 
+::: {.landscape}
+
 # Tables {.unnumbered}
+
+```{=typst}
+#set text(size: 8.5pt)
+```
 
 **Table 1 | Characteristics of the randomised trials included in the network meta-analysis of pathological complete response (pCR)**
 
-pCR=ypT0/is ypN0 with intention-to-treat denominators; the two anthracycline containing arms of TRYPHAENA are pooled. RoB 2=revised Cochrane risk of bias tool for randomised trials, for the pCR outcome.
+Events are total pCR (ypT0/is ypN0) over the number randomised. Where a trial reported pCR only in a modified intention-to-treat (mITT) or evaluable population, events were placed over randomised denominators, so that patients without an evaluable specimen count as not achieving pCR. The two anthracycline containing arms of TRYPHAENA (concurrent and sequential) are pooled into one arm. Where the source gave only a percentage, events were derived from the percentage and the denominator ("from %"). DESTINY-Breast11 has two RoB 2 judgements because its T-DXd-alone arm closed early, leaving partly non-concurrent controls for that comparison. HR+=hormone receptor positive; LA=locally advanced; Label=pertuzumab prescribing information; N+=node positive; NR=not reported; RoB 2=revised Cochrane risk of bias tool for randomised trials. \*The primary publication of TRYPHAENA reports lower rates (45.3% and 50.7% for the anthracycline arms, 51.9% for TCbHP), seen by us only as a secondary citation; these were used in a sensitivity analysis (table 3).
 
-| Trial | Year | Phase | Region | Arms: pCR events/randomised (%) | RoB 2 (pCR) |
-|:----------|:---|:---|:----|:--------------------------------|:------|
-| NeoSphere [@GianniL201222153890] | 2012 | II | Global | HP (chemotherapy-free) 12/107 (11.2%); TH 23/107 (21.5%); THP 42/107 (39.3%); TP 17/96 (17.7%) | Some concerns |
-| TRYPHAENA [@SchneeweissA201323704196] | 2013 | II | Global | Anthracycline-THP 82/148 (55.4%); TCbHP 49/77 (63.6%) | Some concerns |
-| WSG-ADAPT-HER2+/HR- [@NitzUA201728945833] | 2017 | II | Europe | HP (chemotherapy-free) 33/92 (35.9%); THP 38/42 (90.5%) | Some concerns |
-| KRISTINE [@HurvitzSA201829175149] | 2018 | III | Global | TCbHP 123/221 (55.7%); T-DM1+P 99/223 (44.4%) | Some concerns |
-| TRAIN-2 [@vanRamshorstMS201830413379] | 2018 | III | Europe | Anthracycline-THP 141/219 (64.4%); TCbHP 140/219 (63.9%) | Some concerns |
-| Neo-peaks (JBCRG20) [@MasudaN202031953696] | 2020 | II | Japan | TCbHP 29/51 (56.9%); T-DM1+P 58/101 (57.4%) | Low |
-| PEONY [@ShaoZ202031647503] | 2020 | III | Asia | TH 24/110 (21.8%); THP 86/219 (39.3%) | Low |
-| PHERGain [@PrezGarcaJM202134019819] | 2021 | II | Europe | HP (chemotherapy-free) 101/285 (35.4%); TCbHP 50/71 (70.4%) | Some concerns |
-| PREDIX HER2 [@HatschekT202134165503] | 2021 | II | Europe | T-DM1 43/99 (43.4%); THP 45/103 (43.7%) | Some concerns |
-| WSG-TP-II [@GluzO202337166817] | 2023 | II | Europe | HP (chemotherapy-free) 23/100 (23.0%); THP 57/107 (53.3%) | Some concerns |
-| HELEN-006 [@ChenXC202539612919] | 2025 | III | China | TCbHP 194/346 (56.1%); THP 220/343 (64.1%) | Some concerns |
-| SHR-A1811 (Li 2025) [@LiJJ202540049447] | 2025 | II | China | SHR-A1811 55/87 (63.2%); TCbHP 58/90 (64.4%) | Some concerns |
-| DESTINY-Breast11 [@HarbeckN202641130363] | 2026 | III | Global | Anthracycline-THP 180/320 (56.2%); T-DXd 123/286 (43.0%); T-DXd-THP 216/321 (67.3%) | Low |
-| neoCARHP [@GaoHF202641576297] | 2026 | III | China | TCbHP 253/387 (65.4%); THP 245/387 (63.3%) | Some concerns |
+| Trial | Year | Design | Population | HR+, % | pCR definition; pathology | Source of counts | Arms: pCR events/randomised (%) | RoB 2 (pCR) |
+|:-------|:---|:----|:------|:---|:-------|:-----|:------------------|:------|
+| NeoSphere [@GianniL201222153890] | 2012 | Phase II, Global | Operable, LA or inflammatory | 47 | ypT0/is ypN0 | Label (tpCR) | HP (chemotherapy-free start) 12/107 (11.2%); TH 23/107 (21.5%); THP 42/107 (39.3%); TP 17/96 (17.7%) | Some concerns |
+| TRYPHAENA [@SchneeweissA201323704196] | 2013 | Phase II, Global | Operable, LA or inflammatory | ~50 | ypT0/is ypN0 | Label (% x ITT N)* | Anthracycline-THP 82/148 (55.4%); TCbHP 49/77 (63.6%) | Some concerns |
+| WSG-ADAPT-HER2+/HR- [@NitzUA201728945833] | 2017 | Phase II, Europe | cT1-4c cN0-3 | 0 | ypT0/is ypN0 | Abstract (from %) | HP (chemotherapy-free start) 33/92 (35.9%); THP 38/42 (90.5%) | Some concerns |
+| KRISTINE [@HurvitzSA201829175149] | 2018 | Phase III, Global | Stage II-III | NR | ypT0/is ypN0; local | Abstract | TCbHP 123/221 (55.7%); T-DM1+P 99/223 (44.4%) | Some concerns |
+| TRAIN-2 [@vanRamshorstMS201830413379] | 2018 | Phase III, Europe | Stage II-III | 58 | ypT0/is ypN0 | Abstract | Anthracycline-THP 141/219 (64.4%); TCbHP 140/219 (63.9%) | Some concerns |
+| Neo-peaks (JBCRG20) [@MasudaN202031953696] | 2020 | Phase II, Japan | cT1c-3 cN0-1 | 59 | Comprehensive pCR, ypT0/is ypN0; central | Full text | TCbHP 29/51 (56.9%); T-DM1+P 58/101 (57.4%) | Low |
+| PEONY [@ShaoZ202031647503] | 2020 | Phase III, Asia | T2-3 N0-1 or LA | NR | ypT0/is ypN0; independent review | Abstract | TH 24/110 (21.8%); THP 86/219 (39.3%) | Low |
+| PHERGain [@PrezGarcaJM202134019819] | 2021 | Phase II, Europe | Stage I-IIIA | 66 | ypT0/is ypN0; local | Companion paper (HER2DX) | HP (chemotherapy-free start) 101/285 (35.4%); TCbHP 50/71 (70.4%) | Some concerns |
+| PREDIX HER2 [@HatschekT202134165503] | 2021 | Phase II, Europe | >20 mm and/or N+ | 63 | ypT0/is ypN0 | Full text | T-DM1 43/99 (43.4%); THP 45/103 (43.7%) | Some concerns |
+| WSG-TP-II [@GluzO202337166817] | 2023 | Phase II, Europe | Stage I-III, HR+ | 100 | ypT0/is ypN0; local | Full text (from %) | HP (chemotherapy-free start) 23/100 (23.0%); THP 57/107 (53.3%) | Some concerns |
+| HELEN-006 [@ChenXC202539612919] | 2025 | Phase III, China | Stage II-III | NR | ypT0/is ypN0; mITT | Abstract | TCbHP 194/346 (56.1%); THP 220/343 (64.1%) | Some concerns |
+| SHR-A1811 (Li 2025) [@LiJJ202540049447] | 2025 | Phase II, China | Stage II-III | ~45 | Not stated | Abstract (from %) | SHR-A1811 55/87 (63.2%); TCbHP 58/90 (64.4%) | Some concerns |
+| DESTINY-Breast11 [@HarbeckN202641130363] | 2026 | Phase III, Global | High risk (>=cT3 N0 or N+) | 73 | ypT0/is ypN0; central | Full text, registry | Anthracycline-THP 180/320 (56.3%); T-DXd 123/286 (43.0%); T-DXd-THP 216/321 (67.3%) | Some concerns (T-DXd); Low (T-DXd-THP) |
+| neoCARHP [@GaoHF202641576297] | 2026 | Phase III, China | Stage II-III | 63 | ypT0/is ypN0; local, mITT | Full text | TCbHP 253/387 (65.4%); THP 245/387 (63.3%) | Some concerns |
 
 {{< pagebreak >}}
 
 **Table 2 | Network estimates of pathological complete response for each regimen compared with anthracycline based chemotherapy followed by THP**
 
-Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. CI=confidence interval; CrI=credible interval; PrI=prediction interval (expected effect in a new trial); SUCRA=surface under the cumulative ranking curve; rank 1=highest pCR. Confidence ratings are an automated CINeMA pre-assessment covering four of six domains.
+Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. P(OR>1) is the posterior probability that the regimen gives more pCRs than anthracycline-THP. Categories follow the GRADE minimally contextualised approach with the null effect as the threshold. Confidence was rated from the Bayesian estimates on four of the six CINeMA domains (within-study bias, imprecision, heterogeneity, incoherence) with the rules in supplementary table S10; indirectness and reporting bias were not rated. CI=confidence interval; CrI=credible interval; PrI=prediction interval (expected effect in a new trial); SUCRA=surface under the cumulative ranking curve; rank 1=highest pCR. HP (chemotherapy-free start)=trastuzumab and pertuzumab without chemotherapy as the randomised initial treatment, including arms in which non-responders later received chemotherapy.
 
-| Regimen (vs anthracycline-THP) | Bayesian OR (95% CrI) | 95% PrI | SUCRA, % | Median rank (95% CrI) | Frequentist OR (95% CI) | Direct trials | Confidence (CINeMA pre-assessment) |
-|:---------|:---------|:-------|:----|:------|:---------|:----|:--------|
-| T-DXd-THP | 1.60 (0.72 to 3.52) | 0.53 to 4.81 | 86 | 2 (1 to 8) | 1.60 (1.00 to 2.55) | 1 | Moderate |
-| THP | 1.32 (0.63 to 3.01) | 0.48 to 4.08 | 79 | 3 (1 to 6) | 1.29 (0.78 to 2.13) | 0 | Low |
-| T-DM1 | 1.30 (0.41 to 4.37) | 0.34 to 5.25 | 74 | 3 (1 to 9) | 1.27 (0.56 to 2.91) | 0 | Low |
-| TCbHP | 1.14 (0.63 to 2.12) | 0.45 to 3.01 | 68 | 4 (2 to 7) | 1.13 (0.75 to 1.69) | 2 | Low |
-| SHR-A1811 | 1.08 (0.36 to 3.40) | 0.29 to 4.16 | 63 | 5 (1 to 10) | 1.07 (0.47 to 2.40) | 0 | Low |
-| T-DM1+P | 0.84 (0.37 to 2.14) | 0.27 to 2.81 | 47 | 7 (2 to 9) | 0.83 (0.46 to 1.49) | 0 | Low |
-| T-DXd | 0.58 (0.26 to 1.30) | 0.20 to 1.75 | 29 | 8 (3 to 11) | 0.59 (0.37 to 0.94) | 1 | Moderate |
-| TH | 0.55 (0.22 to 1.49) | 0.17 to 1.97 | 27 | 9 (4 to 10) | 0.55 (0.28 to 1.07) | 0 | Low |
-| TP | 0.43 (0.14 to 1.35) | 0.11 to 1.68 | 18 | 10 (5 to 11) | 0.43 (0.18 to 0.98) | 0 | Low |
-| HP (chemotherapy-free) | 0.23 (0.10 to 0.54) | 0.08 to 0.72 | 2 | 11 (10 to 11) | 0.24 (0.14 to 0.44) | 0 | Moderate |
+| Regimen (vs anthracycline-THP) | Bayesian OR (95% CrI) | 95% PrI | P(OR>1), % | SUCRA, % | Median rank (95% CrI) | Frequentist OR (95% CI) | Direct trials | Category (minimally contextualised) | Confidence (CINeMA, 4/6 domains) |
+|:--------|:--------|:------|:---|:---|:------|:--------|:---|:--------|:------|
+| T-DXd-THP | 1.60 (0.72 to 3.52) | 0.53 to 4.81 | 91 | 86 | 2 (1 to 8) | 1.60 (1.00 to 2.55) | 1 | Not convincingly different | Low |
+| THP | 1.32 (0.63 to 3.01) | 0.48 to 4.08 | 81 | 79 | 3 (1 to 6) | 1.29 (0.78 to 2.13) | 0 | Not convincingly different | Very low |
+| T-DM1 | 1.30 (0.41 to 4.37) | 0.34 to 5.25 | 70 | 74 | 3 (1 to 9) | 1.27 (0.56 to 2.91) | 0 | Not convincingly different | Very low |
+| TCbHP | 1.14 (0.63 to 2.12) | 0.45 to 3.01 | 69 | 68 | 4 (2 to 7) | 1.13 (0.75 to 1.69) | 2 | Not convincingly different | Very low |
+| SHR-A1811 | 1.08 (0.36 to 3.40) | 0.29 to 4.16 | 56 | 63 | 5 (1 to 10) | 1.07 (0.47 to 2.40) | 0 | Not convincingly different | Very low |
+| Anthracycline-THP (reference) | 1 (reference) |  |  | 58 | 5 (2 to 8) |  |  |  |  |
+| T-DM1+P | 0.84 (0.37 to 2.14) | 0.27 to 2.81 | 32 | 47 | 7 (2 to 9) | 0.83 (0.46 to 1.49) | 0 | Not convincingly different | Very low |
+| T-DXd | 0.58 (0.26 to 1.30) | 0.20 to 1.75 | 7 | 29 | 8 (3 to 11) | 0.59 (0.37 to 0.94) | 1 | Not convincingly different | Very low |
+| TH | 0.55 (0.22 to 1.49) | 0.17 to 1.97 | 9 | 27 | 9 (4 to 10) | 0.55 (0.28 to 1.07) | 0 | Not convincingly different | Very low |
+| TP | 0.43 (0.14 to 1.35) | 0.11 to 1.68 | 6 | 18 | 10 (5 to 11) | 0.43 (0.18 to 0.98) | 0 | Not convincingly different | Very low |
+| HP (chemotherapy-free start) | 0.23 (0.10 to 0.54) | 0.08 to 0.72 | 0 | 2 | 11 (10 to 11) | 0.24 (0.14 to 0.44) | 0 | Less effective | Moderate |
 
 {{< pagebreak >}}
 
-**Table 3 | Sensitivity analyses for the two trastuzumab deruxtecan (T-DXd) regimens: odds ratios (95% credible intervals) for pathological complete response compared with anthracycline based chemotherapy followed by THP (Bayesian models)**
+**Table 3 | Sensitivity analyses: odds ratios (95% credible intervals) for pathological complete response and posterior probability that the odds ratio exceeds 1 (Bayesian models)**
 
-ITT=intention to treat.
+The first column is informed by DESTINY-Breast11 alone, so its point estimate cannot change when other trials are removed or re-coded; only the width of its interval reflects the assumed between-trial heterogeneity. The contrasts with THP and TCbHP are indirect and are the ones that the sensitivity analyses can inform. The analyses with empirical heterogeneity priors (Turner 2015 and 2012), TRYPHAENA publication counts and a separate node for the TRAIN-2 anthracycline arm were added after the primary analysis (post hoc). ITT=intention to treat.
 
-| Analysis | T-DXd alone | T-DXd-THP |
-|:--------------------------|:----------------|:----------------|
-| Main analysis (random effects, ITT) | 0.58 (0.26 to 1.30) | 1.60 (0.72 to 3.52) |
-| Fixed effect | 0.59 (0.42 to 0.81) | 1.60 (1.16 to 2.20) |
-| Half-normal(0, 0.5) heterogeneity prior | 0.59 (0.30 to 1.16) | 1.60 (0.82 to 3.11) |
-| Evaluable-patient denominators | 0.59 (0.28 to 1.25) | 1.60 (0.76 to 3.45) |
-| Excluding T-DXd monotherapy arm | not estimable (arm excluded) | 1.60 (0.73 to 3.58) |
-| Excluding response-adapted trials | 0.58 (0.20 to 1.80) | 1.60 (0.53 to 4.81) |
-| Excluding counts derived from percentages | 0.59 (0.26 to 1.35) | 1.60 (0.72 to 3.62) |
-| Excluding China-only trials | 0.59 (0.19 to 1.81) | 1.61 (0.54 to 4.88) |
-| Empirical prior, Turner 2015 (post hoc) | 0.59 (0.31 to 1.12) | 1.60 (0.84 to 3.05) |
-| Empirical prior, Turner 2012 (post hoc) | 0.59 (0.33 to 1.04) | 1.60 (0.90 to 2.84) |
+| Analysis | Trials | T-DXd-THP vs anthracycline-THP | T-DXd-THP vs THP | T-DXd-THP vs TCbHP | T-DXd vs anthracycline-THP |
+|:---------------|:---|:----------|:----------|:----------|:----------|
+| Primary (random effects, U(0,2) prior, ITT) | 14 | 1.60 (0.72 to 3.52); 91% | 1.22 (0.37 to 3.56); 68% | 1.41 (0.51 to 3.77); 80% | 0.58 (0.26 to 1.30); 7% |
+| Fixed effect | 14 | 1.60 (1.16 to 2.20); 100% | 1.28 (0.78 to 2.09); 83% | 1.45 (0.92 to 2.28); 95% | 0.59 (0.42 to 0.81); 0% |
+| Half-normal(0, 0.5) heterogeneity prior | 14 | 1.60 (0.82 to 3.11); 94% | 1.23 (0.46 to 3.03); 69% | 1.42 (0.60 to 3.21); 82% | 0.59 (0.30 to 1.16); 5% |
+| Empirical prior, Turner 2015 | 14 | 1.61 (0.82 to 3.13); 93% | 1.22 (0.45 to 3.04); 68% | 1.42 (0.59 to 3.28); 82% | 0.59 (0.30 to 1.13); 5% |
+| Empirical prior, Turner 2012 | 14 | 1.60 (0.92 to 2.80); 96% | 1.24 (0.53 to 2.66); 73% | 1.43 (0.68 to 2.91); 86% | 0.59 (0.33 to 1.01); 3% |
+| Evaluable-patient denominators | 14 | 1.60 (0.76 to 3.45); 93% | 1.13 (0.38 to 3.19); 62% | 1.34 (0.52 to 3.46); 78% | 0.59 (0.28 to 1.25); 6% |
+| Excluding T-DXd-alone arm | 14 | 1.60 (0.73 to 3.58); 92% | 1.23 (0.37 to 3.51); 68% | 1.42 (0.51 to 3.80); 81% | not estimable (arm excluded) |
+| Excluding response-adapted trials | 12 | 1.60 (0.53 to 4.81); 88% | 1.24 (0.25 to 5.73); 66% | 1.40 (0.33 to 5.33); 76% | 0.58 (0.20 to 1.80); 11% |
+| Excluding counts derived from percentages | 10 | 1.60 (0.72 to 3.62); 92% | 1.44 (0.41 to 5.28); 78% | 1.63 (0.51 to 5.28); 86% | 0.59 (0.26 to 1.35); 7% |
+| Excluding China-only trials | 11 | 1.61 (0.54 to 4.88); 88% | 1.02 (0.13 to 6.50); 51% | 1.41 (0.35 to 5.46); 77% | 0.59 (0.19 to 1.81); 11% |
+| TRYPHAENA publication counts | 14 | 1.60 (0.76 to 3.43); 92% | 1.31 (0.43 to 3.62); 74% | 1.52 (0.58 to 3.87); 85% | 0.59 (0.27 to 1.24); 6% |
+| TRAIN-2 anthracycline arm split | 14 | 1.61 (0.62 to 4.08); 90% | 0.96 (0.21 to 4.01); 47% | 1.12 (0.27 to 4.30); 58% | 0.59 (0.23 to 1.49); 8% |
+
+:::

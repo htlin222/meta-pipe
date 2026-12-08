@@ -8,10 +8,18 @@ infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"
 tag    <- if (length(args) >= 2) args[2] else "main"
 lm     <- if (length(args) >= 3) args[3] else "random"          # random | fixed
 prior  <- if (length(args) >= 4) args[4] else "unif2"           # unif2 = sd ~ U(0,2); hn05 = sd ~ half-normal(0, 0.5)
-HY <- if (prior == "hn05") mtc.hy.prior("std.dev", "dhnorm", 0, 4) else mtc.hy.prior("std.dev", "dunif", 0, 2)
+# unif2 = sd ~ U(0,2) (primary); hn05 = sd ~ half-normal(0, 0.5);
+# turner15 = log(tau^2) ~ N(-2.29, 1.58^2) (Turner 2015, semi-objective outcome, pharmacological vs pharmacological; dlnorm takes a precision);
+# turner12 = gemtc empirical log-OR prior (Turner 2012, semi-objective, pharma-pharma)
+HY <- switch(prior,
+  hn05     = mtc.hy.prior("std.dev", "dhnorm", 0, 4),
+  turner15 = mtc.hy.prior("var", "dlnorm", -2.29, 1 / 1.58^2),
+  turner12 = mtc.hy.empirical.lor("semi-objective", "pharma-pharma"),
+  mtc.hy.prior("std.dev", "dunif", 0, 2))
 REF <- "A_HP"   # anthracycline-based chemo + HP (ddAC-THP class): DESTINY-Breast11 comparator
 lab <- c(TDXd_THP="T-DXd-THP", TDXd="T-DXd", A_HP="Anthracycline-THP", TCbHP="TCbHP", THP="THP",
-         TDM1P="T-DM1+P", TDM1="T-DM1", HP="HP (chemo-free)", TH="TH", TP="TP", SHRA1811="SHR-A1811")
+         TDM1P="T-DM1+P", TDM1="T-DM1", HP="HP (chemotherapy-free start)", TH="TH", TP="TP", SHRA1811="SHR-A1811",
+         A_TCbHP="Anthracycline-TCbHP (TRAIN-2)")
 d <- read_csv(infile, show_col_types = FALSE)
 dat <- data.frame(study = d$study, treatment = d$treatment, responders = d$event, sampleSize = d$n)
 net <- mtc.network(data.ab = dat)

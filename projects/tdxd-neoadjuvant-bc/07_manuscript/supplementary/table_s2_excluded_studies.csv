@@ -1,32 +1,32 @@
-trial,exclusion_reason
-ABCSG-52/ATHENE,both arms contain atezolizumab (no node)
-FDChina,route (SC vs IV) trial; both arms same node
-FeDeriCa,route (SC vs IV) trial
-GeparOcto,both arms anthracycline+HP (same node); mixed HER2+/HER2- population
-GeparSepto,"nab- vs sb-paclitaxel, same node (explicit exclusion)"
-GeparX,2x2 factorial denosumab/nab-schedule; all HER2+ arms same node
-HELEN HER-013,pyrotinib arm no node; only 1 arm maps
-HERMET,metformin arm no node; only 1 arm maps
-HLX11,biosimilar trial
-HuangJ2026 (TPPy),pyrotinib arm no node; only 1 arm maps
-I-SPY2,"all arms followed by AC (no node for TDM1P->AC / TH->AC); only Bayesian model-predicted pCR, no raw counts; THP arm partly non-randomised (converted to control)"
-I-SPY2.2,HER2-negative trial
-IMpassion050,atezolizumab arm no node; only 1 arm maps
-Immun-HER,route (SC vs IV) trial; same node
-LiJ2026 (anbenitamab),anbenitamab arm no node
-LiJJ2025 (SHR-A1811),pyrotinib arm maps to no node
-METIS,concurrent vs sequential anthracycline - same node
-MUKDEN 06,ARX788 arm no node
-MaL2026 (disitamab vedotin),neither arm maps
-Neo-peaks (JBCRG20),sequence TCbHP->T-DM1+P maps to no node
-P013,biosimilar trial
-PREFER,biosimilar trial
-QL1209,biosimilar trial
-SwainSM2022 (pooled),"pooled analysis, not a trial"
-TEAL,experimental arm no node; pCR not in abstract
-TOUCH,palbociclib arm no node; only 1 arm maps
-TQB2440,biosimilar trial
-WSG-ADAPT (imaging companions),companion analyses (no separate trial)
-WSG-ADAPT-TP,after dropping H+ET (no node) both remaining arms are TDM1 (single node)
-YuX2024 (PTC-guided),strategy trial; arms not regimen-defined
-neoCARH,no pertuzumab: EC-TH and TCH map to no node (A_HP/TCbHP require pertuzumab); flag for adjudication (TCH could be lumped with TH)
+trial,category,detail
+FDChina,Biosimilar or administration route,route (SC vs IV) trial; both arms same node
+FeDeriCa,Biosimilar or administration route,route (SC vs IV) trial
+HLX11,Biosimilar or administration route,biosimilar trial
+Immun-HER,Biosimilar or administration route,route (SC vs IV) trial; same node
+P013,Biosimilar or administration route,biosimilar trial
+PREFER,Biosimilar or administration route,biosimilar trial
+QL1209,Biosimilar or administration route,biosimilar trial
+TQB2440,Biosimilar or administration route,biosimilar trial
+GeparOcto,All arms in one node,both arms anthracycline+HP (same node); mixed HER2+/HER2- population
+GeparSepto,All arms in one node,"nab- vs sb-paclitaxel, same node (explicit exclusion)"
+GeparX,All arms in one node,2x2 factorial denosumab/nab-schedule; all HER2+ arms same node
+METIS,All arms in one node,concurrent vs sequential anthracycline - same node
+WSG-ADAPT-TP,All arms in one node,after dropping H+ET (no node) both remaining arms are TDM1 (single node)
+HELEN HER-013,Only one arm maps to a node,pyrotinib arm no node; only 1 arm maps
+HERMET,Only one arm maps to a node,metformin arm no node; only 1 arm maps
+HuangJ2026 (TPPy),Only one arm maps to a node,pyrotinib arm no node; only 1 arm maps
+IMpassion050,Only one arm maps to a node,atezolizumab arm no node; only 1 arm maps
+TOUCH,Only one arm maps to a node,palbociclib arm no node; only 1 arm maps
+LiJ2026 (anbenitamab),Only one arm maps to a node,anbenitamab arm no node
+MUKDEN 06,Only one arm maps to a node,ARX788 arm no node
+TEAL,Only one arm maps to a node,experimental arm no node; pCR not in abstract
+ABCSG-52/ATHENE,No arm maps to a node,both arms contain atezolizumab (no node)
+MaL2026 (disitamab vedotin),No arm maps to a node,neither arm maps
+YuX2024 (PTC-guided),No arm maps to a node,strategy trial; arms not regimen-defined
+neoCARH,No arm maps to a node,"no pertuzumab in either arm (EC-TH and TCH), so neither arm maps to a node; adjudicated as excluded because the nodes require dual HER2 blockade"
+I-SPY2,Model based pCR estimates only,"all arms followed by AC (no node for TDM1P->AC / TH->AC); only Bayesian model-predicted pCR, no raw counts; THP arm partly non-randomised (converted to control)"
+I-SPY2.2,HER2 negative population (narrative summary),HER2-negative trial
+SwainSM2022 (pooled),Pooled or secondary analysis,"pooled analysis, not a trial"
+WSG-ADAPT (imaging companions),Pooled or secondary analysis,companion analyses (no separate trial)
+TRYPHAENA; NeoSphere (secondary analysis),Pooled or secondary analysis,companion report of included trials
+WSG-ADAPT-TP; ADAPT-HER2+/HR-; TP-II (pooled analysis),Pooled or secondary analysis,companion report of included trials

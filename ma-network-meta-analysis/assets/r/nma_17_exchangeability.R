@@ -40,6 +40,7 @@
 #   NMA_OUTCOME          outcome label (default "event")
 #   NMA_EXCH_MARGIN      ratio-of-ORs margin flagged as disagreement (default 1.25)
 #   NMA_EXCH_ARMBASED    "0" or "no" to skip the arm-based Bayesian model (default: run if pcnetmeta present)
+#   NMA_LABELS           CSV (treatment,label) of display names for figures and tables
 #   NMA_SEED             RNG seed (default 20260101)
 # =============================================================================
 suppressPackageStartupMessages({
@@ -63,6 +64,13 @@ if (nzchar(modfile) && file.exists(modfile)) {
   d <- left_join(d, m, by = "study", suffix = c("", ".mod"))
 }
 REF <- env("NMA_REF_TREAT", names(sort(table(d$treatment), decreasing = TRUE))[1])
+# optional display labels (CSV treatment,label), as in nma_15: applied to data and reference alike
+lab_file <- env("NMA_LABELS", "")
+if (nzchar(lab_file) && file.exists(lab_file)) {
+  lb <- read_csv(lab_file, show_col_types = FALSE)
+  relab <- function(x) ifelse(x %in% lb$treatment, lb$label[match(x, lb$treatment)], x)
+  d <- d %>% mutate(treatment = relab(treatment)); REF <- relab(REF)
+}
 stopifnot(REF %in% d$treatment)
 
 # --- arm-level absolute outcome (logit with 0.5 correction for 0 / n) --------
@@ -79,10 +87,17 @@ lab_mod <- function(v) if (v == "study_level") "Trial risk level (mean logit ris
 # --- 1. arms vs modifiers -----------------------------------------------------
 long <- bind_rows(lapply(mods, function(v) d %>% transmute(study, treatment, logit, modifier = lab_mod(v), x = .data[[v]])))
 long <- long %>% filter(!is.na(x))
+# binary (0/1) modifiers: spread trials sideways around No/Yes so their arms do not overlap
+is_bin <- long %>% group_by(modifier) %>% summarise(b = all(x %in% c(0, 1)), .groups = "drop")
+long <- long %>% left_join(is_bin, by = "modifier") %>% group_by(modifier, x) %>%
+  mutate(x = if (first(b)) x + 0.5 * (match(study, unique(study)) / (n_distinct(study) + 1) - 0.5) else x) %>% ungroup()
+bin_breaks <- function(l) if (l[1] > -0.5 && l[2] < 1.5) c(0, 1) else scales::extended_breaks()(l)
+bin_labels <- function(b) if (identical(sort(b[!is.na(b)]), c(0, 1))) c("No", "Yes") else format(b, trim = TRUE)
 p1 <- ggplot(long, aes(x, logit, colour = treatment)) +
   geom_line(aes(group = study), colour = "grey70", linewidth = 0.35) +
   geom_point(size = 1.9, alpha = 0.9) +
   facet_wrap(~modifier, scales = "free_x") +
+  scale_x_continuous(breaks = bin_breaks, labels = bin_labels) +
   labs(x = NULL, y = sprintf("Arm %s risk (logit)", OUT), colour = "Treatment",
        title = "Absolute outcome of every arm against candidate effect modifiers",
        subtitle = "Grey lines join arms of the same trial. Exchangeable contrasts: within-trial gaps\nsimilar across the x-axis. Exchangeable risks: arm levels overlap across trials.") +
@@ -164,10 +179,11 @@ if (!(env("NMA_EXCH_ARMBASED", "1") %in% c("0", "no", "false")) && requireNamesp
   }, error = function(e) { message("arm-based model skipped: ", conditionMessage(e)); NULL })
   if (!is.null(ab) && !is.null(ab$OddsRatio)) {
     q <- ab$OddsRatio$Median_CI
-    # matrix of "median (lo, hi)" strings; row = treatment compared, column = reference (pcnetmeta convention: [i, j] = OR of j vs i)
+    # matrix of "median (lo, hi)" strings; pcnetmeta convention: [i, j] = OR of treatment i vs treatment j
+    # (checked on toy data where B is clearly better than A: [B, A] > 1)
     parse <- function(s) as.numeric(regmatches(s, gregexpr("[0-9.]+(e-?[0-9]+)?", s))[[1]][1:3])
     ab_rows <- lapply(trts, function(t) {
-      v <- parse(q[REF, t]); data.frame(method = "Arm-based NMA (pcnetmeta, average risks)", treatment = t,
+      v <- parse(q[t, REF]); data.frame(method = "Arm-based NMA (pcnetmeta, average risks)", treatment = t,
                                        or = v[1], lo = v[2], hi = v[3])
     })
     res <- bind_rows(res, bind_rows(ab_rows))
