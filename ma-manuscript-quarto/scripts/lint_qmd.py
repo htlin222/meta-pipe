@@ -35,10 +35,11 @@ RULES = {
     "L013": ("Include file referenced but not found", SEVERITY_ERROR),
     "L014": ("Figure file referenced but not found", SEVERITY_WARNING),
     "L015": ("Double blank lines", SEVERITY_STYLE),
+    "L016": ("No blank line before list (Pandoc merges it into the paragraph)", SEVERITY_WARNING),
 }
 
 # Fixable rules
-FIXABLE = {"L006", "L008", "L009", "L015"}
+FIXABLE = {"L006", "L008", "L009", "L015", "L016"}
 
 # Regex patterns
 RE_CROSSREF_LABEL = re.compile(r"\{#(fig-|tbl-|sec-|eq-|lst-|thm-|lem-|def-)([^}]+)\}")
@@ -49,6 +50,16 @@ RE_FOOTNOTE_SUPERSCRIPT = re.compile(r"[\u00b9\u00b2\u00b3\u2074-\u2079\u2070\u2
 RE_NEWPAGE = re.compile(r"\\newpage\b")
 RE_BARE_URL = re.compile(r"(?<![(<\[\"'])(?:https?://[^\s)>\]\"']+)(?![)>\]\"'])")
 RE_HEADING = re.compile(r"^(#{1,6})\s")
+RE_LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\S")
+
+
+def _list_needs_blank(line: str, prev: str) -> bool:
+    """True when a list item directly follows a plain paragraph line."""
+    if not RE_LIST_ITEM.match(line) or not prev.strip():
+        return False
+    if RE_LIST_ITEM.match(prev) or prev[:1] in (" ", "\t"):
+        return False  # inside a list or a continuation line
+    return not prev.lstrip().startswith(("|", ":::", "#", "---", ">", "```"))
 RE_YAML_FENCE = re.compile(r"^---\s*$")
 RE_INCLUDE = re.compile(r"\{\{<\s*include\s+(\S+)\s*>\}\}")
 RE_BIB_KEY = re.compile(r"^bibliography:\s*(.+)$", re.MULTILINE)
@@ -240,6 +251,17 @@ def lint_file(path: Path) -> list[Diagnostic]:
                     )
                 )
 
+        # L016: List item directly after a paragraph line
+        if i > 0 and _list_needs_blank(line, lines[i - 1]):
+            diagnostics.append(
+                Diagnostic(
+                    "L016",
+                    lineno,
+                    "Add a blank line before the list; otherwise it renders as running text",
+                    SEVERITY_WARNING,
+                )
+            )
+
         # L010: Skipped heading level
         if heading_match:
             level = len(heading_match.group(1))
@@ -379,6 +401,11 @@ def fix_file(path: Path) -> tuple[int, str]:
             fixed_lines.append("")
             fixes += 1
 
+        # L016: No blank line before list
+        if fixed_lines and _list_needs_blank(line, fixed_lines[-1]):
+            fixed_lines.append("")
+            fixes += 1
+
         # L015: Double blank lines
         if line.strip() == "" and fixed_lines and fixed_lines[-1].strip() == "":
             if original != line:
@@ -459,7 +486,7 @@ def main() -> None:
         "--fix",
         action="store_true",
         default=False,
-        help="Auto-fix fixable issues (L006, L008, L009, L015)",
+        help="Auto-fix fixable issues (L006, L008, L009, L015, L016)",
     )
     parser.add_argument(
         "--out-md",

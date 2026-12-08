@@ -94,9 +94,22 @@ Ranked by frequency of reviewer objections (2026):
 3. **CINeMA / GRADE for NMA** — Rate certainty per comparison; omission is a common rejection reason
 4. **Method choice** — Bayesian primary handles this automatically
 
+## Building the network (comparator search round)
+
+A search built around the index intervention finds its own trials, but an NMA also needs the trials that connect its comparators. After screening the index-intervention round:
+
+1. List the comparator nodes the index trials use, and the regimens that link them (e.g. the common standard of care).
+2. Run a second search round (`02_search/round-02/`) for RCTs among those nodes, in the same databases, and record the queries in `round-02/queries.txt`.
+3. Combine all rounds with `multi_db_dedupe.py` into one `dedupe_all.bib`, so records found in both rounds are screened once.
+4. Define node membership in `04_fulltext/nma_eligibility.md` before extraction: which regimens are lumped into each node, and which trial designs (adaptive, response-guided, single-arm) are excluded or mapped by initial regimen.
+
+Report both rounds in the PRISMA flow diagram.
+
 ## Resources
 
 - `assets/r/` provides 10 scaffolded NMA R scripts (nma_01 through nma_10).
+- `assets/r/nma_15_bayes_armlevel.R` — one-file Bayesian NMA for arm-level binary data (study, treatment, event, n): ORs vs reference, SUCRA/P(best), league table, forest, rankogram, convergence summary, node-splitting. Configured with `NMA_REF_TREAT`, `NMA_SMALL_VALUES`, `NMA_OUTCOME`, `NMA_LABELS`. `assets/r/nma_15_run_sensitivity.sh` runs the fixed-effect and half-normal-prior models plus one model per `05_extraction/nma_input_sens_<tag>.csv`. Use it instead of nma_01–10 when the outcome is a binary response with arm-level counts.
+- `tooling/setup/install_nma_r_deps.R` — installs gemtc/rjags/netmeta and friends, handling the JAGS-4 vs rjags-5 mismatch and the netmeta Bioconductor dependency.
 - `references/nma-overview.md` — when to use NMA vs pairwise MA.
 - `references/nma-r-guide.md` — step-by-step R workflow (Bayesian primary + frequentist sensitivity).
 - `references/nma-reporting-checklist.md` — PRISMA-NMA 32-item checklist.
