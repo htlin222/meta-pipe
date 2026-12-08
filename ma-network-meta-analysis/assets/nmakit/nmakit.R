@@ -762,9 +762,20 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
 # journal-style abbreviations for league-table diagonals (Agom, Amit ... / ASA, ALM ...)
 # Wrap a label at spaces or after hyphens so every line fits width_in at bold size_pt;
 # NULL if it needs more than max_lines or a single token is too wide.
-.fit_label <- function(x, width_in, size_pt, font, max_lines = 3) {
+.fit_label <- function(x, width_in, size_pt, font, max_lines = 3, hyphenate = FALSE) {
   tok <- regmatches(x, gregexpr("[^ -]+-?|[^ -]+", x))[[1]]
-  wd <- function(s) systemfonts::string_width(s, family = font, size = size_pt, bold = TRUE, res = 72) / 72
+  wd <- function(s) systemfonts::string_width(s, family = font, size = size_pt, weight = "bold", res = 72) / 72
+  if (hyphenate) {   # break a word that is wider than the cell at the longest prefix that fits ("Anthra-" / "cycline-")
+    out <- character()
+    for (t in tok) {
+      while (wd(t) > width_in && nchar(t) > 7) {
+        k <- max(c(4, Filter(function(i) wd(paste0(substr(t, 1, i), "-")) <= width_in, 4:(nchar(t) - 3))))
+        out <- c(out, paste0(substr(t, 1, k), "-")); t <- substring(t, k + 1)
+      }
+      out <- c(out, t)
+    }
+    tok <- out
+  }
   lines <- character(); cur <- ""
   for (t in tok) {
     cand <- if (cur == "") t else if (grepl("-$", cur)) paste0(cur, t) else paste(cur, t)
@@ -834,12 +845,24 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   fs <- if (n > 8) max(5, cfg$base_size - 2.5) else max(5.5, min(7, cfg$base_size - 1))
   # Diagonal labels: use the full name, wrapped at spaces/hyphens to fit the cell; abbreviate
   # only names that cannot fit in 3 lines (never truncate to an ambiguous stub like "T-DM").
-  fitted <- vapply(full, function(x) .fit_label(x, cell - 0.08, fs, font) %||% NA_character_, "")
-  dsize <- stats::setNames(rep(fs, length(full)), full)
-  for (k in which(is.na(fitted))) for (f in c(0.92, 0.85, 0.78) * fs) {   # shrink (>= 5 pt) before abbreviating
-    if (f < 5) break
-    z <- .fit_label(full[k], cell - 0.08, f, font)
-    if (!is.null(z)) { fitted[k] <- z; dsize[k] <- f; break }
+  # the diagonal names are the row/column keys: never smaller than the cell values (published tables print them
+  # largest and boldest), so start at 7.5 pt and shrink only as far as 6 pt before abbreviating
+  fd <- max(fs, 7.5)
+  fitted <- vapply(full, function(x) .fit_label(x, cell - 0.08, fd, font) %||% NA_character_, "")
+  dsize <- stats::setNames(rep(fd, length(full)), full)
+  # fallbacks, in order, never below 6 pt: shrink; drop a trailing parenthetical qualifier
+  # ("HP (chemotherapy-free)" -> "HP", noted in the caption); hyphenate inside a word; only then abbreviate
+  dropped <- character()
+  for (k in which(is.na(fitted))) {
+    short <- trimws(sub("\\s*\\([^)]*\\)$", "", full[k]))
+    tries <- list(list(full[k], FALSE), if (short != full[k]) list(short, FALSE), list(full[k], TRUE))
+    for (tr in Filter(Negate(is.null), tries)) {
+      for (f in c(fd, 7, 6.5, 6)) {
+        z <- .fit_label(tr[[1]], cell - 0.08, f, font, hyphenate = tr[[2]])
+        if (!is.null(z)) { fitted[k] <- z; dsize[k] <- f; if (tr[[1]] != full[k]) dropped[short] <- full[k]; break }
+      }
+      if (!is.na(fitted[k])) break
+    }
   }
   ab <- stats::setNames(full, full)
   if (any(is.na(fitted))) {
@@ -876,7 +899,8 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
                            "Lower-left: network estimates; upper-right (italic, grey): direct pairwise estimates; \u2013 no direct evidence. ",
                            "Bold: 95%% CI excludes %s. Blue favours the row, orange the column; darker = larger effect. Ordered by P-score."), sm, ref_txt)
              else sprintf(paste0("Data are %s (95%% CI) of the row treatment vs the column treatment; \u2013 no direct evidence. ",
-                                 "Bold: 95%% CI excludes %s. Treatments ordered by P-score.%s"), sm, ref_txt,
+                                 "Bold: 95%% CI excludes %s. Treatments ordered by P-score.%s%s"), sm, ref_txt,
+                          if (length(dropped)) paste0(" ", paste(sprintf("%s=%s", names(dropped), dropped), collapse = "; "), ".") else "",
                           if (any(ab != names(ab))) paste0(" ", paste(sprintf("%s=%s", ab[ab != names(ab)], names(ab)[ab != names(ab)]), collapse = "; "), ".") else "")
   cap <- if (isFALSE(cfg$league_note)) list(text = NULL, height = 0) else .wrapc(cap_txt, w - 0.1, cfg$base_size - 1.5)
   p <- ggplot(cl, aes(colf, rowf))

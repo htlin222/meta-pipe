@@ -1,7 +1,7 @@
 {
   "status": "ok",
   "nmakit": "1.2.0",
-  "seconds": 12.6,
+  "seconds": 13.2,
   "outdir": "/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/06_analysis/nmakit",
   "format": "long_binary",
   "sm": "OR",

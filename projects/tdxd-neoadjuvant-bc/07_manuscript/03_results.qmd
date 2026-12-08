@@ -16,7 +16,7 @@ T-DXd monotherapy ranked eighth (SUCRA 29%), with fewer pCRs than T-DXd-THP (odd
 
 ## Inconsistency and small study effects
 
-Four comparisons could be split (HP versus TCbHP, HP versus TH, HP versus THP and TCbHP versus THP), and direct and indirect estimates agreed in each (all P>0.73; supplementary figure S3). The unrelated mean effects model did not fit better than the consistency model (residual deviance 32.3 v 32.3; deviance information criterion 62.1 v 60.0), and the design-by-treatment interaction test likewise showed no evidence of global inconsistency (Q=0.16, df=3, P=0.98). Inconsistency could not be assessed for any comparison involving T-DXd-THP, T-DXd, T-DM1, TP or SHR-A1811, because each of these regimens was informed by a single trial with no independent loop. The comparison adjusted funnel plot showed no asymmetry (Egger test P=0.57; supplementary figure S4).
+Four comparisons could be split (TCbHP versus HP, TH versus HP, THP versus HP and THP versus TCbHP), and direct and indirect estimates agreed in each (all P>0.73; supplementary figure S3). The unrelated mean effects model did not fit better than the consistency model (residual deviance 32.3 v 32.3; deviance information criterion 62.1 v 60.0), and the design-by-treatment interaction test likewise showed no evidence of global inconsistency (Q=0.16, df=3, P=0.98). Inconsistency could not be assessed for any comparison involving T-DXd-THP, T-DXd, T-DM1, TP or SHR-A1811, because each of these regimens was informed by a single trial with no independent loop. The comparison adjusted funnel plot showed no asymmetry (Egger test P=0.57; supplementary figure S4).
 
 ## Sensitivity analyses
 

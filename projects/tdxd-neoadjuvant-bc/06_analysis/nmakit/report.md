@@ -1,6 +1,6 @@
 # Network meta-analysis report — Outcome
 
-_Generated 2026-12-08 17:16 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
+_Generated 2026-12-08 17:30 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
 
 ## Quality checklist
 

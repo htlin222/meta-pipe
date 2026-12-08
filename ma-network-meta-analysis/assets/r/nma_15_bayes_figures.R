@@ -51,7 +51,14 @@ save <- function(g, name, w, h) {
   ggsave(sprintf("figures/%s_%s.png", name, tag), g, width = w, height = h, dpi = 300, bg = "white")
   ggsave(sprintf("figures/%s_%s.pdf", name, tag), g, width = w, height = h, device = cairo_pdf)
 }
-log_breaks <- function(lo, hi) { b <- c(0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64); b[b >= lo / 1.15 & b <= hi * 1.15] }
+# 1-2-5 ladder: evenly spaced in pairs on the log scale (0.5 and 2, 0.2 and 5), as in BMJ/Lancet forests;
+# switch to a doubling ladder only when the 1-2-5 ladder would give fewer than 4 ticks
+log_breaks <- function(lo, hi) {
+  keep <- function(b) b[b >= lo / 1.15 & b <= hi * 1.15]
+  b <- keep(c(0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100))
+  if (length(b) < 4) b <- keep(c(0.125, 0.25, 0.5, 1, 2, 4, 8))
+  b
+}
 fmt_b <- function(b) format(b, drop0trailing = TRUE, trim = TRUE)
 
 # ---- 1. Forest vs reference (table layout) -----------------------------------
@@ -107,6 +114,7 @@ rpl$panel <- factor(rpl$panel, levels = unique(rpl$panel[order(-rpl$SUCRA)]))
 nc <- if (k <= 6) 3 else 4
 g2 <- ggplot(rpl, aes(rank, p)) +
   geom_col(fill = INK, width = 0.75) +
+  geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey20") +   # baseline in every panel, not only the bottom row
   geom_line(aes(y = cum), colour = "#c0392b", linewidth = 0.45) +
   facet_wrap(~ panel, ncol = nc) +
   scale_x_continuous(breaks = seq_len(k), expand = c(0.02, 0.02)) +

@@ -35,12 +35,13 @@ pL <- ggplot(r) + geom_text(aes(0, y, label = lab, fontface = ifelse(head, "bold
   xlim(0, 1) + yl + th
 pd <- r[!r$head, ]
 lims <- range(c(pd$lo, pd$hi)); lims <- c(min(lims[1], 0.9) / 1.1, max(lims[2], 1.1) * 1.1)
-pM <- ggplot(pd, aes(OR, y)) + geom_vline(xintercept = 1, linewidth = 0.3, colour = "grey30") +
+# null line spans the data rows only (not the header), as in Fig 3
+pM <- ggplot(pd, aes(OR, y)) + annotate("segment", x = 1, xend = 1, y = min(r$y) - 0.5, yend = ny + 0.5, linewidth = 0.3, colour = "grey30") +
   geom_errorbarh(aes(xmin = lo, xmax = hi), height = 0, linewidth = 0.45, colour = INK) +
   geom_point(aes(shape = tr), size = 1.9, colour = INK, fill = "white", stroke = 0.6) +
   scale_shape_manual(values = c("T-DXd-THP" = 15, "T-DXd" = 22), guide = "none") +
-  annotate("text", x = c(lims[1] * 1.05, lims[2] / 1.05), y = ny + 1.0, label = c("Favours\nanthracycline-THP", "Favours\nT-DXd regimen"),
-           hjust = c(0, 1), vjust = 0.5, size = (BASE - 1.5) / .pt, family = FONT, lineheight = 0.9, colour = "grey25") +
+  annotate("text", x = c(0.92, 1.09), y = ny + 1.1, label = c("Favours\nanthracycline-THP", "Favours\nT-DXd regimen"),
+           hjust = c(1, 0), vjust = 0.5, size = (BASE - 1.5) / .pt, family = FONT, lineheight = 0.9, colour = "grey25") +
   scale_x_log10(limits = lims, breaks = c(0.25, 0.5, 1, 2, 4), labels = c("0.25", "0.5", "1", "2", "4")) + yl +
   labs(x = "Odds ratio (log scale)") +
   theme_classic(base_size = BASE, base_family = FONT) +
