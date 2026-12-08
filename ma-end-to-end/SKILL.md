@@ -141,7 +141,7 @@ When running with agent teams enabled (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`)
 - **Stage 03→04**: Screening kappa ≥ 0.60 (lead computes after both reviewers finish)
 - **Stage 04→05**: FT screening kappa ≥ 0.60
 - **Stage 05→06**: Extraction completeness (all included studies extracted)
-- **Stage 06→07**: All figures ≥ 300 DPI
+- **Stage 06→07**: All figures ≥ 300 DPI and through the figure review loop (rasterise → independent reviewer vs published exemplars → fix → repeat until PASS; `ma-publication-quality/references/figure-review-protocol.md`)
 - **Stage 09**: PRISMA 27/27 (or 32/32 for NMA), publication readiness ≥ 95%
 
 ### Generate Spawn Prompts

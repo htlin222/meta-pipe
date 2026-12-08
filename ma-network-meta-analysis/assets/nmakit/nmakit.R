@@ -684,7 +684,7 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
       good = "#2CA6C9", ns = "#A8A8A8", bad = "#C1272D",
       diag = "#0B4F9C", tri_nma = "#E4E4F0", tri_dir = "#E8CCDF", grid = "#2B2B2B", grid_lwd = 0.25,
       forest_box = FALSE, arrows = TRUE, colour_by = "significance", abbrev = 4,
-      lab_case = "title", network_order = "alphabetical"),
+      lab_case = "title", network_order = "min_crossing"),
     bmj = list(
       name = "bmj", dec = ".", ci_sep_ratio = " to ", ci_sep_diff = " to ",
       node = "#6A5AAE", node_line = "#6A5AAE", edge = "#1F1F1F",
@@ -692,17 +692,55 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
       certainty = c(High = "#6A5AAE", Moderate = "#1BA8A2", Low = "#E3423B", `Very low` = "#8C8C8C"),
       diag = "#1565B2", tri_nma = "#BFE4F6", tri_dir = "#F7D2C6", grid = "white", grid_lwd = 0.7,
       forest_box = TRUE, arrows = FALSE, colour_by = "certainty", abbrev = 3,
-      lab_case = "upper", network_order = "alphabetical"),
+      lab_case = "upper", network_order = "min_crossing"),
     heat = list(
       name = "heat", dec = ".", ci_sep_ratio = "\u2013", ci_sep_diff = " to ",
       node = "#0072B2", node_line = "#0072B2", edge = "grey40",
       good = "#0072B2", ns = "#0072B2", bad = "#0072B2",
       diag = "grey85", tri_nma = NA, tri_dir = "grey96", grid = "white", grid_lwd = 0.6,
       forest_box = FALSE, arrows = TRUE, colour_by = "none", abbrev = 0,
-      lab_case = "title", network_order = "optimal"),
+      lab_case = "title", network_order = "min_crossing"),
     stop("style must be lancet, bmj or heat"))
   if (!is.null(cfg$colour_by)) s$colour_by <- cfg$colour_by
+  if (!is.null(cfg$network_order)) s$network_order <- cfg$network_order
   s
+}
+
+# Order treatments on the circle so that as few edges cross as possible.
+# Two chords (a,b) and (c,d) cross iff exactly one of c, d lies strictly between a and b.
+# Pairwise-swap hill climbing from the alphabetical order plus random restarts; ties keep
+# the earlier (more alphabetical) order, so the result is deterministic.
+.circle_order <- function(net, restarts = 40) {
+  trts <- sort(net$trts); k <- length(trts)
+  if (k <= 3) return(trts)
+  pr <- unique(t(apply(cbind(net$treat1, net$treat2), 1, sort)))
+  E <- matrix(match(pr, trts), ncol = 2)
+  crossings <- function(ord) {
+    pos <- integer(k); pos[ord] <- seq_len(k)
+    a <- pos[E[, 1]]; b <- pos[E[, 2]]; lo <- pmin(a, b); hi <- pmax(a, b); n <- 0L
+    for (i in seq_len(nrow(E) - 1)) for (j in (i + 1):nrow(E)) {
+      if (length(intersect(E[i, ], E[j, ]))) next
+      ci <- lo[j] > lo[i] && lo[j] < hi[i]; di <- hi[j] > lo[i] && hi[j] < hi[i]
+      if (xor(ci, di)) n <- n + 1L
+    }
+    n
+  }
+  climb <- function(ord) {
+    best <- crossings(ord); repeat {
+      improved <- FALSE
+      for (i in 1:(k - 1)) for (j in (i + 1):k) {
+        o2 <- ord; o2[c(i, j)] <- ord[c(j, i)]; c2 <- crossings(o2)
+        if (c2 < best) { ord <- o2; best <- c2; improved <- TRUE }
+      }
+      if (!improved) return(list(ord = ord, n = best))
+    }
+  }
+  old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
+  set.seed(1)
+  res <- climb(seq_len(k))
+  for (r in seq_len(restarts)) { if (res$n == 0) break; cand <- climb(sample(k)); if (cand$n < res$n) res <- cand }
+  if (!is.null(old)) assign(".Random.seed", old, envir = globalenv())
+  trts[res$ord]
 }
 
 # number formatting honouring the style's decimal mark (Lancet uses a mid-line point: 1·37)
@@ -719,12 +757,29 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
 }
 
 # journal-style abbreviations for league-table diagonals (Agom, Amit ... / ASA, ALM ...)
+# Wrap a label at spaces or after hyphens so every line fits width_in at bold size_pt;
+# NULL if it needs more than max_lines or a single token is too wide.
+.fit_label <- function(x, width_in, size_pt, font, max_lines = 3) {
+  tok <- regmatches(x, gregexpr("[^ -]+-?|[^ -]+", x))[[1]]
+  wd <- function(s) systemfonts::string_width(s, family = font, size = size_pt, bold = TRUE, res = 72) / 72
+  lines <- character(); cur <- ""
+  for (t in tok) {
+    cand <- if (cur == "") t else if (grepl("-$", cur)) paste0(cur, t) else paste(cur, t)
+    if (wd(cand) <= width_in) cur <- cand else {
+      if (cur == "" || wd(t) > width_in) return(NULL)
+      lines <- c(lines, cur); cur <- t
+    }
+  }
+  lines <- c(lines, cur)
+  if (length(lines) > max_lines) NULL else paste(lines, collapse = "\n")
+}
+
 .abbrev <- function(x, k, case) {
   if (k <= 0) return(x)
   a <- vapply(x, function(s) {
     if (nchar(s) <= k + 1) return(s)
     w <- strsplit(s, "[ -]+")[[1]]
-    if (length(w) > 1 && k <= 3) paste0(substr(w, 1, 1), collapse = "") else substr(s, 1, k)
+    if (length(w) > 1 && k <= 3) paste0(substr(w, 1, 1), collapse = "") else sub("[[:punct:]]+$", "", substr(s, 1, k))
   }, "")
   if (case == "upper") a <- toupper(a)
   a <- make.unique(a, sep = "")
@@ -732,7 +787,8 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
 }
 
 # --- 1. network graph ---------------------------------------------------------
-# Lancet/BMJ look: treatments on a circle (alphabetical), one solid node colour, node area
+# Lancet/BMJ look: treatments on a circle (ordered to minimise edge crossings; set
+# cfg$network_order = "alphabetical" for strict alphabetical order), one solid node colour, node area
 # proportional to participants, plain dark edges whose width tracks the number of trials,
 # no edge numbers and no multi-arm shading; labels sit outside the ring.
 fig_network <- function(net, cfg, font, scale = 1) {
@@ -747,7 +803,7 @@ fig_network <- function(net, cfg, font, scale = 1) {
   size_var <- if (!is.null(net$n.trts) && all(!is.na(net$n.trts))) net$n.trts else net$k.trts
   cexp <- 0.6 + 5.2 * sqrt(size_var / max(size_var))
   journal <- st$name != "heat"
-  seq <- if (st$network_order == "alphabetical") sort(net$trts) else "optimal"
+  seq <- switch(st$network_order, alphabetical = sort(net$trts), optimal = "optimal", .circle_order(net))
   draw <- function() {
     graphics::par(mai = mai, family = font, xpd = NA)
     netmeta::netgraph(net, seq = seq, start.layout = "circle", iterate = FALSE, plastic = FALSE, points = TRUE, scale = 1.05,
@@ -770,10 +826,21 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   st <- .style(cfg); sm <- net$sm; d <- cfg$digits
   cl <- lg$cells; n <- length(lg$order)
   full <- .lab(lg$order, cfg)
-  ab <- if (st$abbrev > 0 && (n > 6 || max(nchar(full)) > 12)) .abbrev(full, st$abbrev, st$lab_case) else stats::setNames(full, full)
+  # never wider than the journal text width: shrink cells (not the font) for big networks
+  cell <- min(if (n > 8) 0.66 else 0.8, (.journal_width(cfg$journal) - 0.2) / n) * scale
+  fs <- if (n > 8) max(5, cfg$base_size - 2.5) else max(5.5, min(7, cfg$base_size - 1))
+  # Diagonal labels: use the full name, wrapped at spaces/hyphens to fit the cell; abbreviate
+  # only names that cannot fit in 3 lines (never truncate to an ambiguous stub like "T-DM").
+  fitted <- vapply(full, function(x) .fit_label(x, cell - 0.08, fs, font) %||% NA_character_, "")
+  ab <- stats::setNames(full, full)
+  if (any(is.na(fitted))) {
+    short <- .abbrev(full[is.na(fitted)], max(st$abbrev, 4), st$lab_case)
+    ab[names(short)] <- short
+    fitted[is.na(fitted)] <- short
+  }
   cl$rowf <- factor(.lab(cl$row, cfg), levels = full)
   cl$colf <- factor(.lab(cl$col, cfg), levels = full)
-  wrapn <- function(s) vapply(s, function(x) paste(strwrap(x, 12), collapse = "\n"), "")
+  wrapn <- function(s) unname(fitted[names(ab)[match(s, ab)]])
   sep <- if (.is_ratio(sm)) st$ci_sep_ratio else st$ci_sep_diff
   cl$est2 <- ifelse(is.na(cl$TE), "", .fmtS(.tf(cl$TE, sm), d, st))
   cl$ci2 <- ifelse(is.na(cl$TE), "", sprintf("(%s%s%s)", .fmtS(.tf(cl$lower, sm), d, st), sep, .fmtS(.tf(cl$upper, sm), d, st)))
@@ -784,8 +851,6 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   if (heat) { cl$face[cl$part == "direct" & !cl$sig] <- "italic"; cl$face[cl$part == "direct" & cl$sig] <- "bold.italic" }
   cl$fillcat <- c(diag = "Treatment", nma = "Network estimate (row vs column)", direct = "Direct estimate (row vs column)")[cl$part]
   lim <- max(abs(cl$benefit), na.rm = TRUE); if (!is.finite(lim) || lim == 0) lim <- 1
-  cell <- (if (n > 8) 0.66 else 0.8) * scale
-  fs <- if (n > 8) max(5, cfg$base_size - 2.5) else max(5.5, min(7, cfg$base_size - 1))
   w <- max(3.5, n * cell + 0.25)
   ref_txt <- if (.is_ratio(sm)) "1" else "0"
   cap_txt <- if (heat) sprintf(paste0("Each cell: %s (95%% CI) of the row treatment vs the column treatment. ",
@@ -1076,12 +1141,31 @@ fig_rankogram <- function(rank, cfg, font, scale = 1) {
 
 fig_funnel <- function(net, rank, cfg, font, scale = 1) {
   if (net$k < 10) return(NULL)
-  draw <- function() {
-    graphics::par(mar = c(5.2, 4.5, 1, 1), family = font, cex = cfg$base_size / 10)
-    meta::funnel(net, order = rev(rank$order), method.bias = "Egger", legend = TRUE, pos.legend = "bottomright", pos.tests = "topleft")
-  }
-  w <- min(.journal_width(cfg$journal), 5.5) * scale
-  .spec(draw, "figS3_funnel", w, w * 0.85, cfg, font)
+  # comparison-adjusted funnel drawn from meta::funnel's data, re-plotted in ggplot so the
+  # legend never overlaps points (one shape per comparison is unreadable beyond ~6 comparisons)
+  grDevices::pdf(NULL); f <- meta::funnel(net, order = rev(rank$order)); grDevices::dev.off()
+  f <- as.data.frame(f)
+  x <- f$TE.adj; s <- f$seTE
+  eg <- tryCatch(summary(stats::lm(I(x / s) ~ I(1 / s)))$coefficients[1, 4], error = function(e) NA_real_)
+  smax <- max(s) * 1.05
+  tri <- data.frame(se = c(smax, 0, smax), x = c(-1.96 * smax, 0, 1.96 * smax))
+  log_sm <- isTRUE(net$sm %in% c("OR", "RR", "HR", "IRR", "ROM"))
+  brk <- if (log_sm) log(c(0.25, 0.5, 1, 2, 4)) else pretty(c(tri$x, x))
+  lab <- if (log_sm) format(exp(brk), drop0trailing = TRUE) else format(brk)
+  ptxt <- if (is.na(eg)) "" else sprintf("Egger test P = %s", if (eg < 0.001) "<0.001" else formatC(eg, format = "f", digits = 2))
+  p <- ggplot(f, aes(TE.adj, seTE)) +
+    geom_path(data = tri, aes(x, se), linetype = 2, linewidth = 0.3, colour = "grey40") +
+    geom_vline(xintercept = 0, linewidth = 0.3) +
+    geom_point(shape = 21, size = 1.8, fill = "grey70", colour = "black", stroke = 0.3) +
+    annotate("text", x = -1.96 * smax, y = 0, label = ptxt, hjust = 0, vjust = 0, size = (cfg$base_size - 1) / .pt, family = font) +
+    scale_y_reverse(limits = c(smax, 0), expand = expansion(mult = c(0.02, 0.06))) +
+    scale_x_continuous(breaks = brk, labels = lab) +
+    coord_cartesian(xlim = range(c(tri$x, x)) * 1.05) +
+    labs(x = sprintf("%s centred at comparison-specific effect%s", if (log_sm) "Odds ratio" else "Effect", if (log_sm) " (log scale)" else ""),
+         y = "Standard error") + .theme_pub(cfg, font)
+  if (log_sm && net$sm != "OR") p$labels$x <- sub("Odds ratio", switch(net$sm, RR = "Risk ratio", HR = "Hazard ratio", "Ratio"), p$labels$x)
+  w <- min(.journal_width(cfg$journal), 4.5) * scale
+  .spec(p, "figS3_funnel", w, w * 0.8, cfg, font)
 }
 
 # ---------------------------------------------------------- figure QC loop ----
@@ -1224,7 +1308,7 @@ nma_report <- function(fit, figs, cfg) {
     fig4_beading = "Beading plot of ranking metrics. Each bead is one treatment placed on a 0-1 scale for P-score, SUCRA and probability of being best; beads further right indicate better ranking.",
     figS1_netsplit = "Direct, indirect and network estimates for comparisons informed by both sources, with the p-value for their disagreement.",
     figS2_rankogram = "Rank probabilities for each treatment (rankogram).",
-    figS3_funnel = "Comparison-adjusted funnel plot; comparisons oriented from newer/more active to older/control treatments (by ranking), with Egger-type regression line.")
+    figS3_funnel = "Comparison-adjusted funnel plot: each point is a study-specific effect centred at its comparison-specific pooled effect (comparisons oriented by ranking); dashed lines show the pseudo 95% confidence region; Egger-type test P value shown.")
   fl <- function(df) paste(c(paste("|", paste(names(df), collapse = " | "), "|"),
                              paste("|", paste(rep("---", ncol(df)), collapse = " | "), "|"),
                              apply(df, 1, function(r) paste("|", paste(r, collapse = " | "), "|"))), collapse = "\n")

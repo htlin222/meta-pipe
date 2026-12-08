@@ -43,40 +43,42 @@ def conf(n):
     lab = LAB[n]; m = cin[cin.comparison.isin([f'{lab} vs Anthracycline-THP', f'Anthracycline-THP vs {lab}'])]
     return m.confidence.iloc[0] if len(m) else ''
 t2 = pd.DataFrame({'Regimen (vs anthracycline-THP)': fx.treatment.map(LAB),
-                   'Bayesian OR (95% CrI)': [f"{r.OR:.2f} ({r.OR_lo:.2f}-{r.OR_hi:.2f})" for r in fx.itertuples()],
+                   'Bayesian OR (95% CrI)': [f"{r.OR:.2f} ({r.OR_lo:.2f} to {r.OR_hi:.2f})" for r in fx.itertuples()],
                    'SUCRA, %': (100 * fx.SUCRA).round(0).astype(int),
                    'P(best), %': (100 * fx.P_best).round(1),
-                   'Frequentist OR (95% CI)': [fq.loc[fq.node == n, 'effect'].iloc[0].replace('–', '-') for n in fx.treatment],
+                   'Frequentist OR (95% CI)': [fq.loc[fq.node == n, 'effect'].iloc[0].replace('–', ' to ').replace(' - ', ' to ') for n in fx.treatment],
                    'Direct trials': [int(fq.loc[fq.node == n, 'k_direct'].iloc[0]) for n in fx.treatment],
                    'Confidence (CINeMA pre-assessment)': [conf(n) for n in fx.treatment]})
 
 s = pd.read_csv(P / '06_analysis/tables/sensitivity_summary.csv')
-s['treatment'] = s.treatment.map(LAB); s['OR_CrI'] = s.OR_CrI.str.replace(' to ', '-')
+s['treatment'] = s.treatment.map(LAB); s['OR_CrI'] = s.OR_CrI
 t3 = s.pivot(index='analysis', columns='treatment', values='OR_CrI').reindex(s.analysis.unique()).reset_index()
-t3.columns = ['Analysis', 'T-DXd vs anthracycline-THP, OR (95% CrI)', 'T-DXd-THP vs anthracycline-THP, OR (95% CrI)']
+t3.columns = ['Analysis', 'T-DXd alone', 'T-DXd-THP']
 t3 = t3.fillna('not estimable (arm excluded)')
 
 ag = (P / '03_screening/round-01/agreement.md').read_text()
 Path(P / '07_manuscript/tables.qmd').write_text(f"""
 # Tables {{.unnumbered}}
 
-**Table 1. Randomised trials included in the network meta-analysis of pathological complete response.**
-Total pCR (ypT0/is ypN0); intention-to-treat denominators. TRYPHAENA's two anthracycline-containing arms are pooled.
-RoB 2 = Cochrane risk-of-bias tool, version 2, for the pCR outcome.
+**Table 1 | Characteristics of the randomised trials included in the network meta-analysis of pathological complete response (pCR)**
+
+pCR=ypT0/is ypN0 with intention-to-treat denominators; the two anthracycline containing arms of TRYPHAENA are pooled. RoB 2=revised Cochrane risk of bias tool for randomised trials, for the pCR outcome.
 
 {md(t1, [17, 5, 5, 7, 52, 11])}
 
 {{{{< pagebreak >}}}}
 
-**Table 2. Network estimates for pCR against anthracycline-based chemotherapy followed by THP.**
-Bayesian random-effects model (primary) and frequentist random-effects model (REML, sensitivity). OR > 1 favours the listed regimen.
-SUCRA = surface under the cumulative ranking curve. Confidence ratings are an automated CINeMA pre-assessment (4 of 6 domains).
+**Table 2 | Network estimates of pathological complete response for each regimen compared with anthracycline based chemotherapy followed by THP**
+
+Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. CI=confidence interval; CrI=credible interval; SUCRA=surface under the cumulative ranking curve; P(best)=probability of being the best regimen. Confidence ratings are an automated CINeMA pre-assessment covering four of six domains.
 
 {md(t2, [16, 16, 7, 7, 16, 7, 14])}
 
 {{{{< pagebreak >}}}}
 
-**Table 3. Sensitivity analyses for the two trastuzumab deruxtecan nodes (Bayesian).**
+**Table 3 | Sensitivity analyses for the two trastuzumab deruxtecan (T-DXd) regimens: odds ratios (95% credible intervals) for pathological complete response compared with anthracycline based chemotherapy followed by THP (Bayesian models)**
+
+ITT=intention to treat.
 
 {md(t3, [44, 28, 28])}
 """)

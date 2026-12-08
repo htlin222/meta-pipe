@@ -81,6 +81,7 @@ Analyze extracted data comparing three or more treatments using network meta-ana
     - Copy `assets/r/nma_14_publication_figures.R` → `06_analysis/`. It reuses `NMA_SM` / `NMA_REF_TREAT` / `NMA_SMALL_VALUES` and adds `NMA_FIG_STYLE` (`"lancet"` default, `"bmj"`, `"heat"`), `NMA_OUTCOME` and `NMA_MID`
     - Input: `nma_prepared_data.csv` or `05_extraction/extraction.csv`. Arm-level (long/wide), contrast-level (TE/seTE) and effect + 95% CI (HR/OR/RR with lci/uci) columns are all auto-detected
     - Writes to `06_analysis/nmakit/` in ~10–25 s. A refit is cached, so figure-only re-runs take ~4 s
+    - Figures are always drawn from saved fits/tables; never refit an MCMC model only to redraw (draws drift between runs)
     - **Figure loop**: each figure is rendered as a preview, pixel-checked for clipping and white space and self-resized, then exported. Then inspect `nmakit/figures/contact_sheet.png` against `references/nma-figure-styles.md`, adjust options (`scale`, `base_size`, `labels`, `style`) and re-run, at most 3 rounds
     - Read `nmakit/report.md` before writing results. Every quality flag other than "no concerns" (heterogeneity, global/local inconsistency, small-study effects, sparse nodes, leave-one-study-out ranking stability) must be reported. Inconsistency is "not assessable" in star networks
     - `cinema_preassessment.csv` is an automated pre-assessment (4/6 domains). It seeds, and does not replace, the CINeMA assessment in step 12
@@ -109,6 +110,7 @@ Report both rounds in the PRISMA flow diagram.
 
 - `assets/r/` provides 10 scaffolded NMA R scripts (nma_01 through nma_10).
 - `assets/r/nma_15_bayes_armlevel.R` — one-file Bayesian NMA for arm-level binary data (study, treatment, event, n): ORs vs reference, SUCRA/P(best), league table, forest, rankogram, convergence summary, node-splitting. Configured with `NMA_REF_TREAT`, `NMA_SMALL_VALUES`, `NMA_OUTCOME`, `NMA_LABELS`. `assets/r/nma_15_run_sensitivity.sh` runs the fixed-effect and half-normal-prior models plus one model per `05_extraction/nma_input_sens_<tag>.csv`. Use it instead of nma_01–10 when the outcome is a binary response with arm-level counts.
+- `assets/r/nma_15_bayes_figures.R` — journal-style Bayesian figures drawn only from the saved outputs of nma_15 (no refit): table-style forest with "OR (95% CrI)" and SUCRA columns, rankograms ordered by SUCRA, node-split forest, per-parameter trace plots with R-hat. `Rscript nma_15_bayes_figures.R <tag>` with `NMA_REF_TREAT`, `NMA_LABELS` (CSV treatment,label), `NMA_OUTCOME`, `NMA_CI_SEP` (default " to ", BMJ style). Then run the figure review loop (`ma-publication-quality/references/figure-review-protocol.md`).
 - `tooling/setup/install_nma_r_deps.R` — installs gemtc/rjags/netmeta and friends, handling the JAGS-4 vs rjags-5 mismatch and the netmeta Bioconductor dependency.
 - `references/nma-overview.md` — when to use NMA vs pairwise MA.
 - `references/nma-r-guide.md` — step-by-step R workflow (Bayesian primary + frequentist sensitivity).
@@ -130,6 +132,7 @@ Report both rounds in the PRISMA flow diagram.
 - Check inconsistency via ≥2 methods (node-splitting + design decomposition or UME model).
 - Complete CINeMA assessment for all key comparisons.
 - Ensure all figures exported at ≥300 DPI.
+- Every figure has been rasterised and passed the figure review loop (independent reviewer vs published exemplars; `ma-publication-quality/references/figure-review-protocol.md`). Network graphs use the crossing-minimising node order; league tables show full treatment names wrapped to fit (abbreviate only names that cannot fit in 3 lines).
 - If nmakit was run: `summary.json` status is `ok` (all figures pass QC), and every quality flag is either "no concerns" or reported in the results.
 - Complete PRISMA-NMA checklist before manuscript submission.
 

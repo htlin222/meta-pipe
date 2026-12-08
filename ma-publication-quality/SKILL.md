@@ -60,7 +60,13 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
    - Use `scripts/crossref_check.py`
    - Read from `07_manuscript/*.qmd` and `06_analysis/figures/`, `06_analysis/tables/`
    - Write to `09_qa/crossref_report.md`
-8. Update checklists and re-run `final_qa_report.py`.
+8. **Figure review loop (mandatory, before the final render)**: rasterise every figure, review it, fix and repeat until it passes.
+   - Run `scripts/figure_qc.py --figures 07_manuscript/figures --captions 07_manuscript/figures.qmd --json 09_qa/figure_qc_roundNN.json` (resolution, print width, clipping, margins, colour words / dash intervals / US spellings in captions)
+   - Spawn a fresh, independent reviewer agent each round with the prompt in `references/figure-review-protocol.md`. It compares each PNG with real published figures of the same type (`references/figure-benchmarks.yaml`, fetched by `scripts/fetch_figure_benchmarks.py`) and returns PASS/FAIL with concrete fixes
+   - Fix the generating script (never the PNG), re-render from saved results (never refit), view the PNG yourself, and start the next round
+   - Done when every figure passes both gates in the same round (at most 5 rounds; then report what is unresolved)
+   - Write to `09_qa/figure_review_roundNN.md` (keep every round)
+9. Update checklists and re-run `final_qa_report.py`.
    - Use `ma-end-to-end/scripts/final_qa_report.py`
    - Write to `09_qa/final_qa_report.md`
 
@@ -72,6 +78,9 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 - `scripts/claim_table_check.py` checks Results numeric claims vs tables.
 - `scripts/crossref_check.py` checks for unreferenced figures/tables.
 - `scripts/init_reporting_checklists.py` copies PRISMA/MOOSE templates.
+- `scripts/figure_qc.py` raster QC of manuscript figures (gate 1 of the figure review loop).
+- `scripts/fetch_figure_benchmarks.py` fetches published exemplar figures listed in `references/figure-benchmarks.yaml`.
+- `references/figure-review-protocol.md` figure review loop and the independent reviewer prompt (gate 2).
 - `references/prisma2020-checklist-template.md`
 - `references/moose-checklist-template.md`
 
@@ -79,6 +88,7 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 
 - Do not render final manuscript until PRISMA/MOOSE checklists are filled.
 - Ensure all figures/tables are referenced in Results.
+- Every figure passed the figure review loop: `figure_qc.py` has no FAIL and the latest `09_qa/figure_review_roundNN.md` is PASS for every figure.
 
 ## Pipeline Navigation
 

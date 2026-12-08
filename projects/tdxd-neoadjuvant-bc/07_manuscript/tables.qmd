@@ -1,9 +1,9 @@
 
 # Tables {.unnumbered}
 
-**Table 1. Randomised trials included in the network meta-analysis of pathological complete response.**
-Total pCR (ypT0/is ypN0); intention-to-treat denominators. TRYPHAENA's two anthracycline-containing arms are pooled.
-RoB 2 = Cochrane risk-of-bias tool, version 2, for the pCR outcome.
+**Table 1 | Characteristics of the randomised trials included in the network meta-analysis of pathological complete response (pCR)**
+
+pCR=ypT0/is ypN0 with intention-to-treat denominators; the two anthracycline containing arms of TRYPHAENA are pooled. RoB 2=revised Cochrane risk of bias tool for randomised trials, for the pCR outcome.
 
 | Trial | Year | Phase | Region | Arms: pCR events/randomised (%) | RoB 2 (pCR) |
 |:----------|:---|:---|:----|:--------------------------------|:------|
@@ -24,34 +24,36 @@ RoB 2 = Cochrane risk-of-bias tool, version 2, for the pCR outcome.
 
 {{< pagebreak >}}
 
-**Table 2. Network estimates for pCR against anthracycline-based chemotherapy followed by THP.**
-Bayesian random-effects model (primary) and frequentist random-effects model (REML, sensitivity). OR > 1 favours the listed regimen.
-SUCRA = surface under the cumulative ranking curve. Confidence ratings are an automated CINeMA pre-assessment (4 of 6 domains).
+**Table 2 | Network estimates of pathological complete response for each regimen compared with anthracycline based chemotherapy followed by THP**
+
+Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. CI=confidence interval; CrI=credible interval; SUCRA=surface under the cumulative ranking curve; P(best)=probability of being the best regimen. Confidence ratings are an automated CINeMA pre-assessment covering four of six domains.
 
 | Regimen (vs anthracycline-THP) | Bayesian OR (95% CrI) | SUCRA, % | P(best), % | Frequentist OR (95% CI) | Direct trials | Confidence (CINeMA pre-assessment) |
 |:-----------|:-----------|:-----|:-----|:-----------|:-----|:----------|
-| T-DXd-THP | 1.60 (0.72-3.52) | 86 | 48.2 | 1.60 (1.00-2.55) | 1 | Moderate |
-| THP | 1.32 (0.63-3.01) | 79 | 11.2 | 1.29 (0.78-2.13) | 0 | Low |
-| T-DM1 | 1.30 (0.41-4.37) | 74 | 24.6 | 1.27 (0.56-2.91) | 0 | Low |
-| TCbHP | 1.14 (0.63-2.12) | 68 | 1.3 | 1.13 (0.75-1.69) | 2 | Low |
-| SHR-A1811 | 1.08 (0.36-3.40) | 63 | 11.9 | 1.07 (0.47-2.40) | 0 | Low |
-| T-DM1+P | 0.84 (0.37-2.14) | 47 | 1.6 | 0.83 (0.46-1.49) | 0 | Low |
-| T-DXd | 0.58 (0.26-1.30) | 29 | 0.3 | 0.59 (0.37-0.94) | 1 | Moderate |
-| TH | 0.55 (0.22-1.49) | 27 | 0.1 | 0.55 (0.28-1.07) | 0 | Low |
-| TP | 0.43 (0.14-1.35) | 18 | 0.2 | 0.43 (0.18-0.98) | 0 | Low |
-| HP | 0.23 (0.10-0.54) | 2 | 0.0 | 0.24 (0.14-0.44) | 0 | Moderate |
+| T-DXd-THP | 1.60 (0.72 to 3.52) | 86 | 48.2 | 1.60 (1.00 to 2.55) | 1 | Moderate |
+| THP | 1.32 (0.63 to 3.01) | 79 | 11.2 | 1.29 (0.78 to 2.13) | 0 | Low |
+| T-DM1 | 1.30 (0.41 to 4.37) | 74 | 24.6 | 1.27 (0.56 to 2.91) | 0 | Low |
+| TCbHP | 1.14 (0.63 to 2.12) | 68 | 1.3 | 1.13 (0.75 to 1.69) | 2 | Low |
+| SHR-A1811 | 1.08 (0.36 to 3.40) | 63 | 11.9 | 1.07 (0.47 to 2.40) | 0 | Low |
+| T-DM1+P | 0.84 (0.37 to 2.14) | 47 | 1.6 | 0.83 (0.46 to 1.49) | 0 | Low |
+| T-DXd | 0.58 (0.26 to 1.30) | 29 | 0.3 | 0.59 (0.37 to 0.94) | 1 | Moderate |
+| TH | 0.55 (0.22 to 1.49) | 27 | 0.1 | 0.55 (0.28 to 1.07) | 0 | Low |
+| TP | 0.43 (0.14 to 1.35) | 18 | 0.2 | 0.43 (0.18 to 0.98) | 0 | Low |
+| HP | 0.23 (0.10 to 0.54) | 2 | 0.0 | 0.24 (0.14 to 0.44) | 0 | Moderate |
 
 {{< pagebreak >}}
 
-**Table 3. Sensitivity analyses for the two trastuzumab deruxtecan nodes (Bayesian).**
+**Table 3 | Sensitivity analyses for the two trastuzumab deruxtecan (T-DXd) regimens: odds ratios (95% credible intervals) for pathological complete response compared with anthracycline based chemotherapy followed by THP (Bayesian models)**
 
-| Analysis | T-DXd vs anthracycline-THP, OR (95% CrI) | T-DXd-THP vs anthracycline-THP, OR (95% CrI) |
+ITT=intention to treat.
+
+| Analysis | T-DXd alone | T-DXd-THP |
 |:--------------------------|:----------------|:----------------|
-| Main: random effects, sd ~ U(0,2), ITT | 0.58 (0.26-1.30) | 1.60 (0.72-3.52) |
-| Fixed effect | 0.59 (0.42-0.81) | 1.60 (1.16-2.20) |
-| Random effects, sd ~ half-normal(0, 0.5) | 0.59 (0.30-1.16) | 1.60 (0.82-3.11) |
-| Evaluable-patient denominators | 0.59 (0.28-1.25) | 1.60 (0.76-3.45) |
-| Excluding T-DXd monotherapy arm (closed early) | not estimable (arm excluded) | 1.60 (0.73-3.58) |
-| Excluding response-adapted trials (PHERGain, Neo-peaks) | 0.58 (0.20-1.80) | 1.60 (0.53-4.81) |
-| Excluding counts derived from percentages | 0.59 (0.26-1.35) | 1.60 (0.72-3.62) |
-| Excluding China-only trials | 0.59 (0.19-1.81) | 1.61 (0.54-4.88) |
+| Main analysis (random effects, ITT) | 0.58 (0.26 to 1.30) | 1.60 (0.72 to 3.52) |
+| Fixed effect | 0.59 (0.42 to 0.81) | 1.60 (1.16 to 2.20) |
+| Half-normal(0, 0.5) heterogeneity prior | 0.59 (0.30 to 1.16) | 1.60 (0.82 to 3.11) |
+| Evaluable-patient denominators | 0.59 (0.28 to 1.25) | 1.60 (0.76 to 3.45) |
+| Excluding T-DXd monotherapy arm | not estimable (arm excluded) | 1.60 (0.73 to 3.58) |
+| Excluding response-adapted trials | 0.58 (0.20 to 1.80) | 1.60 (0.53 to 4.81) |
+| Excluding counts derived from percentages | 0.59 (0.26 to 1.35) | 1.60 (0.72 to 3.62) |
+| Excluding China-only trials | 0.59 (0.19 to 1.81) | 1.61 (0.54 to 4.88) |

@@ -3,8 +3,9 @@
 # =============================================================================
 # Standalone alternative to nma_01-nma_10 when the data are arm-level counts.
 # Binomial likelihood, logit link (gemtc + JAGS). Writes ORs vs a reference,
-# SUCRA / P(best), league table, forest plot, rankogram, convergence summary,
-# and (main run only) trace plots and node-splitting.
+# SUCRA / P(best), league table, convergence summary, the saved fit and (main
+# run only) node-splitting; then calls nma_15_bayes_figures.R, which draws the
+# forest, rankogram, node-split and trace figures from those saved files.
 #
 # Input CSV columns: study, treatment, event, n   (extra columns are ignored)
 # Usage (from 06_analysis/):
@@ -72,10 +73,6 @@ cat("\nEffective sample sizes:\n"); print(effectiveSize(res$samples))
 cat("\nResidual deviance (compare Dbar with the number of arms):\n")
 print(res$deviance[c("Dbar", "pD", "DIC")])
 sink()
-if (tag == "main") {
-  png(sprintf("figures/bayes_trace_%s.png", tag), width = 10, height = 12, units = "in", res = 300)
-  plot(res$samples); dev.off()
-}
 
 # Relative effects vs reference
 s  <- summary(relative.effect(res, t1 = REF, preserve.extra = FALSE))$summaries$quantiles
@@ -94,19 +91,6 @@ fx <- left_join(fx, rk, by = "treatment") |> arrange(desc(OR))
 write_csv(fx |> select(treatment, OR, OR_lo, OR_hi, SUCRA, P_best),
           sprintf("tables/bayes_or_vs_ref_%s.csv", tag))
 
-g <- ggplot(fx, aes(y = reorder(lab[treatment], OR), x = OR, xmin = OR_lo, xmax = OR_hi)) +
-  geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
-  geom_pointrange(colour = "#1f4e79") + scale_x_log10() +
-  labs(x = sprintf("Odds ratio for %s vs %s (95%% CrI, log scale)", OUT, lab[REF]), y = NULL,
-       title = sprintf("Bayesian %s-effects NMA: %s", lm, OUT)) +
-  theme_minimal(base_size = 12) +
-  geom_text(aes(x = max(OR_hi) * 1.6,
-                label = sprintf("%.2f (%.2f to %.2f)  SUCRA %.0f%%", OR, OR_lo, OR_hi, 100 * SUCRA)),
-            hjust = 0, size = 3.4) +
-  coord_cartesian(clip = "off") + theme(plot.margin = margin(5, 150, 5, 5))
-ggsave(sprintf("figures/bayes_forest_%s.png", tag), g,
-       width = 9, height = 0.45 * nrow(fx) + 1.8, dpi = 300)
-
 # League table: cell [row, col] = OR of row vs col
 M <- matrix("", length(trts), length(trts), dimnames = list(lab[trts], lab[trts]))
 for (i in trts) for (j in trts) {
@@ -117,13 +101,6 @@ for (i in trts) for (j in trts) {
 }
 write.csv(M, sprintf("tables/bayes_league_%s.csv", tag))
 
-# Rankogram
-rpl <- as.data.frame(as.table(rp)); names(rpl) <- c("treatment", "rank", "p")
-g2 <- ggplot(rpl, aes(as.integer(rank), p)) + geom_col(fill = "#1f4e79") +
-  facet_wrap(~ lab[as.character(treatment)]) +
-  labs(x = "Rank (1 = best)", y = "Probability") + theme_minimal(base_size = 11)
-ggsave(sprintf("figures/bayes_rankogram_%s.png", tag), g2, width = 10, height = 7, dpi = 300)
-
 # Node-splitting (main run only; silently skipped when the network has no closed loops)
 if (tag == "main" && lm == "random") {
   ns <- tryCatch(mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
@@ -132,9 +109,17 @@ if (tag == "main" && lm == "random") {
   if (!is.null(ns)) {
     nss <- summary(ns)
     sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
-    png(sprintf("figures/bayes_nodesplit_%s.png", tag), width = 9, height = 7, units = "in", res = 300)
-    plot(nss); dev.off()
+    saveRDS(nss, sprintf("bayes_nodesplit_%s_summary.rds", tag))   # read by nma_15_bayes_figures.R
   }
 }
 saveRDS(list(res = res, net = net), sprintf("bayes_fit_%s.rds", tag))  # gitignore *.rds
+
+# Figures are drawn by nma_15_bayes_figures.R from the files saved above (never by refitting),
+# so the figures and tables always show the same draws. Re-run it alone to restyle figures.
+figs <- file.path(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))),
+                  "nma_15_bayes_figures.R")
+if (file.exists(figs)) {
+  st <- system2("Rscript", c(shQuote(figs), tag))
+  if (st != 0) warning("nma_15_bayes_figures.R failed for ", tag)
+} else message("nma_15_bayes_figures.R not found next to this script: run it to draw the figures")
 cat("done", tag, "\n")

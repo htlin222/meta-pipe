@@ -1,6 +1,6 @@
 # Network meta-analysis report — Outcome
 
-_Generated 2026-12-08 16:10 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
+_Generated 2026-12-08 16:46 by nmakit 1.2.0. Model: random effects, OR, reference = Anthracycline-THP, small values undesirable._
 
 ## Quality checklist
 
@@ -113,16 +113,16 @@ _Automated rules; reviewer must confirm, and add indirectness and reporting-bias
 
 **figS2_rankogram** — Rank probabilities for each treatment (rankogram).
 
-**figS3_funnel** — Comparison-adjusted funnel plot; comparisons oriented from newer/more active to older/control treatments (by ranking), with Egger-type regression line.
+**figS3_funnel** — Comparison-adjusted funnel plot: each point is a study-specific effect centred at its comparison-specific pooled effect (comparisons oriented by ranking); dashed lines show the pseudo 95% confidence region; Egger-type test P value shown.
 
 ## Figure QC
 
 | figure | pass | clipped_edges | fill_w | fill_h | width_in | height_in | iteration |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| fig1_network | TRUE |  | 0.798 | 0.831 | 6.50 | 4.33 | 1 |
-| fig2_league | TRUE |  | 0.984 | 0.978 | 7.51 | 8.11 | 1 |
+| fig1_network | TRUE |  | 0.802 | 0.831 | 6.50 | 4.33 | 1 |
+| fig2_league | TRUE |  | 0.983 | 0.977 | 7.25 | 7.85 | 1 |
 | fig3_forest | TRUE |  | 0.978 | 0.976 | 7.20 | 4.42 | 1 |
 | fig4_beading | TRUE |  | 0.964 | 0.828 | 7.20 | 2.90 | 1 |
 | figS1_netsplit | TRUE |  | 0.974 | 0.935 | 7.20 | 4.08 | 1 |
 | figS2_rankogram | TRUE |  | 0.960 | 0.955 | 6.22 | 4.40 | 1 |
-| figS3_funnel | TRUE |  | 0.953 | 0.924 | 5.50 | 4.68 | 1 |
+| figS3_funnel | TRUE |  | 0.959 | 0.954 | 4.50 | 3.60 | 1 |

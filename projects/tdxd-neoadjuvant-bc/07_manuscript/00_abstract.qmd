@@ -1,17 +1,31 @@
 # Abstract {.unnumbered}
 
-**Importance.** Trastuzumab deruxtecan (T-DXd) followed by paclitaxel, trastuzumab and pertuzumab (THP) increased pathological complete response (pCR) compared with dose-dense anthracycline-based chemotherapy followed by THP in DESTINY-Breast11. How it compares with anthracycline-free regimens has not been tested directly.
+**Objective** To estimate the relative effect on pathological complete response (pCR) of neoadjuvant regimens containing trastuzumab deruxtecan (T-DXd) compared with the other HER2 directed regimens tested in randomised trials of HER2 positive early breast cancer.
 
-**Objective.** To estimate the relative pCR of neoadjuvant T-DXd-containing regimens against all neoadjuvant HER2-directed regimens tested in randomised trials.
+**Design** Systematic review and Bayesian network meta-analysis.
 
-**Data sources.** PubMed and Scopus, searched on 8 December 2026 in two rounds: T-DXd in the neoadjuvant setting, and randomised trials of pertuzumab-, T-DM1- or T-DXd-containing neoadjuvant regimens. ClinicalTrials.gov results and regulatory labels supplied missing outcome data.
+**Data sources** PubMed and Scopus, searched on 8 December 2026, supplemented by ClinicalTrials.gov results and regulatory labels for missing outcome data.
 
-**Study selection.** Randomised trials in HER2-positive stage I-III breast cancer comparing at least two of 11 predefined regimen classes and reporting pCR. Two independent reviewers screened 492 records (κ = 0.91).
+**Eligibility criteria for selecting studies** Randomised trials in adults with HER2 positive stage I-III breast cancer that compared at least two of 11 prespecified neoadjuvant regimen classes and reported pCR (ypT0/is ypN0) by arm. Two reviewers independently screened records (κ=0.91) and extracted arm level data, and risk of bias was assessed with the revised Cochrane tool (RoB 2).
 
-**Data extraction and synthesis.** Two independent extractors collected arm-level pCR counts (all 32 event counts concordant). The primary analysis was a Bayesian random-effects arm-level network meta-analysis (binomial likelihood, logit link). A frequentist random-effects model (REML), a fixed-effect model, an informative heterogeneity prior and five data-restriction analyses served as sensitivity analyses. Risk of bias was assessed with RoB 2. Confidence was pre-assessed with CINeMA.
+**Results** Fourteen trials (31 arms; 5471 patients) formed a connected network of 11 regimens. Four cycles of T-DXd followed by a taxane, trastuzumab and pertuzumab (THP) ranked first (surface under the cumulative ranking curve 86%; probability of being best 48%). Compared with anthracycline based chemotherapy plus THP, the odds ratio for pCR was 1.60 (95% credible interval 0.72 to 3.52); the point estimate was 1.60 or 1.61 in all eight sensitivity analyses, and the interval excluded 1 in the fixed effect model (1.16 to 2.20). Indirect comparisons with THP (1.22, 0.37 to 3.56) and with a taxane, carboplatin, trastuzumab and pertuzumab (1.41, 0.51 to 3.77) were imprecise. Eight cycles of T-DXd alone yielded fewer pCRs than T-DXd followed by THP (0.37, 0.17 to 0.80), and chemotherapy-free dual HER2 blockade ranked last. No evidence of inconsistency was found (all node splitting P>0.73), although the T-DXd contrasts rested on a single trial and could not be tested.
 
-**Main outcome.** Total pCR (ypT0/is ypN0) in the intention-to-treat population.
+**Conclusions** T-DXd followed by THP had the highest expected pCR among neoadjuvant HER2 directed regimens and avoids anthracyclines, but its advantage over anthracycline-free regimens is supported only by imprecise indirect evidence from one trial. Head-to-head trials against THP and carboplatin based regimens, and mature event-free survival data, are needed before it can be regarded as the preferred regimen.
 
-**Results.** Fourteen randomised trials (31 arms, 5,471 patients) formed a connected network of 11 regimens. T-DXd-THP ranked first (SUCRA 86%; probability of being best 48%). Its odds ratio for pCR against anthracycline-based chemotherapy plus HP was 1.60 (95% credible interval [CrI] 0.72-3.52). The interval was narrower in the frequentist model (95% CI 1.00-2.55) and the fixed-effect model (95% CrI 1.16-2.20), and the point estimate was 1.60 in all eight analyses. Indirect comparisons with THP (OR 1.22, 95% CrI 0.37-3.56) and carboplatin-containing TCbHP (OR 1.41, 0.51-3.77) were imprecise. T-DXd monotherapy for eight cycles was inferior to T-DXd-THP (OR 0.37, 0.17-0.80). Chemotherapy-free trastuzumab plus pertuzumab ranked last. There was no evidence of inconsistency (all node-split *P* > 0.73).
+**Systematic review registration** Not registered (pipeline validation run).
 
-**Conclusions and relevance.** T-DXd followed by THP has the highest expected pCR among neoadjuvant HER2-directed regimens. This anthracycline-sparing option is supported by a consistent effect size, but it rests on a single trial and on imprecise indirect comparisons with anthracycline-free regimens. Head-to-head trials against THP or TCbHP and mature event-free survival data are needed. T-DXd alone should not replace T-DXd-THP outside trials.
+{{< pagebreak >}}
+
+::: {.callout-note appearance="simple" icon=false}
+
+## What is already known on this topic
+
+- Dual HER2 blockade with trastuzumab and pertuzumab plus chemotherapy is the standard neoadjuvant treatment for HER2 positive early breast cancer, and randomised trials have not shown that anthracyclines add to pCR in this setting
+- In DESTINY-Breast11, T-DXd followed by THP increased pCR compared with dose dense anthracycline based chemotherapy followed by THP, but it has not been compared directly with anthracycline-free regimens
+
+## What this study adds
+
+- Across 14 randomised trials, T-DXd followed by THP ranked first for pCR, with an odds ratio of 1.60 against anthracycline based chemotherapy plus THP that was stable across all sensitivity analyses
+- The comparisons with THP and carboplatin based regimens were indirect, rested on one trial and were too imprecise to show superiority
+- T-DXd alone was inferior to T-DXd followed by THP and should not replace the taxane-HP phase outside trials
+:::

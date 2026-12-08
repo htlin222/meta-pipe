@@ -1,0 +1,27 @@
+font_size: 8.5
+width_in: 7.1
+identification:
+  databases: {PubMed: 229, Scopus: 461}
+  note: "two search rounds"
+  removed: {Duplicate records: 198}
+screening:
+  screened: 492
+  excluded: 415
+  assessed: 77
+  assessed_note: "45 trials"
+  excluded_unit: "trials"
+  excluded_reports:
+    "Biosimilar or IV vs SC route": 8
+    "One arm maps to a network node": 8
+    "All arms in the same node": 5
+    "No arm maps to a network node": 4
+    "Pooled or secondary analyses only": 4
+    "No observed pCR counts (I-SPY2)": 1
+other:
+  sources: ["ClinicalTrials.gov results", "Regulatory label (FDA)", "Meeting reports"]
+  note: "outcome data only"
+included:
+  - "Network meta-analysis:"
+  - "  14 RCTs (35 reports); 31 arms, 5,471 patients"
+  - "Narrative synthesis of T-DXd outside the network:"
+  - "  I-SPY2.2 (2 reports); TALENT (registry record)"

@@ -1,46 +1,55 @@
 # Figures {.unnumbered}
 
-![PRISMA 2020 flow diagram. Records from two search rounds in PubMed and Scopus. ClinicalTrials.gov results, the pertuzumab label and meeting reports supplied outcome data only.](figures/prisma_flow.png){#fig-prisma width=95%}
+![PRISMA 2020 flow diagram of study selection. Records were identified in two search rounds of PubMed and Scopus; ClinicalTrials.gov results, the pertuzumab label and meeting reports supplied outcome data only.](figures/prisma_flow.png){#fig-prisma width=95%}
 
 {{< pagebreak >}}
 
-![Network of randomised neoadjuvant trials in HER2-positive early breast cancer. Node size is proportional to the number of randomised patients; edge width is proportional to the number of trials. The two T-DXd nodes connect only through DESTINY-Breast11.](figures/fig1_network.png){#fig-network width=90%}
+![Network of randomised neoadjuvant trials in HER2 positive early breast cancer. Node size is proportional to the number of randomised patients and line width to the number of trials. The two T-DXd nodes are connected to the network only through DESTINY-Breast11.](figures/fig1_network.png){#fig-network width=90%}
 
 {{< pagebreak >}}
 
-![Bayesian random-effects network estimates of pCR against anthracycline-based chemotherapy followed by THP. OR > 1 favours the listed regimen. SUCRA = surface under the cumulative ranking curve.](figures/bayes_forest_main.png){#fig-forest width=95%}
+![Network estimates of pCR for each regimen compared with anthracycline based chemotherapy followed by THP (Bayesian random effects model). Squares show odds ratios and lines 95% credible intervals (CrI); the diamond marks the reference regimen. An odds ratio above 1 favours the listed regimen. SUCRA=surface under the cumulative ranking curve.](figures/bayes_forest_main.png){#fig-forest width=95%}
 
 {{< pagebreak >}}
 
-![Sensitivity analyses for the T-DXd nodes. Odds ratios for pCR against anthracycline-THP across eight Bayesian analyses.](figures/sensitivity_forest.png){#fig-sens width=95%}
+![Sensitivity analyses for the two T-DXd regimens. Odds ratios for pCR compared with anthracycline based chemotherapy followed by THP in the main and seven sensitivity analyses (Bayesian models). Filled squares show T-DXd-THP and open squares T-DXd alone; lines are 95% credible intervals (CrI). ITT=intention to treat.](figures/sensitivity_forest.png){#fig-sens width=95%}
+
+{{< pagebreak >}}
+
+![Risk of bias (RoB 2) for pCR by trial and domain. + indicates low risk and − some concerns; no trial was at high risk. DESTINY-Breast11 is assessed separately for its two T-DXd comparisons.](figures/rob2_traffic_light.png){#fig-rob width=85%}
 
 {{< pagebreak >}}
 
 # Supplementary figures {.unnumbered}
 
-![Risk of bias (RoB 2) for pCR by trial and domain. DESTINY-Breast11 is assessed separately for its two T-DXd contrasts.](figures/rob2_traffic_light.png){#fig-rob width=90%}
+**Supplementary figure S1.** League table from the frequentist random effects model (restricted maximum likelihood). Each cell gives the odds ratio (95% confidence interval) for the regimen in the row compared with the regimen in the column; network estimates are in the lower triangle and direct estimates in the upper triangle. Estimates in bold have intervals that exclude 1.
 
-![League table (frequentist random-effects, REML). Each cell is the OR for the row regimen against the column regimen (lower triangle network, upper triangle direct estimates).](figures/fig2_league.png){#fig-league width=100%}
+![](figures/fig2_league.png){width=100%}
 
-![Rankograms from the Bayesian model (rank 1 = highest pCR).](figures/bayes_rankogram_main.png){#fig-rank width=95%}
+{{< pagebreak >}}
 
-![Bayesian node-splitting: direct, indirect and network estimates (log odds ratio) for the four comparisons that could be split.](figures/bayes_nodesplit_main.png){#fig-nodesplit width=90%}
+**Supplementary figure S2.** Rankograms from the primary Bayesian model, ordered by SUCRA. Bars show the probability of each rank (rank 1=highest pCR) and the line the cumulative probability.
 
-![Comparison-adjusted funnel plot.](figures/figS3_funnel.png){#fig-funnel width=70%}
+![](figures/bayes_rankogram_main.png){width=95%}
 
-![MCMC trace and density plots for the primary Bayesian model.](figures/bayes_trace_main.png){#fig-trace width=90%}
+{{< pagebreak >}}
+
+**Supplementary figure S3.** Node splitting in the primary Bayesian model: direct (filled squares), indirect (open squares) and network (diamonds) odds ratios with 95% credible intervals for the four comparisons that could be split, with the P value for inconsistency.
+
+![](figures/bayes_nodesplit_main.png){width=95%}
+
+{{< pagebreak >}}
+
+**Supplementary figure S4.** Comparison adjusted funnel plot. Each point is a trial specific estimate centred on the pooled estimate for its comparison; dashed lines show the pseudo 95% confidence region.
+
+![](figures/figS3_funnel.png){width=65%}
+
+{{< pagebreak >}}
+
+**Supplementary figure S5.** Markov chain Monte Carlo trace plots for the basic parameters and the heterogeneity standard deviation of the primary Bayesian model, with the potential scale reduction factor (R-hat) for each.
+
+![](figures/bayes_trace_main.png){width=95%}
 
 # Supplementary materials {.unnumbered}
 
-Files in `supplementary/`, built by `build_supplement.py` from the analysis outputs:
-
-- `table_s1_search_strategies.md`: full PubMed and Scopus strategies, both rounds.
-- `table_s2_excluded_studies.csv`: trials excluded at full text, with reasons.
-- `table_s3_study_characteristics.csv`: design, population and regimen details.
-- `table_s4_risk_of_bias.csv`: RoB 2 judgements by domain, with rationale.
-- `table_s5_arm_level_data.csv`: arm-level pCR counts (ITT and evaluable denominators).
-- `table_s6_network_geometry.csv`: network geometry.
-- `table_s7_league_table.csv`: Bayesian league table (row versus column, OR with 95% CrI).
-- `table_s8_rankings.csv`: SUCRA and probability of being best.
-- `table_s9_sensitivity.csv`: sensitivity analyses.
-- `figure_s1_rob_summary.png`, `figure_s2_funnel_plot.png`, `figure_s3_sensitivity.png`, `figure_s4_network_graph.png`, `figure_s5_rankograms.png`: copies of the figures above.
+The supplementary files are built by `build_supplement.py` from the analysis outputs: full PubMed and Scopus search strategies for both rounds (table S1); trials excluded at full text, with reasons (table S2); design, population and regimen details (table S3); RoB 2 judgements by domain, with rationale (table S4); arm level pCR counts with intention-to-treat and evaluable denominators (table S5); network geometry (table S6); the Bayesian league table (table S7); SUCRA values and probabilities of being best (table S8); and all sensitivity analyses (table S9).
