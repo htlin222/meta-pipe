@@ -152,3 +152,7 @@ projects/*/**/fulltext_cache/
 projects/_archive/
 .demo/runner.out
 .demo/runner.pid
+
+# R package build artefacts
+packages/*.tar.gz
+packages/*.Rcheck/

@@ -1,0 +1,6 @@
+import(meta, except = "pairwise")
+import(netmeta)
+import(ggplot2)
+exportPattern("^(nma|fig|mp)_")
+export(mtc_run_par, with_parallel_chains)
+S3method(print, mp_bayes)
