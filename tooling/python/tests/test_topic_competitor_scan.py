@@ -615,3 +615,75 @@ def test_osf_narrowing_that_truncates_is_unknown():
     cand = {**CAND, "pico": {**CAND["pico"], "condition": ["CIT"]}}
     fake = NarrowingOsf({}, intervention_truncated=(CAND["pico"]["intervention"][0],))
     assert run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), cand, osf=fake).decision == "UNKNOWN"
+
+
+# --------------------------------------------------------------------------- cross-registry grouping
+
+TPO_TITLE = ("Comparative effectiveness of thrombopoietin receptor agonists for chemotherapy-induced "
+             "thrombocytopenia: a systematic review and network meta-analysis")
+
+
+def test_same_review_matches_near_identical_titles_across_registries_only():
+    a = {"registry": "PROSPERO", "title": TPO_TITLE, "year_first_published": 2026}
+    b = {"registry": "OSF", "title": TPO_TITLE.upper() + " - a protocol", "year_first_published": 2026}
+    assert tcs.same_review(a, b)
+    assert not tcs.same_review(a, {**b, "registry": "PROSPERO"})                 # same registry: keep both
+    assert not tcs.same_review(a, {**b, "year_first_published": 2020})           # years apart: an update
+    other = {"registry": "OSF", "year_first_published": 2026,
+             "title": "Romiplostim for chemotherapy-induced thrombocytopenia: a pairwise meta-analysis"}
+    assert not tcs.same_review(a, other)
+
+
+def test_duplicate_registrations_are_reported_once():
+    prospero = [("CRD420261510944", TPO_TITLE, "Ongoing", 2026)]
+    inplasy = ic.InplasyHit("INPLASY2026050001", TPO_TITLE, "ongoing", 2026, "2026-05-01", "u")
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE))
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(),
+              inplasy=FakeInplasy([inplasy]), osf=FakeOsf([osf]))
+    assert res.decision == "HOLD_OR_REJECT"
+    assert [h["accession_number"] for h in res.active_competitors] == ["CRD420261510944"]
+    assert set(res.active_competitors[0]["also_registered_as"]) == {"INPLASY2026050001", "OSF:ewrcb"}
+    assert "also INPLASY2026050001" in res.reasons[0]
+    assert res.checks["duplicate_groups"] == 1
+    row = tcs.to_row(CAND, res, "now")
+    assert (row["prospero_hits_high"], row["inplasy_hits_high"], row["osf_hits_high"]) == (1, 1, 1)
+    assert row["registrations_high_unique"] == 1
+
+
+def test_one_adjudication_covers_the_whole_group():
+    prospero = [("CRD420261510944", TPO_TITLE, "Ongoing", 2026)]
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE))
+    cand = {**CAND, "adjudications": {"OSF:ewrcb": "different"}}
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(), cand, osf=FakeOsf([osf]))
+    assert res.decision == "GO"
+    crd = [h for h in res.prospero_hits if h["accession_number"] == "CRD420261510944"][0]
+    assert (crd["adjudication"], crd["adjudication_via"]) == ("different", "group")
+
+
+def test_osf_copy_takes_status_from_prospero_copy():
+    # Completed on PROSPERO: the OSF copy must not be assumed ongoing and block the topic.
+    prospero = [("CRD42024000001", TPO_TITLE, "Completed", 2024)]
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE, registered="2024-03-01T00:00:00"))
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(), osf=FakeOsf([osf]))
+    assert res.decision == "PENDING_REVIEW"
+    assert res.active_competitors == []
+    assert len(res.needs_adjudication) == 1 and res.needs_adjudication[0]["accession_number"] == "CRD42024000001"
+    osf_hit = res.osf_hits[0]
+    assert (osf_hit["review_status"], osf_hit["status_from"]) == ("Completed", "CRD42024000001")
+
+
+def test_blocked_group_is_not_also_listed_for_adjudication():
+    # PROSPERO copy blocks; a single-drug-looking OSF copy of the same review must not be listed again.
+    prospero = [("CRD420261510944", TPO_TITLE, "Ongoing", 2026)]
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE.replace("network meta-analysis", "network meta-analyses")))
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(), osf=FakeOsf([osf]))
+    assert res.needs_adjudication == []
+    assert [h["accession_number"] for h in res.active_competitors] == ["CRD420261510944"]
+
+
+def test_same_review_when_title_cites_the_other_registration():
+    a = {"registry": "PROSPERO", "accession_number": "CRD420261325755", "year_first_published": 2026,
+         "title": "FOLFIRINOX versus gemcitabine plus nab-paclitaxel: a meta-analysis"}
+    b = {"registry": "OSF", "accession_number": "OSF:43cyk", "year_first_published": 2020,
+         "title": "Pancreatic cancer chemotherapy review (PROSPERO CRD420261325755)"}
+    assert tcs.same_review(a, b)

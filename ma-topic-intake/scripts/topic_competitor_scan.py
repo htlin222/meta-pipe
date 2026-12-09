@@ -29,6 +29,13 @@ A HIGH, ongoing, recent PROSPERO / INPLASY / OSF record blocks the topic when it
 candidate the title must signal a comparative synthesis: network / comparative / versus ...).
 OSF has no review-status field: a recent registration that is not withdrawn counts as ongoing
 (fail-closed); OSF registrations that are not SR/MA (primary-study preregistrations) cap at PARTIAL.
+
+The same review is often registered in more than one registry. Records from different registries
+whose titles are near-identical (and registered within 2 years of each other), or where one title
+cites the other's registration number, are grouped as one
+review: it is listed once (PROSPERO, then INPLASY, then OSF record first) with
+`also_registered_as`, an adjudication of any one ID applies to the whole group, and an OSF copy
+takes its status from a PROSPERO/INPLASY copy instead of being assumed ongoing.
 HIGH records whose design does not match go to `needs_adjudication`; while any remain
 unadjudicated the topic cannot be GO. A human settles each flagged record via `adjudications`
 in the YAML (verdict: overlap | different); `different` removes it, `overlap` blocks.
@@ -52,6 +59,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import difflib
 import json
 import os
 import re
@@ -268,9 +276,99 @@ def _adjudicated(adj: dict, key: str) -> str | None:
     return entry if isinstance(entry, str) else None
 
 
+REGISTRY_ORDER = {"PROSPERO": 0, "INPLASY": 1, "OSF": 2}
+DUPLICATE_TITLE_SIMILARITY = 0.88
+_TITLE_FILLER = re.compile(r"\b(a|an|the|of|for|in|and|or|with|to|on|protocol|study protocol|a protocol)\b")
+
+
+def _title_key(title: str) -> str:
+    text = re.sub(r"[^a-z0-9]+", " ", (title or "").lower())
+    return re.sub(r"\s+", " ", _TITLE_FILLER.sub(" ", text)).strip()
+
+
+def same_review(a: dict, b: dict) -> bool:
+    """Near-identical titles in different registries, registered within 2 years of each other."""
+    if a.get("registry") == b.get("registry"):
+        return False
+    # A record that cites the other's registration number ("... (PROSPERO CRD42026...)") is the same review.
+    for x, y in ((a, b), (b, a)):
+        ident = (y.get("accession_number") or "").removeprefix("OSF:")
+        if len(ident) >= 5 and re.search(rf"\b{re.escape(ident)}\b", x.get("title") or "", re.I):
+            return True
+    ya, yb = a.get("year_first_published"), b.get("year_first_published")
+    if ya and yb and abs(ya - yb) > 2:
+        return False
+    ka, kb = _title_key(a["title"]), _title_key(b["title"])
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    ta, tb = set(ka.split()), set(kb.split())
+    jaccard = len(ta & tb) / len(ta | tb)
+    return jaccard >= 0.8 and difflib.SequenceMatcher(None, ka, kb).ratio() >= DUPLICATE_TITLE_SIMILARITY
+
+
+def group_registrations(hits: list[dict]) -> int:
+    """Group cross-registry copies of one review (in place). Returns the number of groups merged.
+
+    Sets on every member: `group` (the lead record's ID) and `also_registered_as` (the other IDs).
+    Spreads an adjudication to members that have none (`overlap` wins over `different`), and gives an
+    OSF member the status of a PROSPERO/INPLASY sibling (`status_from`), since OSF records have none.
+    """
+    pool = [h for h in hits if h["overlap"] in ("high", "partial")]
+    parent = {h["accession_number"]: h["accession_number"] for h in pool}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, a in enumerate(pool):
+        for b in pool[i + 1:]:
+            if same_review(a, b):
+                parent[find(a["accession_number"])] = find(b["accession_number"])
+    groups: dict[str, list[dict]] = {}
+    for h in pool:
+        groups.setdefault(find(h["accession_number"]), []).append(h)
+    merged = 0
+    for members in groups.values():
+        members.sort(key=lambda h: (REGISTRY_ORDER.get(h.get("registry", "PROSPERO"), 9), -(h["year_first_published"] or 0)))
+        lead = members[0]["accession_number"]
+        ids = [m["accession_number"] for m in members]
+        verdicts = {m["adjudication"] for m in members if m["adjudication"]}
+        verdict = "overlap" if "overlap" in verdicts else ("different" if verdicts else None)
+        with_status = next((m for m in members if m.get("registry") != "OSF"), None)
+        for m in members:
+            m["group"] = lead
+            m["also_registered_as"] = [i for i in ids if i != m["accession_number"]]
+            if verdict and not m["adjudication"]:
+                m["adjudication"], m["adjudication_via"] = verdict, "group"
+            if m.get("registry") == "OSF" and with_status is not None:
+                m["review_status"], m["status_from"] = with_status["review_status"], with_status["accession_number"]
+        merged += len(members) > 1
+    return merged
+
+
+def _one_per_group(items: list[dict], exclude_groups: set | None = None) -> list[dict]:
+    seen, out = set(exclude_groups or ()), []
+    for h in sorted(items, key=lambda h: REGISTRY_ORDER.get(h.get("registry", "PROSPERO"), 9)):
+        key = h.get("group") or h.get("accession_number") or f"PMID:{h.get('pmid')}"
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(h)
+    return out
+
+
 def registry_competitors(hits: list[dict], analysis: str, registry_since_year: int,
                          res: "CandidateResult") -> None:
-    """Sort HIGH-overlap registry records into active competitors / needs adjudication."""
+    """Sort HIGH-overlap registry records into active competitors / needs adjudication.
+
+    Cross-registry copies of one review are grouped first and reported once.
+    """
+    res.checks["duplicate_groups"] = group_registrations(hits)
+    active, pending = [], []
     for hit in hits:
         if hit["overlap"] != "high" or hit["adjudication"] == "different":
             continue
@@ -279,11 +377,14 @@ def registry_competitors(hits: list[dict], analysis: str, registry_since_year: i
         ongoing = status == "ongoing" or (hit.get("registry") == "OSF" and status == "registered")
         recent = (hit["year_first_published"] or 0) >= registry_since_year
         if hit["adjudication"] == "overlap" and ongoing:
-            res.active_competitors.append(hit)
+            active.append(hit)
         elif ongoing and recent and design_matches(hit["title"], analysis):
-            res.active_competitors.append(hit)
+            active.append(hit)
         elif hit["adjudication"] is None and (ongoing or recent):
-            res.needs_adjudication.append(hit)
+            pending.append(hit)
+    res.active_competitors += _one_per_group(active)
+    blocked = {h.get("group") for h in res.active_competitors}
+    res.needs_adjudication += _one_per_group(pending, blocked)
 
 
 def scan_inplasy(pico: dict, adj: dict, inplasy: InplasyClient, registry_since_year: int, max_records: int,
@@ -536,7 +637,9 @@ def decide(failures: list[str], active: list[dict], equivalent: list[dict], gate
     if failures:
         return "UNKNOWN", failures
     if active:
-        return "HOLD_OR_REJECT", [f"active overlapping protocol {h['accession_number']} ({h['year_first_published']}): {h['title']}" for h in active]
+        return "HOLD_OR_REJECT", [f"active overlapping protocol {h['accession_number']}"
+                                  f"{' (also ' + ', '.join(h['also_registered_as']) + ')' if h.get('also_registered_as') else ''}"
+                                  f" ({h['year_first_published']}): {h['title']}" for h in active]
     if equivalent:
         return "REJECT", [f"equivalent recent review PMID {r['pmid']} ({r['pubdate'][:10]}): {r['title']}" for r in equivalent]
     labels = {"connected_rct_network": "no connected RCT network",
@@ -547,7 +650,9 @@ def decide(failures: list[str], active: list[dict], equivalent: list[dict], gate
             return "REJECT", [labels[gate]]
     reasons = []
     if unadjudicated:
-        ids = [h.get("accession_number") or f"PMID:{h.get('pmid')}" for h in unadjudicated]
+        ids = [(h.get("accession_number") or f"PMID:{h.get('pmid')}")
+               + (f" (= {' = '.join(h['also_registered_as'])})" if h.get("also_registered_as") else "")
+               for h in unadjudicated]
         reasons.append(f"{len(ids)} related record(s) need adjudication: " + ", ".join(ids[:10]))
     pending = [g for g in MANUAL_GATES if gates.get(g) is not True]
     if pending:
@@ -562,7 +667,7 @@ def decide(failures: list[str], active: list[dict], equivalent: list[dict], gate
 
 CSV_COLUMNS = [
     "id", "decision", "manuscript_title", "pico", "unique_rcts", "key_trials", "network_nodes",
-    "network_connected", "latest_nma", "previous_search_cutoff", "prospero_hits_high", "inplasy_hits_high", "osf_hits_high", "active_competitors",
+    "network_connected", "latest_nma", "previous_search_cutoff", "prospero_hits_high", "inplasy_hits_high", "osf_hits_high", "registrations_high_unique", "active_competitors",
     "equivalent_reviews", "needs_adjudication", "transitivity", "substantive_novelty", "journal_fit", "execution_burden",
     "reasons", "scanned_at",
 ]
@@ -589,6 +694,9 @@ def to_row(cand: dict, res: CandidateResult, scanned_at: str) -> dict:
         "prospero_hits_high": sum(h["overlap"] == "high" for h in res.prospero_hits),
         "inplasy_hits_high": sum(h["overlap"] == "high" for h in res.inplasy_hits),
         "osf_hits_high": sum(h["overlap"] == "high" for h in res.osf_hits),
+        "registrations_high_unique": len({h.get("group") or h["accession_number"]
+                                          for h in res.prospero_hits + res.inplasy_hits + res.osf_hits
+                                          if h["overlap"] == "high"}),
         "active_competitors": "; ".join(h["accession_number"] for h in res.active_competitors),
         "equivalent_reviews": "; ".join(f"PMID {r['pmid']}" for r in res.equivalent_reviews),
         "needs_adjudication": "; ".join(h.get("accession_number") or f"PMID {h.get('pmid')}" for h in res.needs_adjudication),
@@ -601,6 +709,10 @@ def to_row(cand: dict, res: CandidateResult, scanned_at: str) -> dict:
     }
 
 
+def _also(h: dict) -> str:
+    return f" · **same review as {', '.join(h['also_registered_as'])}**" if h.get("also_registered_as") else ""
+
+
 def render_report(results: list[CandidateResult], meta: dict) -> str:
     out = [f"# Topic competitor scan — {meta['scanned_at'][:10]}", "",
            f"Registry positive control `{meta['positive_control']['accession']}`: "
@@ -610,6 +722,7 @@ def render_report(results: list[CandidateResult], meta: dict) -> str:
            f"OSF `{meta['osf_control']['accession']}`: "
            f"{'OK' if meta['osf_control']['ok'] else 'FAILED — every decision is UNKNOWN'}  ",
            f"Registry window (PROSPERO, INPLASY, OSF): {meta['registry_since_year']}–present · PubMed reviews since {meta['review_since']}", "",
+           "Records registered in more than one registry are grouped as one review (`same review as`).", "",
            "| Candidate | Decision | Active overlaps | Equivalent reviews | To adjudicate | Reason |", "|---|---|---|---|---|---|"]
     for r in results:
         out.append(f"| {r.id} | **{r.decision}** | {len(r.active_competitors)} | {len(r.equivalent_reviews)} | {len(r.needs_adjudication)} | {r.reasons[0][:160] if r.reasons else ''} |")
@@ -619,16 +732,16 @@ def render_report(results: list[CandidateResult], meta: dict) -> str:
         flagged = [h for h in r.prospero_hits if h["overlap"] == "high"]
         out += ["", f"**PROSPERO, title overlap HIGH ({len(flagged)})** — confirm or dismiss under `adjudications`:"]
         out += [f"- [{h['accession_number']}]({h['url']}) {h['year_first_published']} · {h['review_status']}"
-                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''} — {h['title']}" for h in flagged[:25]] or ["- none"]
+                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''}{_also(h)} — {h['title']}" for h in flagged[:25]] or ["- none"]
         flagged = [h for h in r.inplasy_hits if h["overlap"] == "high"]
         out += ["", f"**INPLASY, title overlap HIGH ({len(flagged)})** — confirm or dismiss under `adjudications`:"]
         out += [f"- [{h['accession_number']}]({h['url']}) {h['year_first_published']} · {h['review_status']}"
-                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''} — {h['title']}" for h in flagged[:25]] or ["- none"]
+                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''}{_also(h)} — {h['title']}" for h in flagged[:25]] or ["- none"]
         flagged = [h for h in r.osf_hits if h["overlap"] == "high"]
         out += ["", f"**OSF Registries since {meta['registry_since_year']}, title overlap HIGH ({len(flagged)})** — "
                 "confirm or dismiss under `adjudications`:"]
         out += [f"- [{h['accession_number']}]({h['url']}) {h['date']} · {h['review_status']} · {h['template']}"
-                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''} — {h['title']}" for h in flagged[:25]] or ["- none"]
+                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''}{_also(h)} — {h['title']}" for h in flagged[:25]] or ["- none"]
         reviews = [x for x in r.pubmed_hits if x["overlap"] == "high"]
         out += ["", f"**PubMed SR/MA since {meta['review_since']}, overlap HIGH ({len(reviews)})**:"]
         out += [f"- [PMID {x['pmid']}]({x['url']}) {x['pubdate'][:10]} · {'NMA' if x['is_nma'] else 'SR/MA'}"

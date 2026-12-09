@@ -48,6 +48,12 @@ Turn the raw topic into a formal protocol and a search-ready research question.
    `UNKNOWN`. OSF has no review-status field, so a recent, non-withdrawn SR/MA registration counts
    as ongoing; OSF preregistrations of primary studies never block.
 
+   The same review is often registered twice (e.g. PROSPERO + OSF). Records from different
+   registries with near-identical titles, or whose title cites the other's registration number,
+   are grouped as one review: listed once with `same review as …`, one adjudication covers every
+   ID in the group, and an OSF copy takes its status from the PROSPERO/INPLASY copy.
+   `opportunities.csv` reports per-registry counts and `registrations_high_unique`.
+
    | Decision | Meaning | Next |
    | --- | --- | --- |
    | `UNKNOWN` | a search failed, was truncated, or the positive control failed | fix and re-run; **never** treat as clear |
