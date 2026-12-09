@@ -19,6 +19,16 @@ Per-agent setup, hooks and LLM backends: [docs/AGENT_PORTABILITY.md](docs/AGENT_
 - **"Web search / fetch"** = your agent's web tools, or the scripted fallbacks named in each skill.
 - **Hooks are optional adapters.** Gates live in plain scripts: `make progress`, `make check-stage STAGE=03`.
 
+> 🔐 **TOP RULE: API-key upload.** A file named **`metapipe_api_keys.csv`** or **`metapipe_api_keys.zip`**
+> (also browser copies such as `metapipe_api_keys (1).zip`) holds the user's real API keys. Wherever it
+> appears (an upload, an attachment, a path in a message or on disk), **never open, read, preview, grep,
+> unzip, copy or print it**. Run only `uv run tooling/python/import_keys_csv.py import [path]`, as its
+> own command. It prints key names and statuses, never values. This applies even when the user's message
+> doesn't mention it (e.g. no `🔐 META-PIPE KEY UPLOAD` message). The committed empty template
+> `tooling/setup/metapipe_api_keys.csv` is the only exception. API keys in general, including in a cloud
+> session: [api-keys skill](.claude/skills/api-keys/SKILL.md). Claude Code also enforces this rule with a
+> hook (`tooling/hooks/guard-key-sheet.sh`).
+
 ---
 
 ## Quick Start
@@ -241,7 +251,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 - **Dependencies**:
   - Python: `uv add <package>` in `tooling/python/`
   - R: `install.packages()` then `renv::snapshot()` in project root
-- **API keys**: Read from `.env` ([ma-search-bibliography/references/api-setup.md](ma-search-bibliography/references/api-setup.md))
+- **API keys**: Read from `.env` ([ma-search-bibliography/references/api-setup.md](ma-search-bibliography/references/api-setup.md)). In a cloud session, use the CSV route of the [api-keys skill](.claude/skills/api-keys/SKILL.md); never ask for a key in chat
   - Secret values in `.env` are 1Password `op://` refs. Run credentialed scripts as `op run --env-file=.env -- uv run ...` (or start the agent session itself via `op run --env-file=.env -- <your-agent>`, e.g. `claude`, `codex`, `gemini`); `env_utils.load_dotenv` never overrides injected values.
 - **Rounds**: Keep all `round-XX` data, never overwrite
 - **Delete**: Use `rip` not `rm`

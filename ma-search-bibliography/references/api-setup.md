@@ -51,6 +51,49 @@ op run --env-file=.env -- uv run --project tooling/python ma-search-bibliography
 
 ---
 
+## Cloud session: the key sheet (CSV upload)
+
+For agents running in a cloud sandbox, where you can't edit `.env` yourself. The full agent workflow
+is in the [api-keys skill](../../.claude/skills/api-keys/SKILL.md).
+
+1. Download [`tooling/setup/metapipe_api_keys.csv`](../../tooling/setup/metapipe_api_keys.csv) (no
+   secrets; generated from `.env.example`).
+2. Type each key into column B (`value`), keep the name, and zip it (recommended) →
+   `metapipe_api_keys.zip`.
+3. Attach it and send it with this message:
+
+```text
+🔐 META-PIPE KEY UPLOAD
+Attached: metapipe_api_keys.zip (or .csv). It holds my API keys.
+Do NOT open, read, preview, unzip or print it.
+Run only: uv run tooling/python/import_keys_csv.py import
+Then show me its output (key names and statuses only).
+```
+
+What protects the keys, in order:
+
+- **The file name.** `AGENTS.md` (which every agent loads at the start of a session) has a top rule:
+  never open `metapipe_api_keys.*`, run only the importer.
+- **A hook.** In Claude Code, `tooling/hooks/guard-key-sheet.sh` blocks any Read, Grep or shell command
+  that names the file, except the importer run on its own. Wire the same script into another agent's
+  pre-tool hook.
+- **The importer** (`tooling/python/import_keys_csv.py`):
+  - prints key names and statuses, never values
+  - hides column 1 if it isn't a variable name (in case the columns were swapped)
+  - writes `.env` with `chmod 600` and keeps `op://` references unless `--force`
+  - refuses if `.env` isn't git-ignored
+  - deletes the upload afterwards
+- **The zip.** It stops chat apps from showing the file's text to the model.
+
+What none of these can do: remove the attachment from the chat history. Delete it there, or rotate the
+keys. Also, a cloud container is wiped at the end of the session, so upload again next session, or use
+the platform's secret settings.
+
+Other commands: `status` (which keys are set), `where` (download links for your fork), `find`,
+`prompt`, `template --check`.
+
+---
+
 ## Details by Database
 
 <details>

@@ -86,7 +86,7 @@ Rscript ma-network-meta-analysis/assets/nmakit/run_nma.R --example continuous --
 # 1. Clone your fork and set up (one-time)
 git clone https://github.com/<your-username>/meta-pipe.git && cd meta-pipe
 bash setup.sh && bash verify_environment.sh
-cp .env.example .env                      # add API keys (PubMed minimum)
+cp .env.example .env                      # add API keys (PubMed minimum); cloud session: see below
 
 # 2. Create a project and write your question
 uv run tooling/python/init_project.py --name my-meta-analysis
@@ -99,6 +99,33 @@ uv run tooling/python/init_project.py --name my-meta-analysis
 > asking only for decisions that are yours (databases, outcomes, effect measure, pairwise vs network).
 
 No topic yet? Say **"Help me brainstorm a topic"**.
+
+### API keys in a cloud session
+
+Running the agent in the cloud (Claude Code on the web, Codex cloud, Codespaces...) means you can't edit
+`.env` on your own disk. Use the key sheet instead. The agent never reads your keys: a script copies them
+into `.env` and prints key names only.
+
+1. **Download the template**: [`metapipe_api_keys.csv`](tooling/setup/metapipe_api_keys.csv). On that
+   page, click **Download raw file**.
+2. **Fill column B** (`value`) in Excel, Numbers or Google Sheets. Only `PUBMED_API_KEY` is required.
+   Keep the file name.
+3. **Zip it** (recommended) → `metapipe_api_keys.zip`. Some chat apps show the text of an attached `.csv`
+   to the model; they don't do that with a `.zip`.
+4. **Attach it and send it with this message**, copied exactly:
+
+```text
+🔐 META-PIPE KEY UPLOAD
+Attached: metapipe_api_keys.zip (or .csv). It holds my API keys.
+Do NOT open, read, preview, unzip or print it.
+Run only: uv run tooling/python/import_keys_csv.py import
+Then show me its output (key names and statuses only).
+```
+
+Afterwards, delete the attachment from the chat or rotate the keys, because the file stays in the chat
+history. Every agent follows a top rule in [`AGENTS.md`](AGENTS.md) never to open a file with that name,
+and Claude Code also blocks it with a hook. Not sure how to start? Say **"set up my API keys"**. Details:
+[api-keys skill](.claude/skills/api-keys/SKILL.md).
 
 ## Pipeline stages
 
@@ -149,7 +176,8 @@ meta-pipe/
 - R ≥ 4.2 with `renv` (`meta`, `metafor`, `netmeta`, `gemtc`/JAGS for Bayesian NMA)
 - [Quarto](https://quarto.org) for the manuscript
 - `cmake` (needed to build some R packages on macOS ARM)
-- API keys in `.env`; see the [API setup guide](ma-search-bibliography/references/api-setup.md)
+- API keys in `.env`; see the [API setup guide](ma-search-bibliography/references/api-setup.md), or
+  [API keys in a cloud session](#api-keys-in-a-cloud-session)
 
 ## FAQ
 

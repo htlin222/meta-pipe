@@ -2,6 +2,10 @@
 .env
 .env.*
 !.env.example
+# API-key sheets uploaded in cloud sessions (the empty template is tracked)
+metapipe_api_keys*.csv
+metapipe_api_keys*.zip
+!tooling/setup/metapipe_api_keys.csv
 
 # Python bytecode / caches
 __pycache__/

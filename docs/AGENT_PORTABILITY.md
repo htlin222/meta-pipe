@@ -114,6 +114,11 @@ The gates are plain scripts. Hooks only call them:
 | Stage artifacts present | `make check-stage STAGE=03 [PROJECT=p]` = `bash tooling/hooks/check-stage.sh` | `TaskCompleted` hook → `ma-agent-teams/hooks/task-completed.sh` |
 | Manuscript length | `make lint-length PROJECT=p` | called by `build_manuscript.sh` |
 | Figure QC | `figure_qc.py` + reviewer loop | (none; protocol in `ma-publication-quality/references/figure-review-protocol.md`) |
+| API-key upload never read (`metapipe_api_keys.csv/.zip`) | `bash tooling/hooks/guard-key-sheet.sh` (tool call JSON on stdin, exit 2 = block) | `PreToolUse` hook (Read, Bash, Grep, NotebookRead) → `.claude/hooks/guard-key-sheet.sh` |
+
+The key-upload guard is a **pre-tool** hook: wire it before tool calls in agents that have one (e.g. a
+Gemini CLI `BeforeTool` hook). Agents without hooks rely on the top rule in `AGENTS.md`. See the
+[api-keys skill](../.claude/skills/api-keys/SKILL.md).
 
 To wire a gate into another agent, point its end-of-turn or post-task hook at the command. Pass
 `--stdin` if the hook sends a JSON payload on stdin. Otherwise run it yourself, or ask the agent to run it,

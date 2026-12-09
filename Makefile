@@ -9,7 +9,7 @@ PROJECT ?=
 STAGE ?=
 P := $(if $(PROJECT),--project $(PROJECT),)
 
-.PHONY: help setup verify init status progress check-stage skills test lint-length llm-check r-deps metapipe metapipe-test
+.PHONY: help setup verify init status progress check-stage skills test lint-length llm-check r-deps metapipe metapipe-test keys
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -54,6 +54,10 @@ skills: ## copy ma-*/ skills into .claude/skills (= .agents/skills); TARGET=dir 
 
 llm-check: ## show which LLM backend the scripted steps will use, and ping it
 	cd tooling/python && uv run llm_backend.py "Reply with the single word OK."
+
+keys: ## API keys: which are set (never values), template links and the cloud KEY UPLOAD message
+	uv run tooling/python/import_keys_csv.py status
+	uv run tooling/python/import_keys_csv.py where
 
 test: ## Python unit tests
 	cd tooling/python && uv run pytest -q tests

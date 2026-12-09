@@ -1,5 +1,16 @@
 # Hooks
 
+## `guard-key-sheet.sh`: PreToolUse hook (Claude Code adapter)
+
+Blocks any Read, Grep, NotebookRead or Bash call that names the user's API-key upload,
+`metapipe_api_keys.csv` / `.zip` (browser copies such as `metapipe_api_keys (1).zip` included). The
+one allowed call is `uv run tooling/python/import_keys_csv.py import [path]`, run on its own. That
+script prints key names, never values. The committed empty template
+`tooling/setup/metapipe_api_keys.csv` is not blocked. The logic lives in
+`tooling/hooks/guard_key_sheet.py` (standard library only), and any agent's pre-tool hook can call
+`tooling/hooks/guard-key-sheet.sh`. A session loads hooks at startup, so the guard applies from the next
+session on. The top rule in `AGENTS.md` covers the session in between, and agents without hooks.
+
 ## `pipeline-progress.sh` — Stop hook (Claude Code adapter)
 
 The snapshot logic is agent-neutral and lives in `tooling/hooks/pipeline-progress.sh`; run it by hand with

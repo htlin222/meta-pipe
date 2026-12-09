@@ -1,5 +1,17 @@
 {
 	"hooks": {
+		"PreToolUse": [
+			{
+				"matcher": "Read|Bash|Grep|NotebookRead",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/guard-key-sheet.sh\"",
+						"timeout": 10
+					}
+				]
+			}
+		],
 		"Stop": [
 			{
 				"matcher": "",
