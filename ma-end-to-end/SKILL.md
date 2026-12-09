@@ -54,8 +54,11 @@ tooling/python/   # uv project
      1b. **Preliminary** analysis type: ≥3 treatments → `nma_candidate`, 2 treatments → `pairwise`.
    - Record in `01_protocol/pico.yaml` (L22: analysis_type.preliminary field)
    - Record in `01_protocol/analysis-type-decision.md` (Stage 1 section)
+     1c. **Prospective Registration Gate** (before Stage 02 searches):
+   - Register the protocol on PROSPERO or OSF and record `registration:` (`status`, `registry`, `id`, `date`) in `01_protocol/pico.yaml`; if running unregistered, explicitly set `status: not_registered` upfront and disclose it in Methods and Limitations.
 2. Plan and run database searches, then save round-based `.bib` files in `02_search/`.
    - Use `/ma-search-bibliography` skill
+   - Minimum: PubMed + Scopus (≥2 databases per PRISMA). For Cochrane/top-journal competitiveness, add CENTRAL, Embase, and trial registries (ClinicalTrials.gov / ICTRP) without language restriction, and plan extraction of serious adverse events (SAEs) and HRQoL alongside Grade ≥3 AEs where reported.
    - Write to `02_search/round-01/queries.txt`, `02_search/round-01/results.bib`, `02_search/round-01/dedupe.bib`, `02_search/round-01/log.md`
 3. Screen titles and abstracts, record decisions, and generate included `.bib` in `03_screening/`.
    - Use `/ma-screening-quality` skill

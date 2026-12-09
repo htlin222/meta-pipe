@@ -4,6 +4,14 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- **`bib_subset_by_ids.py`**: fixed `TypeError: object of type 'BibDatabase' has no len()` crash when printing loaded entry counts, and removed redundant unclosed non-UTF-8 file read
+- **`nmakit.R` / `metapipe::mp_nma()`**: automatically completes missing pairwise contrasts for multi-arm contrast-level trials given in standard `k - 1` trial-reference format (e.g., 3-arm oncology HR RCTs) using `TE_ab = TE_a0 - TE_b0` and positive-definite shared-arm variance `0.5 * min(seTE^2)`, with a transparent diagnostic note in `issues`
+- **`nma_15_bayes_armlevel.R`, `nma_15_bayes_figures.R`, `nma_16_bayes_robustness.R`, `metapipe::mp_bayes_nma()`**: bijectively sanitize combination treatment IDs containing `+`, `-`, `/`, or spaces before `gemtc::mtc.network()` and restore original names in all outputs and figures; replace unescaped regex prefix stripping with fixed-prefix slicing; add `NMA_ADAPT`/`NMA_ITER`/`NMA_THIN` env overrides and warn when `max R-hat > 1.05`
+- **`validate_nma_outputs.py`**: recognize `treat1`, `treat2`, and `comparator` columns in contrast-format `extraction.csv`
+- **Quarto Typst template (`ma-manuscript-quarto/assets/quarto/index.qmd`)**: enable `#show figure.where(kind: table): set block(breakable: true)` so multi-row clinical tables break cleanly across PDF pages instead of clipping
+- **Workflow & methodology gates**: added Prior-Review/Novelty and Time-Zero/Estimand alignment checks to `feasibility-checklist.md`, explicit `registration:` block to `pico-template.yaml`, Step 1c Prospective Registration Gate & Cochrane-tier search/safety guidance to `ma-end-to-end/SKILL.md`, and sparse/star-network heterogeneity prior guardrail to `ma-network-meta-analysis/SKILL.md`
+
 ### Added
 - **`metapipe` R package** (`packages/metapipe/`, optional): the stable NMA code as functions. `mp_nma()` = nmakit's one-call frequentist NMA (figures, league table, ranking, CINeMA-style checks, report); `mp_bayes_nma()` + `mp_write()` + `mp_bayes_figures()` = `nma_15_bayes_armlevel.R` + `nma_15_bayes_figures.R` (parallel, seed-reproducible chains). `make metapipe` installs it, `make metapipe-test` tests it. Nothing in the pipeline depends on it: the scripts stay the reference implementation, and `tests/test_metapipe.py` runs both on the same data and fails if any table, summary or PNG differs (PDFs compared page by page). `R/nmakit.R` is generated from the asset by `tooling/setup/sync_metapipe.sh`
 

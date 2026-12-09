@@ -13,7 +13,8 @@ Analyze extracted data comparing three or more treatments using network meta-ana
 
 - **Bayesian primary**: NICE, WHO, Cochrane guidelines are Bayesian-based; reviewers expect Bayesian NMA
 - **Empirical priors**: Turner et al. and Rhodes et al. priors for different outcome types (OR, HR, MD) are widely accepted — cite directly, no need to justify
-- **Vague priors**: Also acceptable; results will closely match frequentist
+- **Sparse / star-network prior guardrail**: In star-shaped or minimally replicated networks (≤2 replicated comparisons, `df ≤ 2`), vague priors such as `Uniform(0, 2)` severely inflate posterior `τ` and widen credible intervals to the point of masking true effects. Pre-specify an empirical Turner 2015 prior as primary, report vague-prior and frequentist REML models as sensitivity analyses, and verify `max Rhat ≤ 1.05` (increase `NMA_ITER` / `NMA_ADAPT` if convergence warnings trigger)
+- **Vague priors**: Acceptable in dense, well-replicated networks; results will closely match frequentist
 - **SUCRA + rankogram**: Most familiar ranking presentation for reviewers; produced directly from posterior distributions
 - **CINeMA (GRADE for NMA)**: More important than method choice — top reviewer concern after inconsistency and transitivity
 - **Frequentist sensitivity**: Run netmeta once, place in supplement; if results agree (almost always), one sentence establishes robustness

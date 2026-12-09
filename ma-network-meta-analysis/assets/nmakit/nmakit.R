@@ -139,6 +139,52 @@ nma_read <- function(x) {
   out[, colSums(!is.na(out)) > 0, drop = FALSE]
 }
 
+# Complete missing pairwise contrasts for multi-arm contrast-level trials given in standard
+# trial-reference format (k - 1 rows sharing one reference arm, e.g. 3-arm oncology HR RCTs).
+# Uses TE_ab = TE_a0 - TE_b0 and shared-arm variance v0 = 0.5 * min(se_i0^2), which guarantees
+# positive arm variances v_i = se_i0^2 - v0 > 0 (positive-definite covariance for netmeta).
+.complete_multiarm_contrasts <- function(p) {
+  added_rows <- list()
+  notes <- character(0)
+  for (s in unique(p$studlab)) {
+    sub <- p[p$studlab == s, , drop = FALSE]
+    arms <- unique(c(sub$treat1, sub$treat2))
+    k <- length(arms)
+    need_n <- k * (k - 1L) %/% 2L
+    if (k < 3L || nrow(sub) >= need_n) next
+    deg <- vapply(arms, function(a) sum(sub$treat1 == a | sub$treat2 == a), 1L)
+    if (nrow(sub) != k - 1L || sum(deg == nrow(sub)) != 1L) next
+    ref_arm <- arms[deg == nrow(sub)][1]
+    other <- character(nrow(sub)); te0 <- numeric(nrow(sub)); v0_vec <- numeric(nrow(sub))
+    for (r in seq_len(nrow(sub))) {
+      if (sub$treat2[r] == ref_arm) {
+        other[r] <- sub$treat1[r]; te0[r] <- sub$TE[r]
+      } else {
+        other[r] <- sub$treat2[r]; te0[r] <- -sub$TE[r]
+      }
+      v0_vec[r] <- sub$seTE[r]^2
+    }
+    v_ref <- 0.5 * min(v0_vec)
+    n_add <- 0L
+    for (i in seq_len(length(other) - 1L)) {
+      for (j in (i + 1L):length(other)) {
+        se_ij <- sqrt(v0_vec[i] + v0_vec[j] - 2 * v_ref)
+        added_rows[[length(added_rows) + 1L]] <- data.frame(
+          studlab = s, treat1 = other[i], treat2 = other[j],
+          TE = te0[i] - te0[j], seTE = se_ij, stringsAsFactors = FALSE
+        )
+        n_add <- n_add + 1L
+      }
+    }
+    notes <- c(notes, sprintf(
+      "Completed %d implied pairwise contrast(s) for %d-arm trial '%s' (shared reference '%s'; shared-arm variance approximated as 0.5 * min(seTE^2))",
+      n_add, k, s, ref_arm
+    ))
+  }
+  if (length(added_rows)) p <- rbind(p, do.call(rbind, added_rows))
+  list(p = p, issues = notes)
+}
+
 #' Detect format, validate, build netmeta pairwise object.
 nma_prepare <- function(data, cfg = nma_defaults()) {
   d <- nma_read(data)
@@ -198,6 +244,9 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
     sm <- cfg$sm %||% { issues <- c(issues, "sm not given for contrast data; assumed MD. Set sm (e.g. HR, OR) for log-scale effects."); "MD" }
     p <- data.frame(studlab = d$study, treat1 = d$treat1, treat2 = d$treat2, TE = as.numeric(d$te),
                     seTE = as.numeric(d$sete), stringsAsFactors = FALSE)
+    mc <- .complete_multiarm_contrasts(p)
+    p <- mc$p
+    if (length(mc$issues)) issues <- c(issues, mc$issues)
     if ("rob" %in% names(d)) rob <- tapply(d$rob, d$study, function(v) v[1])
   } else {
     d$treatment <- .clean_trt(d$treatment)

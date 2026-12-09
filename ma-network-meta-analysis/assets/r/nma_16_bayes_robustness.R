@@ -48,20 +48,30 @@ set.seed(as.integer(Sys.getenv("NMA_SEED", "20260101")))
 dir.create("tables", showWarnings = FALSE)
 
 fit <- readRDS(sprintf("bayes_fit_%s.rds", tag)); res <- fit$res; net <- fit$net
+map_orig <- function(x) {
+  x <- as.character(x)
+  if (!is.null(fit$id_map) && isTRUE(fit$id_map$changed)) unname(fit$id_map$to_orig[x]) else x
+}
+map_safe <- function(x) {
+  x <- as.character(x)
+  if (!is.null(fit$id_map) && isTRUE(fit$id_map$changed)) unname(fit$id_map$to_safe[x]) else x
+}
 d0 <- read_csv(infile, show_col_types = FALSE)
-trts <- as.character(net$treatments$id)
+trts <- map_orig(net$treatments$id)
 lab <- setNames(trts, trts)
 lf <- Sys.getenv("NMA_LABELS", "")
-if (nzchar(lf) && file.exists(lf)) { L <- read_csv(lf, show_col_types = FALSE); lab[L$treatment] <- L$label }
+if (nzchar(lf) && file.exists(lf)) { L <- read_csv(lf, show_col_types = FALSE); hit <- L$treatment %in% trts; lab[L$treatment[hit]] <- L$label[hit] }
 REF <- Sys.getenv("NMA_REF_TREAT", trts[1])
+REF_SAFE <- map_safe(REF)
 DIRN <- if (tolower(Sys.getenv("NMA_SMALL_VALUES", "undesirable")) == "desirable") -1 else 1
 q3 <- function(x) quantile(x, c(.5, .025, .975), names = FALSE)
 
 # --- posterior draws of every contrast vs REF (log OR), and of tau ------------------
-rel <- relative.effect(res, t1 = REF, preserve.extra = FALSE)
+rel <- relative.effect(res, t1 = REF_SAFE, preserve.extra = FALSE)
 S <- as.matrix(rel$samples)
-S <- S[, grepl("^d\\.", colnames(S)), drop = FALSE]
-colnames(S) <- sub(paste0("^d\\.", REF, "\\."), "", colnames(S))
+pref <- paste0("d.", REF_SAFE, ".")
+S <- S[, startsWith(colnames(S), pref), drop = FALSE]
+colnames(S) <- map_orig(substring(colnames(S), nchar(pref) + 1L))
 tau <- if (res$model$linearModel == "random") as.matrix(res$samples)[, "sd.d"] else rep(0, nrow(S))
 pred <- function(x) x + rnorm(length(x), 0, tau)   # predictive draw for a new trial
 
@@ -145,24 +155,25 @@ inc <- data.frame(model = c("consistency", "UME"),
 # comparisons that node-splitting can test; every other comparison involving a node reached only
 # through one trial (degree-1 in the trial graph) cannot be checked for inconsistency
 splittable <- tryCatch(mtc.nodesplit.comparisons(net), error = function(e) data.frame(t1 = character(), t2 = character()))
-by_trial <- split(as.character(net$data.ab$treatment), net$data.ab$study)
+by_trial <- split(map_orig(net$data.ab$treatment), net$data.ab$study)
 ntrials <- sapply(trts, function(t) sum(sapply(by_trial, function(s) t %in% s)))
 spur <- names(ntrials)[ntrials == 1]
 attr_txt <- sprintf("splittable: %s | nodes informed by a single trial (inconsistency not assessable): %s",
-                    paste(sprintf("%s vs %s", lab[as.character(splittable$t1)], lab[as.character(splittable$t2)]), collapse = "; "),
+                    paste(sprintf("%s vs %s", lab[map_orig(splittable$t1)], lab[map_orig(splittable$t2)]), collapse = "; "),
                     paste(lab[spur], collapse = ", "))
 write_csv(inc, sprintf("tables/bayes_ume_%s.csv", tag))
 writeLines(attr_txt, sprintf("tables/bayes_inconsistency_scope_%s.txt", tag))
 
 # 6. empirical heterogeneity priors as sensitivity models -------------------------------
 write_run <- function(r, newtag) {
-  s <- summary(relative.effect(r, t1 = REF, preserve.extra = FALSE))$summaries$quantiles
+  s <- summary(relative.effect(r, t1 = REF_SAFE, preserve.extra = FALSE))$summaries$quantiles
+  pref <- paste0("d.", REF_SAFE, ".")
   fx <- data.frame(param = rownames(s), lo = s[, "2.5%"], md = s[, "50%"], hi = s[, "97.5%"]) |>
-    filter(grepl("^d\\.", param)) |>
-    mutate(treatment = sub(paste0("^d\\.", REF, "\\."), "", param), OR = exp(md), OR_lo = exp(lo), OR_hi = exp(hi))
+    filter(startsWith(param, pref)) |>
+    mutate(treatment = map_orig(substring(param, nchar(pref) + 1L)), OR = exp(md), OR_lo = exp(lo), OR_hi = exp(hi))
   rp <- rank.probability(r, preferredDirection = DIRN)
   sucra <- apply(rp, 1, function(p) { k <- length(p); sum(cumsum(p)[-k]) / (k - 1) })
-  rkk <- data.frame(treatment = rownames(rp), SUCRA = round(sucra, 3), P_best = round(rp[, 1], 3))
+  rkk <- data.frame(treatment = map_orig(rownames(rp)), SUCRA = round(sucra, 3), P_best = round(rp[, 1], 3))
   write_csv(left_join(fx, rkk, by = "treatment") |> select(treatment, OR, OR_lo, OR_hi, SUCRA, P_best),
             sprintf("tables/bayes_or_vs_ref_%s.csv", newtag))
   write_csv(rkk, sprintf("tables/bayes_sucra_%s.csv", newtag))

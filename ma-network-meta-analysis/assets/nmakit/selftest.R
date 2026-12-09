@@ -102,5 +102,20 @@ check("star network: inconsistency reported as not assessable", st$summary$flags
 check("star network: figures pass QC", all(st$figures$qc$pass))
 check("ranking table has 95% rank interval", all(c("rank_lower", "rank_upper", "ci") %in% names(st$fit$rank$table)))
 
+# 13 multi-arm contrast HR trial given in standard k-1 rows vs shared control (e.g. 3-arm oncology RCT)
+hr3 <- data.frame(
+  study = c("Trial3Arm", "Trial3Arm", "Trial2A", "Trial2B"),
+  treat1 = c("DrugA+Chemo", "DrugB+Chemo", "DrugC+Chemo", "DrugA+Chemo"),
+  treat2 = c("Chemo", "Chemo", "Chemo", "Chemo"),
+  hr = c(0.71, 0.81, 0.60, 0.74),
+  lci = c(0.59, 0.67, 0.49, 0.58),
+  uci = c(0.85, 0.97, 0.73, 0.94)
+)
+p3 <- nma_prepare(hr3, modifyList(nma_defaults(), list(sm = "HR")))
+check("multi-arm contrast: 3rd pairwise contrast completed", nrow(p3$pairwise) == 5 &&
+        any(grepl("Completed 1 implied pairwise contrast", p3$issues)))
+m3 <- run(hr3, sm = "HR", small_values = "desirable", reference = "Chemo", extras = character(0), outdir = file.path(td, "m3"))
+check("multi-arm contrast: nma_run succeeds and passes QC", m3$fit$net$k == 3 && all(m3$figures$qc$pass))
+
 cat(sprintf("\n%d passed, %d failed\n", ok, fail))
 quit(status = if (fail) 1 else 0)
