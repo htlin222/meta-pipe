@@ -25,6 +25,7 @@ Author: AI-assisted meta-analysis pipeline
 
 import argparse
 import csv
+import math
 import re
 import sys
 from pathlib import Path
@@ -267,47 +268,42 @@ def check_cinema_assessment(project_root: Path) -> Tuple[bool, List[str]]:
     return True, issues
 
 
+def diagnostics_issues(path: Path) -> list[str]:
+    if not path.is_file():
+        return [f"Missing fitted-model diagnostics: {path.name}"]
+    with path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        return [f"No diagnostic parameters in {path.name}"]
+    issues, seen = [], set()
+    for row in rows:
+        parameter = (row.get("parameter") or "").strip()
+        if not parameter or parameter in seen:
+            issues.append(f"{path.name}: missing or duplicate parameter {parameter!r}")
+        seen.add(parameter)
+        try:
+            rhat, ess = float(row["rhat"]), float(row["ess"])
+        except (KeyError, TypeError, ValueError):
+            issues.append(f"{path.name}: invalid R-hat or ESS for {parameter}")
+            continue
+        if not (math.isfinite(rhat) and 0 < rhat < 1.05 and math.isfinite(ess) and ess >= 400):
+            issues.append(f"{path.name}: {parameter} failed R-hat < 1.05 and ESS ≥ 400 (R-hat={rhat:g}, ESS={ess:g})")
+    return issues
+
+
 def check_bayesian_convergence(project_root: Path) -> Tuple[bool, List[str]]:
-    """Check Bayesian model convergence diagnostics."""
-    issues = []
-
-    # Check R script for convergence checks
-    r_script = project_root / "06_analysis" / "nma_04_models.R"
-
-    if not r_script.exists():
-        issues.append("⚠️ NMA models script not found")
-        return False, issues
-
-    content = r_script.read_text()
-
-    # Check for convergence diagnostics
-    convergence_checks = [
-        ("gelman.diag", "Gelman-Rubin diagnostic"),
-        ("geweke.diag", "Geweke diagnostic"),
-        ("trace", "Trace plots"),
-        ("autocorr", "Autocorrelation plots"),
-    ]
-
-    missing_checks = []
-    for check_pattern, check_name in convergence_checks:
-        if check_pattern not in content.lower():
-            missing_checks.append(check_name)
-
-    if len(missing_checks) >= 3:
-        issues.append(
-            f"⚠️ Missing convergence diagnostics: {', '.join(missing_checks[:2])}"
-        )
-
-    # Check for sufficient iterations
-    if "n.iter" in content:
-        # Extract iteration count
-        match = re.search(r"n\.iter\s*=\s*(\d+)", content)
-        if match:
-            n_iter = int(match.group(1))
-            if n_iter < 10000:
-                issues.append(f"⚠️ Low MCMC iterations ({n_iter}) - recommend ≥10,000")
-
-    return True, issues
+    """Verify diagnostics reported by fitted models."""
+    analysis = project_root / "06_analysis"
+    tables = analysis / "tables"
+    diagnostics = set(tables.glob("bayes_diagnostics_*.csv"))
+    fits = list(analysis.glob("bayes_fit_*.rds"))
+    diagnostics.update(tables / (fit.stem.replace("bayes_fit_", "bayes_diagnostics_", 1) + ".csv") for fit in fits)
+    if not diagnostics:
+        if (analysis / "nmakit" / "summary.json").is_file() and not (analysis / "nma_04_models.R").exists():
+            return True, ["Bayesian diagnostics do not apply to the frequentist nmakit workflow."]
+        return False, ["No fitted-model diagnostics found."]
+    issues = [issue for path in sorted(diagnostics) for issue in diagnostics_issues(path)]
+    return not issues, issues
 
 
 def check_sensitivity_analysis(project_root: Path) -> Tuple[bool, List[str]]:

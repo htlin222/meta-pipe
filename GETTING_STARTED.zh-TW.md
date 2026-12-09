@@ -93,6 +93,12 @@ uv run --project tooling/python tooling/python/project_status.py \
 
 保留每個 `round-XX` 資料夾。若 PRISMA 計數顯示 `NA`，請核對該輪的 `db_counts.csv` 和 `decisions.csv` 是否齊備。新增 Python 依賴時，請在 `tooling/python/` 內用 `uv add`。
 
+### 驗證投稿資料
+
+完成期刊指定格式的輸出、記錄審閱結果並建立檔案雜湊清單後，執行
+`make check-stage STAGE=10 PROJECT=my-meta-analysis`。未通過的項目會列在
+`09_qa/final_qa_report.md`。[投稿驗證流程](ma-end-to-end/SKILL.md#submission-gate)
+
 ## 4. 試跑範例
 
 [ICI-TNBC 範例](projects/ici-breast-cancer/)有篩選紀錄、分析及稿件。可用範例的計畫書與去重後書目產生篩選指南。

@@ -56,6 +56,8 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
    - Use `scripts/claim_table_check.py`
    - Read from `07_manuscript/03_results.qmd` and `06_analysis/tables/*.csv`
    - Write to `09_qa/claim_table_check.md`
+   - In `result_claims.csv`, set `table_ref` to the source CSV (relative to the manuscript), `source_row` to an exact selector such as `{"outcome":"Mortality","comparison":"A vs B"}`, and `source_columns` to a map such as `{"estimate":"RR","lower":"lo","upper":"hi"}`.
+   - Populate `outcome`, `effect_measure`, `effect_estimate`, and the two bounds in `ci`. Add `comparison` and `time_point` where applicable. Insert `<!-- claim:C01 -->` on its own line before the corresponding Results paragraph. Use one estimate and interval per anchored paragraph.
 7. Run cross-reference check to ensure figures/tables are referenced in manuscript.
    - Use `scripts/crossref_check.py`
    - Read from `07_manuscript/*.qmd` and `06_analysis/figures/`, `06_analysis/tables/`

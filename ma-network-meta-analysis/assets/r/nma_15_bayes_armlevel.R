@@ -128,11 +128,17 @@ N_THIN  <- as.integer(env("NMA_THIN", "10"))
 want_ns <- tag == "main" && lm == "random"
 res <- mtc_run_par(mod, n.adapt = N_ADAPT, n.iter = N_ITER, thin = N_THIN)
 
-gd <- gelman.diag(res$samples)
+gd <- gelman.diag(res$samples, autoburnin = FALSE)
 max_rhat <- max(gd$psrf[, 1], na.rm = TRUE)
 if (is.finite(max_rhat) && max_rhat > 1.05) {
   warning(sprintf("MCMC convergence warning (%s): max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing NMA_ITER / NMA_ADAPT.", tag, max_rhat), call. = FALSE)
 }
+
+diagnostics <- data.frame(parameter = rownames(gd$psrf), rhat = gd$psrf[, 1],
+                          ess = unname(effectiveSize(res$samples)[rownames(gd$psrf)]))
+write_csv(diagnostics, sprintf("tables/bayes_diagnostics_%s.csv", tag))
+writeLines(c(capture.output(sessionInfo()), paste("JAGS", rjags::jags.version())),
+           sprintf("session_info_%s.txt", tag))
 
 sink(sprintf("bayes_summary_%s.txt", tag))
 cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")

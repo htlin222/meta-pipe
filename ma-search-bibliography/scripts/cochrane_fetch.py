@@ -115,6 +115,7 @@ def main() -> None:
 
     entries: List[Dict[str, Any]] = []
     page = args.page
+    ended = False
 
     for _ in range(args.max_pages):
         params = {"q": args.query, "page": page, "per_page": args.per_page}
@@ -123,9 +124,11 @@ def main() -> None:
         data = resp.json()
         page_entries = extract_entries(data)
         if not page_entries:
+            ended = True
             break
         entries.extend(page_entries)
         if len(page_entries) < args.per_page:
+            ended = True
             break
         page += 1
 
@@ -162,6 +165,7 @@ def main() -> None:
         f"page_start: {args.page}",
         f"per_page: {args.per_page}",
         f"max_pages: {args.max_pages}",
+        f"complete: {args.page == 1 and ended and len(bib_entries) == len(entries)}",
     ]
     out_log.write_text("\n".join(log_lines) + "\n")
 

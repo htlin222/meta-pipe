@@ -136,11 +136,13 @@ def main() -> None:
     start = args.start
     total_fetched = 0
     entries: List[Dict[str, Any]] = []
+    ended = False
 
     while True:
         data = fetch_page(api_key, inst_token, auth_token, args.query, start, args.count)
         page_entries = extract_entries(data)
         if not page_entries:
+            ended = True
             break
         entries.extend(page_entries)
         total_fetched += len(page_entries)
@@ -148,6 +150,7 @@ def main() -> None:
         if args.max_records and total_fetched >= args.max_records:
             break
         if len(page_entries) < args.count:
+            ended = True
             break
         start += args.count
 
@@ -184,6 +187,7 @@ def main() -> None:
         f"start: {args.start}",
         f"count: {args.count}",
         f"max_records: {args.max_records or ''}",
+        f"complete: {args.start == 1 and ended and len(bib_entries) == total_fetched}",
     ]
     out_log.write_text("\n".join(log_lines) + "\n")
 

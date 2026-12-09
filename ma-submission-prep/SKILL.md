@@ -1,6 +1,6 @@
 ---
 name: ma-submission-prep
-description: Stage 10 pre-submission preparation for meta-analysis manuscripts. Phase 3 quality refinement (90% to 95-98% readiness), PROSPERO registration, journal-specific materials, cover letters and final checklists. Use after publication QA when the user wants to prepare for or complete journal submission.
+description: Stage 10 submission preparation for meta-analysis manuscripts. Review journal requirements, prepare cover letters and final checklists, and validate the submission snapshot after publication QA.
 ---
 
 # ma-submission-prep
@@ -14,7 +14,7 @@ description: Stage 10 pre-submission preparation for meta-analysis manuscripts. 
 This module provides **human-oriented checklists and templates** for the final 1-2 hours before journal submission. It bridges the gap between automated QA tools (`ma-publication-quality`) and actual submission.
 
 **Scope**: Stage 10 (Pre-Submission) workflows, covering:
-- Phase 3 Quality Refinement (90% → 95-98% readiness)
+- Final manuscript quality refinement
 - PROSPERO registration
 - Journal-specific materials
 - Cover letter templates
@@ -22,14 +22,13 @@ This module provides **human-oriented checklists and templates** for the final 1
 
 ## Inputs
 
-- A rendered manuscript and its supplementary files from Stage 07
-- The completed publication QA report from Stage 09
-- The target journal's submission instructions and author requirements
+- The rendered manuscript and supplements from Stage 07, author statements, and the target journal requirements.
+- The protocol and registration record, finalized analysis, Stage 09 QA, and the artifact manifest.
 
 ## Outputs
 
-- A journal-ready manuscript package with figures, tables and supplements
-- A completed pre-submission checklist and cover letter
+- The requested journal-formatted manuscript, supplements, and cover letter.
+- A current submission QA report and a completed journal checklist.
 
 ---
 
@@ -107,6 +106,10 @@ open ma-submission-prep/references/clinical-implications-guide.md
 
 **Action**: Execute Stage 10 Pre-Submission workflow
 
+Run `make check-stage STAGE=10 PROJECT=<name>` on the sealed submission
+snapshot. The [submission gate procedure](../ma-end-to-end/SKILL.md#submission-gate)
+describes the evidence and review records required for a passing result.
+
 **Step 1**: Start with Quickcard (5 seconds)
 ```bash
 open ma-submission-prep/assets/quickcards/stage10-quickcard.md
@@ -182,6 +185,14 @@ open projects/<project-name>/NEXT_STEPS_*.md
 
 ---
 
+## Validation
+
+Confirm that the Stage 10 check exits successfully for the sealed snapshot.
+Confirm that the target journal's required files match the formats reviewed in
+`09_qa/submission_review.json`.
+Complete the [Stage 10 checklist](assets/checklists/stage10-checklist.md) before
+handing the package to the author.
+
 ## Integration with Other Modules
 
 | Module | Relationship |
@@ -198,16 +209,11 @@ open projects/<project-name>/NEXT_STEPS_*.md
 ```mermaid
 graph TD
     A[Stage 07: Initial Draft Complete] --> B[Phase 3: Quality Refinement]
-    B --> C{Publication Readiness ≥95%?}
-    C -->|No| D[Fix issues, re-run claim audit]
-    D --> B
-    C -->|Yes| E[Stage 10: Pre-Submission Checklist]
-    E --> F[Step 1: PROSPERO Registration]
-    F --> G[Step 2: Update 4 Files]
-    G --> H[Step 3: Final QA Validation]
-    H --> I[Step 4: Final Rendering]
-    I --> J[Step 5: Cover Letter]
-    J --> K[Submit to Journal]
+    B --> C[Render the journal formats]
+    C --> D[Review and seal the submission snapshot]
+    D --> E{Stage 10 checks pass?}
+    E -->|No| B
+    E -->|Yes| F[Complete the journal checklist and cover letter]
 ```
 
 ---
@@ -219,13 +225,6 @@ graph TD
 3. **Evidence-based**: All templates/checklists validated in real projects (early-immuno-timing-nma)
 4. **Journal-specific**: Separate materials for JAMA/Lancet/Nature Medicine
 5. **Progressive disclosure**: Quick start → Checklists → Detailed guides
-
-## Validation
-
-Complete the [Stage 10 checklist](assets/checklists/stage10-checklist.md) and verify the
-rendered package against the target journal's instructions before handing it to the author.
-
----
 
 ## Version History
 

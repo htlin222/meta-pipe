@@ -93,6 +93,13 @@ uv run --project tooling/python tooling/python/project_status.py \
 
 Keep each `round-XX` folder. If a PRISMA count shows `NA`, check that `db_counts.csv` and `decisions.csv` exist for the relevant round. Use `uv add` in `tooling/python/` when adding Python dependencies.
 
+### Validate a submission
+
+After rendering the journal formats, recording the reviews and sealing the
+artifact manifest, run `make check-stage STAGE=10 PROJECT=my-meta-analysis`.
+The report in `09_qa/final_qa_report.md` identifies any unresolved checks.
+[Submission gate procedure](ma-end-to-end/SKILL.md#submission-gate)
+
 ## 4. Try a worked example
 
 The [ICI-TNBC example](projects/ici-breast-cancer/) includes screening records, analyses, and a manuscript. Create a screening guide from its bundled protocol and deduplicated bibliography.

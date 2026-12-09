@@ -33,71 +33,72 @@ from typing import Dict, List, Tuple, Optional
 
 
 def check_prisma_checklist(
-    project_root: Path, analysis_type: str
+    project_root: Path, analysis_type: str, *, require_subitems: bool = False
 ) -> Tuple[int, int, List[str]]:
     """Check PRISMA checklist completion."""
+    name = "prisma_nma_checklist.md" if analysis_type == "nma" else "prisma_checklist.md"
+    candidates = [project_root / directory / name for directory in ("07_manuscript", "09_qa")]
+    path = next((path for path in candidates if path.is_file()), candidates[0])
+    expected = {str(n) for n in range(1, 28)}
     if analysis_type == "nma":
-        checklist_path = project_root / "09_qa" / "prisma_nma_checklist.md"
-        total_items = 32
-    else:
-        checklist_path = project_root / "09_qa" / "prisma_checklist.md"
-        total_items = 27
+        expected.update(f"S{n}" for n in range(1, 6))
+    total = len(expected)
+    if not path.is_file():
+        return 0, total, [f"PRISMA checklist not found: {path}"]
 
-    if not checklist_path.exists():
-        return 0, total_items, [f"PRISMA checklist not found: {checklist_path}"]
-
-    content = checklist_path.read_text()
-    issues = []
-
-    # Count completed ITEMS, not completed CHARACTERS. Counting every tick in
-    # the file sweeps up prose, legends and summary lines, and nothing caps the
-    # result at the number of items -- which is how a 32-item checklist scored
-    # 46/32 (144%) and pushed the overall readiness score above 100%.
-    # A checklist item is a table row that carries a status marker.
-    rows = [ln for ln in content.splitlines() if ln.lstrip().startswith("|")]
-    status = [ln for ln in rows if re.search(r"[✅✓❌⬜⚠️]", ln)]
-
-    # PRISMA's "27 items" (32 with the NMA extension) counts PARENT items, but
-    # a filled checklist lists their sub-items -- 10a/10b, 13a-13f, 16a/16b,
-    # S1-S5. Counting rows therefore yields far more than 32, and with no cap
-    # the component scored 46/32 = 144% and dragged the overall figure past
-    # 100%. Roll sub-items up to their parent: a parent counts as complete only
-    # when every one of its rows is complete.
     parents: dict[str, list[bool]] = {}
-    for ln in status:
-        m = re.match(r"\|[\s*_]*(S?\d+)[a-z]?[\s*_]*\|", ln.lstrip())
-        if not m:
+    identifiers = set()
+    issues = []
+    status_col = location_col = notes_col = None
+    for line in path.read_text().splitlines():
+        if not line.strip().startswith("|"):
             continue
-        parents.setdefault(m.group(1), []).append(bool(re.search(r"[✅✓]", ln)))
+        cells = [value.strip() for value in line.strip().strip("|").split("|")]
+        normalized = [value.casefold() for value in cells]
+        if "status" in normalized:
+            status_col = normalized.index("status")
+            location_col = next((i for i, value in enumerate(normalized) if "location" in value), None)
+            notes_col = next((i for i, value in enumerate(normalized) if value in ("note", "notes", "justification")), None)
+            continue
+        match = re.fullmatch(r"(S?\d+)([a-z]?)", cells[0].strip("*_ "))
+        if not match:
+            continue
+        parent, suffix = match.groups()
+        identifier = parent + suffix
+        if identifier in identifiers:
+            issues.append(f"Duplicate checklist item {identifier}")
+        identifiers.add(identifier)
+        status = cells[status_col].strip().casefold() if status_col is not None and status_col < len(cells) else ""
+        location = cells[location_col] if location_col is not None and location_col < len(cells) else ""
+        notes = cells[notes_col] if notes_col is not None and notes_col < len(cells) else ""
+        if status in {"n/a", "not applicable"}:
+            complete = bool(notes) and not has_placeholder(notes)
+        else:
+            complete = status in {"✅", "✓", "done", "complete", "reported", "[x]"} and bool(location) and not has_placeholder(location)
+        parents.setdefault(parent, []).append(complete)
 
-    if parents:
-        completed = sum(1 for done in parents.values() if all(done))
-        incomplete = sum(1 for done in parents.values() if not all(done))
-        na_count = sum(1 for ln in status if re.search(r"\bN/?A\b", ln))
-        if len(parents) != total_items:
-            issues.append(
-                f"checklist enumerates {len(parents)} parent items across "
-                f"{len(status)} rows; PRISMA expects {total_items}"
-            )
-    else:  # not a numbered table; fall back, but still cap
-        completed = len(re.findall(r"[✅✓]", content))
-        incomplete = len(re.findall(r"[❌⬜]", content))
-        na_count = len(re.findall(r"\bN/?A\b", content))
+    if analysis_type == "nma" and not any(item.startswith("S") for item in parents):
+        expected = {str(n) for n in range(1, 33)}
+    unexpected = parents.keys() - expected
+    if unexpected:
+        issues.append(f"Unexpected PRISMA items: {', '.join(sorted(unexpected))}")
+    missing = expected - parents.keys()
+    incomplete = sorted(item for item in expected & parents.keys() if not all(parents[item]))
+    if missing:
+        issues.append(f"Missing PRISMA items: {', '.join(sorted(missing))}")
+    if incomplete:
+        issues.append(f"Incomplete PRISMA items: {', '.join(incomplete)}")
+    if require_subitems and analysis_type != "nma":
+        subitems = {f"{item}{letter}" for item, letters in {
+            10: "ab", 13: "abcdef", 16: "ab", 20: "abcd", 23: "abcd", 24: "abc",
+        }.items() for letter in letters}
+        if subitems - identifiers:
+            issues.append(f"Missing PRISMA subitems: {', '.join(sorted(subitems - identifiers))}")
+    return sum(all(parents[item]) for item in expected & parents.keys()), total, issues
 
-    if completed > total_items:
-        issues.append(
-            f"checklist marks {completed} complete items but PRISMA has "
-            f"{total_items}; capped at {total_items}"
-        )
-        completed = total_items
 
-    if na_count > 5:
-        issues.append(f"Too many NA items ({na_count}) - review applicability")
-
-    if incomplete > 0:
-        issues.append(f"{incomplete} PRISMA items incomplete")
-
-    return completed, total_items, issues
+def has_placeholder(text: str) -> bool:
+    return bool(re.search(r"\b(?:TBD|TODO|FILL|to be completed|to be added)\b|<[^>]*(?:insert|placeholder)[^>]*>", text, re.I))
 
 
 def check_grade_assessment(project_root: Path) -> Tuple[int, int, List[str]]:
@@ -206,13 +207,15 @@ def check_author_statements(project_root: Path) -> Tuple[int, int, List[str]]:
         "Data Availability",
     ]
 
+    headings = re.split(r"^#{1,6}\s+(.+?)\s*$", content, flags=re.M)
+    sections = {key.casefold(): value.strip() for key, value in zip(headings[1::2], headings[2::2])}
     for section in required_sections:
-        if section not in content:
+        if not sections.get(section.casefold()):
             issues.append(f"Missing section: {section}")
             score -= 2.5
 
     # Check for boilerplate text (not filled in)
-    if any(t in content for t in ("[TBD]", "TODO", "FILL", "to be completed", "[to be")):
+    if has_placeholder(content):
         issues.append("Contains placeholder text - needs completion")
         score -= 3
 
@@ -464,7 +467,7 @@ def calculate_readiness_score(project_root: Path, verbose: bool = False) -> Dict
     # Assign grade
     percentage = (results["total_score"] / results["total_possible"]) * 100
     if percentage >= 95:
-        results["grade"] = "Ready to Submit ✅"
+        results["grade"] = "High checklist coverage — submission gate required"
     elif percentage >= 85:
         results["grade"] = "Almost Ready ⚠️"
     elif percentage >= 70:
@@ -530,7 +533,7 @@ def format_report(results: Dict, verbose: bool = False) -> str:
             lines.append("")
 
     if not priority_count:
-        lines.append("✅ All components meet quality thresholds!")
+        lines.append("Checklist scoring complete. Run the Stage 10 submission gate.")
 
     # Interpretation guide
     lines.extend(
@@ -539,7 +542,7 @@ def format_report(results: Dict, verbose: bool = False) -> str:
             "",
             "## 📊 Interpretation",
             "",
-            "- **≥95%**: Ready to submit to target journal",
+            "- **≥95%**: High checklist coverage. Run the Stage 10 submission gate.",
             "- **85-94%**: Almost ready - address flagged issues (1-2 days)",
             "- **70-84%**: Needs work - systematic improvements needed (3-5 days)",
             "- **<70%**: Major gaps - review pipeline completion",

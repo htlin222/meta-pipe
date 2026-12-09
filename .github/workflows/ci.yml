@@ -26,7 +26,7 @@ jobs:
         run: |
           uv lock --check --project tooling/python
           if test -f renv.lock; then
-            Rscript -e 'install.packages("renv"); renv::restore(prompt = FALSE); stopifnot(isTRUE(renv::status()$synchronized))'
+            Rscript -e 'install.packages("renv"); renv::restore(prompt = FALSE); stopifnot(isTRUE(renv::status()[["synchronized"]]))'
           fi
       - name: Verify skills and screening CLI
         run: |

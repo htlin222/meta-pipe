@@ -84,6 +84,15 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     d <- if (is.character(data)) utils::read.csv(data, stringsAsFactors = FALSE, check.names = FALSE) else as.data.frame(data)
     miss <- setdiff(c("study", "treatment", "event", "n"), names(d))
     if (length(miss)) stop("data needs columns study, treatment, event, n; missing: ", paste(miss, collapse = ", "), call. = FALSE)
+    if (!nrow(d) || anyNA(d[c("study", "treatment", "event", "n")]) ||
+        any(!nzchar(trimws(d$study))) || any(!nzchar(trimws(d$treatment))) ||
+        anyDuplicated(d[c("study", "treatment")])) {
+      stop("Each study/treatment arm must be present and unique. Resolve duplicate nodes before fitting.")
+    }
+    if (!is.numeric(d$event) || !is.numeric(d$n) || any(!is.finite(c(d$event, d$n))) ||
+        any(d$event < 0 | d$n <= 0 | d$event > d$n | d$event %% 1 != 0 | d$n %% 1 != 0)) {
+      stop("Arm counts must be finite integers with 0 <= event <= n and n > 0.")
+    }
     id_map <- .gemtc_id_map(d$treatment)
     dat <- data.frame(study = d$study, treatment = unname(id_map$to_safe[as.character(d$treatment)]),
                       responders = d$event, sampleSize = d$n)
@@ -105,7 +114,7 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     }
     res <- mtc_run_par(mod, n.adapt = n_adapt, n.iter = n_iter, thin = thin, parallel = parallel)
 
-    gd <- coda::gelman.diag(res$samples)
+    gd <- coda::gelman.diag(res$samples, autoburnin = FALSE)
     max_rhat <- max(gd$psrf[, 1], na.rm = TRUE)
     if (is.finite(max_rhat) && max_rhat > 1.05) {
       warning(sprintf("MCMC convergence warning: max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing n_iter / n_adapt.", max_rhat), call. = FALSE)
@@ -167,7 +176,7 @@ print.mp_bayes <- function(x, ...) {
   s <- x$settings
   cat(sprintf("Bayesian arm-level NMA (%s effects, prior %s): %d treatments, reference %s\n",
               s$model, if (s$model == "fixed") "none" else s$prior, nrow(x$sucra), x$reference))
-  psrf <- coda::gelman.diag(x$fit$samples)$mpsrf
+  psrf <- coda::gelman.diag(x$fit$samples, autoburnin = FALSE)$mpsrf
   cat(sprintf("Convergence: multivariate PSRF %.3f%s\n\n", psrf, if (psrf > 1.05) "  (check: > 1.05)" else ""))
   tab <- x$or_vs_ref
   out <- data.frame(Treatment = x$labels[tab$treatment],
@@ -185,6 +194,12 @@ mp_write <- function(x, dir = ".", tag = "main") {
   .need("readr")
   dir.create(file.path(dir, "tables"), recursive = TRUE, showWarnings = FALSE)
   writeLines(x$summary_text, file.path(dir, sprintf("bayes_summary_%s.txt", tag)))
+  gd <- coda::gelman.diag(x$fit$samples, autoburnin = FALSE)
+  diagnostics <- data.frame(parameter = rownames(gd$psrf), rhat = gd$psrf[, 1],
+                            ess = unname(coda::effectiveSize(x$fit$samples)[rownames(gd$psrf)]))
+  readr::write_csv(diagnostics, file.path(dir, "tables", sprintf("bayes_diagnostics_%s.csv", tag)))
+  writeLines(c(utils::capture.output(utils::sessionInfo()), paste("JAGS", rjags::jags.version())),
+             file.path(dir, sprintf("session_info_%s.txt", tag)))
   readr::write_csv(x$sucra, file.path(dir, "tables", sprintf("bayes_sucra_%s.csv", tag)))
   readr::write_csv(x$or_vs_ref, file.path(dir, "tables", sprintf("bayes_or_vs_ref_%s.csv", tag)))
   utils::write.csv(x$league, file.path(dir, "tables", sprintf("bayes_league_%s.csv", tag)))

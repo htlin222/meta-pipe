@@ -17,70 +17,70 @@
 
 ## Title
 
-| # | Item | Description | Pipeline Output |
-|---|------|-------------|-----------------|
-| 1 | Title | Identify the report as a systematic review incorporating a network meta-analysis | 07_manuscript/00_abstract.qmd |
+| # | Item | Description | Pipeline Output | Status | Manuscript Location | Notes |
+|---|------|-------------|-----------------|--------|---------------------|-------|
+| 1 | Title | Identify the report as a systematic review incorporating a network meta-analysis | 07_manuscript/00_abstract.qmd |  |  |  |
 
 ## Abstract
 
-| # | Item | Description | Pipeline Output |
-|---|------|-------------|-----------------|
-| 2 | Structured abstract | Include: background, methods (including data sources, eligibility, NMA methods), results (treatments compared, rankings), conclusions | 07_manuscript/00_abstract.qmd |
+| # | Item | Description | Pipeline Output | Status | Manuscript Location | Notes |
+|---|------|-------------|-----------------|--------|---------------------|-------|
+| 2 | Structured abstract | Include: background, methods (including data sources, eligibility, NMA methods), results (treatments compared, rankings), conclusions | 07_manuscript/00_abstract.qmd |  |  |  |
 
 ## Introduction
 
-| # | Item | Description | Pipeline Output |
-|---|------|-------------|-----------------|
-| 3 | Rationale | Describe why comparing multiple treatments is important | 07_manuscript/01_introduction.qmd |
-| 4 | Objectives | State PICO with all treatments of interest | 01_protocol/pico.yaml |
+| # | Item | Description | Pipeline Output | Status | Manuscript Location | Notes |
+|---|------|-------------|-----------------|--------|---------------------|-------|
+| 3 | Rationale | Describe why comparing multiple treatments is important | 07_manuscript/01_introduction.qmd |  |  |  |
+| 4 | Objectives | State PICO with all treatments of interest | 01_protocol/pico.yaml |  |  |  |
 
 ## Methods
 
-| # | Item | Description | Pipeline Output |
-|---|------|-------------|-----------------|
-| 5 | Protocol | PROSPERO registration; state if protocol was published | 01_protocol/prospero_registration.md |
-| 6 | Eligibility | Inclusion/exclusion criteria including study designs | 01_protocol/eligibility.md |
-| 7 | Information sources | Databases searched with dates | 02_search/round-01/search_audit.json |
-| 8 | Search | Full search strategy for at least one database | 02_search/round-01/queries.txt |
-| 9 | Study selection | Screening process, number of reviewers | 03_screening/round-01/agreement.md |
-| 10 | Data collection | Data extraction process, forms used | 05_extraction/data-dictionary.md |
-| 11 | Data items | Variables extracted per study | 05_extraction/data-dictionary.md |
-| 12 | Risk of bias | Tool used (RoB 2, ROBINS-I), assessment process | 05_extraction/round-01/quality_rob2.csv |
-| 13 | Summary measures | Effect measures (RR, OR, MD, SMD) | 06_analysis/nma_04_models.R |
-| 14 | **[NMA] Methods of analysis** | Describe NMA method (frequentist/Bayesian), software, model (fixed/random), tau² estimator | 06_analysis/nma_04_models.R |
-| 15 | **[NMA] Assessment of transitivity** | How transitivity was assessed across comparisons | 06_analysis/nma_05_inconsistency.R |
-| 16 | **[NMA] Assessment of consistency** | Methods to evaluate consistency (node-splitting, design decomposition) | 06_analysis/nma_05_inconsistency.R |
-| 17 | Risk of bias across studies | Methods for assessing publication bias | 06_analysis/nma_08_funnel.R |
-| 18 | Additional analyses | Sensitivity, subgroup, meta-regression plans | 06_analysis/nma_09_sensitivity.R |
+| # | Item | Description | Pipeline Output | Status | Manuscript Location | Notes |
+|---|------|-------------|-----------------|--------|---------------------|-------|
+| 5 | Protocol | PROSPERO registration; state if protocol was published | 01_protocol/prospero_registration.md |  |  |  |
+| 6 | Eligibility | Inclusion/exclusion criteria including study designs | 01_protocol/eligibility.md |  |  |  |
+| 7 | Information sources | Databases searched with dates | 02_search/round-01/search_audit.json |  |  |  |
+| 8 | Search | Full search strategy for at least one database | 02_search/round-01/queries.txt |  |  |  |
+| 9 | Study selection | Screening process, number of reviewers | 03_screening/round-01/agreement.md |  |  |  |
+| 10 | Data collection | Data extraction process, forms used | 05_extraction/data-dictionary.md |  |  |  |
+| 11 | Data items | Variables extracted per study | 05_extraction/data-dictionary.md |  |  |  |
+| 12 | Risk of bias | Tool used (RoB 2, ROBINS-I), assessment process | 05_extraction/round-01/quality_rob2.csv |  |  |  |
+| 13 | Summary measures | Effect measures (RR, OR, MD, SMD) | 06_analysis/nma_04_models.R |  |  |  |
+| 14 | **[NMA] Methods of analysis** | Describe NMA method (frequentist/Bayesian), software, model (fixed/random), tau² estimator | 06_analysis/nma_04_models.R |  |  |  |
+| 15 | **[NMA] Assessment of transitivity** | How transitivity was assessed across comparisons | 06_analysis/nma_05_inconsistency.R |  |  |  |
+| 16 | **[NMA] Assessment of consistency** | Methods to evaluate consistency (node-splitting, design decomposition) | 06_analysis/nma_05_inconsistency.R |  |  |  |
+| 17 | Risk of bias across studies | Methods for assessing publication bias | 06_analysis/nma_08_funnel.R |  |  |  |
+| 18 | Additional analyses | Sensitivity, subgroup, meta-regression plans | 06_analysis/nma_09_sensitivity.R |  |  |  |
 
 ## Results
 
-| # | Item | Description | Pipeline Output |
-|---|------|-------------|-----------------|
-| 19 | Study selection | PRISMA flow diagram with NMA-specific counts | 07_manuscript/prisma_flow.svg |
-| 20 | Study characteristics | Table of included studies with treatments compared | 07_manuscript/study_characteristics.md |
-| 21 | Risk of bias within studies | RoB summary across studies | 06_analysis/figures/ |
-| 22 | **[NMA] Network geometry** | Network graph showing treatments and connections | 06_analysis/figures/network_graph.png |
-| 23 | Results of individual studies | Effect estimates from each study | 06_analysis/nma_prepared_data.csv |
-| 24 | Synthesis of results | NMA results: league table, forest plots | 06_analysis/tables/nma_league_table.csv |
-| 25 | **[NMA] Exploration of inconsistency** | Results of consistency assessment | 06_analysis/nma_inconsistency_report.txt |
-| 26 | Risk of bias across studies | Funnel plot results | 06_analysis/figures/nma_funnel.png |
-| 27 | Additional analyses | Sensitivity analysis results, leave-one-out | 06_analysis/nma_sensitivity_report.txt |
-| 28 | **[NMA] Treatment rankings** | P-scores or SUCRA with uncertainty | 06_analysis/tables/nma_rankings.csv |
+| # | Item | Description | Pipeline Output | Status | Manuscript Location | Notes |
+|---|------|-------------|-----------------|--------|---------------------|-------|
+| 19 | Study selection | PRISMA flow diagram with NMA-specific counts | 07_manuscript/prisma_flow.svg |  |  |  |
+| 20 | Study characteristics | Table of included studies with treatments compared | 07_manuscript/study_characteristics.md |  |  |  |
+| 21 | Risk of bias within studies | RoB summary across studies | 06_analysis/figures/ |  |  |  |
+| 22 | **[NMA] Network geometry** | Network graph showing treatments and connections | 06_analysis/figures/network_graph.png |  |  |  |
+| 23 | Results of individual studies | Effect estimates from each study | 06_analysis/nma_prepared_data.csv |  |  |  |
+| 24 | Synthesis of results | NMA results: league table, forest plots | 06_analysis/tables/nma_league_table.csv |  |  |  |
+| 25 | **[NMA] Exploration of inconsistency** | Results of consistency assessment | 06_analysis/nma_inconsistency_report.txt |  |  |  |
+| 26 | Risk of bias across studies | Funnel plot results | 06_analysis/figures/nma_funnel.png |  |  |  |
+| 27 | Additional analyses | Sensitivity analysis results, leave-one-out | 06_analysis/nma_sensitivity_report.txt |  |  |  |
+| 28 | **[NMA] Treatment rankings** | P-scores or SUCRA with uncertainty | 06_analysis/tables/nma_rankings.csv |  |  |  |
 
 ## Discussion
 
-| # | Item | Description | Pipeline Output |
-|---|------|-------------|-----------------|
-| 29 | Summary of evidence | Key findings with GRADE certainty | 08_reviews/grade_summary.md |
-| 30 | Limitations | Study and review level, including NMA assumptions | 07_manuscript/04_discussion.qmd |
-| 31 | Conclusions | Clinical implications for treatment selection | 07_manuscript/04_discussion.qmd |
+| # | Item | Description | Pipeline Output | Status | Manuscript Location | Notes |
+|---|------|-------------|-----------------|--------|---------------------|-------|
+| 29 | Summary of evidence | Key findings with GRADE certainty | 08_reviews/grade_summary.md |  |  |  |
+| 30 | Limitations | Study and review level, including NMA assumptions | 07_manuscript/04_discussion.qmd |  |  |  |
+| 31 | Conclusions | Clinical implications for treatment selection | 07_manuscript/04_discussion.qmd |  |  |  |
 
 ## Funding
 
-| # | Item | Description | Pipeline Output |
-|---|------|-------------|-----------------|
-| 32 | Funding | Sources of support, role of funders | 07_manuscript/ |
+| # | Item | Description | Pipeline Output | Status | Manuscript Location | Notes |
+|---|------|-------------|-----------------|--------|---------------------|-------|
+| 32 | Funding | Sources of support, role of funders | 07_manuscript/ |  |  |  |
 
 ---
 

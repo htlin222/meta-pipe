@@ -104,7 +104,7 @@ the full text to confirm eligibility. This step catches issues not visible at th
      --out projects/<project-name>/04_fulltext/ft_agreement.md
    ```
 
-4. Resolve conflicts (if any) — update `FT_Final_Decision` and `FT_Exclusion_Code` columns.
+4. Retry reviewer errors. For disagreements or unclear decisions, record the human decision, evidence, and any exclusion code in `FT_Adjudicated_Decision`, `FT_Adjudication_Reason`, and `FT_Adjudication_Code`. Re-run one reviewer command to materialize the final decisions. For older CSVs, migrate documented resolutions before re-running.
 
 5. Only studies with `FT_Final_Decision = include` proceed to Stage 05 (data extraction).
 
@@ -116,11 +116,14 @@ the full text to confirm eligibility. This step catches issues not visible at th
 | `title` | Study title |
 | `doi` | Digital Object Identifier |
 | `pmid` | PubMed ID |
-| `FT_Reviewer1_Decision` | include / exclude |
+| `FT_Reviewer1_Decision` | include / exclude / unclear / error |
 | `FT_Reviewer1_Reason` | Reason with exclusion code reference |
-| `FT_Reviewer2_Decision` | include / exclude |
+| `FT_Reviewer2_Decision` | include / exclude / unclear / error |
 | `FT_Reviewer2_Reason` | Reason with exclusion code reference |
-| `FT_Final_Decision` | include / exclude (resolved) |
+| `FT_Adjudicated_Decision` | include / exclude after documented adjudication |
+| `FT_Adjudication_Reason` | Verification and source location |
+| `FT_Adjudication_Code` | Required for adjudicated exclusions |
+| `FT_Final_Decision` | include / exclude / pending / not_retrieved |
 | `FT_Exclusion_Code` | Exclusion code (P1, S2, etc.) or NONE |
 
 ### Exclusion Codes

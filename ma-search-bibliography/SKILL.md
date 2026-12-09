@@ -31,7 +31,7 @@ Run reproducible database searches, capture the search strategy, and produce ver
    - Use `scripts/pubmed_fetch.py` (L105-155: fetch_pubmed_records function)
    - Use `scripts/scopus_fetch.py` for Scopus API
 4. Use `uv tool` for any one-off CLI utilities (do not install them globally).
-5. **Always search PubMed + Scopus as the mandatory minimum** (PRISMA requires ≥2 databases). Optionally extend to Embase and Cochrane if defined in the protocol.
+5. **Always search PubMed + Scopus as the mandatory minimum** (the pipeline minimum). Optionally extend to Embase and Cochrane if defined in the protocol.
 6. Export results to `.bib` and record the run date, database, and query hash in `log.md`.
    - Use `scripts/pubmed_fetch.py` (L54-103: build_bib_entry function)
    - Write to `02_search/round-01/results.bib`

@@ -38,6 +38,9 @@ def main() -> None:
 
     root = Path(args.root).resolve()
     round_dir = root / "02_search" / args.round
+    existing = ("results.bib", "scopus.bib", "embase.bib", "cochrane.bib", "dedupe.bib", "search_audit.json")
+    if any((round_dir / name).exists() for name in existing):
+        raise SystemExit(f"Search outputs already exist for {args.round}; preserve the round and use a new round for updates")
     round_dir.mkdir(parents=True, exist_ok=True)
 
     pico_path = Path(args.pico) if args.pico else root / "01_protocol" / "pico.yaml"
@@ -74,6 +77,7 @@ def main() -> None:
     )
 
     bibs = [pubmed_bib]
+    sources = ["pubmed"]
 
     if not args.skip_scopus:
         scopus_bib = round_dir / "scopus.bib"
@@ -89,9 +93,11 @@ def main() -> None:
                 str(scopus_bib),
                 "--out-log",
                 str(round_dir / "scopus.log"),
+                "--strict-cap",
             ]
         )
         bibs.append(scopus_bib)
+        sources.append("scopus")
 
     if not args.skip_embase:
         embase_bib = round_dir / "embase.bib"
@@ -110,6 +116,7 @@ def main() -> None:
             ]
         )
         bibs.append(embase_bib)
+        sources.append("embase")
 
     if not args.skip_cochrane:
         cochrane_bib = round_dir / "cochrane.bib"
@@ -128,6 +135,7 @@ def main() -> None:
             ]
         )
         bibs.append(cochrane_bib)
+        sources.append("cochrane")
 
     if not args.skip_zotero:
         collection_key = args.zotero_collection_key or os.getenv("ZOTERO_COLLECTION_KEY")
@@ -153,6 +161,15 @@ def main() -> None:
             ]
             run(cmd)
             bibs.append(zotero_bib)
+            sources.append("zotero")
+
+    audit_command = [
+        sys.executable, str(Path(__file__).with_name("search_audit.py")),
+        "--root", str(root), "--round", args.round, "--queries", str(queries_path),
+    ]
+    for source in sources:
+        audit_command.extend(["--source", source])
+    run(audit_command)
 
     dedupe_cmd = [
         sys.executable,
@@ -165,8 +182,9 @@ def main() -> None:
         str(round_dir / "dedupe.log"),
     ]
     for bib in bibs:
-        if bib.exists():
-            dedupe_cmd.extend(["--in-bib", str(bib)])
+        if not bib.is_file():
+            raise SystemExit(f"Missing selected search export: {bib}")
+        dedupe_cmd.extend(["--in-bib", str(bib)])
     run(dedupe_cmd)
 
     run(
@@ -191,16 +209,7 @@ def main() -> None:
         ]
     )
 
-    run(
-        [
-            sys.executable,
-            str(Path(__file__).resolve().parent / "search_audit.py"),
-            "--root",
-            str(root),
-            "--round",
-            args.round,
-        ]
-    )
+
 
 
 def read_query(path: Path, section: str) -> str:

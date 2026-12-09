@@ -133,17 +133,19 @@ def main() -> None:
 
     start = args.start
     total_fetched = 0
-    total_available = 0
+    total_available = None
     entries: List[Dict[str, Any]] = []
 
     while True:
         data = fetch_page(api_key, inst_token, args.query, start, args.count, args.fields)
         search_results = data.get("search-results", {})
-        if total_available == 0:
+        if total_available is None:
             try:
-                total_available = int(search_results.get("opensearch:totalResults", 0))
-            except (TypeError, ValueError):
-                total_available = 0
+                total_available = int(search_results["opensearch:totalResults"])
+            except (KeyError, TypeError, ValueError):
+                raise SystemExit("Scopus response did not contain a valid hit total") from None
+            if total_available == 0:
+                break
             if total_available:
                 target = min(total_available, args.max_records or total_available)
                 print(
@@ -207,6 +209,7 @@ def main() -> None:
         f"total_available: {total_available}",
         f"retrieved: {total_fetched}",
         f"cap_hit: {cap_hit}",
+        f"complete: {args.start == 0 and not cap_hit and len(bib_entries) == total_available}",
         f"start: {args.start}",
         f"count: {args.count}",
         f"max_records: {args.max_records or ''}",
@@ -214,10 +217,11 @@ def main() -> None:
     ]
     out_log.write_text("\n".join(log_lines) + "\n")
 
-    if cap_hit and args.strict_cap:
+    complete = args.start == 0 and not cap_hit and len(bib_entries) == total_available
+    if not complete and args.strict_cap:
         raise SystemExit(
-            f"--strict-cap: Scopus returned {total_available} results but "
-            f"--max-records={args.max_records} truncated the response."
+            f"Incomplete Scopus retrieval: {len(bib_entries)} of {total_available} "
+            f"records exported (start={args.start}, max_records={args.max_records})."
         )
 
 

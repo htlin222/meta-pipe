@@ -5,10 +5,10 @@
 #
 # Usage:
 #   bash tooling/hooks/check-stage.sh [--project NAME] STAGE [STAGE...]
-#   STAGE: 01|protocol 02|search 03|screening 04|fulltext 05|extraction
-#          06|analysis 07|manuscript 08|grade|review 09|qa   (unknown names are ignored)
+#   STAGE: 01|protocol 02|search 03|screening 04|fulltext 04b|eligibility 05|extraction
+#          06|analysis 07|manuscript 08|grade|review 09|qa 10|submission
 #
-# Exit 0 = all required artifacts present (or no project to check);
+# Exit 0 = all requested stage checks passed;
 # exit 2 = something is missing (the message says what). Exit 2 is what Claude
 # Code task hooks read as "reject and send feedback"; other callers treat any
 # non-zero exit as failure.
@@ -19,7 +19,12 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 project=""; stages=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --project) project="${2:-}"; shift 2 ;;
+    --project)
+      if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+        echo "Missing project name after --project" >&2
+        exit 2
+      fi
+      project="$2"; shift 2 ;;
     -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) stages+=("$1"); shift ;;
   esac
@@ -28,10 +33,18 @@ if [ -z "$project" ]; then
   project="$(ls -td "$REPO"/projects/*/ 2>/dev/null | grep -v '/legacy/$' | head -1 | xargs -I{} basename {})"
 fi
 P="$REPO/projects/$project"
-{ [ -n "$project" ] && [ -d "$P" ]; } || exit 0
+if [ -z "$project" ] || [ ! -d "$P" ]; then
+  echo "Project not found: ${project:-<none>}" >&2
+  exit 2
+fi
+if [ "${#stages[@]}" -eq 0 ]; then
+  echo "Specify a stage (01–10)" >&2
+  exit 2
+fi
 
 need() {  # need <kind f|d> <relative path> <why>
-  local test="-$1"
+  local test="-s"
+  if [ "$1" = d ]; then test="-d"; fi
   if ! [ $test "$P/$2" ]; then
     echo "Stage incomplete ($project): $2 not found. $3"
     exit 2
@@ -45,13 +58,22 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
     02|search)     need f 02_search/round-01/dedupe.bib "Deduplicated bibliography required." ;;
     03|screening)  need f 03_screening/round-01/decisions.csv "Screening decisions required." ;;
     04|fulltext)   need f 04_fulltext/manifest.csv "PDF manifest required." ;;
-    05|extraction) need f 05_extraction/round-01/extraction.csv "Extraction data required." ;;
+    04b|eligibility)
+                   uv run --project "$REPO/tooling/python" --locked \
+                     "$REPO/ma-end-to-end/scripts/validate_stage_transition.py" --root "$P" \
+                     --from-stage 04 --to-stage 04b --out 09_qa/fulltext_transition_report.md || exit $? ;;
+    05|extraction) if [ ! -s "$P/05_extraction/extraction.csv" ]; then
+                     need f 05_extraction/round-01/extraction.csv "Extraction data required."
+                   fi ;;
     06|analysis|meta-analysis)
                    need d 06_analysis/figures "Analysis figures required."
                    need d 06_analysis/tables "Analysis tables required." ;;
     07|manuscript) need f 07_manuscript/index.qmd "Manuscript required." ;;
     08|grade|review) need f 08_reviews/grade_summary.csv "GRADE assessment required." ;;
     09|qa)         need f 09_qa/pipeline-checklist.md "PRISMA checklist required." ;;
+    10|submission) uv run --project "$REPO/tooling/python" --locked \
+                     "$REPO/ma-end-to-end/scripts/final_qa_report.py" --root "$P" || exit $? ;;
+    *)             echo "Unknown stage: $s" >&2; exit 2 ;;
   esac
 done
 exit 0

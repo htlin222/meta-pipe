@@ -12,7 +12,7 @@ from pathlib import Path
 def parse_count(path: Path) -> int | None:
     if not path.exists():
         return None
-    pattern = re.compile(r"^(count|retrieved)\s*:\s*(\d+)")
+    pattern = re.compile(r"^(count|retrieved|fetched_entries)\s*:\s*(\d+)")
     for line in path.read_text().splitlines():
         match = pattern.match(line.strip())
         if match:
@@ -37,6 +37,7 @@ def main() -> None:
         "embase": round_dir / "embase.log",
         "cochrane": round_dir / "cochrane.log",
         "ctgov": round_dir / "ctgov_log.txt",
+        "zotero": round_dir / "zotero.log",
     }
 
     rows = []

@@ -64,7 +64,8 @@ def validate(
     for field in critical_fields:
         col = _find_column(headers, field)
         if not col:
-            continue  # field not in CSV — skip silently
+            issues.append(f"Missing required column '{field}'")
+            continue
         for i, row in enumerate(rows, 1):
             if _is_missing(row.get(col, "")):
                 sid = _get_study_label(row, headers, i)
