@@ -109,7 +109,10 @@ def fetch_unpaywall(
 
             if resp.status_code == 429:
                 # Rate limit - wait longer and retry
-                wait_time = (attempt + 1) * 2
+                retry_after = resp.headers.get("Retry-After", "")
+                wait_time = int(retry_after) if retry_after.isdecimal() else (attempt + 1) * 2
+                if attempt + 1 == max_retries or wait_time > 60:
+                    return {"doi": doi, "error": "rate_limited", "error_detail": "HTTP 429"}
                 print(
                     f"  Rate limited for DOI {doi}, waiting {wait_time}s...",
                     file=sys.stderr,
@@ -233,14 +236,18 @@ def main() -> None:
 
     print(f"Processing {len(targets)} DOIs from {args.in_bib}...", file=sys.stderr)
 
+    lookup_cache = {}
     for idx, entry in enumerate(targets, start=1):
         print(
             f"  [{idx}/{len(targets)}] {entry['doi'][:40]}...", end=" ", file=sys.stderr
         )
 
-        payload = fetch_unpaywall(
-            args.api_base, entry["doi"], email, max_retries=args.max_retries
-        )
+        key = entry["doi"].strip().casefold()
+        payload = lookup_cache.get(key)
+        if payload is None:
+            payload = fetch_unpaywall(args.api_base, entry["doi"], email, max_retries=args.max_retries)
+            if not payload.get("error"):
+                lookup_cache[key] = payload
         payloads.append(payload)
         rows.append(extract_row(entry, payload))
 

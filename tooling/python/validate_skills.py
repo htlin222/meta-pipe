@@ -27,6 +27,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 # --- Constants ---
 
@@ -200,6 +201,34 @@ def validate_pipeline_context(
     return errors
 
 
+LOCAL_LINK_RE = re.compile(r"(?<!!)\[[^\]\n]+\]\(([^\s()]+)\)")
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+
+
+def check_local_links(path: Path, root: Path) -> list[str]:
+    """Check explicit local Markdown links, skipping fenced examples."""
+    issues = []
+    fence = ""
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        marker = FENCE_RE.match(line)
+        if marker:
+            if not fence:
+                fence = marker[1]
+            elif marker[1].startswith(fence) and not line[marker.end():].strip():
+                fence = ""
+            continue
+        if fence:
+            continue
+        for target in LOCAL_LINK_RE.findall(line):
+            if target.startswith(("<", "{", "$", "/")):
+                continue
+            link = urlsplit(target)
+            if not link.scheme and not link.netloc and link.path:
+                if not (path.parent / unquote(link.path)).exists():
+                    issues.append(f"{path.relative_to(root)}:{number}: missing link target {target}")
+    return issues
+
+
 # --- Main ---
 
 
@@ -273,6 +302,7 @@ def main() -> None:
     parser.add_argument(
         "--check", action="store_true", default=True, help="Check mode (default)"
     )
+    parser.add_argument("--check-links", action="store_true", help="Check local links in skills and reference guides")
     parser.add_argument("--out-md", help="Output markdown report")
     args = parser.parse_args()
 
@@ -313,7 +343,21 @@ def main() -> None:
         out.write_text(build_report(results, total))
         print(f"Report: {out}")
 
-    if total_errors > 0:
+    link_errors = []
+    if args.check_links:
+        docs = [
+            *(root / name for name in ("AGENTS.md", "README.md", "GETTING_STARTED.md")),
+            *root.glob("ma-*/SKILL.md"),
+            *root.glob("ma-*/references/**/*.md"),
+        ]
+        for doc in sorted(docs):
+            if doc.is_file():
+                link_errors.extend(check_local_links(doc, root))
+        for error in link_errors:
+            print(f"  {error}")
+        print(f"Local Markdown links: {len(link_errors)} missing targets")
+
+    if total_errors or link_errors:
         raise SystemExit(1)
 
 

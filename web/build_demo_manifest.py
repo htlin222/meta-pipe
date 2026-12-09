@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import csv as _csv
 import json
+import re
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,6 +45,11 @@ def read_text(path: Path, max_chars: int = 2400) -> str:
     if not path.exists():
         return ""
     text = path.read_text(encoding="utf-8", errors="replace").strip()
+    text = re.sub(
+        r"(?m)^(\*\*Source\*\*: `)/[^\r\n`]+/([^/\r\n`]+)(`)$",
+        r"\1\2\3",
+        text,
+    )
     if len(text) > max_chars:
         text = text[:max_chars].rstrip() + "\n\n[... truncated for demo ...]"
     return text

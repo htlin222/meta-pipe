@@ -138,6 +138,10 @@ O1/O2 (outcomes), T1/T2 (time), L1 (language), D1 (duplicate).
 - All exclusions must have a documented reason and code
 - `FT_Exclusion_Code` feeds directly into PRISMA flow diagram item 16
 
+Generate the full-text guide with
+`uv run --project tooling/python tooling/python/generate_quickstart_guide.py --project <name> --stage fulltext`.
+Retrieval counts come from finalized include, maybe and exclude decisions.
+
 ## Validation
 
 - Ensure every included record has a matching full-text file or a documented reason for absence.

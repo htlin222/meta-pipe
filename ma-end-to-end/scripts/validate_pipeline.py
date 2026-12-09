@@ -22,11 +22,7 @@ _TOOLING = Path(__file__).resolve().parents[2] / "tooling" / "python"
 if str(_TOOLING) not in sys.path:
     sys.path.insert(0, str(_TOOLING))
 
-try:
-    from project_meta import get_quality_mode  # type: ignore
-except ImportError:  # pragma: no cover — fallback if tooling missing
-    def get_quality_mode(_: Path) -> str:
-        return "strict"
+from project_meta import DRAFT_MODE, get_quality_mode
 
 
 CHECKLISTS = [
@@ -77,6 +73,7 @@ def main() -> None:
     root = Path(args.root).resolve()
     mode = get_quality_mode(root)
     ok, issues = validate(root)
+    draft = mode == DRAFT_MODE
 
     if args.json:
         print(
@@ -87,11 +84,11 @@ def main() -> None:
         )
         # Draft mode always exits 0 on JSON output — the caller can inspect
         # the issues list directly.
-        if mode == "draft":
+        if draft:
             return
         raise SystemExit(0 if ok else 2)
 
-    if mode == "draft":
+    if draft:
         if ok:
             print("[draft] All checklists completed.")
             return

@@ -97,7 +97,7 @@
 **Tools**:
 
 - Zotero for reference management
-- See: [References Workflow Guide](references-workflow-template.md)
+- Follow the references workflow in the manuscript skill.
 
 ### Priority 3: Figure Legends ({{TIME_LEGENDS}} hours)
 

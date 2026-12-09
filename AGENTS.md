@@ -324,6 +324,9 @@ Only ask if information is missing from TOPIC.txt:
 
 See [ma-end-to-end/SKILL.md](ma-end-to-end/SKILL.md) for complete QA threshold table.
 
+Repository CI checks module structure and local documentation links with
+`uv run --project tooling/python tooling/python/validate_skills.py --check-links`.
+
 **Key validation points**:
 
 - Dual-review kappa ≥ 0.60

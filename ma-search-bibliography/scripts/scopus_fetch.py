@@ -8,6 +8,7 @@ import datetime as dt
 import json
 import os
 import re
+import time
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -107,6 +108,7 @@ def main() -> None:
     parser.add_argument("--api-key", default=None, help="Scopus API key (or SCOPUS_API_KEY env)")
     parser.add_argument("--inst-token", default=None, help="Institution token (or SCOPUS_INST_TOKEN env)")
     parser.add_argument("--count", type=int, default=25, help="Records per page (max 100)")
+    parser.add_argument("--sleep", type=float, default=0.5, help="Seconds between requested pages")
     parser.add_argument("--start", type=int, default=0, help="Start index")
     parser.add_argument("--max-records", type=int, default=None, help="Max records to fetch")
     parser.add_argument("--fields", default=DEFAULT_FIELDS, help="Comma-separated field list")
@@ -120,6 +122,8 @@ def main() -> None:
         help="Exit non-zero if total results exceeds --max-records (silent truncation guard)",
     )
     args = parser.parse_args()
+    if not 0 <= args.sleep < float("inf"):
+        parser.error("--sleep must be a finite, nonnegative number")
 
     api_key = args.api_key or os.getenv("SCOPUS_API_KEY")
     inst_token = args.inst_token or os.getenv("SCOPUS_INST_TOKEN")
@@ -159,6 +163,7 @@ def main() -> None:
         if len(page_entries) < args.count:
             break
         start += args.count
+        time.sleep(args.sleep)
 
     cap_hit = bool(
         args.max_records

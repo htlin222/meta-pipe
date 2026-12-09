@@ -31,13 +31,14 @@ seed_gemtc_model <- function(model) {
 
 mtc_run_par <- function(model, n.adapt = 5000, n.iter = 20000, thin = 1, n.burnin = 0, sampler = NA) {
   serial <- function() {
-    run_args <- list(model = model, sampler = sampler, n.adapt = n.adapt, n.iter = n.iter, thin = thin)
+    args <- list(model = model, n.adapt = n.adapt, n.iter = n.iter, thin = thin)
+    if (!is.na(sampler)) args$sampler <- sampler
     if ("n.burnin" %in% names(formals(.mtc_run_orig))) {
-      run_args$n.burnin <- n.burnin
+      args$n.burnin <- n.burnin
     } else if (n.burnin != 0) {
-      stop("This gemtc version does not support n.burnin in serial mode.")
+      stop("Installed gemtc::mtc.run() does not accept a separate n.burnin.")
     }
-    do.call(.mtc_run_orig, run_args)
+    do.call(.mtc_run_orig, args)
   }
   model <- seed_gemtc_model(model)
   nc <- model[["n.chain"]]

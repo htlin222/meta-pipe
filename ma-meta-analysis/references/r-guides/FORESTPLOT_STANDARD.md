@@ -250,7 +250,7 @@ forestplot(...)  # 醫學期刊標準
 ## 📚 相關文件
 
 - [01-forest-plots.md](01-forest-plots.md) - 完整 forestplot 使用指南
-- [R_FIGURE_GUIDE.md](../R_FIGURE_GUIDE.md) - R 圖表生成總指南
+- [R_FIGURE_GUIDE.md](../r-figure-guide.md) - R 圖表生成總指南
 - [09-package-selection.md](09-package-selection.md) - 套件選擇建議
 
 ---

@@ -1,4 +1,4 @@
-"""Read-only helpers for ``projects/<name>/.ma_meta.json``.
+"""Shared metadata helpers for ``projects/<name>/.ma_meta.json``.
 
 A project's quality mode (``strict`` vs ``draft``) is stored in
 ``.ma_meta.json`` at the project root. This module is the single place
@@ -9,10 +9,12 @@ instead of re-parsing the JSON so a schema change stays in one file.
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 DEFAULT_MODE = "strict"
-VALID_MODES = ("strict", "draft")
+DRAFT_MODE = "draft"
+VALID_MODES = (DEFAULT_MODE, DRAFT_MODE)
 
 
 def load_project_meta(project_path: Path) -> dict:
@@ -21,7 +23,8 @@ def load_project_meta(project_path: Path) -> dict:
     if not meta_path.exists():
         return {}
     try:
-        return json.loads(meta_path.read_text())
+        data = json.loads(meta_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
     except (json.JSONDecodeError, OSError):
         return {}
 
@@ -40,4 +43,13 @@ def get_quality_mode(project_path: Path) -> str:
 
 
 def is_draft(project_path: Path) -> bool:
-    return get_quality_mode(project_path) == "draft"
+    return get_quality_mode(project_path) == DRAFT_MODE
+
+def write_project_meta(project_path: Path, name: str, mode: str) -> None:
+    """Initialize project metadata, retaining the creation date and extra keys."""
+    path = project_path / ".ma_meta.json"
+    meta = load_project_meta(project_path)
+    meta.setdefault("created_at", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    meta.setdefault("schema_version", 1)
+    meta.update(project_name=name, quality_mode=mode)
+    path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")

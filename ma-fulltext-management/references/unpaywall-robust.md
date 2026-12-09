@@ -282,9 +282,9 @@ if resp.status_code == 429:
 
 ## 相關文件
 
-- [API_SETUP.md](API_SETUP.md) - API 金鑰設定
-- [CLAUDE.md](../CLAUDE.md) - Stage 04 完整指令
-- [PHASE4_QUICKSTART.md](../04_fulltext/PHASE4_QUICKSTART.md) - Phase 4 快速開始指南
+- [API_SETUP.md](../../ma-search-bibliography/references/api-setup.md) - API 金鑰設定
+- [全文管理技能](../SKILL.md) - Stage 04 完整指令
+- [快速開始範本](fulltext-quickstart-template.md) - Phase 4 快速開始指南
 
 ## 貢獻
 

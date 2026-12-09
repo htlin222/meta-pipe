@@ -4,12 +4,10 @@
 from __future__ import annotations
 
 import argparse
-import json
-from datetime import datetime, timezone
 from pathlib import Path
 
 
-VALID_MODES = ("strict", "draft")
+from project_meta import VALID_MODES, get_quality_mode, is_draft, write_project_meta
 
 MODE_DESCRIPTIONS = {
     "strict": (
@@ -30,18 +28,6 @@ def write_if_missing(path: Path, content: str) -> None:
         path.write_text(content)
 
 
-def write_meta(root: Path, name: str, mode: str) -> None:
-    """Write .ma_meta.json — the single source of truth for project mode."""
-    meta_path = root / ".ma_meta.json"
-    meta = {
-        "project_name": name,
-        "quality_mode": mode,
-        "created_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "schema_version": 1,
-    }
-    meta_path.write_text(json.dumps(meta, indent=2) + "\n")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Initialize meta-analysis project folders."
@@ -57,7 +43,7 @@ def main() -> None:
     parser.add_argument(
         "--mode",
         choices=VALID_MODES,
-        default="strict",
+        default=None,
         help=(
             "Quality mode. 'strict' (default) is the submission track. "
             "'draft' relaxes dual-review/PROSPERO/GRADE gates for fast "
@@ -84,8 +70,9 @@ def main() -> None:
                 print("Aborted.")
                 return
 
+    mode = args.mode or get_quality_mode(root)
     print(f"📁 Creating project at: {root}")
-    print(f"   Mode: {args.mode} — {MODE_DESCRIPTIONS[args.mode]}")
+    print(f"   Mode: {mode} — {MODE_DESCRIPTIONS[mode]}")
 
     dirs = [
         "01_protocol",
@@ -121,9 +108,9 @@ def main() -> None:
 """
     write_if_missing(root / "09_qa" / "pipeline-checklist.md", checklist)
 
-    write_meta(root, args.name, args.mode)
+    write_project_meta(root, args.name, mode)
 
-    if args.mode == "draft":
+    if is_draft(root):
         draft_notice = (
             "# DRAFT MODE\n\n"
             "This project was initialized with `--mode draft`.\n\n"

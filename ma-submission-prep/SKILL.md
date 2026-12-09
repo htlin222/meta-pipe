@@ -22,8 +22,8 @@ This module provides **human-oriented checklists and templates** for the final 1
 
 ## Inputs
 
-- The manuscript, figures, supplements, author statements, and target journal requirements.
-- The protocol and registration record, finalized analysis and review artifacts, and the artifact manifest.
+- The rendered manuscript and supplements from Stage 07, author statements, and the target journal requirements.
+- The protocol and registration record, finalized analysis, Stage 09 QA, and the artifact manifest.
 
 ## Outputs
 
@@ -73,7 +73,7 @@ ma-submission-prep/
 
 ---
 
-## Workflow
+## Workflow (Progressive Disclosure)
 
 ### **Scenario 1: Manuscript at 90%, need final polish**
 
@@ -190,6 +190,8 @@ open projects/<project-name>/NEXT_STEPS_*.md
 Confirm that the Stage 10 check exits successfully for the sealed snapshot.
 Confirm that the target journal's required files match the formats reviewed in
 `09_qa/submission_review.json`.
+Complete the [Stage 10 checklist](assets/checklists/stage10-checklist.md) before
+handing the package to the author.
 
 ## Integration with Other Modules
 
@@ -207,16 +209,11 @@ Confirm that the target journal's required files match the formats reviewed in
 ```mermaid
 graph TD
     A[Stage 07: Initial Draft Complete] --> B[Phase 3: Quality Refinement]
-    B --> C{Publication Readiness ≥95%?}
-    C -->|No| D[Fix issues, re-run claim audit]
-    D --> B
-    C -->|Yes| E[Stage 10: Pre-Submission Checklist]
-    E --> F[Step 1: PROSPERO Registration]
-    F --> G[Step 2: Update 4 Files]
-    G --> H[Step 3: Final QA Validation]
-    H --> I[Step 4: Final Rendering]
-    I --> J[Step 5: Cover Letter]
-    J --> K[Submit to Journal]
+    B --> C[Render the journal formats]
+    C --> D[Review and seal the submission snapshot]
+    D --> E{Stage 10 checks pass?}
+    E -->|No| B
+    E -->|Yes| F[Complete the journal checklist and cover letter]
 ```
 
 ---
@@ -228,8 +225,6 @@ graph TD
 3. **Evidence-based**: All templates/checklists validated in real projects (early-immuno-timing-nma)
 4. **Journal-specific**: Separate materials for JAMA/Lancet/Nature Medicine
 5. **Progressive disclosure**: Quick start → Checklists → Detailed guides
-
----
 
 ## Version History
 

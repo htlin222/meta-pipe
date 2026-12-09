@@ -14,13 +14,14 @@ mtc_run_par <- function(model, n.adapt = 5000, n.iter = 20000, thin = 1, n.burni
                         parallel = TRUE) {
   orig <- .mtc_run_orig()
   serial <- function() {
-    run_args <- list(model = model, sampler = sampler, n.adapt = n.adapt, n.iter = n.iter, thin = thin)
+    args <- list(model = model, n.adapt = n.adapt, n.iter = n.iter, thin = thin)
+    if (!is.na(sampler)) args$sampler <- sampler
     if ("n.burnin" %in% names(formals(orig))) {
-      run_args$n.burnin <- n.burnin
+      args$n.burnin <- n.burnin
     } else if (n.burnin != 0) {
-      stop("This gemtc version does not support n.burnin in serial mode.")
+      stop("Installed gemtc::mtc.run() does not accept a separate n.burnin.")
     }
-    do.call(orig, run_args)
+    do.call(orig, args)
   }
   nc <- model[["n.chain"]]
   cores <- parallel::detectCores()

@@ -159,6 +159,29 @@ Two finished examples ship with the repository as read-only templates:
 Your own projects live next to them in `projects/<your-project>/` with the same stage folders
 (`01_protocol/` … `09_qa/`).
 
+### Reproduce a published result with sample data
+
+The bundled BCG benchmark starts with 13 trial rows from the published Colditz et al. review.
+Each CSV row supplies event counts and denominators for both arms. Run the analysis in a
+temporary copy to keep the checked-in example available for comparison.
+
+```bash
+demo_dir=$(mktemp -d)
+cp -R tooling/projects/validation-bcg/. "$demo_dir"
+(cd "$demo_dir/06_analysis" && Rscript 01_bcg_meta_analysis.R)
+```
+
+The script writes `results/summary.csv` and `figures/forest_plot.png` under the copied
+`06_analysis/`. The pooled RR is **0.490** (95% CI **0.345–0.695**), which rounds from
+the unrounded model output to the published **0.49** (95% CI **0.34–0.70**). This benchmark
+covers the extraction-to-analysis handoff. The [web replay](web/README.md) shows the
+complete pipeline from topic through QA.
+
+[Input CSV](tooling/projects/validation-bcg/05_extraction/round-01/extraction.csv) ·
+[Expected summary](tooling/projects/validation-bcg/06_analysis/results/summary.csv) ·
+[30-second video walkthrough](docs/assets/readme/bcg-replication.mp4) ·
+[Published result](https://pubmed.ncbi.nlm.nih.gov/8309034/)
+
 ## Repository layout
 
 ```

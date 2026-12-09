@@ -303,6 +303,6 @@ uv run validation_study.py \
 
 ## See Also
 
-- [Unpaywall Robust Implementation](UNPAYWALL_ROBUST.md) - PDF retrieval when needed
-- [LLM-Assisted Extraction](../CLAUDE.md#stage-05-extraction) - Full PDF-based workflow
-- [Time Investment Guidance](TIME_GUIDANCE.md) - Time estimates for each approach
+- [Unpaywall Robust Implementation](../../ma-fulltext-management/references/unpaywall-robust.md) - PDF retrieval when needed
+- [LLM-Assisted Extraction](../SKILL.md) - Full PDF-based workflow
+- [Time Investment Guidance](../../ma-end-to-end/references/time-guidance.md) - Time estimates for each approach
