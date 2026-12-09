@@ -69,20 +69,24 @@ cat(sprintf("I²: %.1f%%\n", summary_rr$I2))
 cat(sprintf("τ²: %.3f\n", summary_rr$tau2))
 
 # Forest plot (300 DPI)
-png("figures/forest_plot.png", width = 10, height = 8, units = "in", res = 300)
+bitmap_type <- if (capabilities("cairo")) "cairo" else getOption("bitmapType")
+png("figures/forest_plot.png", width = 10, height = 8, units = "in", res = 300,
+    type = bitmap_type)
 forest(res,
        xlab = "Risk Ratio (log scale)",
        header = TRUE,
-       xlim = c(-3, 2),
-       alim = c(-2, 1),
+       xlim = c(-8, 4),
+       alim = log(c(0.05, 4)),
+       at = log(c(0.05, 0.25, 0.5, 1, 2, 4)),
+       atransf = exp,
        ilab = cbind(extraction$events_intervention, extraction$n_intervention,
                     extraction$events_control, extraction$n_control),
-       ilab.xpos = c(-1.5, -1.2, -0.9, -0.6),
+       ilab.xpos = c(-5.6, -5.0, -4.4, -3.8),
        cex = 0.8)
 
-text(c(-1.5, -1.2, -0.9, -0.6), nrow(extraction) + 1.5,
+text(c(-5.6, -5.0, -4.4, -3.8), nrow(extraction) + 1.5,
      c("Events", "N", "Events", "N"), cex = 0.8, font = 2)
-text(c(-1.35, -0.75), nrow(extraction) + 2,
+text(c(-5.3, -4.1), nrow(extraction) + 2,
      c("Treatment", "Control"), cex = 0.8, font = 2)
 dev.off()
 

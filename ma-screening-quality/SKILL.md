@@ -181,6 +181,11 @@ prompt, say: "keep scratch scripts and notes in `<round>/work_<reviewer>_<shard>
 
 **If >30% single-arm studies**: NMA transitivity assumption is very strong — consider pairwise MA + pooled proportions instead.
 
+Generate a project-specific copy of the screening guide with
+`uv run --project tooling/python tooling/python/generate_quickstart_guide.py --project <name> --stage screening`.
+The guide uses the protocol PICO and the latest numbered deduplicated bibliography.
+Review the remaining placeholders before screening.
+
 ## Validation
 
 - Compute agreement for dual screening when applicable (kappa >= 0.60).

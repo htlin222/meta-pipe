@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: '3.12'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+      - uses: r-lib/actions/setup-r@v2
+      - name: Verify dependency declarations
+        run: |
+          uv lock --check --project tooling/python
+          if test -f renv.lock; then
+            Rscript -e 'install.packages("renv"); renv::restore(prompt = FALSE); stopifnot(isTRUE(renv::status()$synchronized))'
+          fi
+      - name: Verify skills and screening CLI
+        run: |
+          uv run --locked --project tooling/python tooling/python/validate_skills.py --check-links
+          uv run --locked --project tooling/python tooling/python/ai_screen.py --help
+      - name: Run tests
+        working-directory: tooling/python
+        run: uv run --locked pytest -q tests

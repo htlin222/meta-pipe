@@ -80,6 +80,13 @@ See [nmakit README](ma-network-meta-analysis/assets/nmakit/README.md).
 
 See `projects/ici-breast-cancer/` for a complete (99%) meta-analysis you can use as a template.
 
+Generate a screening guide from the bundled protocol and deduplicated bibliography.
+
+```bash
+uv run --project tooling/python tooling/python/generate_quickstart_guide.py \
+  --project ici-breast-cancer --stage screening --out /tmp/screening-guide.md
+```
+
 ## Notes
 
 - Always use `uv run` for Python scripts, never `python3` directly

@@ -11,6 +11,24 @@ import pytest
 
 
 @pytest.fixture
+def completed_project(tmp_path: Path) -> Path:
+    """Build the minimal artifact layout shared by the status checker."""
+    from project_status import STAGES
+
+    for stage, info in STAGES.items():
+        folder = tmp_path / stage
+        folder.mkdir()
+        for relative in info["required_files"]:
+            artifact = folder / relative
+            if relative.endswith("/"):
+                artifact.mkdir(parents=True)
+            else:
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.touch()
+    return tmp_path
+
+
+@pytest.fixture
 def tmp_file(tmp_path: Path):
     """Helper to create a temp file with given content."""
 

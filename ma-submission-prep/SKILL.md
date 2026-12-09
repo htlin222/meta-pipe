@@ -9,7 +9,7 @@ description: Stage 10 pre-submission preparation for meta-analysis manuscripts. 
 
 ---
 
-## Purpose
+## Overview
 
 This module provides **human-oriented checklists and templates** for the final 1-2 hours before journal submission. It bridges the gap between automated QA tools (`ma-publication-quality`) and actual submission.
 
@@ -19,6 +19,17 @@ This module provides **human-oriented checklists and templates** for the final 1
 - Journal-specific materials
 - Cover letter templates
 - Session resumption guides
+
+## Inputs
+
+- A rendered manuscript and its supplementary files from Stage 07
+- The completed publication QA report from Stage 09
+- The target journal's submission instructions and author requirements
+
+## Outputs
+
+- A journal-ready manuscript package with figures, tables and supplements
+- A completed pre-submission checklist and cover letter
 
 ---
 
@@ -63,7 +74,7 @@ ma-submission-prep/
 
 ---
 
-## Quick Start (Progressive Disclosure Workflow)
+## Workflow (Progressive Disclosure)
 
 ### **Scenario 1: Manuscript at 90%, need final polish**
 
@@ -140,7 +151,7 @@ open projects/<project-name>/NEXT_STEPS_*.md
 
 ---
 
-## Key Files
+## Resources
 
 ### **Checklists** (Human-oriented, track progress)
 
@@ -208,6 +219,11 @@ graph TD
 3. **Evidence-based**: All templates/checklists validated in real projects (early-immuno-timing-nma)
 4. **Journal-specific**: Separate materials for JAMA/Lancet/Nature Medicine
 5. **Progressive disclosure**: Quick start → Checklists → Detailed guides
+
+## Validation
+
+Complete the [Stage 10 checklist](assets/checklists/stage10-checklist.md) and verify the
+rendered package against the target journal's instructions before handing it to the author.
 
 ---
 

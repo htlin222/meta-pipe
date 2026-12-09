@@ -148,9 +148,9 @@ uv run ../../ma-fulltext-management/scripts/unpaywall_fetch.py \
 
 ### 📖 相關文件
 
-- **技術文檔**: [`ma-fulltext-management/references/unpaywall-robust.md`](ma-fulltext-management/references/unpaywall-robust.md)
-- **工作流程**: [`AGENTS.md`](AGENTS.md) - Stage 04: Fulltext
-- **快速開始**: [`04_fulltext/PHASE4_QUICKSTART.md`](04_fulltext/PHASE4_QUICKSTART.md)
+- **技術文檔**: [`ma-fulltext-management/references/unpaywall-robust.md`](unpaywall-robust.md)
+- **工作流程**: [`AGENTS.md`](../../AGENTS.md) - Stage 04: Fulltext
+- **快速開始**: [快速開始範本](fulltext-quickstart-template.md)
 
 ### 🔄 整合狀態
 

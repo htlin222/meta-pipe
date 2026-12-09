@@ -141,6 +141,16 @@ Report both rounds in the PRISMA flow diagram.
 - `references/nmakit-data-format.md` — accepted input formats, column aliases, automatic validation and repair.
 - `scripts/validate_nma_outputs.py` — also checks `06_analysis/nmakit/summary.json` (figure QC and quality flags) when present.
 
+### Binary arm-level CSV for `nma_15_bayes_armlevel.R`
+
+Supply `study,treatment,event,n` as the header of `05_extraction/nma_input.csv`.
+Each row holds one study/treatment pair for a single outcome. Use an integer event
+count from zero to the positive integer denominator, inclusive. If starting from the
+provenance-aware extraction CSV, map `trial_id` to `study` and the harmonized `node`
+to `treatment`. Use the event count and denominator for the same outcome and arm
+(for example, `pcr_events` and `pcr_denominator`). Retain provenance in the extraction
+CSV. The R entry point checks the model input before fitting.
+
 ## Validation
 
 - Verify network is connected (`netconnection()` returns single component).

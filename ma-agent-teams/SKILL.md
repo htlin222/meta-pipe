@@ -15,11 +15,23 @@ experimental agent-teams feature.
 
 1. Print each role's prompt: `uv run tooling/python/team_spawn_helper.py --project <p> --role <role>`
    (`--list` shows roles).
-2. Start one agent session per role (Codex, Gemini CLI, OpenCode, Cursor, ... one terminal or tab each) and
-   paste its prompt. Independent roles (e.g. screener-a and screener-b) can run at the same time.
-3. Keep the ownership table below: a session writes only its own directories.
-4. Gate each hand-off with `make check-stage STAGE=<nn> PROJECT=<p>` (the same check the Claude Code
-   `TaskCompleted` hook runs), and `make progress PROJECT=<p>` for a status board.
+2. Give each writer a separate worktree. For example, create one for Reviewer A from the lead's current commit.
+
+   ```bash
+   git worktree add --detach ../meta-pipe-reviewer-a HEAD
+   ```
+
+   Copy the approved protocol and screening input round into the matching project directory in each
+   worktree before starting the reviewer sessions there. Git worktrees include tracked files, so
+   copy ignored project inputs explicitly. Each reviewer starts from the same frozen inputs.
+3. Collect only the artifacts owned by that role into the lead's worktree. For dual review, collect
+   each reviewer's decision column or shard output separately, match rows by record ID, and compute
+   agreement before adjudication. Copying a whole decision file over the other's can erase a review.
+4. Gate each hand-off with `make check-stage STAGE=<nn> PROJECT=<p>` in the lead worktree and
+   `make progress PROJECT=<p>` for a status board.
+
+For automated Claude Code teams, use separate worktrees with the manual procedure above when
+writers must be isolated. The in-session hooks below enforce stage completion.
 
 ## Prerequisites (Claude Code automation)
 

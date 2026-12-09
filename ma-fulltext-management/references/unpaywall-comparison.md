@@ -395,4 +395,4 @@ _必須使用穩健版本_
 
 **文件版本**: 1.0
 **最後更新**: 2026-02-07
-**相關文件**: [UNPAYWALL_ROBUST.md](UNPAYWALL_ROBUST.md), [AGENTS.md](../AGENTS.md)
+**相關文件**: [UNPAYWALL_ROBUST.md](unpaywall-robust.md), [AGENTS.md](../../AGENTS.md)

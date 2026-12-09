@@ -23,6 +23,15 @@ uv run ../../tests/run_tests.py --all
 
 Simulated data for testing each pipeline stage.
 
+Run the Stage 04 quickstart generator against the fixture decisions from the repository root.
+
+```bash
+uv run --project tooling/python tooling/python/generate_quickstart_guide.py \
+  --project fixture --root tests/fixtures --stage fulltext --out /tmp/fulltext-guide.md
+```
+
+The guide reports 7 included records out of 9 screened.
+
 ## Directory Structure
 
 ```

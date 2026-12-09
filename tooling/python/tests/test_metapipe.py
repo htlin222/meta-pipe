@@ -35,12 +35,18 @@ def rscript(code: str, cwd: Path, env: dict | None = None, timeout: int = 900) -
 
 
 def has(*pkgs: str) -> bool:
+    if shutil.which("Rscript") is None:
+        return False
     code = "q(status = !all(vapply(c(%s), requireNamespace, TRUE, quietly = TRUE)))" % ",".join(f'"{p}"' for p in pkgs)
     return subprocess.run(["Rscript", "-e", code], capture_output=True).returncode == 0
 
 
 @pytest.fixture(scope="module")
 def lib(tmp_path_factory) -> Path:
+    imports = rscript('cat(read.dcf("DESCRIPTION", fields = "Imports")[1])', PKG)
+    packages = [entry.strip().split()[0] for entry in imports.split(",")]
+    if not has(*packages):
+        pytest.skip("metapipe Imports from DESCRIPTION are unavailable")
     d = tmp_path_factory.mktemp("rlib")
     r = subprocess.run(["R", "CMD", "INSTALL", "--no-test-load", "-l", str(d), str(PKG)],
                        capture_output=True, text=True, timeout=600)

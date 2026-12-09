@@ -13,7 +13,16 @@
 mtc_run_par <- function(model, n.adapt = 5000, n.iter = 20000, thin = 1, n.burnin = 0, sampler = NA,
                         parallel = TRUE) {
   orig <- .mtc_run_orig()
-  serial <- function() orig(model, n.adapt = n.adapt, n.iter = n.iter, thin = thin, n.burnin = n.burnin)
+  serial <- function() {
+    args <- list(model = model, n.adapt = n.adapt, n.iter = n.iter, thin = thin)
+    if (!is.na(sampler)) args$sampler <- sampler
+    if ("n.burnin" %in% names(formals(orig))) {
+      args$n.burnin <- n.burnin
+    } else if (n.burnin != 0) {
+      stop("Installed gemtc::mtc.run() does not accept a separate n.burnin.")
+    }
+    do.call(orig, args)
+  }
   nc <- model[["n.chain"]]
   if (!isTRUE(parallel) || .Platform$OS.type != "unix" || tolower(Sys.getenv("NMA_PARALLEL", "yes")) == "no" ||
       nc < 2 || parallel::detectCores() < 2) return(serial())
