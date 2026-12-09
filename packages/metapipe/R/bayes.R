@@ -84,6 +84,15 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     d <- if (is.character(data)) utils::read.csv(data, stringsAsFactors = FALSE, check.names = FALSE) else as.data.frame(data)
     miss <- setdiff(c("study", "treatment", "event", "n"), names(d))
     if (length(miss)) stop("data needs columns study, treatment, event, n; missing: ", paste(miss, collapse = ", "), call. = FALSE)
+    if (!nrow(d) || anyNA(d[c("study", "treatment", "event", "n")]) ||
+        any(!nzchar(trimws(d$study))) || any(!nzchar(trimws(d$treatment))) ||
+        anyDuplicated(d[c("study", "treatment")])) {
+      stop("Each study/treatment arm must be present and unique. Resolve duplicate nodes before fitting.")
+    }
+    if (!is.numeric(d$event) || !is.numeric(d$n) || any(!is.finite(c(d$event, d$n))) ||
+        any(d$event < 0 | d$n <= 0 | d$event > d$n | d$event %% 1 != 0 | d$n %% 1 != 0)) {
+      stop("Arm counts must be finite integers with 0 <= event <= n and n > 0.")
+    }
     id_map <- .gemtc_id_map(d$treatment)
     dat <- data.frame(study = d$study, treatment = unname(id_map$to_safe[as.character(d$treatment)]),
                       responders = d$event, sampleSize = d$n)

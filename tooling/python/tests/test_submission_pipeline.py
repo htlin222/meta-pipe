@@ -178,8 +178,10 @@ sensitivity_scenarios:
         f"## {name}\nCompleted statement." for name in
         ("Author Contributions", "Funding", "Conflicts of Interest", "Data Availability")
     ))
+    subitems = {10: "ab", 13: "abcdef", 16: "ab", 20: "abcd", 23: "abcd", 24: "abc"}
     put(evidence, "07_manuscript/prisma_checklist.md", "| Item | Status | Location |\n" + "".join(
-        f"| {n} | Reported | Manuscript section {n} |\n" for n in range(1, 28)
+        f"| {n}{suffix} | Reported | Manuscript section {n} |\n"
+        for n in range(1, 28) for suffix in subitems.get(n, ("",))
     ))
     index = put(evidence, "07_manuscript/index.qmd", (
         "---\ntitle: Submission fixture\nformat: html\n---\n\n"

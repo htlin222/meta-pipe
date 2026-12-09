@@ -34,6 +34,17 @@ d <- read.csv(infile)
 stopifnot(all(c("study", "TP", "FP", "FN", "TN") %in% names(d)))
 if (!"test" %in% names(d)) d$test <- "Index test"
 d$test <- as.character(d$test)
+counts <- d[c("TP", "FP", "FN", "TN")]
+if (!nrow(d) || anyNA(d[c("study", "test")]) ||
+    any(!nzchar(trimws(d$study))) || any(!nzchar(trimws(d$test))) ||
+    anyDuplicated(d[c("study", "test")])) {
+  stop("Each study/test must be present once. Resolve repeated thresholds or strata before fitting.")
+}
+valid_counts <- vapply(counts, function(x) is.numeric(x) &&
+                        all(is.finite(x) & x >= 0 & x %% 1 == 0), logical(1))
+if (!all(valid_counts) || any(d$TP + d$FN <= 0 | d$FP + d$TN <= 0)) {
+  stop("Diagnostic counts must be nonnegative integers and include diseased and non-diseased participants.")
+}
 safe <- function(s) gsub("[^A-Za-z0-9]+", "_", s)
 
 fit_bivariate <- function(x) {

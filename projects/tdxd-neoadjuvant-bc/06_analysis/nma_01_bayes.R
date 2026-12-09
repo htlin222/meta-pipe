@@ -27,6 +27,15 @@ lab <- c(TDXd_THP="T-DXd-THP", TDXd="T-DXd", A_HP="Anthracycline-THP", TCbHP="TC
 dir.create("tables", showWarnings = FALSE)
 dir.create("figures", showWarnings = FALSE)
 d <- read_csv(infile, show_col_types = FALSE)
+if (!nrow(d) || anyNA(d[c("study", "treatment", "event", "n")]) ||
+    any(!nzchar(trimws(d$study))) || any(!nzchar(trimws(d$treatment))) ||
+    anyDuplicated(d[c("study", "treatment")])) {
+  stop("Each study/treatment arm must be present and unique. Resolve duplicate nodes before fitting.")
+}
+if (!is.numeric(d$event) || !is.numeric(d$n) || any(!is.finite(c(d$event, d$n))) ||
+    any(d$event < 0 | d$n <= 0 | d$event > d$n | d$event %% 1 != 0 | d$n %% 1 != 0)) {
+  stop("Arm counts must be finite integers with 0 <= event <= n and n > 0.")
+}
 dat <- data.frame(study = d$study, treatment = d$treatment, responders = d$event, sampleSize = d$n)
 net <- mtc.network(data.ab = dat)
 mod <- if (lm == "fixed") mtc.model(net, likelihood = "binom", link = "logit", linearModel = "fixed", n.chain = 4) else

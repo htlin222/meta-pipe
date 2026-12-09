@@ -239,7 +239,7 @@ def evaluate(root: Path, round_name: str, manifest: Path) -> dict[str, list[str]
         checks["PRISMA flow"] = [str(exc)]
     checks["Certainty assessment"] = check_grade(root)
     checks["Analysis and sensitivity evidence"] = check_analysis(root, protocol)
-    checks["PRISMA 2020 checklist"] = check_prisma_checklist(root, "pairwise")[2]
+    checks["PRISMA 2020 checklist"] = check_prisma_checklist(root, "pairwise", require_subitems=True)[2]
     if analysis_type(protocol) == "nma":
         checks["PRISMA-NMA checklist"] = check_prisma_checklist(root, "nma")[2]
     checks["Author statements"] = check_author_statements(root)[2]

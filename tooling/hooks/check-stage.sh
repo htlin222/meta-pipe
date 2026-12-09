@@ -5,7 +5,7 @@
 #
 # Usage:
 #   bash tooling/hooks/check-stage.sh [--project NAME] STAGE [STAGE...]
-#   STAGE: 01|protocol 02|search 03|screening 04|fulltext 05|extraction
+#   STAGE: 01|protocol 02|search 03|screening 04|fulltext 04b|eligibility 05|extraction
 #          06|analysis 07|manuscript 08|grade|review 09|qa 10|submission
 #
 # Exit 0 = all requested stage checks passed;
@@ -58,7 +58,13 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
     02|search)     need f 02_search/round-01/dedupe.bib "Deduplicated bibliography required." ;;
     03|screening)  need f 03_screening/round-01/decisions.csv "Screening decisions required." ;;
     04|fulltext)   need f 04_fulltext/manifest.csv "PDF manifest required." ;;
-    05|extraction) need f 05_extraction/round-01/extraction.csv "Extraction data required." ;;
+    04b|eligibility)
+                   uv run --project "$REPO/tooling/python" --locked \
+                     "$REPO/ma-end-to-end/scripts/validate_stage_transition.py" --root "$P" \
+                     --from-stage 04 --to-stage 04b --out 09_qa/fulltext_transition_report.md || exit $? ;;
+    05|extraction) if [ ! -s "$P/05_extraction/extraction.csv" ]; then
+                     need f 05_extraction/round-01/extraction.csv "Extraction data required."
+                   fi ;;
     06|analysis|meta-analysis)
                    need d 06_analysis/figures "Analysis figures required."
                    need d 06_analysis/tables "Analysis tables required." ;;

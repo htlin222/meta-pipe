@@ -33,7 +33,7 @@ from typing import Dict, List, Tuple, Optional
 
 
 def check_prisma_checklist(
-    project_root: Path, analysis_type: str
+    project_root: Path, analysis_type: str, *, require_subitems: bool = False
 ) -> Tuple[int, int, List[str]]:
     """Check PRISMA checklist completion."""
     name = "prisma_nma_checklist.md" if analysis_type == "nma" else "prisma_checklist.md"
@@ -65,8 +65,8 @@ def check_prisma_checklist(
             continue
         parent, suffix = match.groups()
         identifier = parent + suffix
-        if identifier in identifiers or parent not in expected:
-            issues.append(f"Duplicate or unexpected checklist item {identifier}")
+        if identifier in identifiers:
+            issues.append(f"Duplicate checklist item {identifier}")
         identifiers.add(identifier)
         status = cells[status_col].strip().casefold() if status_col is not None and status_col < len(cells) else ""
         location = cells[location_col] if location_col is not None and location_col < len(cells) else ""
@@ -77,12 +77,23 @@ def check_prisma_checklist(
             complete = status in {"✅", "✓", "done", "complete", "reported", "[x]"} and bool(location) and not has_placeholder(location)
         parents.setdefault(parent, []).append(complete)
 
+    if analysis_type == "nma" and not any(item.startswith("S") for item in parents):
+        expected = {str(n) for n in range(1, 33)}
+    unexpected = parents.keys() - expected
+    if unexpected:
+        issues.append(f"Unexpected PRISMA items: {', '.join(sorted(unexpected))}")
     missing = expected - parents.keys()
     incomplete = sorted(item for item in expected & parents.keys() if not all(parents[item]))
     if missing:
         issues.append(f"Missing PRISMA items: {', '.join(sorted(missing))}")
     if incomplete:
         issues.append(f"Incomplete PRISMA items: {', '.join(incomplete)}")
+    if require_subitems and analysis_type != "nma":
+        subitems = {f"{item}{letter}" for item, letters in {
+            10: "ab", 13: "abcdef", 16: "ab", 20: "abcd", 23: "abcd", 24: "abc",
+        }.items() for letter in letters}
+        if subitems - identifiers:
+            issues.append(f"Missing PRISMA subitems: {', '.join(sorted(subitems - identifiers))}")
     return sum(all(parents[item]) for item in expected & parents.keys()), total, issues
 
 
