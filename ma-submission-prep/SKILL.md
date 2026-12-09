@@ -1,6 +1,6 @@
 ---
 name: ma-submission-prep
-description: Stage 10 pre-submission preparation for meta-analysis manuscripts. Phase 3 quality refinement (90% to 95-98% readiness), PROSPERO registration, journal-specific materials, cover letters and final checklists. Use after publication QA when the user wants to prepare for or complete journal submission.
+description: Stage 10 submission preparation for meta-analysis manuscripts. Review journal requirements, prepare cover letters and final checklists, and validate the submission snapshot after publication QA.
 ---
 
 # ma-submission-prep
@@ -9,16 +9,26 @@ description: Stage 10 pre-submission preparation for meta-analysis manuscripts. 
 
 ---
 
-## Purpose
+## Overview
 
 This module provides **human-oriented checklists and templates** for the final 1-2 hours before journal submission. It bridges the gap between automated QA tools (`ma-publication-quality`) and actual submission.
 
 **Scope**: Stage 10 (Pre-Submission) workflows, covering:
-- Phase 3 Quality Refinement (90% → 95-98% readiness)
+- Final manuscript quality refinement
 - PROSPERO registration
 - Journal-specific materials
 - Cover letter templates
 - Session resumption guides
+
+## Inputs
+
+- The manuscript, figures, supplements, author statements, and target journal requirements.
+- The protocol and registration record, finalized analysis and review artifacts, and the artifact manifest.
+
+## Outputs
+
+- The requested journal-formatted manuscript, supplements, and cover letter.
+- A current submission QA report and a completed journal checklist.
 
 ---
 
@@ -63,7 +73,7 @@ ma-submission-prep/
 
 ---
 
-## Quick Start (Progressive Disclosure Workflow)
+## Workflow
 
 ### **Scenario 1: Manuscript at 90%, need final polish**
 
@@ -144,7 +154,7 @@ open projects/<project-name>/NEXT_STEPS_*.md
 
 ---
 
-## Key Files
+## Resources
 
 ### **Checklists** (Human-oriented, track progress)
 
@@ -174,6 +184,12 @@ open projects/<project-name>/NEXT_STEPS_*.md
 | `lessons-repository.md` | Success factors + anti-patterns | 15 min |
 
 ---
+
+## Validation
+
+Confirm that the Stage 10 check exits successfully for the sealed snapshot.
+Confirm that the target journal's required files match the formats reviewed in
+`09_qa/submission_review.json`.
 
 ## Integration with Other Modules
 
