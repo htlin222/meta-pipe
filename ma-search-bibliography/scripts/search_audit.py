@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 import bibtexparser
+import yaml
 
 
 def parse_kv(path: Path) -> dict[str, str]:
@@ -161,6 +162,38 @@ def audit_issues(round_dir: Path, required: set[str] | None = None) -> list[str]
     if counts.get("total") != str(total):
         issues.append(f"{round_dir.name}: total retrieval count does not reconcile")
     return issues
+
+
+def executed_search_rounds(root: Path) -> tuple[list[Path], list[str]]:
+    """Return the active rounds and validate any documented replacement runs."""
+    run_filenames = {"search_audit.json", "dedupe.bib", "db_counts.csv"}
+    run_filenames.update(name for log_name, bib_name, _ in SOURCES.values() for name in (log_name, bib_name))
+    executed = {
+        path.name: path for path in sorted((root / "02_search").glob("round-*"))
+        if path.is_dir() and any((path / name).is_file() for name in run_filenames)
+    }
+    protocol_path = root / "01_protocol/pico.yaml"
+    if not protocol_path.is_file():
+        return list(executed.values()), []
+    try:
+        protocol = yaml.safe_load(protocol_path.read_text())
+    except (OSError, yaml.YAMLError):
+        return list(executed.values()), ["Unreadable protocol when resolving search rounds"]
+    if not isinstance(protocol, dict):
+        return list(executed.values()), []
+    superseded = protocol.get("superseded_search_rounds", {})
+    if not isinstance(superseded, dict):
+        return list(executed.values()), ["superseded_search_rounds must be a round-to-replacement mapping"]
+    issues = []
+    for name, details in superseded.items():
+        replacement = details.get("replacement") if isinstance(details, dict) else None
+        reason = details.get("reason") if isinstance(details, dict) else None
+        if name not in executed:
+            issues.append(f"Unknown superseded search round: {name}")
+        elif (not isinstance(replacement, str) or replacement not in executed or replacement in superseded
+              or not isinstance(reason, str) or not reason.strip()):
+            issues.append(f"{name}: superseding a search requires a distinct active replacement and a reason")
+    return [path for name, path in executed.items() if name not in superseded], issues
 
 
 def main() -> None:

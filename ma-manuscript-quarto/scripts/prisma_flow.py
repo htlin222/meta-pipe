@@ -71,19 +71,22 @@ def build_prisma_summary(
     out_md: Path | None,
     strict: bool = False,
 ) -> dict[str, str]:
-    transition_scripts = Path(__file__).resolve().parents[2] / "ma-end-to-end" / "scripts"
-    sys.path.insert(0, str(transition_scripts))
+    repo = Path(__file__).resolve().parents[2]
+    for directory in ("ma-end-to-end/scripts", "ma-search-bibliography/scripts"):
+        scripts = str(repo / directory)
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+    from search_audit import executed_search_rounds
     from validate_stage_transition import load_db_total, load_fulltext_decisions, read_bib_ids
 
     fulltext_csv = root / "04_fulltext" / "fulltext_decisions.csv"
     search_dir = root / "02_search"
-    rounds = [round_name] if round_name else [
-        path.parent.name for path in sorted(search_dir.glob("round-*/search_audit.json"))
-    ]
+    active_rounds, round_issues = executed_search_rounds(root)
+    rounds = [round_name] if round_name else [path.name for path in active_rounds]
     totals = []
     records = set()
     decisions = {}
-    screening_issues = []
+    screening_issues = list(round_issues)
     all_have_dedupe = bool(rounds)
     for name in rounds:
         search_round = search_dir / name

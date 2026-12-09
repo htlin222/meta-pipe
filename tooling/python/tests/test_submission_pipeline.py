@@ -171,7 +171,13 @@ estimand:
   summary_measure: RR
 sensitivity_scenarios:
   alternative: tables/effects.csv
+superseded_search_rounds:
+  round-00:
+    replacement: round-01
+    reason: The original PubMed export was incomplete.
 """)
+    put(evidence, "02_search/round-00/log.md", "Failed query retained for provenance")
+    put(evidence, "02_search/round-03/queries.txt", "Unexecuted update plan")
     for name in ("eligibility", "search-plan", "outcomes"):
         put(evidence, f"01_protocol/{name}.md", f"Prespecified {name}\n")
     put(evidence, "06_analysis/renv.lock", '{"R":{"Version":"4.5.1"},"Packages":{"meta":{"Version":"8.2-1"}}}')

@@ -25,7 +25,7 @@ from claim_table_check import validate_claims
 from hash_artifacts import build, render_digest, review_digest, verification_issues
 from prisma_flow import build_prisma_summary
 from publication_readiness_score import check_author_statements, check_prisma_checklist, has_placeholder
-from search_audit import audit_issues
+from search_audit import audit_issues, executed_search_rounds
 from validate_nma_outputs import diagnostics_issues
 from validate_stage_transition import extraction_coverage, load_fulltext_decisions, load_manifest_ids
 
@@ -63,12 +63,12 @@ def protocol_details(root: Path) -> tuple[dict, list[str]]:
 
 
 def check_searches(root: Path, protocol: dict, round_name: str) -> list[str]:
-    rounds = sorted(path for path in (root / "02_search").glob("round-*") if path.is_dir() and any(path.iterdir()))
+    rounds, issues = executed_search_rounds(root)
     if not rounds:
-        return ["No executed search rounds"]
+        return issues + ["No active executed search rounds"]
     if round_name != "all" and (len(rounds) != 1 or rounds[0].name != round_name):
-        return ["Submission requires all executed search rounds"]
-    issues, all_sources = [], set()
+        return issues + ["Submission requires all active executed search rounds"]
+    all_sources = set()
     registration_date = str(protocol.get("registration", {}).get("date", ""))
     for path in rounds:
         round_issues = audit_issues(path)
