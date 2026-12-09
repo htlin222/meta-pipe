@@ -71,6 +71,13 @@ Rscript ma-network-meta-analysis/assets/nmakit/run_nma.R --example continuous --
 
 ---
 
+## Built on
+
+<p align="center">
+  <img src="docs/assets/readme/hex-wall.png" width="900"
+       alt="meta-pipe is built on R, Quarto, R Markdown, knitr, renv, the tidyverse (readr, tidyr, dplyr, ggplot2, stringr, scales), patchwork, ggrepel, gt, gtsummary, flextable, openxlsx, writexl, optparse, multinma, pandas, Biopython and uv">
+</p>
+
 ## Quick start
 
 ```bash
