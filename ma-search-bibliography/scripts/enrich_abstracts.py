@@ -21,6 +21,7 @@ Usage:
 Environment:
     ENTREZ_EMAIL   (recommended) — NCBI courtesy header
     CROSSREF_EMAIL (recommended) — CrossRef polite-pool header
+    OPENALEX_API_KEY (optional) — OpenAlex bearer token
 """
 
 from __future__ import annotations
@@ -237,11 +238,11 @@ def fetch_crossref_abstract(doi: str, mailto: str | None, *, get=None) -> str:
     """Fetch abstract from CrossRef by DOI (often JATS-wrapped XML)."""
     if not doi:
         return ""
-    headers = {"User-Agent": f"meta-pipe/1.0 (mailto:{mailto or 'unknown'})"}
+    params = {"mailto": mailto} if mailto else None
     try:
         resp = (get or requests.get)(
             CROSSREF_WORKS + quote(doi, safe=""),
-            headers=headers,
+            params=params,
             timeout=REQUEST_TIMEOUT,
         )
         if resp.status_code != 200:
@@ -259,20 +260,21 @@ def fetch_crossref_abstract(doi: str, mailto: str | None, *, get=None) -> str:
     return clean_text(no_tags)
 
 
-def fetch_openalex_abstract(title: str, year: str, mailto: str | None, *, get=None) -> str:
+def fetch_openalex_abstract(title: str, year: str, api_key: str | None, *, get=None) -> str:
     """Fallback: search OpenAlex by title (+year) and reconstruct the inverted index."""
     if not title:
         return ""
     params = {
         "search": title[:250],
-        "per-page": 5,
+        "per_page": 5,
     }
     if year:
         params["filter"] = f"publication_year:{year}"
-    if mailto:
-        params["mailto"] = mailto
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else None
     try:
-        resp = (get or requests.get)(OPENALEX_WORKS, params=params, timeout=REQUEST_TIMEOUT)
+        resp = (get or requests.get)(
+            OPENALEX_WORKS, params=params, headers=headers, timeout=REQUEST_TIMEOUT
+        )
         if resp.status_code != 200:
             return ""
         works = resp.json().get("results", [])
@@ -330,9 +332,12 @@ def main() -> None:
         ),
     )
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be positive")
 
     entrez_email = os.environ.get("ENTREZ_EMAIL") or os.environ.get("NCBI_EMAIL")
     crossref_mailto = os.environ.get("CROSSREF_EMAIL") or entrez_email
+    openalex_key = os.environ.get("OPENALEX_API_KEY")
 
     in_bib = Path(args.in_bib)
     out_csv = Path(args.out_csv)
@@ -416,17 +421,19 @@ def main() -> None:
     if not args.skip_crossref:
         needs = [r for r in records if not r["abstract"] and r["doi"]]
         if needs:
+            # Crossref permits one concurrent public DOI lookup or three in its polite pool.
+            workers = min(args.workers, 3 if crossref_mailto else 1)
             print(
                 f"Phase 2: CrossRef lookup for {len(needs)} DOIs "
-                f"({args.workers} workers)"
+                f"({workers} workers)"
             )
-            get = paced_get(1.0)
+            get = paced_get(0.25)
             _fill_concurrently(
                 needs,
                 lambda r: r["doi"].casefold(),
                 lambda r: fetch_crossref_abstract(r["doi"], crossref_mailto, get=get),
                 "crossref",
-                args.workers,
+                workers,
             )
 
     # Phase 3: OpenAlex fallback
@@ -442,7 +449,7 @@ def main() -> None:
                 needs,
                 lambda r: (r["title"][:250], r["year"]),
                 lambda r: fetch_openalex_abstract(
-                    r["title"], r["year"], crossref_mailto, get=get
+                    r["title"], r["year"], openalex_key, get=get
                 ),
                 "openalex",
                 args.workers,
