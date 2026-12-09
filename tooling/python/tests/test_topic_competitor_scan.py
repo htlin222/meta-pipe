@@ -27,6 +27,8 @@ def _load(name: str):
 
 
 pc = _load("prospero_client")
+ic = _load("inplasy_client")
+oc = _load("osf_client")
 tcs = _load("topic_competitor_scan")
 
 
@@ -238,10 +240,12 @@ CAND = {
 }
 
 
-def run(prospero, pubmed, cand=CAND, registry_ok=True):
-    return tcs.scan_candidate(cand, prospero=prospero, pubmed=pubmed, today=dt.date(2026, 12, 9),
-                              registry_since_year=2024, review_since=dt.date(2023, 12, 9),
-                              registry_ok=registry_ok, run_similar=False, max_records=500)
+def run(prospero, pubmed, cand=CAND, registry_ok=True, inplasy=None, inplasy_ok=True, osf=None, osf_ok=True):
+    return tcs.scan_candidate(cand, prospero=prospero, inplasy=inplasy or FakeInplasy(), osf=osf or FakeOsf(),
+                              pubmed=pubmed, osf_ok=osf_ok,
+                              today=dt.date(2026, 12, 9), registry_since_year=2024,
+                              review_since=dt.date(2023, 12, 9), registry_ok=registry_ok,
+                              inplasy_ok=inplasy_ok, run_similar=False, max_records=500)
 
 
 def test_clean_scan_with_gates_passed_is_go():
@@ -330,8 +334,356 @@ def test_main_writes_outputs(tmp_path, monkeypatch):
             raise pc.ProsperoError("NETWORK_ERROR", "down", retryable=True)
 
     monkeypatch.setattr(tcs, "ProsperoClient", FakeClient)
+    monkeypatch.setattr(tcs, "InplasyClient", lambda: FakeInplasy())
+    monkeypatch.setattr(tcs, "OsfClient", lambda: FakeOsf())
     monkeypatch.setattr(tcs, "PubMed", lambda: FakePubMed())
     code = tcs.main(["--candidates", str(cfile), "--out", str(tmp_path / "out")])
     assert code == 2
     assert (tmp_path / "out" / "opportunities.csv").read_text().count("UNKNOWN") == 1
     assert "FAILED" in (tmp_path / "out" / "report.md").read_text()
+
+
+# --------------------------------------------------------------------------- INPLASY
+
+
+class FakeInplasy:
+    """Scan-level fake: returns the given hits for every search, or raises."""
+
+    def __init__(self, hits=(), fail=False, total=None):
+        self.hits, self.fail, self.total = list(hits), fail, total
+        self.calls = []
+
+    def search_all(self, terms, since=None, max_records=500):
+        self.calls.append((tuple(terms), since))
+        if self.fail:
+            raise ic.InplasyError("NETWORK", "down", retryable=True)
+        return (self.total if self.total is not None else len(self.hits)), list(self.hits)
+
+    def health(self):
+        return {"ok": True, "accession": ic.POSITIVE_CONTROL_ACCESSION, "error": None}
+
+
+def wp_page(slug, body, date="2026-03-01T00:00:00"):
+    return {"id": 1, "date": date, "slug": slug, "link": f"https://inplasy.com/{slug}/",
+            "content": {"rendered": body}}
+
+
+OLD_LAYOUT = ("<p>INPLASY2021120133</p><p><strong>Comparison of robotic, laparoscopic and open gastrectomy: "
+              "A network meta-analysis</strong></p><p>Keywords: gastric cancer</p>"
+              "<p>Download PDF - 2021120133</p><p>Review Status: Ongoing</p>")
+NEW_LAYOUT = ("<h3>Registered protocol</h3><p>INPLASY2026100115</p><h3>Protocol title</h3><p>Prediction models "
+              "for upgrade of atypical ductal hyperplasia: a meta-analysis</p><h3>Review stage at registration</h3>"
+              "<p>Preliminary searches</p><h3>Current review stage</h3><p>Ongoing</p>")
+
+
+class WPResponse(FakeResponse):
+    def __init__(self, pages, total, status=200):
+        super().__init__(status, pages)
+        self.headers = {"X-WP-Total": str(total)} if total is not None else {}
+
+
+def iclient(*responses):
+    return ic.InplasyClient(session=FakeSession(*responses), sleep=lambda s: None, interval_s=0)
+
+
+def test_inplasy_parses_both_layouts():
+    old = ic.parse_protocol_page(wp_page("inplasy-2021-12-0133", OLD_LAYOUT))
+    assert (old.accession_number, old.review_status, old.year_first_published) == ("INPLASY2021120133", "Ongoing", 2021)
+    assert old.title.startswith("Comparison of robotic")
+    new = ic.parse_protocol_page(wp_page("inplasy-2026-10-0115", NEW_LAYOUT))
+    assert (new.accession_number, new.review_status, new.year_first_published) == ("INPLASY2026100115", "Ongoing", 2026)
+    assert new.title.startswith("Prediction models")
+
+
+def test_inplasy_unparseable_page_raises():
+    with pytest.raises(ic.InplasyError):
+        ic.parse_protocol_page(wp_page("inplasy-2026-1-0001", "<p>nothing here</p>"))
+
+
+def test_inplasy_drops_listing_pages_and_corrects_total():
+    pages = [wp_page("inplasy-2021-12-0133", OLD_LAYOUT), wp_page("march-april-2026", "<p>INPLASY202030017</p><p>x</p>")]
+    total, hits = iclient(WPResponse(pages, 2)).search_all(["gastric cancer"])
+    assert total == 1 and [h.accession_number for h in hits] == ["INPLASY2021120133"]
+
+
+@pytest.mark.parametrize("response", [
+    WPResponse([], None),                 # missing X-WP-Total
+    FakeResponse(200, None, text="<html>"),  # not JSON
+    FakeResponse(403, {"code": "forbidden"}),
+    FakeResponse(200, {"not": "a list"}),
+])
+def test_inplasy_failures_raise_never_return_empty(response):
+    if not hasattr(response, "headers"):
+        response.headers = {"X-WP-Total": "0"}
+    with pytest.raises(ic.InplasyError):
+        iclient(response).search_all(["x"])
+
+
+def test_inplasy_retries_then_raises():
+    with pytest.raises(ic.InplasyError):
+        iclient(requests.ConnectionError("boom")).search_all(["x"])
+
+
+def test_inplasy_build_search_quotes_and_strips_exclusion():
+    assert ic.build_search(["breast cancer", "-PD-1", 'a"b']) == '"breast cancer" "PD-1" "ab"'
+
+
+def test_inplasy_health():
+    ok = iclient(WPResponse([wp_page(ic.POSITIVE_CONTROL_SLUG, "<p>INPLASY202030017</p><p>JAK NMA</p>")], 1)).health()
+    assert ok["ok"]
+    assert not iclient(WPResponse([], 0)).health()["ok"]
+
+
+def test_inplasy_active_comparative_protocol_blocks():
+    hit = ic.InplasyHit("INPLASY2026050001", "Thrombopoietin receptor agonists for chemotherapy-induced "
+                        "thrombocytopenia: a network meta-analysis", "ongoing", 2026, "2026-05-01", "u")
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=FakeInplasy([hit]))
+    assert res.decision == "HOLD_OR_REJECT"
+    assert res.active_competitors[0]["registry"] == "INPLASY"
+
+
+def test_inplasy_failure_is_unknown_not_go():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=FakeInplasy(fail=True))
+    assert res.decision == "UNKNOWN"
+    assert any("INPLASY search failed" in r for r in res.reasons)
+
+
+def test_inplasy_truncated_is_unknown():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=FakeInplasy(total=900))
+    assert res.decision == "UNKNOWN"
+
+
+def test_inplasy_positive_control_failure_is_unknown():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy_ok=False)
+    assert res.decision == "UNKNOWN"
+
+
+def test_inplasy_searches_every_synonym_combination():
+    fake = FakeInplasy()
+    run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=fake)
+    n_c, n_i = len(CAND["pico"]["condition"]), len(CAND["pico"]["intervention"])
+    assert len(fake.calls) == n_c * n_i + n_c
+    assert all(since is None for terms, since in fake.calls[:n_c * n_i])
+    assert all(since == dt.date(2024, 1, 1) and len(terms) == 1 for terms, since in fake.calls[n_c * n_i:])
+
+
+# --------------------------------------------------------------------------- OSF
+
+
+class FakeOsf:
+    def __init__(self, hits=(), fail=False, total=None):
+        self.hits, self.fail, self.total = list(hits), fail, total
+        self.calls = []
+
+    def search_all(self, title, since=None, max_records=500):
+        self.calls.append((title, since))
+        if self.fail:
+            raise oc.OsfError("NETWORK", "down", retryable=True)
+        return (self.total if self.total is not None else len(self.hits)), list(self.hits)
+
+    def health(self):
+        return {"ok": True, "accession": f"OSF:{oc.POSITIVE_CONTROL_ID}", "error": None}
+
+
+def osf_item(rid, title, registered="2026-05-22T10:00:00", template="OSF Preregistration", withdrawn=False):
+    return {"id": rid, "links": {"html": f"https://osf.io/{rid}/"},
+            "attributes": {"title": title, "date_registered": registered, "registration_supplement": template,
+                           "withdrawn": withdrawn}}
+
+
+class OsfResponse(FakeResponse):
+    def __init__(self, items, total, next_url=None, status=200):
+        payload = {"data": items, "links": {"next": next_url, "meta": {"total": total, "per_page": 100}}}
+        super().__init__(status, payload)
+
+
+def osf_client(*responses):
+    return oc.OsfClient(session=FakeSession(*responses), sleep=lambda s: None, interval_s=0)
+
+
+TPO_OSF = ("Thrombopoietin Receptor Agonists for Chemotherapy-Induced Thrombocytopenia: "
+           "A Systematic Review and Network Meta-Analysis")
+
+
+def test_osf_parses_unescapes_and_flags_reviews():
+    hit = oc.parse_registration(osf_item("ewrcb", "TPO &amp; CIT: a systematic review"))
+    assert (hit.accession_number, hit.title, hit.is_review, hit.review_status) == (
+        "OSF:ewrcb", "TPO & CIT: a systematic review", True, "registered")
+    assert not oc.parse_registration(osf_item("x", "Platelet transfusion in pregnancy")).is_review
+    assert oc.parse_registration(osf_item("y", "Platelets", template="Generalized Systematic Review Registration")).is_review
+    assert oc.parse_registration(osf_item("z", "a meta-analysis", withdrawn=True)).review_status == "withdrawn"
+
+
+def test_osf_pages_follow_next_link():
+    first = OsfResponse([osf_item("a", "x")], 2, next_url="https://api.osf.io/v2/registrations/?page=2")
+    second = OsfResponse([osf_item("b", "y")], 2)
+    session = FakeSession(first, second)
+    total, hits = oc.OsfClient(session=session, sleep=lambda s: None, interval_s=0).search_all("x")
+    assert total == 2 and [h.accession_number for h in hits] == ["OSF:a", "OSF:b"]
+    assert session.calls[1][0][0].endswith("page=2")
+
+
+@pytest.mark.parametrize("response", [
+    FakeResponse(200, {"data": [], "links": {}}),                       # missing total
+    FakeResponse(200, None, text="<html>"),                             # not JSON
+    FakeResponse(400, {"errors": [{"detail": "not filterable"}]}),
+    FakeResponse(200, {"errors": [{"detail": "x"}], "data": []}),
+])
+def test_osf_failures_raise_never_return_empty(response):
+    with pytest.raises(oc.OsfError):
+        osf_client(response).search_all("x")
+
+
+def test_osf_retries_then_raises():
+    with pytest.raises(oc.OsfError):
+        osf_client(requests.ConnectionError("boom")).search_all("x")
+
+
+def test_osf_health():
+    ok = osf_client(FakeResponse(200, {"data": osf_item(oc.POSITIVE_CONTROL_ID, "ANIMALiA NMA")})).health()
+    assert ok["ok"]
+    assert not osf_client(FakeResponse(404, {"errors": []})).health()["ok"]
+
+
+def test_osf_live_review_registration_blocks():
+    hit = oc.parse_registration(osf_item("ewrcb", TPO_OSF))
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), osf=FakeOsf([hit]))
+    assert res.decision == "HOLD_OR_REJECT"
+    assert res.active_competitors[0]["accession_number"] == "OSF:ewrcb"
+    cand = {**CAND, "adjudications": {"OSF:ewrcb": "different"}}
+    assert run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), cand, osf=FakeOsf([hit])).decision == "GO"
+
+
+def test_osf_primary_study_preregistration_does_not_block():
+    hit = oc.parse_registration(osf_item("p1", "Romiplostim versus placebo for chemotherapy-induced thrombocytopenia"))
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), osf=FakeOsf([hit]))
+    assert res.decision == "GO"
+    assert res.osf_hits[0]["overlap"] == "partial"
+
+
+def test_osf_withdrawn_or_old_registration_does_not_block():
+    withdrawn = oc.parse_registration(osf_item("w", TPO_OSF, withdrawn=True))
+    old = oc.parse_registration(osf_item("o", TPO_OSF, registered="2023-12-31T00:00:00"))
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), osf=FakeOsf([withdrawn, old]))
+    assert res.decision == "PENDING_REVIEW"         # withdrawn but recent -> human looks once
+    assert [h["accession_number"] for h in res.needs_adjudication] == ["OSF:w"]
+    assert all(h["accession_number"] != "OSF:o" for h in res.osf_hits)
+
+
+def test_osf_failure_truncation_and_control_are_unknown():
+    ok = FakeResponse(payload=search_payload([]))
+    assert run(client(ok), FakePubMed(), osf=FakeOsf(fail=True)).decision == "UNKNOWN"
+    assert run(client(ok), FakePubMed(), osf=FakeOsf(total=900)).decision == "UNKNOWN"   # every search truncated
+    assert run(client(ok), FakePubMed(), osf_ok=False).decision == "UNKNOWN"
+
+
+def test_osf_one_search_per_condition_synonym_in_window():
+    fake = FakeOsf()
+    run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), osf=fake)
+    assert [t for t, _ in fake.calls] == CAND["pico"]["condition"]
+    assert all(since == dt.date(2024, 1, 1) for _, since in fake.calls)
+
+
+class NarrowingOsf(FakeOsf):
+    """Condition synonym `broad` is truncated; intervention searches complete."""
+
+    def __init__(self, hits_by_title, truncated=("CIT",), intervention_truncated=()):
+        super().__init__()
+        self.by_title, self.truncated, self.itrunc = hits_by_title, set(truncated), set(intervention_truncated)
+
+    def search_all(self, title, since=None, max_records=500):
+        self.calls.append((title, since))
+        hits = self.by_title.get(title, [])
+        if title in self.truncated or title in self.itrunc:
+            return 5000, hits[:1]
+        return len(hits), hits
+
+
+def test_osf_broad_acronym_is_narrowed_by_intervention():
+    hit = oc.parse_registration(osf_item("ewrcb", "Romiplostim for CIT: a systematic review and network meta-analysis"))
+    cand = {**CAND, "pico": {**CAND["pico"], "condition": ["chemotherapy-induced thrombocytopenia", "CIT"]}}
+    intv = CAND["pico"]["intervention"]
+    fake = NarrowingOsf({"romiplostim": [hit]})
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), cand, osf=fake)
+    assert res.decision == "HOLD_OR_REJECT"           # found through the intervention search
+    assert [t for t, _ in fake.calls] == ["chemotherapy-induced thrombocytopenia", "CIT", *intv]
+    check = [c for c in res.checks["osf"] if c["title"] == "CIT"][0]
+    assert check["ok"] and check["narrowed_by_intervention"]
+
+
+def test_osf_narrowing_that_truncates_is_unknown():
+    cand = {**CAND, "pico": {**CAND["pico"], "condition": ["CIT"]}}
+    fake = NarrowingOsf({}, intervention_truncated=(CAND["pico"]["intervention"][0],))
+    assert run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), cand, osf=fake).decision == "UNKNOWN"
+
+
+# --------------------------------------------------------------------------- cross-registry grouping
+
+TPO_TITLE = ("Comparative effectiveness of thrombopoietin receptor agonists for chemotherapy-induced "
+             "thrombocytopenia: a systematic review and network meta-analysis")
+
+
+def test_same_review_matches_near_identical_titles_across_registries_only():
+    a = {"registry": "PROSPERO", "title": TPO_TITLE, "year_first_published": 2026}
+    b = {"registry": "OSF", "title": TPO_TITLE.upper() + " - a protocol", "year_first_published": 2026}
+    assert tcs.same_review(a, b)
+    assert not tcs.same_review(a, {**b, "registry": "PROSPERO"})                 # same registry: keep both
+    assert not tcs.same_review(a, {**b, "year_first_published": 2020})           # years apart: an update
+    other = {"registry": "OSF", "year_first_published": 2026,
+             "title": "Romiplostim for chemotherapy-induced thrombocytopenia: a pairwise meta-analysis"}
+    assert not tcs.same_review(a, other)
+
+
+def test_duplicate_registrations_are_reported_once():
+    prospero = [("CRD420261510944", TPO_TITLE, "Ongoing", 2026)]
+    inplasy = ic.InplasyHit("INPLASY2026050001", TPO_TITLE, "ongoing", 2026, "2026-05-01", "u")
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE))
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(),
+              inplasy=FakeInplasy([inplasy]), osf=FakeOsf([osf]))
+    assert res.decision == "HOLD_OR_REJECT"
+    assert [h["accession_number"] for h in res.active_competitors] == ["CRD420261510944"]
+    assert set(res.active_competitors[0]["also_registered_as"]) == {"INPLASY2026050001", "OSF:ewrcb"}
+    assert "also INPLASY2026050001" in res.reasons[0]
+    assert res.checks["duplicate_groups"] == 1
+    row = tcs.to_row(CAND, res, "now")
+    assert (row["prospero_hits_high"], row["inplasy_hits_high"], row["osf_hits_high"]) == (1, 1, 1)
+    assert row["registrations_high_unique"] == 1
+
+
+def test_one_adjudication_covers_the_whole_group():
+    prospero = [("CRD420261510944", TPO_TITLE, "Ongoing", 2026)]
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE))
+    cand = {**CAND, "adjudications": {"OSF:ewrcb": "different"}}
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(), cand, osf=FakeOsf([osf]))
+    assert res.decision == "GO"
+    crd = [h for h in res.prospero_hits if h["accession_number"] == "CRD420261510944"][0]
+    assert (crd["adjudication"], crd["adjudication_via"]) == ("different", "group")
+
+
+def test_osf_copy_takes_status_from_prospero_copy():
+    # Completed on PROSPERO: the OSF copy must not be assumed ongoing and block the topic.
+    prospero = [("CRD42024000001", TPO_TITLE, "Completed", 2024)]
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE, registered="2024-03-01T00:00:00"))
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(), osf=FakeOsf([osf]))
+    assert res.decision == "PENDING_REVIEW"
+    assert res.active_competitors == []
+    assert len(res.needs_adjudication) == 1 and res.needs_adjudication[0]["accession_number"] == "CRD42024000001"
+    osf_hit = res.osf_hits[0]
+    assert (osf_hit["review_status"], osf_hit["status_from"]) == ("Completed", "CRD42024000001")
+
+
+def test_blocked_group_is_not_also_listed_for_adjudication():
+    # PROSPERO copy blocks; a single-drug-looking OSF copy of the same review must not be listed again.
+    prospero = [("CRD420261510944", TPO_TITLE, "Ongoing", 2026)]
+    osf = oc.parse_registration(osf_item("ewrcb", TPO_TITLE.replace("network meta-analysis", "network meta-analyses")))
+    res = run(client(FakeResponse(payload=search_payload(prospero))), FakePubMed(), osf=FakeOsf([osf]))
+    assert res.needs_adjudication == []
+    assert [h["accession_number"] for h in res.active_competitors] == ["CRD420261510944"]
+
+
+def test_same_review_when_title_cites_the_other_registration():
+    a = {"registry": "PROSPERO", "accession_number": "CRD420261325755", "year_first_published": 2026,
+         "title": "FOLFIRINOX versus gemcitabine plus nab-paclitaxel: a meta-analysis"}
+    b = {"registry": "OSF", "accession_number": "OSF:43cyk", "year_first_published": 2020,
+         "title": "Pancreatic cancer chemotherapy review (PROSPERO CRD420261325755)"}
+    assert tcs.same_review(a, b)

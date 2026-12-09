@@ -142,7 +142,7 @@ and Claude Code also blocks it with a hook. Not sure how to start? Say **"set up
 | 07 Manuscript | [`ma-manuscript-quarto`](ma-manuscript-quarto/SKILL.md) | Quarto manuscript, PRISMA 2020 checklist |
 | 08 Certainty | [`ma-peer-review`](ma-peer-review/SKILL.md) | GRADE summary of findings, CINeMA |
 | 09 QA | [`ma-publication-quality`](ma-publication-quality/SKILL.md) | overclaim audit, publication-readiness score |
-| 10 Submission | [`ma-submission-prep`](ma-submission-prep/README.md) | journal checklists, final package |
+| 10 Submission | [`ma-submission-prep`](ma-submission-prep/SKILL.md) | journal checklists, final package |
 
 Orchestration: [`ma-end-to-end`](ma-end-to-end/SKILL.md) (resume, status) and
 [`ma-agent-teams`](ma-agent-teams/SKILL.md) (parallel agent sessions; automated with Claude Code agent teams, experimental).

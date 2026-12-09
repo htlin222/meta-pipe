@@ -137,7 +137,7 @@ uv run generate_prospero_protocol.py \
 # Expected: Formatted PROSPERO registration document
 ```
 
-### Test topic competitor scan (PROSPERO + PubMed)
+### Test topic competitor scan (PROSPERO + INPLASY + OSF + PubMed)
 
 ```bash
 # Offline unit tests: fail-closed contract, overlap rules, decision order
@@ -145,6 +145,8 @@ uv run pytest -q tests -k competitor_scan
 
 # Live (network): registry positive control, then the example candidates
 uv run ../../ma-topic-intake/scripts/prospero_client.py health
+uv run ../../ma-topic-intake/scripts/inplasy_client.py health
+uv run ../../ma-topic-intake/scripts/osf_client.py health
 uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
   --candidates ../../ma-topic-intake/references/competitor-scan-candidates.example.yaml \
   --out /tmp/test_competitor_scan

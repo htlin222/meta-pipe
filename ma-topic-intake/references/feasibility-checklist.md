@@ -59,7 +59,7 @@
 
 **Prior-review & novelty check** (mandatory before committing):
 
-- [ ] Run the competitor scan (`ma-topic-intake/scripts/topic_competitor_scan.py`, see `ma-topic-intake/SKILL.md` Step 0): PROSPERO protocols + PubMed SR/MA/NMA. Decision must be `GO`; `UNKNOWN` (failed, truncated or unverified search) is **not** a pass
+- [ ] Run the competitor scan (`ma-topic-intake/scripts/topic_competitor_scan.py`, see `ma-topic-intake/SKILL.md` Step 0): PROSPERO + INPLASY + OSF protocols + PubMed SR/MA/NMA. Decision must be `GO`; `UNKNOWN` (failed, truncated or unverified search) is **not** a pass
 - [ ] Search the Cochrane Library for existing systematic reviews or NMAs on the exact same PICO published within the last 24 months (not covered by the scan)
 - [ ] If a recent Cochrane review or high-quality NMA exists, explicitly document the **incremental value** that justifies a new synthesis (e.g., pivotal newer Phase III trials after the prior cutoff, formal Component NMA, stricter estimand/time-zero transitivity, or previously unsynthesised endpoints) — otherwise **REVISE** the question or **STOP**
 
