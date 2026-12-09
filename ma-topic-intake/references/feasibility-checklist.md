@@ -57,6 +57,11 @@
 - ❌ All single-arm studies (no comparators)
 - ❌ Different interventions in each study (can't compare)
 
+**Prior-review & novelty check** (mandatory before committing):
+
+- [ ] Search PubMed / Cochrane Library / PROSPERO for existing systematic reviews or NMAs on the exact same PICO published within the last 24 months
+- [ ] If a recent Cochrane review or high-quality NMA exists, explicitly document the **incremental value** that justifies a new synthesis (e.g., pivotal newer Phase III trials after the prior cutoff, formal Component NMA, stricter estimand/time-zero transitivity, or previously unsynthesised endpoints) — otherwise **REVISE** the question or **STOP**
+
 ---
 
 ### Hour 2: Pilot Data Extraction (3 studies)
@@ -282,6 +287,7 @@ graph TD
 **Transitivity pre-assessment** (must pass before confirming NMA):
 
 - [ ] Patient populations are similar across comparisons (age, stage, line of therapy)
+- [ ] **Time-zero / randomisation point aligns** across trials (do NOT pool post-induction / maintenance-only randomisation trials — which enrol only non-progressors — directly with day-1 induction RCTs)
 - [ ] Study settings are comparable (geographic, healthcare system)
 - [ ] Outcome definitions are consistent
 - [ ] Effect modifiers are evenly distributed across comparisons

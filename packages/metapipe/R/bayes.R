@@ -46,6 +46,22 @@
   lab
 }
 
+.gemtc_id_map <- function(trts) {
+  trts <- unique(as.character(trts))
+  if (!any(!grepl("^[A-Za-z0-9_]+$", trts))) {
+    return(list(to_safe = stats::setNames(trts, trts), to_orig = stats::setNames(trts, trts), changed = FALSE))
+  }
+  used <- character(0); safe <- character(length(trts))
+  for (i in seq_along(trts)) {
+    s <- gsub("^_+|_+$", "", gsub("[^A-Za-z0-9_]+", "_", trts[i]))
+    if (!nzchar(s)) s <- "T"
+    cand <- s; k <- 2L
+    while (cand %in% used) { cand <- paste0(s, "_", k); k <- k + 1L }
+    used <- c(used, cand); safe[i] <- cand
+  }
+  list(to_safe = stats::setNames(safe, trts), to_orig = stats::setNames(trts, safe), changed = TRUE)
+}
+
 #' Bayesian arm-level network meta-analysis of a binary outcome
 #'
 #' Binomial likelihood, logit link, 4 chains run in parallel (identical draws to a serial run).
@@ -68,11 +84,15 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     d <- if (is.character(data)) utils::read.csv(data, stringsAsFactors = FALSE, check.names = FALSE) else as.data.frame(data)
     miss <- setdiff(c("study", "treatment", "event", "n"), names(d))
     if (length(miss)) stop("data needs columns study, treatment, event, n; missing: ", paste(miss, collapse = ", "), call. = FALSE)
-    dat <- data.frame(study = d$study, treatment = d$treatment, responders = d$event, sampleSize = d$n)
+    id_map <- .gemtc_id_map(d$treatment)
+    dat <- data.frame(study = d$study, treatment = unname(id_map$to_safe[as.character(d$treatment)]),
+                      responders = d$event, sampleSize = d$n)
     net <- gemtc::mtc.network(data.ab = dat)
-    trts <- as.character(net$treatments$id)
-    ref <- reference %||% names(sort(table(dat$treatment), decreasing = TRUE))[1]
+    trts_safe <- as.character(net$treatments$id)
+    trts <- unname(id_map$to_orig[trts_safe])
+    ref <- reference %||% names(sort(table(as.character(d$treatment)), decreasing = TRUE))[1]
     if (!ref %in% trts) stop("reference '", ref, "' is not a treatment in the network", call. = FALSE)
+    ref_safe <- unname(id_map$to_safe[ref])
     lab <- .read_labels(labels, trts)
     dirn <- if (small_values == "desirable") -1 else 1
     hy <- if (prior == "hn05") gemtc::mtc.hy.prior("std.dev", "dhnorm", 0, 4) else
@@ -85,27 +105,34 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     }
     res <- mtc_run_par(mod, n.adapt = n_adapt, n.iter = n_iter, thin = thin, parallel = parallel)
 
+    gd <- coda::gelman.diag(res$samples)
+    max_rhat <- max(gd$psrf[, 1], na.rm = TRUE)
+    if (is.finite(max_rhat) && max_rhat > 1.05) {
+      warning(sprintf("MCMC convergence warning: max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing n_iter / n_adapt.", max_rhat), call. = FALSE)
+    }
+
     summary_text <- utils::capture.output({
       cat("Model:", model, " Heterogeneity prior:", if (model == "fixed") "none" else prior, "\n")
       cat("Data:", data_label, "\nStudies:", length(unique(dat$study)), " Arms:", nrow(dat),
           " Patients:", sum(dat$sampleSize), "\nReference:", ref, "\n\n")
       print(summary(res))
-      cat("\nGelman-Rubin PSRF (multivariate):", coda::gelman.diag(res$samples)$mpsrf, "\n")
-      print(coda::gelman.diag(res$samples))
+      cat("\nGelman-Rubin PSRF (multivariate):", gd$mpsrf, "\n")
+      print(gd)
       cat("\nEffective sample sizes:\n"); print(coda::effectiveSize(res$samples))
       cat("\nResidual deviance (compare Dbar with the number of arms):\n")
       print(res$deviance[c("Dbar", "pD", "DIC")])
     })
 
-    s <- summary(gemtc::relative.effect(res, t1 = ref, preserve.extra = FALSE))$summaries$quantiles
+    s <- summary(gemtc::relative.effect(res, t1 = ref_safe, preserve.extra = FALSE))$summaries$quantiles
+    pref <- paste0("d.", ref_safe, ".")
     fx <- data.frame(param = rownames(s), lo = s[, "2.5%"], md = s[, "50%"], hi = s[, "97.5%"])
-    fx <- fx[grepl("^d\\.", fx$param), ]
-    fx$treatment <- sub(paste0("^d\\.", ref, "\\."), "", fx$param)
+    fx <- fx[startsWith(fx$param, pref), ]
+    fx$treatment <- unname(id_map$to_orig[substring(fx$param, nchar(pref) + 1L)])
     fx$OR <- exp(fx$md); fx$OR_lo <- exp(fx$lo); fx$OR_hi <- exp(fx$hi)
 
     rp <- gemtc::rank.probability(res, preferredDirection = dirn)
     sucra <- apply(rp, 1, function(p) { k <- length(p); sum(cumsum(p)[-k]) / (k - 1) })
-    rk <- data.frame(treatment = rownames(rp), SUCRA = round(sucra, 3), P_best = round(rp[, 1], 3))
+    rk <- data.frame(treatment = unname(id_map$to_orig[rownames(rp)]), SUCRA = round(sucra, 3), P_best = round(rp[, 1], 3))
     rk <- rk[order(rk$SUCRA, decreasing = TRUE), ]; rownames(rk) <- NULL
     fx <- cbind(fx, rk[match(fx$treatment, rk$treatment), c("SUCRA", "P_best")])
     fx <- fx[order(fx$OR, decreasing = TRUE), c("treatment", "OR", "OR_lo", "OR_hi", "SUCRA", "P_best")]
@@ -114,7 +141,7 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     M <- matrix("", length(trts), length(trts), dimnames = list(lab[trts], lab[trts]))
     for (i in trts) for (j in trts) {
       M[lab[i], lab[j]] <- if (i == j) lab[i] else {
-        q <- stats::quantile(exp(as.matrix(gemtc::relative.effect(res, t1 = j, t2 = i)$samples)[, 1]), c(.5, .025, .975))
+        q <- stats::quantile(exp(as.matrix(gemtc::relative.effect(res, t1 = unname(id_map$to_safe[j]), t2 = unname(id_map$to_safe[i]))$samples)[, 1]), c(.5, .025, .975))
         sprintf("%.2f (%.2f to %.2f)", q[1], q[2], q[3])
       }
     }
@@ -129,7 +156,7 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     }
   })
   structure(list(or_vs_ref = fx, sucra = rk, league = M, nodesplit = nss, summary_text = summary_text,
-                 fit = res, network = net, reference = ref, labels = lab,
+                 fit = res, network = net, reference = ref, labels = lab, id_map = id_map,
                  settings = list(model = model, prior = prior, small_values = small_values, outcome = outcome,
                                  seed = seed, n_adapt = n_adapt, n_iter = n_iter, thin = thin, data = data_label)),
             class = "mp_bayes")
@@ -165,7 +192,7 @@ mp_write <- function(x, dir = ".", tag = "main") {
     writeLines(utils::capture.output(print(x$nodesplit)), file.path(dir, "tables", sprintf("bayes_nodesplit_%s.txt", tag)))
     saveRDS(x$nodesplit, file.path(dir, sprintf("bayes_nodesplit_%s_summary.rds", tag)))
   }
-  saveRDS(list(res = x$fit, net = x$network), file.path(dir, sprintf("bayes_fit_%s.rds", tag)))
+  saveRDS(list(res = x$fit, net = x$network, id_map = x$id_map), file.path(dir, sprintf("bayes_fit_%s.rds", tag)))
   invisible(file.path(dir, c(sprintf("bayes_summary_%s.txt", tag), file.path("tables", sprintf(
     c("bayes_sucra_%s.csv", "bayes_or_vs_ref_%s.csv", "bayes_league_%s.csv"), tag)))))
 }

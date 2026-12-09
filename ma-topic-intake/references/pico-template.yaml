@@ -26,6 +26,12 @@ analysis_type:
   single_arm_proportion: ""  # estimated % of single-arm studies
   transitivity_plausible: "" # yes | uncertain | no
   network_connected: ""      # yes | no | unknown
+# --- Prospective protocol registration (complete BEFORE Stage 02 search) ---
+registration:
+  status: ""                 # registered | pending | not_registered
+  registry: ""               # PROSPERO | OSF | INPLASY | none
+  id: ""                     # e.g. CRD42026XXXXXX
+  date: ""                   # YYYY-MM-DD (if not_registered, disclose in Methods & Limitations)
 # --- Estimand (fill before the search; see ma-end-to-end/references/methods-best-practices.md) ---
 # Pre-specify WHAT the pooled number estimates, so model choice follows the question.
 # Phillippo DM, et al. Res Synth Methods 2025, doi:10.1017/rsm.2025.2;

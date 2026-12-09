@@ -38,8 +38,17 @@ def extract_treatments_from_extraction(extraction_csv: Path) -> Set[str]:
     with open(extraction_csv, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
-            # Check common column names for treatment arms
-            for col in ["intervention", "treatment", "arm1", "arm2", "treatment_arm"]:
+            # Check common column names for treatment arms (arm-level and contrast-level)
+            for col in [
+                "intervention",
+                "comparator",
+                "treatment",
+                "treat1",
+                "treat2",
+                "arm1",
+                "arm2",
+                "treatment_arm",
+            ]:
                 if col in row and row[col]:
                     treatments.add(row[col].strip())
 

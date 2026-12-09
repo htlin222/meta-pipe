@@ -34,6 +34,9 @@ format:
     papersize: us-letter
     mainfont: "New Computer Modern"
     fontsize: 11pt
+    include-in-header:
+      text: |
+        #show figure.where(kind: table): set block(breakable: true)
 bibliography: references.bib
 csl: style.csl
 ---

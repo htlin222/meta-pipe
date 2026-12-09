@@ -102,10 +102,14 @@ save(g, "bayes_forest", W, 0.24 * ny + 0.85)
 
 # ---- 2. Rankograms (ordered by SUCRA, cumulative curve overlaid) -------------
 fit <- readRDS(sprintf("bayes_fit_%s.rds", tag))
+map_orig <- function(x) {
+  x <- as.character(x)
+  if (!is.null(fit$id_map) && isTRUE(fit$id_map$changed)) unname(fit$id_map$to_orig[x]) else x
+}
 rp <- gemtc::rank.probability(fit$res, preferredDirection = DIRN)
 k <- ncol(rp)
 rpl <- as.data.frame(as.table(unclass(rp))); names(rpl) <- c("treatment", "rank", "p")
-rpl <- rpl |> mutate(rank = as.integer(rank), treatment = as.character(treatment)) |>
+rpl <- rpl |> mutate(rank = as.integer(rank), treatment = map_orig(treatment)) |>
   group_by(treatment) |> arrange(rank, .by_group = TRUE) |> mutate(cum = cumsum(p)) |> ungroup() |>
   left_join(rk |> select(treatment, SUCRA), by = "treatment") |>
   # name on line 1, SUCRA on line 2: no stacked parentheses, and a long name never pushes the value off the panel
@@ -128,7 +132,7 @@ nsf <- sprintf("bayes_nodesplit_%s_summary.rds", tag)
 if (file.exists(nsf)) {
   ns <- readRDS(nsf)
   # gemtc returns treatment ids as factors: convert before indexing labels by name
-  for (nm in c("p.value", "dir.effect", "ind.effect", "cons.effect")) { ns[[nm]]$t1 <- as.character(ns[[nm]]$t1); ns[[nm]]$t2 <- as.character(ns[[nm]]$t2) }
+  for (nm in c("p.value", "dir.effect", "ind.effect", "cons.effect")) { ns[[nm]]$t1 <- map_orig(ns[[nm]]$t1); ns[[nm]]$t2 <- map_orig(ns[[nm]]$t2) }
   pv <- ns$p.value; ef <- ns$dir.effect; ie <- ns$ind.effect; ne <- ns$cons.effect
   mk <- function(d, src) data.frame(t1 = d$t1, t2 = d$t2, src = src, OR = exp(d$pe), lo = exp(d$ci.l), hi = exp(d$ci.u))
   nd <- rbind(mk(ef, "Direct"), mk(ie, "Indirect"), mk(ne, "Network"))
@@ -179,7 +183,7 @@ psrf <- coda::gelman.diag(sm, multivariate = FALSE)$psrf[, 1]
 nice <- function(p) {
   if (p == "sd.d") return("Heterogeneity SD")
   q <- strsplit(sub("^d\\.", "", p), ".", fixed = TRUE)[[1]]
-  if (length(q) == 2) sprintf("%s vs %s (log OR)", lab[q[2]], lab[q[1]]) else p
+  if (length(q) == 2) sprintf("%s vs %s (log OR)", lab[map_orig(q[2])], lab[map_orig(q[1])]) else p
 }
 pars <- unique(long$par)   # label each parameter once, not each of its draws
 panel_of <- setNames(sprintf("%s\nR-hat %.2f", vapply(pars, nice, ""), psrf[pars]), pars)

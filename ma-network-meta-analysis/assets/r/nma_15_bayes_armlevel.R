@@ -58,14 +58,33 @@ HY <- if (prior == "hn05") mtc.hy.prior("std.dev", "dhnorm", 0, 4) else
   mtc.hy.prior("std.dev", "dunif", 0, 2)
 dir.create("tables", showWarnings = FALSE); dir.create("figures", showWarnings = FALSE)
 
+.gemtc_id_map <- function(trts) {
+  trts <- unique(as.character(trts))
+  if (!any(!grepl("^[A-Za-z0-9_]+$", trts))) {
+    return(list(to_safe = setNames(trts, trts), to_orig = setNames(trts, trts), changed = FALSE))
+  }
+  used <- character(0); safe <- character(length(trts))
+  for (i in seq_along(trts)) {
+    s <- gsub("^_+|_+$", "", gsub("[^A-Za-z0-9_]+", "_", trts[i]))
+    if (!nzchar(s)) s <- "T"
+    cand <- s; k <- 2L
+    while (cand %in% used) { cand <- paste0(s, "_", k); k <- k + 1L }
+    used <- c(used, cand); safe[i] <- cand
+  }
+  list(to_safe = setNames(safe, trts), to_orig = setNames(trts, safe), changed = TRUE)
+}
+
 d <- read_csv(infile, show_col_types = FALSE)
 stopifnot(all(c("study", "treatment", "event", "n") %in% names(d)))
-dat <- data.frame(study = d$study, treatment = d$treatment,
+id_map <- .gemtc_id_map(d$treatment)
+dat <- data.frame(study = d$study, treatment = unname(id_map$to_safe[as.character(d$treatment)]),
                   responders = d$event, sampleSize = d$n)
 net  <- mtc.network(data.ab = dat)
-trts <- as.character(net$treatments$id)
-REF  <- env("NMA_REF_TREAT", names(sort(table(dat$treatment), decreasing = TRUE))[1])
+trts_safe <- as.character(net$treatments$id)
+trts <- unname(id_map$to_orig[trts_safe])
+REF  <- env("NMA_REF_TREAT", names(sort(table(as.character(d$treatment)), decreasing = TRUE))[1])
 stopifnot(REF %in% trts)
+REF_SAFE <- unname(id_map$to_safe[REF])
 lab <- setNames(trts, trts)
 lf  <- env("NMA_LABELS", "")
 if (nzchar(lf) && file.exists(lf)) {
@@ -90,32 +109,42 @@ if (file.exists(file.path(here, "nma_parallel_chains.R"))) {
   with_parallel_chains <- function(expr) expr
 }
 SEED <- as.integer(env("NMA_SEED", "20260101"))
+N_ADAPT <- as.integer(env("NMA_ADAPT", "5000"))
+N_ITER  <- as.integer(env("NMA_ITER", "50000"))
+N_THIN  <- as.integer(env("NMA_THIN", "10"))
 want_ns <- tag == "main" && lm == "random"
-res <- mtc_run_par(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
+res <- mtc_run_par(mod, n.adapt = N_ADAPT, n.iter = N_ITER, thin = N_THIN)
+
+gd <- gelman.diag(res$samples)
+max_rhat <- max(gd$psrf[, 1], na.rm = TRUE)
+if (is.finite(max_rhat) && max_rhat > 1.05) {
+  warning(sprintf("MCMC convergence warning (%s): max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing NMA_ITER / NMA_ADAPT.", tag, max_rhat), call. = FALSE)
+}
 
 sink(sprintf("bayes_summary_%s.txt", tag))
 cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")
 cat("Data:", infile, "\nStudies:", length(unique(dat$study)), " Arms:", nrow(dat),
     " Patients:", sum(dat$sampleSize), "\nReference:", REF, "\n\n")
 print(summary(res))
-cat("\nGelman-Rubin PSRF (multivariate):", gelman.diag(res$samples)$mpsrf, "\n")
-print(gelman.diag(res$samples))
+cat("\nGelman-Rubin PSRF (multivariate):", gd$mpsrf, "\n")
+print(gd)
 cat("\nEffective sample sizes:\n"); print(effectiveSize(res$samples))
 cat("\nResidual deviance (compare Dbar with the number of arms):\n")
 print(res$deviance[c("Dbar", "pD", "DIC")])
 sink()
 
 # Relative effects vs reference
-s  <- summary(relative.effect(res, t1 = REF, preserve.extra = FALSE))$summaries$quantiles
+s  <- summary(relative.effect(res, t1 = REF_SAFE, preserve.extra = FALSE))$summaries$quantiles
+pref <- paste0("d.", REF_SAFE, ".")
 fx <- data.frame(param = rownames(s), lo = s[, "2.5%"], md = s[, "50%"], hi = s[, "97.5%"]) |>
-  filter(grepl("^d\\.", param)) |>
-  mutate(treatment = sub(paste0("^d\\.", REF, "\\."), "", param),
+  filter(startsWith(param, pref)) |>
+  mutate(treatment = unname(id_map$to_orig[substring(param, nchar(pref) + 1L)]),
          OR = exp(md), OR_lo = exp(lo), OR_hi = exp(hi))
 
 # Ranking
 rp    <- rank.probability(res, preferredDirection = DIRN)
 sucra <- apply(rp, 1, function(p) { k <- length(p); sum(cumsum(p)[-k]) / (k - 1) })
-rk <- data.frame(treatment = rownames(rp), SUCRA = round(sucra, 3), P_best = round(rp[, 1], 3)) |>
+rk <- data.frame(treatment = unname(id_map$to_orig[rownames(rp)]), SUCRA = round(sucra, 3), P_best = round(rp[, 1], 3)) |>
   arrange(desc(SUCRA))
 write_csv(rk, sprintf("tables/bayes_sucra_%s.csv", tag))
 fx <- left_join(fx, rk, by = "treatment") |> arrange(desc(OR))
@@ -126,7 +155,7 @@ write_csv(fx |> select(treatment, OR, OR_lo, OR_hi, SUCRA, P_best),
 M <- matrix("", length(trts), length(trts), dimnames = list(lab[trts], lab[trts]))
 for (i in trts) for (j in trts) {
   M[lab[i], lab[j]] <- if (i == j) lab[i] else {
-    q <- quantile(exp(as.matrix(relative.effect(res, t1 = j, t2 = i)$samples)[, 1]), c(.5, .025, .975))
+    q <- quantile(exp(as.matrix(relative.effect(res, t1 = unname(id_map$to_safe[j]), t2 = unname(id_map$to_safe[i]))$samples)[, 1]), c(.5, .025, .975))
     sprintf("%.2f (%.2f to %.2f)", q[1], q[2], q[3])
   }
 }
@@ -137,14 +166,14 @@ if (want_ns) {
   set.seed(SEED + 1L)   # its own seed: node-splitting results do not depend on what ran before
   nss <- tryCatch(summary(with_parallel_chains(
     mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-                  n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY))),
+                  n.adapt = N_ADAPT, n.iter = 30000, thin = N_THIN, hy.prior = HY))),
     error = function(e) NULL)
   if (!is.null(nss)) {
     sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
     saveRDS(nss, sprintf("bayes_nodesplit_%s_summary.rds", tag))   # read by nma_15_bayes_figures.R
   }
 }
-saveRDS(list(res = res, net = net), sprintf("bayes_fit_%s.rds", tag))  # gitignore *.rds
+saveRDS(list(res = res, net = net, id_map = id_map), sprintf("bayes_fit_%s.rds", tag))  # gitignore *.rds
 
 # Figures are drawn by nma_15_bayes_figures.R from the files saved above (never by refitting),
 # so the figures and tables always show the same draws. Re-run it alone to restyle figures.

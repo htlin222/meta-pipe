@@ -80,11 +80,14 @@ def extract_bib_entries(bib_path, record_ids):
         record_ids: Set of record IDs to extract
 
     Returns:
-        bibtexparser.bibdatabase.BibDatabase: Filtered BibTeX database
+        tuple[bibtexparser.bibdatabase.BibDatabase, int, int]:
+            Filtered BibTeX database, matched count, and total input entry count
     """
     # Load full BibTeX file
     with open(bib_path, "r", encoding="utf-8") as f:
         bib_database = bibtexparser.load(f)
+
+    total_count = len(bib_database.entries)
 
     # Filter entries
     matched_entries = []
@@ -96,7 +99,7 @@ def extract_bib_entries(bib_path, record_ids):
     output_db = bibtexparser.bibdatabase.BibDatabase()
     output_db.entries = matched_entries
 
-    return output_db, len(matched_entries)
+    return output_db, len(matched_entries), total_count
 
 
 def main():
@@ -166,10 +169,10 @@ def main():
 
     # Extract BibTeX entries
     try:
-        output_db, matched_count = extract_bib_entries(args.in_bib, record_ids)
-        print(
-            f"✅ Loaded {len(bibtexparser.load(open(args.in_bib, 'r')))} entries from BibTeX"
+        output_db, matched_count, total_count = extract_bib_entries(
+            args.in_bib, record_ids
         )
+        print(f"✅ Loaded {total_count} entries from BibTeX")
         print(f"✅ Matched {matched_count} entries")
     except Exception as e:
         print(f"❌ Error reading BibTeX: {e}", file=sys.stderr)
