@@ -43,8 +43,8 @@ import json
 import re
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from typing import Callable
 
 import requests
 
@@ -87,7 +87,7 @@ class InplasyHit:
 
 
 def _text_lines(rendered: str) -> list[str]:
-    text = re.sub(r"<(script|style)\b.*?</\1>", "", rendered or "", flags=re.S | re.I)
+    text = re.sub(r"<(script|style)\b.*?</\1>", "", rendered or "", flags=re.DOTALL | re.IGNORECASE)
     text = html.unescape(re.sub(r"<[^>]+>", "\n", text))
     return [ln.strip() for ln in text.splitlines() if ln.strip()]
 
@@ -110,7 +110,7 @@ def parse_protocol_page(page: dict) -> InplasyHit:
         elif low == "current review stage" and i + 1 < len(lines):
             status = lines[i + 1]
         else:
-            m = re.match(r"(?:current\s+)?review\s+status\s*:\s*(.+)", ln, re.I)
+            m = re.match(r"(?:current\s+)?review\s+status\s*:\s*(.+)", ln, re.IGNORECASE)
             if m and status is None:
                 status = m.group(1).strip()
     if not title:  # 2020-2025 layout: the title is the line after the accession

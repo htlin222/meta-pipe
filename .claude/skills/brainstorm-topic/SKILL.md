@@ -241,7 +241,7 @@ This is NOT optional. Run all checks below:
 
 #### 3A-0. Competitor Scan (registry + recent reviews, fail-closed) — FIRST
 
-Run this before any web search. It queries PROSPERO and INPLASY protocols and PubMed SR/MA/NMA directly, so
+Run this before any web search. It queries PROSPERO, INPLASY and OSF protocols and PubMed SR/MA/NMA directly, so
 "nobody seems to be doing this" is backed by a real registry search instead of an impression.
 
 1. Write the topic (or several candidates at once) as a YAML entry — copy
@@ -255,9 +255,9 @@ Run this before any web search. It queries PROSPERO and INPLASY protocols and Pu
    ```
 
 3. Read `topic-scans/<date>/report.md` with the user and act on the decision:
-   - `UNKNOWN` → a search failed, was truncated or a registry positive control (PROSPERO or INPLASY) failed.
+   - `UNKNOWN` → a search failed, was truncated or a registry positive control (PROSPERO, INPLASY or OSF) failed.
      **Never present this as "no competitors".** Fix (narrow the PICO, retry) and re-run.
-   - `HOLD_OR_REJECT` → show the user the overlapping CRD / INPLASY records; propose a differentiated PICO
+   - `HOLD_OR_REJECT` → show the user the overlapping CRD / INPLASY / OSF records; propose a differentiated PICO
      (population, line of therapy, outcome, design) or drop the topic.
    - `REJECT` → an equivalent review was published after the newest key trial; drop or re-scope.
    - `PENDING_REVIEW` → open each flagged record, write the verdict under `adjudications`

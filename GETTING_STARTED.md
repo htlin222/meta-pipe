@@ -32,12 +32,13 @@ Write your research question in `projects/<project-name>/TOPIC.txt`.
 
 Or say **"brainstorm"** to get interactive help refining your topic.
 
-Before committing to a topic, check nobody is already doing it (PROSPERO + INPLASY registries + recent PubMed reviews):
+Before committing to a topic, check nobody is already doing it (PROSPERO + INPLASY + OSF registries + recent PubMed reviews):
 
 ```bash
 cd tooling/python
 uv run ../../ma-topic-intake/scripts/prospero_client.py health
 uv run ../../ma-topic-intake/scripts/inplasy_client.py health
+uv run ../../ma-topic-intake/scripts/osf_client.py health
 uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
     --candidates ../../ma-topic-intake/references/competitor-scan-candidates.example.yaml
 ```

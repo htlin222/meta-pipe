@@ -10,14 +10,14 @@
 #   key_trials                   the new evidence that justifies the review; a recent review published
 #                                on/after the newest date may already contain it -> "equivalent"
 #   assessments                  the human gates (null = not assessed yet -> PENDING_REVIEW, never GO)
-#   adjudications                after reading a flagged record (key: CRD…, INPLASY…, or PMID:…): overlap | different
+#   adjudications                after reading a flagged record (key: CRD…, INPLASY…, OSF:<id>, or PMID:…): overlap | different
 #
 # Run (from tooling/python):
 #   uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
 #     --candidates ../../ma-topic-intake/references/competitor-scan-candidates.example.yaml
 
 scan:
-  registry_years: 3        # PROSPERO + INPLASY window incl. current year
+  registry_years: 3        # PROSPERO + INPLASY + OSF window incl. current year
   review_years: 3          # PubMed SR/MA/NMA window
   positive_control: CRD420251083802
 
