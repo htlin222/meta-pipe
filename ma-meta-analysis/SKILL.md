@@ -92,6 +92,15 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 - `../ma-end-to-end/references/methods-best-practices.md` — current methodology defaults (estimand, Core GRADE, ROB-ME, zero events, RVE, E-values).
 - Diagnostic accuracy questions use `/ma-diagnostic-accuracy` instead of this module.
 
+### Arm-level CSV for `02_effect_sizes.R`
+
+Put one row per study, outcome and arm in `05_extraction/extraction.csv`. The required
+identifiers are `study_id`, `outcome_id`, `arm_label` and `outcome_type`. List the
+intervention first and comparator second within each study/outcome. Use `binary` with
+integer `events` and `total`, or `continuous` with `n`, `mean` and `sd`. Unused
+measure columns can be blank. Each study/outcome must have two distinct arms.
+The script validates the CSV before calculating effect sizes.
+
 ## Validation
 
 - Reproduce key estimates from at least one study subset.

@@ -18,7 +18,16 @@
 .mtc_run_orig <- gemtc::mtc.run   # captured before with_parallel_chains() swaps it
 
 mtc_run_par <- function(model, n.adapt = 5000, n.iter = 20000, thin = 1, n.burnin = 0, sampler = NA) {
-  serial <- function() .mtc_run_orig(model, n.adapt = n.adapt, n.iter = n.iter, thin = thin, n.burnin = n.burnin)
+  serial <- function() {
+    args <- list(model = model, n.adapt = n.adapt, n.iter = n.iter, thin = thin)
+    if (!is.na(sampler)) args$sampler <- sampler
+    if ("n.burnin" %in% names(formals(.mtc_run_orig))) {
+      args$n.burnin <- n.burnin
+    } else if (n.burnin != 0) {
+      stop("Installed gemtc::mtc.run() does not accept a separate n.burnin.")
+    }
+    do.call(.mtc_run_orig, args)
+  }
   nc <- model[["n.chain"]]
   if (.Platform$OS.type != "unix" || tolower(Sys.getenv("NMA_PARALLEL", "yes")) == "no" ||
       nc < 2 || parallel::detectCores() < 2) return(serial())

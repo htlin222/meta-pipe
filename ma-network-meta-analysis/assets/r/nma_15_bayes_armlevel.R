@@ -74,8 +74,21 @@ dir.create("tables", showWarnings = FALSE); dir.create("figures", showWarnings =
   list(to_safe = setNames(safe, trts), to_orig = setNames(trts, safe), changed = TRUE)
 }
 
-d <- read_csv(infile, show_col_types = FALSE)
-stopifnot(all(c("study", "treatment", "event", "n") %in% names(d)))
+d <- read_csv(infile, show_col_types = FALSE,
+              col_types = cols(study = col_character(), treatment = col_character(),
+                               event = col_double(), n = col_double()))
+stop_for_problems(d)
+missing <- setdiff(c("study", "treatment", "event", "n"), names(d))
+if (length(missing)) stop(infile, ": missing columns: ", paste(missing, collapse = ", "))
+if (!nrow(d) || anyNA(d$study) || anyNA(d$treatment) ||
+    any(!nzchar(trimws(d$study)) | !nzchar(trimws(d$treatment))) ||
+    anyDuplicated(d[c("study", "treatment")])) {
+  stop(infile, ": expected one row per nonempty study/treatment pair.")
+}
+if (any(!is.finite(d$n) | !is.finite(d$event) | d$n <= 0 | d$event < 0 |
+        d$event > d$n | d$n != floor(d$n) | d$event != floor(d$event))) {
+  stop(infile, ": expected integer counts with 0 <= event <= n and n > 0.")
+}
 id_map <- .gemtc_id_map(d$treatment)
 dat <- data.frame(study = d$study, treatment = unname(id_map$to_safe[as.character(d$treatment)]),
                   responders = d$event, sampleSize = d$n)

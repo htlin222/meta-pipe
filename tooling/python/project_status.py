@@ -15,47 +15,47 @@ STAGES = {
         "name": "Protocol Development",
         "key_files": ["pico.yaml", "eligibility.md"],
         "optional_files": ["prospero_registration.md"],
-        "validation": lambda p: (p / "pico.yaml").exists(),
+        "required_files": ["pico.yaml"],
     },
     "02_search": {
         "name": "Literature Search",
         "key_files": ["round-01/dedupe.bib", "round-01/queries.txt"],
-        "validation": lambda p: (p / "round-01" / "dedupe.bib").exists(),
+        "required_files": ["round-01/dedupe.bib"],
     },
     "03_screening": {
         "name": "Title/Abstract Screening",
         "key_files": ["round-01/decisions.csv", "round-01/agreement.md"],
-        "validation": lambda p: (p / "round-01" / "decisions.csv").exists(),
+        "required_files": ["round-01/decisions.csv"],
     },
     "04_fulltext": {
         "name": "Full-text Retrieval & Screening",
         "key_files": ["manifest.csv", "fulltext_decisions.csv", "ft_agreement.md"],
-        "validation": lambda p: (p / "manifest.csv").exists(),
+        "required_files": ["manifest.csv"],
     },
     "05_extraction": {
         "name": "Data Extraction",
         "key_files": ["round-01/extraction.csv", "data-dictionary.md"],
-        "validation": lambda p: (p / "round-01" / "extraction.csv").exists(),
+        "required_files": ["round-01/extraction.csv"],
     },
     "06_analysis": {
         "name": "Meta-Analysis",
         "key_files": ["figures/", "tables/"],
-        "validation": lambda p: (p / "figures").exists() and (p / "tables").exists(),
+        "required_files": ["figures/", "tables/"],
     },
     "07_manuscript": {
         "name": "Manuscript Assembly",
         "key_files": ["index.qmd", "manuscript_outline.md"],
-        "validation": lambda p: (p / "index.qmd").exists(),
+        "required_files": ["index.qmd"],
     },
     "08_reviews": {
         "name": "GRADE Assessment",
         "key_files": ["grade_summary.csv"],
-        "validation": lambda p: (p / "grade_summary.csv").exists(),
+        "required_files": ["grade_summary.csv"],
     },
     "09_qa": {
         "name": "Quality Assurance",
         "key_files": ["pipeline-checklist.md"],
-        "validation": lambda p: True,  # Always exists
+        "required_files": [],
     },
 }
 
@@ -79,9 +79,6 @@ def check_stage_status(project_root: Path, stage: str) -> Dict:
     if not stage_dir.exists():
         return status
 
-    # Check validation
-    status["validated"] = stage_info["validation"](stage_dir)
-
     # Check key files
     for key_file in stage_info["key_files"]:
         file_path = stage_dir / key_file
@@ -89,6 +86,10 @@ def check_stage_status(project_root: Path, stage: str) -> Dict:
             status["key_files_present"].append(key_file)
         else:
             status["key_files_missing"].append(key_file)
+
+    status["validated"] = all(
+        required in status["key_files_present"] for required in stage_info["required_files"]
+    )
 
     # Count files (excluding hidden files)
     status["file_count"] = sum(

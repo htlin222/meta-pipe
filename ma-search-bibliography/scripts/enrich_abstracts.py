@@ -30,6 +30,8 @@ import csv
 import os
 import sys
 import time
+from collections import defaultdict
+from threading import Lock
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import quote
@@ -56,6 +58,24 @@ OPENALEX_WORKS = "https://api.openalex.org/works"
 
 BATCH_SIZE = 200
 REQUEST_TIMEOUT = 30
+
+
+def paced_get(min_interval: float):
+    """Space requests across all workers in one provider phase."""
+    lock = Lock()
+    next_request = 0.0
+
+    def get(url, **kwargs):
+        nonlocal next_request
+        with lock:
+            delay = next_request - time.monotonic()
+            if delay > 0:
+                time.sleep(delay)
+            next_request = time.monotonic() + min_interval
+        return requests.get(url, **kwargs)
+
+    return get
+
 
 
 def clean_text(text: str | None) -> str:
@@ -142,6 +162,8 @@ def _resolve_dois_to_pmids(records: list, workers: int) -> dict[str, str]:
 
     api_key = os.environ.get("PUBMED_API_KEY") or os.environ.get("NCBI_API_KEY")
 
+    get = paced_get(0.15 if api_key else 0.4)
+
     def lookup(doi: str) -> str:
         params = {
             "db": "pubmed",
@@ -152,7 +174,7 @@ def _resolve_dois_to_pmids(records: list, workers: int) -> dict[str, str]:
         if api_key:
             params["api_key"] = api_key
         try:
-            resp = requests.get(ENTREZ_ESEARCH, params=params, timeout=REQUEST_TIMEOUT)
+            resp = get(ENTREZ_ESEARCH, params=params, timeout=REQUEST_TIMEOUT)
             if resp.status_code != 200:
                 return ""
             ids = resp.json().get("esearchresult", {}).get("idlist", [])
@@ -161,24 +183,21 @@ def _resolve_dois_to_pmids(records: list, workers: int) -> dict[str, str]:
             return ""
 
     out: dict[str, str] = {}
-    done = 0
+    groups = defaultdict(list)
+    for record in records:
+        groups[record["doi"].casefold()].append(record["record_id"])
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(lookup, r["doi"]): r for r in records}
-        for fut in as_completed(futures):
-            record = futures[fut]
-            done += 1
-            try:
-                pmid = fut.result()
-            except Exception:  # noqa: BLE001
-                pmid = ""
-            if pmid:
-                out[record["record_id"]] = pmid
-            if done % 200 == 0 or done == len(records):
-                print(f"  {done}/{len(records)} DOI lookups done ({len(out)} resolved)")
+        futures = {pool.submit(lookup, doi): ids for doi, ids in groups.items()}
+        for done, fut in enumerate(as_completed(futures), 1):
+            if pmid := fut.result():
+                out.update(dict.fromkeys(futures[fut], pmid))
+            if done % 200 == 0 or done == len(groups):
+                print(f"  {done}/{len(groups)} unique DOI lookups done ({len(out)} records resolved)")
+
     return out
 
 
-def _fill_concurrently(needs: list, fetch, source_label: str, workers: int) -> None:
+def _fill_concurrently(needs: list, key, fetch, source_label: str, workers: int) -> None:
     """Run a per-record lookup concurrently and fill in whatever comes back.
 
     These phases are network-bound one-request-per-record loops: serially they
@@ -189,34 +208,38 @@ def _fill_concurrently(needs: list, fetch, source_label: str, workers: int) -> N
     """
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
+    groups = defaultdict(list)
+    for record in needs:
+        groups[key(record)].append(record)
     done = 0
     filled = 0
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(fetch, r): r for r in needs}
+        futures = {pool.submit(fetch, records[0]): records for records in groups.values()}
         for fut in as_completed(futures):
-            record = futures[fut]
-            done += 1
+            records = futures[fut]
+            done += len(records)
             try:
                 abstract = fut.result()
             except Exception:  # noqa: BLE001 - one bad record must not abort the phase
                 abstract = ""
             if abstract:
-                record["abstract"] = abstract
-                record["abstract_source"] = source_label
-                filled += 1
+                for record in records:
+                    record["abstract"] = abstract
+                    record["abstract_source"] = source_label
+                filled += len(records)
             if done % 100 == 0 or done == len(needs):
                 print(
                     f"  {done}/{len(needs)} {source_label} lookups done ({filled} filled)"
                 )
 
 
-def fetch_crossref_abstract(doi: str, mailto: str | None) -> str:
+def fetch_crossref_abstract(doi: str, mailto: str | None, *, get=None) -> str:
     """Fetch abstract from CrossRef by DOI (often JATS-wrapped XML)."""
     if not doi:
         return ""
     headers = {"User-Agent": f"meta-pipe/1.0 (mailto:{mailto or 'unknown'})"}
     try:
-        resp = requests.get(
+        resp = (get or requests.get)(
             CROSSREF_WORKS + quote(doi, safe=""),
             headers=headers,
             timeout=REQUEST_TIMEOUT,
@@ -236,7 +259,7 @@ def fetch_crossref_abstract(doi: str, mailto: str | None) -> str:
     return clean_text(no_tags)
 
 
-def fetch_openalex_abstract(title: str, year: str, mailto: str | None) -> str:
+def fetch_openalex_abstract(title: str, year: str, mailto: str | None, *, get=None) -> str:
     """Fallback: search OpenAlex by title (+year) and reconstruct the inverted index."""
     if not title:
         return ""
@@ -249,7 +272,7 @@ def fetch_openalex_abstract(title: str, year: str, mailto: str | None) -> str:
     if mailto:
         params["mailto"] = mailto
     try:
-        resp = requests.get(OPENALEX_WORKS, params=params, timeout=REQUEST_TIMEOUT)
+        resp = (get or requests.get)(OPENALEX_WORKS, params=params, timeout=REQUEST_TIMEOUT)
         if resp.status_code != 200:
             return ""
         works = resp.json().get("results", [])
@@ -348,7 +371,7 @@ def main() -> None:
     # Phase 1: Entrez batch lookup
     if pmids_to_fetch:
         print(f"Phase 1: Entrez efetch for {len(pmids_to_fetch)} PMIDs")
-        pubmed = fetch_pubmed_abstracts(pmids_to_fetch, entrez_email)
+        pubmed = fetch_pubmed_abstracts(list(dict.fromkeys(pmids_to_fetch)), entrez_email)
         for record in records:
             if record["abstract"]:
                 continue
@@ -375,7 +398,7 @@ def main() -> None:
             resolved = _resolve_dois_to_pmids(need_pmid, args.workers)
             if resolved:
                 print(f"  resolved {len(resolved)} PMIDs; refetching abstracts")
-                more = fetch_pubmed_abstracts(list(resolved.values()), entrez_email)
+                more = fetch_pubmed_abstracts(list(dict.fromkeys(resolved.values())), entrez_email)
                 filled = 0
                 for record in need_pmid:
                     pmid = resolved.get(record["record_id"])
@@ -397,9 +420,11 @@ def main() -> None:
                 f"Phase 2: CrossRef lookup for {len(needs)} DOIs "
                 f"({args.workers} workers)"
             )
+            get = paced_get(1.0)
             _fill_concurrently(
                 needs,
-                lambda r: fetch_crossref_abstract(r["doi"], crossref_mailto),
+                lambda r: r["doi"].casefold(),
+                lambda r: fetch_crossref_abstract(r["doi"], crossref_mailto, get=get),
                 "crossref",
                 args.workers,
             )
@@ -412,10 +437,12 @@ def main() -> None:
                 f"Phase 3: OpenAlex fallback for {len(needs)} records "
                 f"({args.workers} workers)"
             )
+            get = paced_get(1.0)
             _fill_concurrently(
                 needs,
+                lambda r: (r["title"][:250], r["year"]),
                 lambda r: fetch_openalex_abstract(
-                    r["title"], r["year"], crossref_mailto
+                    r["title"], r["year"], crossref_mailto, get=get
                 ),
                 "openalex",
                 args.workers,

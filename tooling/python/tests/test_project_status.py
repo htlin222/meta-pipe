@@ -75,36 +75,8 @@ class TestGetProjectStatus:
         assert status["completion_percentage"] > 0
         assert status["current_stage"] == "02_search"
 
-    def test_all_stages_complete(self, tmp_path):
-        """Simulate all stages validated."""
-        # Create minimal files for each stage's validation lambda
-        (tmp_path / "01_protocol").mkdir()
-        (tmp_path / "01_protocol" / "pico.yaml").write_text("x\n")
-
-        (tmp_path / "02_search" / "round-01").mkdir(parents=True)
-        (tmp_path / "02_search" / "round-01" / "dedupe.bib").write_text("x\n")
-
-        (tmp_path / "03_screening" / "round-01").mkdir(parents=True)
-        (tmp_path / "03_screening" / "round-01" / "decisions.csv").write_text("x\n")
-
-        (tmp_path / "04_fulltext").mkdir(parents=True)
-        (tmp_path / "04_fulltext" / "manifest.csv").write_text("x\n")
-
-        (tmp_path / "05_extraction" / "round-01").mkdir(parents=True)
-        (tmp_path / "05_extraction" / "round-01" / "extraction.csv").write_text("x\n")
-
-        for d in ("figures", "tables"):
-            (tmp_path / "06_analysis" / d).mkdir(parents=True)
-
-        (tmp_path / "07_manuscript").mkdir()
-        (tmp_path / "07_manuscript" / "index.qmd").write_text("x\n")
-
-        (tmp_path / "08_reviews").mkdir()
-        (tmp_path / "08_reviews" / "grade_summary.csv").write_text("x\n")
-
-        (tmp_path / "09_qa").mkdir()
-
-        status = get_project_status(tmp_path)
+    def test_all_stages_complete(self, completed_project):
+        status = get_project_status(completed_project)
         assert status["completion_percentage"] == 100
         assert "complete" in status["next_action"].lower() or "qa" in status["next_action"].lower()
 

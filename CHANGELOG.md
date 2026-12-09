@@ -4,6 +4,12 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+- Generate quickstart guides from project inputs and check skill links, the Python lockfile, and the screening CLI in CI.
+- Validate arm-level inputs before R analysis and deduplicate metadata lookups within each API run.
+- Document isolated reviewer worktrees and add a runnable published-result replication.
+
+## [v2026.12.09-bc89634](https://github.com/htlin222/meta-pipe/releases/tag/v2026.12.09-bc89634)
+
 ### Fixed
 - **`bib_subset_by_ids.py`**: fixed `TypeError: object of type 'BibDatabase' has no len()` crash when printing loaded entry counts, and removed redundant unclosed non-UTF-8 file read
 - **`nmakit.R` / `metapipe::mp_nma()`**: automatically completes missing pairwise contrasts for multi-arm contrast-level trials given in standard `k - 1` trial-reference format (e.g., 3-arm oncology HR RCTs) using `TE_ab = TE_a0 - TE_b0` and positive-definite shared-arm variance `0.5 * min(seTE^2)`, with a transparent diagnostic note in `issues`
