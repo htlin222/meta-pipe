@@ -9,7 +9,7 @@ PROJECT ?=
 STAGE ?=
 P := $(if $(PROJECT),--project $(PROJECT),)
 
-.PHONY: help setup verify init status progress check-stage skills test lint-length llm-check
+.PHONY: help setup verify init status progress check-stage skills test lint-length llm-check r-deps metapipe metapipe-test
 
 help: ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -19,6 +19,13 @@ setup: ## one-time environment setup (R, Python, Quarto)
 
 r-deps: ## install missing R packages (binaries, parallel); CHECK=1 to only report, GROUPS=core,nma
 	Rscript tooling/setup/r_deps.R $(if $(CHECK),--check,) $(if $(GROUPS),--groups $(GROUPS),)
+
+metapipe: ## install the optional metapipe R package (one-call NMA engine)
+	R CMD INSTALL packages/metapipe
+
+metapipe-test: ## metapipe tests + parity with the pipeline's R scripts (about 2 min)
+	R CMD INSTALL packages/metapipe && Rscript packages/metapipe/tests/test-metapipe.R
+	cd tooling/python && uv run pytest tests/test_metapipe.py -q
 
 verify: ## check the environment
 	bash verify_environment.sh

@@ -1,0 +1,16 @@
+Package: metapipe
+Title: One-Call Network Meta-Analysis Engine of the meta-pipe Pipeline
+Version: 0.1.0
+Authors@R: person("meta-pipe contributors", role = c("aut", "cre"), email = "noreply@github.com")
+Description: Wraps the stable analysis code of the meta-pipe pipeline as functions:
+    frequentist NMA with journal figures, league tables, ranking and CINeMA-style checks
+    (nmakit, netmeta), and a Bayesian arm-level NMA for binary outcomes (gemtc + JAGS)
+    with parallel, seed-reproducible chains. Results are identical to the pipeline's
+    R templates, which stay the reference implementation.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports: meta, netmeta, ggplot2, grid, grDevices, graphics, stats, utils, tools, parallel, jsonlite
+Suggests: gemtc, rjags, coda, readr, dplyr, tibble, patchwork, openxlsx, ragg, systemfonts,
+    png, svglite, scales, gtable
+SystemRequirements: JAGS 4.x (for mp_bayes_nma)

@@ -283,6 +283,7 @@ Only ask if information is missing from TOPIC.txt:
 - [NMA Completion Checklist](ma-network-meta-analysis/references/nma-completion-checklist.md) - 25-item systematic checklist
 - [NMA Publication Figures (nmakit)](ma-network-meta-analysis/assets/nmakit/README.md) - one-call journal-style network graph / league table / forest / beading plot with figure QC loop. Template: `nma_14_publication_figures.R`, then `uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py --root ../../projects/<project-name>` checks its QC
 - [Arm-level Bayesian NMA template](ma-network-meta-analysis/assets/r/nma_15_bayes_armlevel.R) - one-file gemtc model for binary arm-level counts, plus `nma_15_run_sensitivity.sh`; install R deps with `Rscript tooling/setup/r_deps.R --groups nma`
+- [metapipe R package](packages/metapipe/README.md) (optional) - the same NMA engines as functions: `mp_nma()` (nmakit) and `mp_bayes_nma()` (nma_15), results identical to the scripts (parity-tested); `make metapipe`
 - [NMA Figure Styles](ma-network-meta-analysis/references/nma-figure-styles.md) - Lancet / BMJ house conventions (set `NMA_FIG_STYLE`)
 
 **R Resources**:

@@ -4,6 +4,9 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **`metapipe` R package** (`packages/metapipe/`, optional): the stable NMA code as functions. `mp_nma()` = nmakit's one-call frequentist NMA (figures, league table, ranking, CINeMA-style checks, report); `mp_bayes_nma()` + `mp_write()` + `mp_bayes_figures()` = `nma_15_bayes_armlevel.R` + `nma_15_bayes_figures.R` (parallel, seed-reproducible chains). `make metapipe` installs it, `make metapipe-test` tests it. Nothing in the pipeline depends on it: the scripts stay the reference implementation, and `tests/test_metapipe.py` runs both on the same data and fails if any table, summary or PNG differs (PDFs compared page by page). `R/nmakit.R` is generated from the asset by `tooling/setup/sync_metapipe.sh`
+
 ### Performance
 - **Parallel LLM steps**: `ai_screen.py` (abstract and full text, single and batched), `assess_rob2.py`, `extract_arms_llm.py` and `llm_extract_cli.py` run `MA_LLM_CONCURRENCY` / `--workers` calls at once (default 6) through `llm_backend.map_ordered`. Results are applied in input order, so the output files are byte-identical to a serial run (tested). Measured on 24 real abstracts: 119 s serial vs 22 s parallel, decisions identical
 - **Retries**: transient backend failures (timeout, 429, 5xx, overload, dropped connection) are retried with exponential backoff and jitter (`MA_LLM_RETRIES`, default 2); permanent errors fail at once. A subprocess timeout is now reported as an LLM error instead of crashing the step
