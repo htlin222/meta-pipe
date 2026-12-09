@@ -12,6 +12,9 @@ jobs:
   regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      # This snapshot has the tested gemtc/netmeta versions and JAGS 4 bindings.
+      RSPM: https://packagemanager.posit.co/cran/__linux__/noble/2026-02-01
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -22,6 +25,7 @@ jobs:
         with:
           r-version: "4.5.1"
           use-public-rspm: true
+          cran: https://packagemanager.posit.co/cran/__linux__/noble/2026-02-01
       - uses: quarto-dev/quarto-actions/setup@v2
         with:
           version: "1.7.32"
@@ -32,11 +36,11 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           working-directory: packages/metapipe
-          # Ubuntu's JAGS 4.3 cannot build rjags 5.x.
-          extra-packages: any::meta, any::metafor, any::netmeta, any::gemtc, cran::rjags@4-17, any::coda, any::dosresmeta, any::lme4, any::mada, any::ellipse, any::patchwork, any::ragg
+          extra-packages: any::meta, any::metafor, any::netmeta, any::gemtc, any::rjags, any::coda, any::dosresmeta, any::lme4, any::mada, any::ellipse, any::patchwork, any::ragg
       - name: Verify required statistical engines
         run: |
           Rscript -e 'stopifnot(all(vapply(c("meta", "metafor", "netmeta", "gemtc", "rjags", "coda", "dosresmeta", "lme4", "mada", "ellipse"), requireNamespace, TRUE, quietly=TRUE)))'
+          Rscript -e 'stopifnot(packageVersion("rjags") == "4.17", packageVersion("gemtc") == "1.1.0", packageVersion("netmeta") == "3.3.1")'
           quarto --version
       - name: Run pipeline regressions
         run: make test
