@@ -73,6 +73,11 @@ def validate_claims(results_path: Path, tables_dir: Path, claims_path: Path) -> 
                 ]
             if len(matching) != 1:
                 raise ValueError(f"expected one matching source row, found {len(matching)}")
+            for field in ("outcome", "comparison", "time_point"):
+                label = (row.get(field) or "").strip()
+                source_label = (matching[0].get(field) or "").strip()
+                if label and source_label and label.casefold() != source_label.casefold():
+                    raise ValueError(f"source row identifies a different {field}")
             interval = NUMBER_RE.findall(row["ci"])
             values = [row["effect_estimate"].strip(), *interval]
             if len(interval) != 2 or not all(NUMBER_RE.fullmatch(value) for value in values):

@@ -131,6 +131,17 @@ def test_prisma_counts_reports_and_studies_separately(evidence):
     assert "- Studies included: 1" in text
 
 
+def test_legacy_provider_error_requires_adjudication(evidence):
+    put(evidence, "04_fulltext/fulltext_decisions.csv",
+        "record_id,FT_Final_Decision,FT_Reviewer1_Decision,FT_Reviewer1_Reason\n"
+        "r1,include,include,AI error (defaulting to include)\n")
+    cli(END / "validate_stage_transition.py", "--root", evidence, "--from-stage", "04b",
+        "--to-stage", "05", expected=2)
+    assert "reviewer decisions require documented adjudication" in (
+        evidence / "09_qa/stage_transition_report.md"
+    ).read_text()
+
+
 def test_robustness_preserves_grade_and_accepts_round_argument(evidence):
     grade = evidence / "08_reviews/grade_summary.csv"
     before = grade.read_bytes()

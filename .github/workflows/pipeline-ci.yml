@@ -32,7 +32,8 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           working-directory: packages/metapipe
-          extra-packages: any::meta, any::metafor, any::netmeta, any::gemtc, any::rjags, any::coda, any::dosresmeta, any::lme4, any::mada, any::ellipse, any::patchwork, any::ragg
+          # Ubuntu's JAGS 4.3 cannot build rjags 5.x.
+          extra-packages: any::meta, any::metafor, any::netmeta, any::gemtc, cran::rjags@4-17, any::coda, any::dosresmeta, any::lme4, any::mada, any::ellipse, any::patchwork, any::ragg
       - name: Verify required statistical engines
         run: |
           Rscript -e 'stopifnot(all(vapply(c("meta", "metafor", "netmeta", "gemtc", "rjags", "coda", "dosresmeta", "lme4", "mada", "ellipse"), requireNamespace, TRUE, quietly=TRUE)))'

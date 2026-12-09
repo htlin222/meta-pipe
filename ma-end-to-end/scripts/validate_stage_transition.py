@@ -108,7 +108,12 @@ def load_fulltext_decisions(path: Path) -> tuple[dict[str, str], list[str]]:
             code = (row.get("FT_Exclusion_Code") or "").strip()
             if decision == "exclude" and code in ("", "NONE", "NOT_RETRIEVED"):
                 issues.append(f"{record_id}: missing exclusion reason code")
-            reviews = [(row.get(f"FT_Reviewer{n}_Decision") or "").strip().lower() for n in (1, 2)]
+            reviews = []
+            for reviewer in (1, 2):
+                vote = (row.get(f"FT_Reviewer{reviewer}_Decision") or "").strip().lower()
+                reason = (row.get(f"FT_Reviewer{reviewer}_Reason") or "").strip().casefold()
+                # Older versions saved provider errors as an include vote.
+                reviews.append("error" if reason.startswith("ai error") else vote)
             if decision in {"include", "exclude"} and any(reviews) and reviews != [decision, decision]:
                 adjudicated = (row.get("FT_Adjudicated_Decision") or "").strip().lower()
                 reason = (row.get("FT_Adjudication_Reason") or "").strip()
