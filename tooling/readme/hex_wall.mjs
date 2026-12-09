@@ -1,12 +1,12 @@
 // Composes the README hex wall from the OFFICIAL logos of the packages meta-pipe uses.
 // Logos are downloaded from their upstream sources and placed unmodified; packages without
 // an official hex sticker (R, pandas, Biopython, uv) get their official mark on a plain hex tile.
-//   node tooling/readme/hex_wall.mjs   -> docs/assets/readme/hex-wall.png (transparent)
+//   node tooling/readme/hex_wall.mjs   -> docs/assets/readme/hex-wall.png (transparent, 1800 px, pngquant)
 import { createRequire } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 
 // playwright is installed globally in many environments; resolve it from there if needed
 const req = createRequire(import.meta.url);
@@ -53,10 +53,12 @@ const ROWS = [
   ['writexl', 'optparse', 'multinma', 'pandas', 'biopython', 'uv'],
 ];
 
-const W = 180, H = W * 2 / Math.sqrt(3), GAP = 10, PAD = 24, SCALE = 2;
+// OUT_W: the README shows the wall at width="900", so 1800 px (2x for retina) is all it needs.
+const W = 180, H = W * 2 / Math.sqrt(3), GAP = 10, PAD = 24, OUT_W = 1800;
 const colStep = W + GAP, rowStep = (H + GAP * 1.1547) * 0.75;
 const width = Math.round(7 * colStep - GAP + PAD * 2);
 const height = Math.round(H + 3 * rowStep + PAD * 2);
+const SCALE = OUT_W / width;
 
 const slots = [];
 ROWS.forEach((row, r) => {
@@ -137,4 +139,7 @@ const png = await page.evaluate(async ({ slots, data, tiles, W, H, width, height
 await browser.close();
 
 writeFileSync(OUT, Buffer.from(png.split(',')[1], 'base64'));
-console.log(`wrote ${OUT} (${width * SCALE}x${height * SCALE})`);
+// Palette-compress (keeps transparency): ~1 MB -> ~300 KB. Without pngquant the file is still valid, just big.
+const q = spawnSync('pngquant', ['--quality=70-90', '--strip', '--force', '--output', OUT, OUT], { stdio: 'inherit' });
+if (q.error || q.status !== 0) console.warn('pngquant missing or failed: install it and re-run, the uncompressed PNG is too big for the README');
+console.log(`wrote ${OUT} (${Math.round(width * SCALE)}x${Math.round(height * SCALE)}, ${(statSync(OUT).size / 1024).toFixed(0)} KB)`);

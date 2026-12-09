@@ -37,6 +37,10 @@ node tooling/readme/hex_wall.mjs
 
 The script fails loudly on any HTTP error, so a dead URL cannot slip in silently.
 
+**Keep it web-sized.** The README shows the wall at `width="900"`, so the script renders 1800 px wide (2× for
+retina) and palette-compresses with `pngquant` (install it first: `apt-get install pngquant` / `brew install
+pngquant`). The result should be ~200 KB; if it is over 500 KB, pngquant did not run, so do not commit it.
+
 Then check the result on both GitHub themes before committing:
 
 ```bash
