@@ -33,24 +33,27 @@ Turn the raw topic into a formal protocol and a search-ready research question.
    ```bash
    cd tooling/python
    uv run ../../ma-topic-intake/scripts/prospero_client.py health        # positive control
+   uv run ../../ma-topic-intake/scripts/inplasy_client.py health         # positive control
    uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
        --candidates candidates.yaml --project <project-name>
    ```
 
-   `topic_competitor_scan.py` searches PROSPERO (via `prospero_client.py`, a Python port of the
-   read-only part of [PROSPERO-MCP](https://github.com/erichuang777777/PROSPERO-MCP)) and PubMed
-   SR/MA/NMA of the last 3 years, then decides per topic:
+   `topic_competitor_scan.py` searches both protocol registries — PROSPERO (via `prospero_client.py`,
+   a Python port of the read-only part of [PROSPERO-MCP](https://github.com/erichuang777777/PROSPERO-MCP))
+   and [INPLASY](https://inplasy.com/projects/) (via `inplasy_client.py`) — and PubMed SR/MA/NMA of
+   the last 3 years, then decides per topic. Both registries are required: a protocol on either one
+   blocks the topic, and a failure of either one makes the decision `UNKNOWN`.
 
    | Decision | Meaning | Next |
    | --- | --- | --- |
    | `UNKNOWN` | a search failed, was truncated, or the positive control failed | fix and re-run; **never** treat as clear |
-   | `HOLD_OR_REJECT` | an ongoing, recent, comparative PROSPERO protocol overlaps | differentiate the PICO or drop the topic |
+   | `HOLD_OR_REJECT` | an ongoing, recent, comparative PROSPERO or INPLASY protocol overlaps | differentiate the PICO or drop the topic |
    | `REJECT` | an equivalent review already published after the newest key trial, or a manual gate is `false` | drop or re-scope |
    | `PENDING_REVIEW` | scan clean, but flagged records await adjudication or manual gates are open | read flagged records, fill `adjudications` / `assessments`, re-run |
    | `GO` | scan clean, nothing unadjudicated, network / transitivity / novelty confirmed | proceed to Step 1 |
 
    Matching is title-level: open every flagged record before acting on it. Record the final
-   decision and the CRD/PMID numbers you adjudicated in `01_protocol/decision-log.md`.
+   decision and the CRD/INPLASY/PMID numbers you adjudicated in `01_protocol/decision-log.md`.
 1. Read `TOPIC.txt` and restate the question in PICO or PECO form.
 2. Define primary and secondary outcomes, time horizon, and effect measures.
    - Write to `01_protocol/pico.yaml` (L10-14: outcomes.primary/secondary fields)
@@ -76,6 +79,9 @@ Turn the raw topic into a formal protocol and a search-ready research question.
 - `scripts/topic_competitor_scan.py` — competitor scan + GO/HOLD/REJECT opportunity database (Step 0).
 - `scripts/prospero_client.py` — read-only PROSPERO client and CLI (`health`, `get CRD…`, `search …`
   with `--year`, `--status`, `--format json|csv|ris`). Every failure raises; nothing is read as zero hits.
+- `scripts/inplasy_client.py` — read-only INPLASY client and CLI (`health`, `search "<phrase>" … --since`),
+  over the site's public WordPress search. Same fail-closed contract; terms are ANDed (one search per
+  synonym combination).
 - `references/competitor-scan-candidates.example.yaml` — candidate file schema (PICO synonyms, setting,
   exclude terms, key trials, manual gates, adjudications).
 - `references/pico-template.yaml` provides a structured PICO scaffold.

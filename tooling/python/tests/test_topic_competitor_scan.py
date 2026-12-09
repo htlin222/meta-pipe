@@ -27,6 +27,7 @@ def _load(name: str):
 
 
 pc = _load("prospero_client")
+ic = _load("inplasy_client")
 tcs = _load("topic_competitor_scan")
 
 
@@ -238,10 +239,11 @@ CAND = {
 }
 
 
-def run(prospero, pubmed, cand=CAND, registry_ok=True):
-    return tcs.scan_candidate(cand, prospero=prospero, pubmed=pubmed, today=dt.date(2026, 12, 9),
-                              registry_since_year=2024, review_since=dt.date(2023, 12, 9),
-                              registry_ok=registry_ok, run_similar=False, max_records=500)
+def run(prospero, pubmed, cand=CAND, registry_ok=True, inplasy=None, inplasy_ok=True):
+    return tcs.scan_candidate(cand, prospero=prospero, inplasy=inplasy or FakeInplasy(), pubmed=pubmed,
+                              today=dt.date(2026, 12, 9), registry_since_year=2024,
+                              review_since=dt.date(2023, 12, 9), registry_ok=registry_ok,
+                              inplasy_ok=inplasy_ok, run_similar=False, max_records=500)
 
 
 def test_clean_scan_with_gates_passed_is_go():
@@ -330,8 +332,133 @@ def test_main_writes_outputs(tmp_path, monkeypatch):
             raise pc.ProsperoError("NETWORK_ERROR", "down", retryable=True)
 
     monkeypatch.setattr(tcs, "ProsperoClient", FakeClient)
+    monkeypatch.setattr(tcs, "InplasyClient", lambda: FakeInplasy())
     monkeypatch.setattr(tcs, "PubMed", lambda: FakePubMed())
     code = tcs.main(["--candidates", str(cfile), "--out", str(tmp_path / "out")])
     assert code == 2
     assert (tmp_path / "out" / "opportunities.csv").read_text().count("UNKNOWN") == 1
     assert "FAILED" in (tmp_path / "out" / "report.md").read_text()
+
+
+# --------------------------------------------------------------------------- INPLASY
+
+
+class FakeInplasy:
+    """Scan-level fake: returns the given hits for every search, or raises."""
+
+    def __init__(self, hits=(), fail=False, total=None):
+        self.hits, self.fail, self.total = list(hits), fail, total
+        self.calls = []
+
+    def search_all(self, terms, since=None, max_records=500):
+        self.calls.append((tuple(terms), since))
+        if self.fail:
+            raise ic.InplasyError("NETWORK", "down", retryable=True)
+        return (self.total if self.total is not None else len(self.hits)), list(self.hits)
+
+    def health(self):
+        return {"ok": True, "accession": ic.POSITIVE_CONTROL_ACCESSION, "error": None}
+
+
+def wp_page(slug, body, date="2026-03-01T00:00:00"):
+    return {"id": 1, "date": date, "slug": slug, "link": f"https://inplasy.com/{slug}/",
+            "content": {"rendered": body}}
+
+
+OLD_LAYOUT = ("<p>INPLASY2021120133</p><p><strong>Comparison of robotic, laparoscopic and open gastrectomy: "
+              "A network meta-analysis</strong></p><p>Keywords: gastric cancer</p>"
+              "<p>Download PDF - 2021120133</p><p>Review Status: Ongoing</p>")
+NEW_LAYOUT = ("<h3>Registered protocol</h3><p>INPLASY2026100115</p><h3>Protocol title</h3><p>Prediction models "
+              "for upgrade of atypical ductal hyperplasia: a meta-analysis</p><h3>Review stage at registration</h3>"
+              "<p>Preliminary searches</p><h3>Current review stage</h3><p>Ongoing</p>")
+
+
+class WPResponse(FakeResponse):
+    def __init__(self, pages, total, status=200):
+        super().__init__(status, pages)
+        self.headers = {"X-WP-Total": str(total)} if total is not None else {}
+
+
+def iclient(*responses):
+    return ic.InplasyClient(session=FakeSession(*responses), sleep=lambda s: None, interval_s=0)
+
+
+def test_inplasy_parses_both_layouts():
+    old = ic.parse_protocol_page(wp_page("inplasy-2021-12-0133", OLD_LAYOUT))
+    assert (old.accession_number, old.review_status, old.year_first_published) == ("INPLASY2021120133", "Ongoing", 2021)
+    assert old.title.startswith("Comparison of robotic")
+    new = ic.parse_protocol_page(wp_page("inplasy-2026-10-0115", NEW_LAYOUT))
+    assert (new.accession_number, new.review_status, new.year_first_published) == ("INPLASY2026100115", "Ongoing", 2026)
+    assert new.title.startswith("Prediction models")
+
+
+def test_inplasy_unparseable_page_raises():
+    with pytest.raises(ic.InplasyError):
+        ic.parse_protocol_page(wp_page("inplasy-2026-1-0001", "<p>nothing here</p>"))
+
+
+def test_inplasy_drops_listing_pages_and_corrects_total():
+    pages = [wp_page("inplasy-2021-12-0133", OLD_LAYOUT), wp_page("march-april-2026", "<p>INPLASY202030017</p><p>x</p>")]
+    total, hits = iclient(WPResponse(pages, 2)).search_all(["gastric cancer"])
+    assert total == 1 and [h.accession_number for h in hits] == ["INPLASY2021120133"]
+
+
+@pytest.mark.parametrize("response", [
+    WPResponse([], None),                 # missing X-WP-Total
+    FakeResponse(200, None, text="<html>"),  # not JSON
+    FakeResponse(403, {"code": "forbidden"}),
+    FakeResponse(200, {"not": "a list"}),
+])
+def test_inplasy_failures_raise_never_return_empty(response):
+    if not hasattr(response, "headers"):
+        response.headers = {"X-WP-Total": "0"}
+    with pytest.raises(ic.InplasyError):
+        iclient(response).search_all(["x"])
+
+
+def test_inplasy_retries_then_raises():
+    with pytest.raises(ic.InplasyError):
+        iclient(requests.ConnectionError("boom")).search_all(["x"])
+
+
+def test_inplasy_build_search_quotes_and_strips_exclusion():
+    assert ic.build_search(["breast cancer", "-PD-1", 'a"b']) == '"breast cancer" "PD-1" "ab"'
+
+
+def test_inplasy_health():
+    ok = iclient(WPResponse([wp_page(ic.POSITIVE_CONTROL_SLUG, "<p>INPLASY202030017</p><p>JAK NMA</p>")], 1)).health()
+    assert ok["ok"]
+    assert not iclient(WPResponse([], 0)).health()["ok"]
+
+
+def test_inplasy_active_comparative_protocol_blocks():
+    hit = ic.InplasyHit("INPLASY2026050001", "Thrombopoietin receptor agonists for chemotherapy-induced "
+                        "thrombocytopenia: a network meta-analysis", "ongoing", 2026, "2026-05-01", "u")
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=FakeInplasy([hit]))
+    assert res.decision == "HOLD_OR_REJECT"
+    assert res.active_competitors[0]["registry"] == "INPLASY"
+
+
+def test_inplasy_failure_is_unknown_not_go():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=FakeInplasy(fail=True))
+    assert res.decision == "UNKNOWN"
+    assert any("INPLASY search failed" in r for r in res.reasons)
+
+
+def test_inplasy_truncated_is_unknown():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=FakeInplasy(total=900))
+    assert res.decision == "UNKNOWN"
+
+
+def test_inplasy_positive_control_failure_is_unknown():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy_ok=False)
+    assert res.decision == "UNKNOWN"
+
+
+def test_inplasy_searches_every_synonym_combination():
+    fake = FakeInplasy()
+    run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), inplasy=fake)
+    n_c, n_i = len(CAND["pico"]["condition"]), len(CAND["pico"]["intervention"])
+    assert len(fake.calls) == n_c * n_i + n_c
+    assert all(since is None for terms, since in fake.calls[:n_c * n_i])
+    assert all(since == dt.date(2024, 1, 1) and len(terms) == 1 for terms, since in fake.calls[n_c * n_i:])
