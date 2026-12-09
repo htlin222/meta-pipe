@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Competitor scan for candidate meta-analysis topics: PROSPERO + recent PubMed SR/NMA.
+"""Competitor scan for candidate meta-analysis topics: PROSPERO + INPLASY + OSF + recent PubMed SR/NMA.
 
 Runs before a topic is chosen (Stage 00). For each candidate in a YAML file it:
-  1. checks the registry is answering (positive control: a known CRD record must come back);
-  2. searches PROSPERO for registrations overlapping the condition x intervention;
+  1. checks the three protocol registries are answering (positive controls: a known PROSPERO,
+     INPLASY and OSF record must come back);
+  2. searches PROSPERO, INPLASY (inplasy.com) and OSF Registries (osf.io/registries) for
+     registrations overlapping the condition x intervention;
   3. searches PubMed for SR/MA/NMA published in the last N years on the same PICO;
   4. optionally runs PROSPERO's similar-records check (--similar; needs a PROSPERO login token);
   5. applies the fail-closed decision rule below and writes an opportunity database.
@@ -18,13 +20,22 @@ Decision rule (first match wins):
     any of those three not yet assessed   -> PENDING_REVIEW   (scan clean; human gates open)
     otherwise                             -> GO
 
-Overlap is judged on titles (all that PROSPERO's public search returns): HIGH when a title
+Overlap is judged on titles (all that the registries' public searches return): HIGH when a title
 names a condition synonym AND an intervention synonym AND (if `pico.setting` is given) a
 setting/line-of-therapy term; PARTIAL for the condition only. `exclude_terms` (another
 population or line) and non-competing designs (case reports, economic evaluations) cap at PARTIAL.
 
-A HIGH, ongoing, recent PROSPERO record blocks the topic when its design matches (for an NMA
+A HIGH, ongoing, recent PROSPERO / INPLASY / OSF record blocks the topic when its design matches (for an NMA
 candidate the title must signal a comparative synthesis: network / comparative / versus ...).
+OSF has no review-status field: a recent registration that is not withdrawn counts as ongoing
+(fail-closed); OSF registrations that are not SR/MA (primary-study preregistrations) cap at PARTIAL.
+
+The same review is often registered in more than one registry. Records from different registries
+whose titles are near-identical (and registered within 2 years of each other), or where one title
+cites the other's registration number, are grouped as one
+review: it is listed once (PROSPERO, then INPLASY, then OSF record first) with
+`also_registered_as`, an adjudication of any one ID applies to the whole group, and an OSF copy
+takes its status from a PROSPERO/INPLASY copy instead of being assumed ongoing.
 HIGH records whose design does not match go to `needs_adjudication`; while any remain
 unadjudicated the topic cannot be GO. A human settles each flagged record via `adjudications`
 in the YAML (verdict: overlap | different); `different` removes it, `overlap` blocks.
@@ -40,7 +51,7 @@ Usage (from tooling/python):
 Outputs: scan.json (all evidence + queries), opportunities.csv, report.md.
 A search that returns more hits than --max-records is TRUNCATED and also counts as failed.
 
-Exit codes: 0 done; 2 positive control failed (every decision is UNKNOWN); 3 with --strict if any UNKNOWN.
+Exit codes: 0 done; 2 a registry positive control failed (every decision is UNKNOWN); 3 with --strict if any UNKNOWN.
 """
 
 from __future__ import annotations
@@ -48,6 +59,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import difflib
 import json
 import os
 import re
@@ -61,6 +73,10 @@ import requests
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inplasy_client import POSITIVE_CONTROL_ACCESSION as INPLASY_CONTROL  # noqa: E402
+from inplasy_client import InplasyClient, InplasyError  # noqa: E402
+from osf_client import POSITIVE_CONTROL_ID as OSF_CONTROL  # noqa: E402
+from osf_client import OsfClient, OsfError  # noqa: E402
 from prospero_client import (  # noqa: E402
     POSITIVE_CONTROL_ACCESSION,
     ProsperoClient,
@@ -243,6 +259,8 @@ class CandidateResult:
     reasons: list[str] = field(default_factory=list)
     checks: dict = field(default_factory=dict)
     prospero_hits: list[dict] = field(default_factory=list)
+    inplasy_hits: list[dict] = field(default_factory=list)
+    osf_hits: list[dict] = field(default_factory=list)
     pubmed_hits: list[dict] = field(default_factory=list)
     similar_reviews: list[dict] = field(default_factory=list)
     active_competitors: list[dict] = field(default_factory=list)
@@ -258,15 +276,246 @@ def _adjudicated(adj: dict, key: str) -> str | None:
     return entry if isinstance(entry, str) else None
 
 
+REGISTRY_ORDER = {"PROSPERO": 0, "INPLASY": 1, "OSF": 2}
+DUPLICATE_TITLE_SIMILARITY = 0.88
+_TITLE_FILLER = re.compile(r"\b(a|an|the|of|for|in|and|or|with|to|on|protocol|study protocol|a protocol)\b")
+
+
+def _title_key(title: str) -> str:
+    text = re.sub(r"[^a-z0-9]+", " ", (title or "").lower())
+    return re.sub(r"\s+", " ", _TITLE_FILLER.sub(" ", text)).strip()
+
+
+def same_review(a: dict, b: dict) -> bool:
+    """Near-identical titles in different registries, registered within 2 years of each other."""
+    if a.get("registry") == b.get("registry"):
+        return False
+    # A record that cites the other's registration number ("... (PROSPERO CRD42026...)") is the same review.
+    for x, y in ((a, b), (b, a)):
+        ident = (y.get("accession_number") or "").removeprefix("OSF:")
+        if len(ident) >= 5 and re.search(rf"\b{re.escape(ident)}\b", x.get("title") or "", re.I):
+            return True
+    ya, yb = a.get("year_first_published"), b.get("year_first_published")
+    if ya and yb and abs(ya - yb) > 2:
+        return False
+    ka, kb = _title_key(a["title"]), _title_key(b["title"])
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    ta, tb = set(ka.split()), set(kb.split())
+    jaccard = len(ta & tb) / len(ta | tb)
+    return jaccard >= 0.8 and difflib.SequenceMatcher(None, ka, kb).ratio() >= DUPLICATE_TITLE_SIMILARITY
+
+
+def group_registrations(hits: list[dict]) -> int:
+    """Group cross-registry copies of one review (in place). Returns the number of groups merged.
+
+    Sets on every member: `group` (the lead record's ID) and `also_registered_as` (the other IDs).
+    Spreads an adjudication to members that have none (`overlap` wins over `different`), and gives an
+    OSF member the status of a PROSPERO/INPLASY sibling (`status_from`), since OSF records have none.
+    """
+    pool = [h for h in hits if h["overlap"] in ("high", "partial")]
+    parent = {h["accession_number"]: h["accession_number"] for h in pool}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, a in enumerate(pool):
+        for b in pool[i + 1:]:
+            if same_review(a, b):
+                parent[find(a["accession_number"])] = find(b["accession_number"])
+    groups: dict[str, list[dict]] = {}
+    for h in pool:
+        groups.setdefault(find(h["accession_number"]), []).append(h)
+    merged = 0
+    for members in groups.values():
+        members.sort(key=lambda h: (REGISTRY_ORDER.get(h.get("registry", "PROSPERO"), 9), -(h["year_first_published"] or 0)))
+        lead = members[0]["accession_number"]
+        ids = [m["accession_number"] for m in members]
+        verdicts = {m["adjudication"] for m in members if m["adjudication"]}
+        verdict = "overlap" if "overlap" in verdicts else ("different" if verdicts else None)
+        with_status = next((m for m in members if m.get("registry") != "OSF"), None)
+        for m in members:
+            m["group"] = lead
+            m["also_registered_as"] = [i for i in ids if i != m["accession_number"]]
+            if verdict and not m["adjudication"]:
+                m["adjudication"], m["adjudication_via"] = verdict, "group"
+            if m.get("registry") == "OSF" and with_status is not None:
+                m["review_status"], m["status_from"] = with_status["review_status"], with_status["accession_number"]
+        merged += len(members) > 1
+    return merged
+
+
+def _one_per_group(items: list[dict], exclude_groups: set | None = None) -> list[dict]:
+    seen, out = set(exclude_groups or ()), []
+    for h in sorted(items, key=lambda h: REGISTRY_ORDER.get(h.get("registry", "PROSPERO"), 9)):
+        key = h.get("group") or h.get("accession_number") or f"PMID:{h.get('pmid')}"
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(h)
+    return out
+
+
+def registry_competitors(hits: list[dict], analysis: str, registry_since_year: int,
+                         res: "CandidateResult") -> None:
+    """Sort HIGH-overlap registry records into active competitors / needs adjudication.
+
+    Cross-registry copies of one review are grouped first and reported once.
+    """
+    res.checks["duplicate_groups"] = group_registrations(hits)
+    active, pending = [], []
+    for hit in hits:
+        if hit["overlap"] != "high" or hit["adjudication"] == "different":
+            continue
+        status = (hit["review_status"] or "").strip().lower()
+        # OSF records carry no progress status: a live (not withdrawn) registration counts as ongoing.
+        ongoing = status == "ongoing" or (hit.get("registry") == "OSF" and status == "registered")
+        recent = (hit["year_first_published"] or 0) >= registry_since_year
+        if hit["adjudication"] == "overlap" and ongoing:
+            active.append(hit)
+        elif ongoing and recent and design_matches(hit["title"], analysis):
+            active.append(hit)
+        elif hit["adjudication"] is None and (ongoing or recent):
+            pending.append(hit)
+    res.active_competitors += _one_per_group(active)
+    blocked = {h.get("group") for h in res.active_competitors}
+    res.needs_adjudication += _one_per_group(pending, blocked)
+
+
+def scan_inplasy(pico: dict, adj: dict, inplasy: InplasyClient, registry_since_year: int, max_records: int,
+                 res: "CandidateResult", failures: list[str]) -> None:
+    """INPLASY has no OR: one AND-search per condition x intervention synonym pair, unioned.
+
+    Mirrors the PROSPERO queries (condition x intervention over all years; condition within the
+    registry window) but leaves `setting` out of the search: it would multiply the number of
+    calls, and classify_overlap() already requires a setting term in the title for HIGH. The
+    result is a superset of the setting-restricted search, so nothing is lost.
+    """
+    conds, intvs = pico["condition"], pico.get("intervention") or []
+    since = dt.date(registry_since_year, 1, 1)
+    plan = []
+    if intvs:
+        plan.append(("condition AND intervention, all years", [[c, i] for c in conds for i in intvs], None))
+    plan.append(("condition, registry window", [[c] for c in conds], since))
+    seen: dict[str, dict] = {}
+    res.checks["inplasy"] = []
+    for label, combos, window in plan:
+        for combo in combos:
+            terms = [t for t in combo if t]
+            try:
+                total, hits = inplasy.search_all(terms, since=window, max_records=max_records)
+            except InplasyError as error:
+                failures.append(f"INPLASY search failed ({label}: {' AND '.join(terms)}): {error}")
+                res.checks["inplasy"].append({"label": label, "terms": terms, "ok": False, "error": error.to_dict()})
+                continue
+            truncated = total > len(hits)
+            res.checks["inplasy"].append({"label": label, "terms": terms, "since": window.isoformat() if window else None,
+                                          "ok": not truncated, "total_hits": total, "retrieved": len(hits),
+                                          "truncated": truncated})
+            if truncated:
+                failures.append(f"INPLASY search truncated ({' AND '.join(terms)}): {len(hits)} of {total} retrieved; "
+                                "narrow pico (add setting / exclude_terms) or raise --max-records")
+            for hit in hits:
+                if hit.accession_number in seen:
+                    continue
+                level, matched = classify_overlap(hit.title, pico)
+                seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
+                                              "adjudication": _adjudicated(adj, hit.accession_number)}
+    order = {"high": 0, "partial": 1, "low": 2}
+    res.inplasy_hits = sorted(seen.values(), key=lambda h: (order[h["overlap"]], -(h["year_first_published"] or 0)))
+
+
+def scan_osf(pico: dict, adj: dict, osf: OsfClient, registry_since_year: int, max_records: int,
+             res: "CandidateResult", failures: list[str]) -> None:
+    """OSF title filter is one substring: one search per condition synonym, in the registry window.
+
+    OSF has no review status, so only recent registrations can block or need adjudication;
+    older ones are not fetched. Intervention and setting are applied to titles locally.
+
+    A condition synonym too broad to retrieve in full (an acronym such as "CIT" matches
+    "citizen") is narrowed instead of failing: a HIGH match must also name an intervention in
+    its title, so searching titles for each intervention synonym finds every HIGH record that
+    contains it. Only PARTIAL (condition-only) records for that synonym are then incomplete,
+    which the check records. If an intervention search is itself truncated, the scan fails.
+    """
+    since = dt.date(registry_since_year, 1, 1)
+    seen: dict[str, dict] = {}
+    res.checks["osf"] = []
+    by_intervention: dict[str, tuple[int, list] | OsfError] = {}
+
+    def search(title: str):
+        try:
+            return osf.search_all(title, since=since, max_records=max_records)
+        except OsfError as error:
+            return error
+
+    def record(hits):
+        for hit in hits:
+            if hit.accession_number in seen or (hit.date and hit.date < since.isoformat()):
+                continue
+            level, matched = classify_overlap(hit.title, pico)
+            if level == "high" and not hit.is_review:
+                level, matched = "partial", matched + ["not-a-review-registration"]
+            seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
+                                          "adjudication": _adjudicated(adj, hit.accession_number)}
+
+    for cond in pico["condition"]:
+        out = search(cond)
+        if isinstance(out, OsfError):
+            failures.append(f"OSF search failed (title: {cond}): {out}")
+            res.checks["osf"].append({"title": cond, "ok": False, "error": out.to_dict()})
+            continue
+        total, hits = out
+        check = {"title": cond, "since": since.isoformat(), "total_hits": total, "retrieved": len(hits),
+                 "truncated": total > len(hits), "ok": total <= len(hits)}
+        res.checks["osf"].append(check)
+        if not check["truncated"]:
+            record(hits)
+            continue
+        if not pico.get("intervention"):
+            failures.append(f"OSF search truncated (title: {cond}): {len(hits)} of {total} retrieved; "
+                            "use more specific condition synonyms or raise --max-records")
+            continue
+        # Too broad: narrow to titles naming an intervention (complete for HIGH matches).
+        narrowed_ok = True
+        for intv in pico["intervention"]:
+            if intv not in by_intervention:
+                by_intervention[intv] = search(intv)
+            sub = by_intervention[intv]
+            if isinstance(sub, OsfError):
+                failures.append(f"OSF search failed (title: {intv}): {sub}")
+                narrowed_ok = False
+            elif sub[0] > len(sub[1]):
+                failures.append(f"OSF search truncated (title: {cond}; narrowed by intervention {intv}: "
+                                f"{len(sub[1])} of {sub[0]})")
+                narrowed_ok = False
+            else:
+                record(sub[1])
+        check.update(ok=narrowed_ok, narrowed_by_intervention=True,
+                     note="too broad; searched titles per intervention synonym: complete for HIGH, "
+                          "PARTIAL (condition-only) matches for this synonym not retrieved")
+    order = {"high": 0, "partial": 1, "low": 2}
+    res.osf_hits = sorted(seen.values(), key=lambda h: (order[h["overlap"]], h["date"]))
+
+
 def scan_candidate(
     cand: dict,
     *,
     prospero: ProsperoClient,
+    inplasy: InplasyClient,
+    osf: OsfClient,
     pubmed: PubMed,
     today: dt.date,
     registry_since_year: int,
     review_since: dt.date,
     registry_ok: bool,
+    inplasy_ok: bool,
+    osf_ok: bool,
     run_similar: bool,
     max_records: int,
 ) -> CandidateResult:
@@ -276,6 +525,10 @@ def scan_candidate(
     failures: list[str] = []
     if not registry_ok:
         failures.append(f"registry positive control ({POSITIVE_CONTROL_ACCESSION}) failed")
+    if not inplasy_ok:
+        failures.append(f"INPLASY positive control ({INPLASY_CONTROL}) failed")
+    if not osf_ok:
+        failures.append(f"OSF positive control (OSF:{OSF_CONTROL}) failed")
 
     # --- PROSPERO --------------------------------------------------------------
     setting = pico.get("setting", [])
@@ -308,23 +561,19 @@ def scan_candidate(
             if hit.accession_number in seen:
                 continue
             level, matched = classify_overlap(hit.title, pico)
-            seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
+            seen[hit.accession_number] = {**hit.to_dict(), "registry": "PROSPERO", "overlap": level,
+                                          "matched_terms": matched,
                                           "adjudication": _adjudicated(adj, hit.accession_number)}
     order = {"high": 0, "partial": 1, "low": 2}
     res.prospero_hits = sorted(seen.values(), key=lambda h: (order[h["overlap"]], -(h["year_first_published"] or 0)))
 
+    # --- INPLASY ---------------------------------------------------------------------
+    scan_inplasy(pico, adj, inplasy, registry_since_year, max_records, res, failures)
+    # --- OSF Registries ----------------------------------------------------------------
+    scan_osf(pico, adj, osf, registry_since_year, max_records, res, failures)
+
     analysis = cand.get("analysis", "nma")
-    for hit in res.prospero_hits:
-        if hit["overlap"] != "high" or hit["adjudication"] == "different":
-            continue
-        ongoing = (hit["review_status"] or "").lower() == "ongoing"
-        recent = (hit["year_first_published"] or 0) >= registry_since_year
-        if hit["adjudication"] == "overlap" and ongoing:
-            res.active_competitors.append(hit)
-        elif ongoing and recent and design_matches(hit["title"], analysis):
-            res.active_competitors.append(hit)
-        elif hit["adjudication"] is None and (ongoing or recent):
-            res.needs_adjudication.append(hit)
+    registry_competitors(res.prospero_hits + res.inplasy_hits + res.osf_hits, analysis, registry_since_year, res)
 
     # --- PROSPERO similar-records (optional) -------------------------------------
     if run_similar:
@@ -388,7 +637,9 @@ def decide(failures: list[str], active: list[dict], equivalent: list[dict], gate
     if failures:
         return "UNKNOWN", failures
     if active:
-        return "HOLD_OR_REJECT", [f"active overlapping protocol {h['accession_number']} ({h['year_first_published']}): {h['title']}" for h in active]
+        return "HOLD_OR_REJECT", [f"active overlapping protocol {h['accession_number']}"
+                                  f"{' (also ' + ', '.join(h['also_registered_as']) + ')' if h.get('also_registered_as') else ''}"
+                                  f" ({h['year_first_published']}): {h['title']}" for h in active]
     if equivalent:
         return "REJECT", [f"equivalent recent review PMID {r['pmid']} ({r['pubdate'][:10]}): {r['title']}" for r in equivalent]
     labels = {"connected_rct_network": "no connected RCT network",
@@ -399,7 +650,9 @@ def decide(failures: list[str], active: list[dict], equivalent: list[dict], gate
             return "REJECT", [labels[gate]]
     reasons = []
     if unadjudicated:
-        ids = [h.get("accession_number") or f"PMID:{h.get('pmid')}" for h in unadjudicated]
+        ids = [(h.get("accession_number") or f"PMID:{h.get('pmid')}")
+               + (f" (= {' = '.join(h['also_registered_as'])})" if h.get("also_registered_as") else "")
+               for h in unadjudicated]
         reasons.append(f"{len(ids)} related record(s) need adjudication: " + ", ".join(ids[:10]))
     pending = [g for g in MANUAL_GATES if gates.get(g) is not True]
     if pending:
@@ -414,7 +667,7 @@ def decide(failures: list[str], active: list[dict], equivalent: list[dict], gate
 
 CSV_COLUMNS = [
     "id", "decision", "manuscript_title", "pico", "unique_rcts", "key_trials", "network_nodes",
-    "network_connected", "latest_nma", "previous_search_cutoff", "prospero_hits_high", "active_competitors",
+    "network_connected", "latest_nma", "previous_search_cutoff", "prospero_hits_high", "inplasy_hits_high", "osf_hits_high", "registrations_high_unique", "active_competitors",
     "equivalent_reviews", "needs_adjudication", "transitivity", "substantive_novelty", "journal_fit", "execution_burden",
     "reasons", "scanned_at",
 ]
@@ -439,6 +692,11 @@ def to_row(cand: dict, res: CandidateResult, scanned_at: str) -> dict:
         "latest_nma": f"PMID {latest['pmid']} ({latest['pubdate'][:10]})" if latest else (f"PMID {prev['pmid']}" if prev.get("pmid") else ""),
         "previous_search_cutoff": prev.get("search_cutoff", ""),
         "prospero_hits_high": sum(h["overlap"] == "high" for h in res.prospero_hits),
+        "inplasy_hits_high": sum(h["overlap"] == "high" for h in res.inplasy_hits),
+        "osf_hits_high": sum(h["overlap"] == "high" for h in res.osf_hits),
+        "registrations_high_unique": len({h.get("group") or h["accession_number"]
+                                          for h in res.prospero_hits + res.inplasy_hits + res.osf_hits
+                                          if h["overlap"] == "high"}),
         "active_competitors": "; ".join(h["accession_number"] for h in res.active_competitors),
         "equivalent_reviews": "; ".join(f"PMID {r['pmid']}" for r in res.equivalent_reviews),
         "needs_adjudication": "; ".join(h.get("accession_number") or f"PMID {h.get('pmid')}" for h in res.needs_adjudication),
@@ -451,11 +709,20 @@ def to_row(cand: dict, res: CandidateResult, scanned_at: str) -> dict:
     }
 
 
+def _also(h: dict) -> str:
+    return f" · **same review as {', '.join(h['also_registered_as'])}**" if h.get("also_registered_as") else ""
+
+
 def render_report(results: list[CandidateResult], meta: dict) -> str:
     out = [f"# Topic competitor scan — {meta['scanned_at'][:10]}", "",
            f"Registry positive control `{meta['positive_control']['accession']}`: "
-           f"{'OK' if meta['positive_control']['ok'] else 'FAILED — every decision is UNKNOWN'}  ",
-           f"PROSPERO window: {meta['registry_since_year']}–present · PubMed reviews since {meta['review_since']}", "",
+           f"{'OK' if meta['positive_control']['ok'] else 'FAILED — every decision is UNKNOWN'} · "
+           f"INPLASY `{meta['inplasy_control']['accession']}`: "
+           f"{'OK' if meta['inplasy_control']['ok'] else 'FAILED — every decision is UNKNOWN'} · "
+           f"OSF `{meta['osf_control']['accession']}`: "
+           f"{'OK' if meta['osf_control']['ok'] else 'FAILED — every decision is UNKNOWN'}  ",
+           f"Registry window (PROSPERO, INPLASY, OSF): {meta['registry_since_year']}–present · PubMed reviews since {meta['review_since']}", "",
+           "Records registered in more than one registry are grouped as one review (`same review as`).", "",
            "| Candidate | Decision | Active overlaps | Equivalent reviews | To adjudicate | Reason |", "|---|---|---|---|---|---|"]
     for r in results:
         out.append(f"| {r.id} | **{r.decision}** | {len(r.active_competitors)} | {len(r.equivalent_reviews)} | {len(r.needs_adjudication)} | {r.reasons[0][:160] if r.reasons else ''} |")
@@ -465,7 +732,16 @@ def render_report(results: list[CandidateResult], meta: dict) -> str:
         flagged = [h for h in r.prospero_hits if h["overlap"] == "high"]
         out += ["", f"**PROSPERO, title overlap HIGH ({len(flagged)})** — confirm or dismiss under `adjudications`:"]
         out += [f"- [{h['accession_number']}]({h['url']}) {h['year_first_published']} · {h['review_status']}"
-                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''} — {h['title']}" for h in flagged[:25]] or ["- none"]
+                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''}{_also(h)} — {h['title']}" for h in flagged[:25]] or ["- none"]
+        flagged = [h for h in r.inplasy_hits if h["overlap"] == "high"]
+        out += ["", f"**INPLASY, title overlap HIGH ({len(flagged)})** — confirm or dismiss under `adjudications`:"]
+        out += [f"- [{h['accession_number']}]({h['url']}) {h['year_first_published']} · {h['review_status']}"
+                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''}{_also(h)} — {h['title']}" for h in flagged[:25]] or ["- none"]
+        flagged = [h for h in r.osf_hits if h["overlap"] == "high"]
+        out += ["", f"**OSF Registries since {meta['registry_since_year']}, title overlap HIGH ({len(flagged)})** — "
+                "confirm or dismiss under `adjudications`:"]
+        out += [f"- [{h['accession_number']}]({h['url']}) {h['date']} · {h['review_status']} · {h['template']}"
+                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''}{_also(h)} — {h['title']}" for h in flagged[:25]] or ["- none"]
         reviews = [x for x in r.pubmed_hits if x["overlap"] == "high"]
         out += ["", f"**PubMed SR/MA since {meta['review_since']}, overlap HIGH ({len(reviews)})**:"]
         out += [f"- [PMID {x['pmid']}]({x['url']}) {x['pubdate'][:10]} · {'NMA' if x['is_nma'] else 'SR/MA'}"
@@ -474,6 +750,15 @@ def render_report(results: list[CandidateResult], meta: dict) -> str:
             if name == "prospero":
                 for c in check:
                     out.append(f"\n<sub>PROSPERO `{c['query']}` → {'%s hits' % c['total_hits'] if c['ok'] else 'FAILED'}</sub>")
+            elif name == "inplasy":
+                for c in check:
+                    out.append(f"\n<sub>INPLASY `{' AND '.join(c['terms'])}`{' since ' + c['since'] if c.get('since') else ''} → "
+                               f"{'%s hits' % c['total_hits'] if c['ok'] else 'FAILED'}</sub>")
+            elif name == "osf":
+                for c in check:
+                    result = ("narrowed by intervention (HIGH-complete)" if c.get("narrowed_by_intervention") and c["ok"]
+                              else "%s hits" % c["total_hits"] if c["ok"] else "FAILED")
+                    out.append(f"\n<sub>OSF title contains `{c['title']}` → {result}</sub>")
             elif name == "pubmed":
                 out.append(f"\n<sub>PubMed `{check['query']}` → {'%s hits' % check['total_hits'] if check['ok'] else 'FAILED'}</sub>")
     out += ["", "_Title-level screening only: open each flagged record before acting on it._", ""]
@@ -497,7 +782,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--candidates", required=True, type=Path)
     ap.add_argument("--project", help="write to projects/<name>/01_protocol/competitor-scan/")
     ap.add_argument("--out", type=Path, help="output directory (default topic-scans/<date>/)")
-    ap.add_argument("--registry-years", type=int, help="PROSPERO window in years incl. current (default 3)")
+    ap.add_argument("--registry-years", type=int, help="registry (PROSPERO, INPLASY, OSF) window in years incl. current (default 3)")
     ap.add_argument("--review-years", type=int, help="PubMed review window in years (default 3)")
     ap.add_argument("--max-records", type=int, default=500,
                     help="per query; a search with more hits than this is truncated and counts as failed")
@@ -515,15 +800,18 @@ def main(argv: list[str] | None = None) -> int:
     registry_since_year = today.year - registry_years + 1
     review_since = today.replace(year=today.year - review_years)
 
-    prospero, pubmed = ProsperoClient(), PubMed()
+    prospero, inplasy, osf, pubmed = ProsperoClient(), InplasyClient(), OsfClient(), PubMed()
     control = prospero.health(settings.get("positive_control", POSITIVE_CONTROL_ACCESSION))
+    inplasy_control = inplasy.health()
+    osf_control = osf.health()
     scanned_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     results = []
     for cand in cands:
         print(f"scanning {cand['id']} …", file=sys.stderr)
         results.append(scan_candidate(
-            cand, prospero=prospero, pubmed=pubmed, today=today, registry_since_year=registry_since_year,
-            review_since=review_since, registry_ok=control["ok"], run_similar=args.similar, max_records=args.max_records))
+            cand, prospero=prospero, inplasy=inplasy, osf=osf, pubmed=pubmed, today=today,
+            registry_since_year=registry_since_year, review_since=review_since, registry_ok=control["ok"],
+            inplasy_ok=inplasy_control["ok"], osf_ok=osf_control["ok"], run_similar=args.similar, max_records=args.max_records))
 
     if args.out:
         out_dir = args.out
@@ -532,7 +820,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         out_dir = REPO_ROOT / "topic-scans" / today.isoformat()
     out_dir.mkdir(parents=True, exist_ok=True)
-    meta = {"scanned_at": scanned_at, "positive_control": control, "registry_since_year": registry_since_year,
+    meta = {"scanned_at": scanned_at, "positive_control": control, "inplasy_control": inplasy_control, "osf_control": osf_control,
+            "registry_since_year": registry_since_year,
             "review_since": review_since.isoformat(), "candidates_file": str(args.candidates), "similar": args.similar}
     (out_dir / "scan.json").write_text(json.dumps({"meta": meta, "results": [r.__dict__ for r in results]},
                                                   indent=2, ensure_ascii=False, default=str), encoding="utf-8")
@@ -546,7 +835,7 @@ def main(argv: list[str] | None = None) -> int:
     for r in results:
         print(f"{r.decision:15s} {r.id}  — {r.reasons[0] if r.reasons else ''}")
     print(f"wrote {out_dir}/{{scan.json,opportunities.csv,report.md}}", file=sys.stderr)
-    if not control["ok"]:
+    if not all(c["ok"] for c in (control, inplasy_control, osf_control)):
         return 2
     if args.strict and any(r.decision == "UNKNOWN" for r in results):
         return 3

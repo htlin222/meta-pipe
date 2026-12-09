@@ -175,7 +175,7 @@ uv run tooling/python/team_spawn_helper.py --project <project-name> --role <role
 ⚠️ **MANDATORY FIRST STEP**: Run the competitor scan, then the 4-hour feasibility assessment ([Feasibility Checklist](ma-topic-intake/references/feasibility-checklist.md)) before any data extraction or protocol writing.
 
 **Competitor scan (fail-closed)**: `cd tooling/python && uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py --candidates <file>.yaml [--project <name>]`
-searches PROSPERO (`prospero_client.py`) and recent PubMed SR/MA/NMA and decides `GO` / `PENDING_REVIEW` / `HOLD_OR_REJECT` / `REJECT` / `UNKNOWN`.
+searches the three protocol registries, PROSPERO (`prospero_client.py`), [INPLASY](https://inplasy.com/projects/) (`inplasy_client.py`) and [OSF Registries](https://osf.io/registries) (`osf_client.py`), and recent PubMed SR/MA/NMA and decides `GO` / `PENDING_REVIEW` / `HOLD_OR_REJECT` / `REJECT` / `UNKNOWN`.
 A failed, truncated or unverified search is `UNKNOWN`, never "no competitors". See [ma-topic-intake Step 0](ma-topic-intake/SKILL.md).
 
 **Why**: Prevents 10-40 hours of wasted work on unanswerable research questions.
