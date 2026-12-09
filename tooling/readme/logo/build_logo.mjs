@@ -289,8 +289,13 @@ function scene(o) {
   box([f, f, B + m / 2], [f, f, top]); box([f, e, top], [f, f, top]); box([e, f, top], [f, f, top]);
   body += front.join("") + D(gus, { size: 0.5, tone: "hi" });
   // stencils on the base
-  const sten = (txt, face, size, pt, lift = 0) => `<text class="sten" transform="${k.sideMatrix(pt, B * 0.5 - size * 0.36 + lift, P, face)}" text-anchor="middle" font-size="${size}">${txt}</text>`;
-  body += sten("meta", "left", B * 1.0, [S / 2, S], -1) + sten(o.word2, "right", B * 0.95, [S, S / 2], B * 0.24);
+  // Both words share one size and one baseline. Inter Display Black ink, in em: the tallest
+  // glyph ("i" dot) rises 0.74, the "p" descender drops 0.21. Size and baseline centre that
+  // 0.95 em band on the base face with `pad` to spare above and below, so nothing overhangs.
+  const ASC = 0.74, DESC = 0.21, pad = 3;
+  const size = (B - 2 * pad) / (ASC + DESC), base = pad + DESC * size;
+  const sten = (txt, face, pt) => `<text class="sten" transform="${k.sideMatrix(pt, base, P, face)}" text-anchor="middle" font-size="${size.toFixed(2)}">${txt}</text>`;
+  body += sten("meta", "left", [S / 2, S]) + sten(o.word2, "right", [S, S / 2]);
   const anchors = []; for (let v = 8; v < S; v += 14) anchors.push(at([v, S, B * 0.12]), at([S, v, B * 0.12]));
   body += D(anchors, { size: 0.6, tone: "mid" });
   const hex = [[0, 0, 1], [1, 0, 1], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1]].map((q) => at(q.map((v) => v * S)));
