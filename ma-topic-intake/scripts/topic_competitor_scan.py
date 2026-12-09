@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""Competitor scan for candidate meta-analysis topics: PROSPERO + recent PubMed SR/NMA.
+
+Runs before a topic is chosen (Stage 00). For each candidate in a YAML file it:
+  1. checks the registry is answering (positive control: a known CRD record must come back);
+  2. searches PROSPERO for registrations overlapping the condition x intervention;
+  3. searches PubMed for SR/MA/NMA published in the last N years on the same PICO;
+  4. optionally runs PROSPERO's similar-records check (--similar; needs a PROSPERO login token);
+  5. applies the fail-closed decision rule below and writes an opportunity database.
+
+Decision rule (first match wins):
+    any required search failed            -> UNKNOWN          (never read a failure as zero hits)
+    overlapping active protocol           -> HOLD_OR_REJECT
+    equivalent recent SR/NMA              -> REJECT
+    connected RCT network      == false   -> REJECT
+    transitivity defensible    == false   -> REJECT
+    substantive novelty        == false   -> REJECT
+    any of those three not yet assessed   -> PENDING_REVIEW   (scan clean; human gates open)
+    otherwise                             -> GO
+
+Overlap is judged on titles (all that PROSPERO's public search returns): HIGH when a title
+names a condition synonym AND an intervention synonym AND (if `pico.setting` is given) a
+setting/line-of-therapy term; PARTIAL for the condition only. `exclude_terms` (another
+population or line) and non-competing designs (case reports, economic evaluations) cap at PARTIAL.
+
+A HIGH, ongoing, recent PROSPERO record blocks the topic when its design matches (for an NMA
+candidate the title must signal a comparative synthesis: network / comparative / versus ...).
+HIGH records whose design does not match go to `needs_adjudication`; while any remain
+unadjudicated the topic cannot be GO. A human settles each flagged record via `adjudications`
+in the YAML (verdict: overlap | different); `different` removes it, `overlap` blocks.
+
+A recent review counts as "equivalent" only if it is HIGH overlap, matches the design
+(NMA candidates need an NMA), and was published on/after the newest `key_trials` date,
+i.e. it may already contain the new evidence. Older reviews are reported as `latest_nma`.
+
+Usage (from tooling/python):
+  uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
+      --candidates ../../ma-topic-intake/references/competitor-scan-candidates.example.yaml
+  uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py --candidates c.yaml --project my-nma
+Outputs: scan.json (all evidence + queries), opportunities.csv, report.md.
+A search that returns more hits than --max-records is TRUNCATED and also counts as failed.
+
+Exit codes: 0 done; 2 positive control failed (every decision is UNKNOWN); 3 with --strict if any UNKNOWN.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import os
+import re
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+import requests
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from prospero_client import (  # noqa: E402
+    POSITIVE_CONTROL_ACCESSION,
+    ProsperoClient,
+    ProsperoError,
+    build_filters,
+    build_pico_query,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+REVIEW_FILTER = (
+    '("network meta-analysis"[tiab] OR "meta-analysis"[tiab] OR "systematic review"[tiab] '
+    "OR meta-analysis[pt] OR systematic review[pt])"
+)
+MANUAL_GATES = ("connected_rct_network", "transitivity", "substantive_novelty")
+
+
+class SearchFailed(RuntimeError):
+    def __init__(self, source: str, message: str):
+        super().__init__(f"{source}: {message}")
+        self.source = source
+
+
+# --------------------------------------------------------------------------- matching
+
+
+def _norm(text: str) -> str:
+    return " " + re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip() + " "
+
+
+def contains_any(title: str, terms: list[str]) -> list[str]:
+    hay = _norm(title)
+    return [t for t in terms if _norm(t).strip() and _norm(t) in hay]
+
+
+NON_COMPETING_DESIGNS = ["case report", "case reports", "case series", "cost effectiveness", "cost-effectiveness",
+                         "economic evaluation", "budget impact"]
+SYNTHESIS_SIGNAL = re.compile(r"meta[- ]?analy|network|pooled", re.I)
+COMPARATIVE_SIGNAL = re.compile(
+    r"network|comparative|indirect|mixed[- ]treatment|multiple[- ]treatment|rank|\bversus\b|\bvs\b|compar", re.I)
+
+
+def classify_overlap(title: str, pico: dict) -> tuple[str, list[str]]:
+    """HIGH = condition AND intervention AND (setting, when given); PARTIAL = condition only.
+
+    `exclude_terms` (a different population / line) and non-competing designs (case reports,
+    economic evaluations without a meta-analysis) cap the level at PARTIAL.
+    """
+    cond = contains_any(title, pico.get("condition", []))
+    if not cond:
+        return "low", []
+    intv = contains_any(title, pico.get("intervention", []))
+    setting = contains_any(title, pico.get("setting", [])) if pico.get("setting") else ["(any)"]
+    excluded = contains_any(title, pico.get("exclude_terms", []))
+    non_competing = contains_any(title, NON_COMPETING_DESIGNS) and not SYNTHESIS_SIGNAL.search(title)
+    matched = cond + intv + [s for s in setting if s != "(any)"]
+    if intv and setting and not excluded and not non_competing:
+        return "high", matched
+    return "partial", matched + [f"excluded:{t}" for t in excluded]
+
+
+def design_matches(title: str, analysis: str) -> bool:
+    """For an NMA candidate only a comparative synthesis is a direct competitor."""
+    return analysis != "nma" or bool(COMPARATIVE_SIGNAL.search(title))
+
+
+def is_nma_title(title: str) -> bool:
+    t = title.lower()
+    return "network meta" in t or "network-meta" in t or "indirect comparison" in t
+
+
+def parse_date(value: Any) -> dt.date | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, dt.date):
+        return value
+    text = str(value).strip()
+    for fmt, size in (("%Y/%m/%d", 10), ("%Y-%m-%d", 10), ("%Y-%m", 7), ("%Y", 4)):
+        try:
+            return dt.datetime.strptime(text[:size], fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+# --------------------------------------------------------------------------- PubMed
+
+
+class PubMed:
+    """Minimal fail-closed E-utilities client (esearch + esummary)."""
+
+    def __init__(self, session: requests.Session | None = None, sleep: Callable[[float], None] = time.sleep):
+        self.session = session or requests.Session()
+        self.api_key = os.environ.get("NCBI_API_KEY", "")
+        self.interval = 0.12 if self.api_key else 0.36
+        self.sleep = sleep
+        self._last = 0.0
+
+    def _get(self, endpoint: str, params: dict) -> dict:
+        params = {**params, "retmode": "json", "tool": "meta-pipe"}
+        if self.api_key:
+            params["api_key"] = self.api_key
+        error = "no attempt"
+        for attempt, delay in enumerate((0.5, 1.5, 3.0, None)):
+            wait = self.interval - (time.monotonic() - self._last)
+            if wait > 0:
+                self.sleep(wait)
+            self._last = time.monotonic()
+            try:
+                res = self.session.get(EUTILS + endpoint, params=params, timeout=30)
+                if res.status_code == 429 or res.status_code >= 500:
+                    error = f"HTTP {res.status_code}"
+                elif not res.ok:
+                    raise SearchFailed("pubmed", f"HTTP {res.status_code}")
+                else:
+                    data = res.json()
+                    if not isinstance(data, dict):
+                        raise SearchFailed("pubmed", "response is not an object")
+                    return data
+            except requests.RequestException as exc:
+                error = f"{exc.__class__.__name__}: {exc}"
+            except ValueError:
+                raise SearchFailed("pubmed", "non-JSON response") from None
+            if delay is None:
+                break
+            self.sleep(delay)
+        raise SearchFailed("pubmed", error)
+
+    def recent_reviews(self, query: str, since: dt.date, retmax: int = 500) -> tuple[int, list[dict]]:
+        data = self._get(
+            "esearch.fcgi",
+            {"db": "pubmed", "term": query, "retmax": retmax, "datetype": "pdat",
+             "mindate": since.strftime("%Y/%m/%d"), "maxdate": "3000"},
+        )
+        result = data.get("esearchresult")
+        if not isinstance(result, dict) or "count" not in result or "idlist" not in result:
+            raise SearchFailed("pubmed", "esearch response missing count/idlist")
+        if result.get("ERROR") or data.get("error"):
+            raise SearchFailed("pubmed", f"esearch error: {result.get('ERROR') or data.get('error')}")
+        ids = result["idlist"]
+        count = int(result["count"])
+        if not ids:
+            return count, []
+        summary = self._get("esummary.fcgi", {"db": "pubmed", "id": ",".join(ids)})
+        block = summary.get("result")
+        if not isinstance(block, dict) or "uids" not in block:
+            raise SearchFailed("pubmed", "esummary response missing result.uids")
+        records = []
+        for uid in block["uids"]:
+            item = block.get(uid) or {}
+            records.append({
+                "pmid": uid,
+                "title": item.get("title", ""),
+                "journal": item.get("source", ""),
+                "pubdate": item.get("sortpubdate") or item.get("pubdate", ""),
+                "url": f"https://pubmed.ncbi.nlm.nih.gov/{uid}/",
+            })
+        return count, records
+
+
+def pubmed_query(pico: dict) -> str:
+    def group(terms: list[str]) -> str:
+        return "(" + " OR ".join(f'"{t}"[tiab]' for t in terms) + ")"
+
+    parts = [group(pico["condition"])]
+    for key in ("intervention", "setting"):
+        if pico.get(key):
+            parts.append(group(pico[key]))
+    return " AND ".join(parts + [REVIEW_FILTER])
+
+
+# --------------------------------------------------------------------------- scan
+
+
+@dataclass
+class CandidateResult:
+    id: str
+    title: str
+    decision: str = "UNKNOWN"
+    reasons: list[str] = field(default_factory=list)
+    checks: dict = field(default_factory=dict)
+    prospero_hits: list[dict] = field(default_factory=list)
+    pubmed_hits: list[dict] = field(default_factory=list)
+    similar_reviews: list[dict] = field(default_factory=list)
+    active_competitors: list[dict] = field(default_factory=list)
+    equivalent_reviews: list[dict] = field(default_factory=list)
+    needs_adjudication: list[dict] = field(default_factory=list)
+    latest_review: dict | None = None
+
+
+def _adjudicated(adj: dict, key: str) -> str | None:
+    entry = adj.get(key)
+    if isinstance(entry, dict):
+        return entry.get("verdict")
+    return entry if isinstance(entry, str) else None
+
+
+def scan_candidate(
+    cand: dict,
+    *,
+    prospero: ProsperoClient,
+    pubmed: PubMed,
+    today: dt.date,
+    registry_since_year: int,
+    review_since: dt.date,
+    registry_ok: bool,
+    run_similar: bool,
+    max_records: int,
+) -> CandidateResult:
+    pico = cand["pico"]
+    adj = {str(k): v for k, v in (cand.get("adjudications") or {}).items()}
+    res = CandidateResult(id=cand["id"], title=cand.get("title", ""))
+    failures: list[str] = []
+    if not registry_ok:
+        failures.append(f"registry positive control ({POSITIVE_CONTROL_ACCESSION}) failed")
+
+    # --- PROSPERO --------------------------------------------------------------
+    setting = pico.get("setting", [])
+    queries = [
+        ("condition AND intervention" + (" AND setting" if setting else "") + ", all years",
+         build_pico_query(condition=pico["condition"], intervention=pico.get("intervention", []), additional=setting), []),
+        ("condition" + (" AND setting" if setting else "") + ", registry window",
+         build_pico_query(condition=pico["condition"], additional=setting),
+         build_filters(year_first_published=range(registry_since_year, today.year + 1))),
+    ]
+    seen: dict[str, dict] = {}
+    res.checks["prospero"] = []
+    for label, query, filters in queries:
+        if not query:
+            continue
+        try:
+            total, hits = prospero.search_all(query, max_records=max_records, filters=filters)
+        except ProsperoError as error:
+            failures.append(f"PROSPERO search failed ({label}): {error}")
+            res.checks["prospero"].append({"label": label, "query": query, "ok": False, "error": error.to_dict()})
+            continue
+        truncated = total > len(hits)
+        res.checks["prospero"].append({"label": label, "query": query, "filters": filters, "ok": not truncated,
+                                       "total_hits": total, "retrieved": len(hits), "truncated": truncated})
+        if truncated:
+            # An incomplete result set is a failed search, not a clean one.
+            failures.append(f"PROSPERO search truncated ({label}): {len(hits)} of {total} retrieved; "
+                            "narrow pico (add setting / exclude_terms) or raise --max-records")
+        for hit in hits:
+            if hit.accession_number in seen:
+                continue
+            level, matched = classify_overlap(hit.title, pico)
+            seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
+                                          "adjudication": _adjudicated(adj, hit.accession_number)}
+    order = {"high": 0, "partial": 1, "low": 2}
+    res.prospero_hits = sorted(seen.values(), key=lambda h: (order[h["overlap"]], -(h["year_first_published"] or 0)))
+
+    analysis = cand.get("analysis", "nma")
+    for hit in res.prospero_hits:
+        if hit["overlap"] != "high" or hit["adjudication"] == "different":
+            continue
+        ongoing = (hit["review_status"] or "").lower() == "ongoing"
+        recent = (hit["year_first_published"] or 0) >= registry_since_year
+        if hit["adjudication"] == "overlap" and ongoing:
+            res.active_competitors.append(hit)
+        elif ongoing and recent and design_matches(hit["title"], analysis):
+            res.active_competitors.append(hit)
+        elif hit["adjudication"] is None and (ongoing or recent):
+            res.needs_adjudication.append(hit)
+
+    # --- PROSPERO similar-records (optional) -------------------------------------
+    if run_similar:
+        try:
+            similar = prospero.check_similar(
+                title=cand.get("title", ""), review_question=cand.get("review_question", ""),
+                condition="; ".join(pico["condition"]), intervention="; ".join(pico.get("intervention", [])),
+                comparator="; ".join(pico.get("comparator", [])), outcomes="; ".join(pico.get("outcomes", [])),
+            )
+            res.similar_reviews = [s.__dict__ for s in similar]
+            res.checks["similar"] = {"ok": True, "n": len(similar)}
+        except ProsperoError as error:
+            failures.append(f"PROSPERO similar-records failed: {error}")
+            res.checks["similar"] = {"ok": False, "error": error.to_dict()}
+
+    # --- PubMed recent reviews -----------------------------------------------------
+    q = pubmed_query(pico)
+    try:
+        count, records = pubmed.recent_reviews(q, review_since, retmax=max_records)
+        truncated = count > len(records)
+        res.checks["pubmed"] = {"query": q, "since": review_since.isoformat(), "ok": not truncated,
+                                "total_hits": count, "retrieved": len(records), "truncated": truncated}
+        if truncated:
+            failures.append(f"PubMed search truncated: {len(records)} of {count} retrieved; narrow pico or raise --max-records")
+    except SearchFailed as error:
+        failures.append(f"PubMed search failed: {error}")
+        res.checks["pubmed"] = {"query": q, "ok": False, "error": str(error)}
+        records = []
+
+    key_dates = [d for d in (parse_date(t.get("date") or t.get("year")) for t in cand.get("key_trials") or []) if d]
+    newest_trial = max(key_dates) if key_dates else None
+    want_nma = analysis == "nma"
+    for rec in records:
+        level, matched = classify_overlap(rec["title"], pico)
+        rec.update(overlap=level, matched_terms=matched, is_nma=is_nma_title(rec["title"]),
+                   adjudication=_adjudicated(adj, f"PMID:{rec['pmid']}"))
+        res.pubmed_hits.append(rec)
+        if level != "high" or rec["adjudication"] == "different":
+            continue
+        if want_nma and not rec["is_nma"] and rec["adjudication"] != "overlap":
+            if rec["adjudication"] is None:
+                res.needs_adjudication.append(rec)
+            continue
+        published = parse_date(rec["pubdate"])
+        if rec["adjudication"] == "overlap" or newest_trial is None or (published and published >= newest_trial):
+            res.equivalent_reviews.append(rec)
+        elif res.latest_review is None or (published and published > (parse_date(res.latest_review["pubdate"]) or dt.date.min)):
+            res.latest_review = rec
+    res.pubmed_hits.sort(key=lambda r: (order[r["overlap"]], r["pubdate"]), reverse=False)
+
+    # --- decision ----------------------------------------------------------------
+    gates = cand.get("assessments") or {}
+    res.checks["manual_gates"] = {g: gates.get(g) for g in MANUAL_GATES}
+    res.decision, res.reasons = decide(failures, res.active_competitors, res.equivalent_reviews, gates,
+                                       res.needs_adjudication)
+    return res
+
+
+def decide(failures: list[str], active: list[dict], equivalent: list[dict], gates: dict,
+           unadjudicated: list[dict] | None = None) -> tuple[str, list[str]]:
+    if failures:
+        return "UNKNOWN", failures
+    if active:
+        return "HOLD_OR_REJECT", [f"active overlapping protocol {h['accession_number']} ({h['year_first_published']}): {h['title']}" for h in active]
+    if equivalent:
+        return "REJECT", [f"equivalent recent review PMID {r['pmid']} ({r['pubdate'][:10]}): {r['title']}" for r in equivalent]
+    labels = {"connected_rct_network": "no connected RCT network",
+              "transitivity": "transitivity not clinically defensible",
+              "substantive_novelty": "no substantive novelty"}
+    for gate in MANUAL_GATES:
+        if gates.get(gate) is False:
+            return "REJECT", [labels[gate]]
+    reasons = []
+    if unadjudicated:
+        ids = [h.get("accession_number") or f"PMID:{h.get('pmid')}" for h in unadjudicated]
+        reasons.append(f"{len(ids)} related record(s) need adjudication: " + ", ".join(ids[:10]))
+    pending = [g for g in MANUAL_GATES if gates.get(g) is not True]
+    if pending:
+        reasons.append("manual gates not yet assessed: " + ", ".join(pending))
+    if reasons:
+        return "PENDING_REVIEW", reasons
+    return "GO", ["competitor scan clean and all manual gates passed"]
+
+
+# --------------------------------------------------------------------------- outputs
+
+
+CSV_COLUMNS = [
+    "id", "decision", "manuscript_title", "pico", "unique_rcts", "key_trials", "network_nodes",
+    "network_connected", "latest_nma", "previous_search_cutoff", "prospero_hits_high", "active_competitors",
+    "equivalent_reviews", "needs_adjudication", "transitivity", "substantive_novelty", "journal_fit", "execution_burden",
+    "reasons", "scanned_at",
+]
+
+
+def to_row(cand: dict, res: CandidateResult, scanned_at: str) -> dict:
+    p, a = cand["pico"], cand.get("assessments") or {}
+    prev = cand.get("previous_nma") or {}
+    latest = res.latest_review
+    return {
+        "id": res.id,
+        "decision": res.decision,
+        "manuscript_title": res.title,
+        "pico": " | ".join(f"{k[0].upper()}: {'; '.join(p.get(k, []))}" for k in ("population", "intervention", "comparator", "outcomes") if p.get(k))
+                or "; ".join(p["condition"]),
+        "unique_rcts": a.get("unique_rcts", ""),
+        "key_trials": "; ".join(
+            "/".join(x for x in (t.get("name"), f"PMID {t['pmid']}" if t.get("pmid") else "", t.get("nct", "")) if x)
+            for t in cand.get("key_trials") or []),
+        "network_nodes": "; ".join(a.get("network_nodes") or []),
+        "network_connected": a.get("connected_rct_network"),
+        "latest_nma": f"PMID {latest['pmid']} ({latest['pubdate'][:10]})" if latest else (f"PMID {prev['pmid']}" if prev.get("pmid") else ""),
+        "previous_search_cutoff": prev.get("search_cutoff", ""),
+        "prospero_hits_high": sum(h["overlap"] == "high" for h in res.prospero_hits),
+        "active_competitors": "; ".join(h["accession_number"] for h in res.active_competitors),
+        "equivalent_reviews": "; ".join(f"PMID {r['pmid']}" for r in res.equivalent_reviews),
+        "needs_adjudication": "; ".join(h.get("accession_number") or f"PMID {h.get('pmid')}" for h in res.needs_adjudication),
+        "transitivity": a.get("transitivity"),
+        "substantive_novelty": a.get("substantive_novelty"),
+        "journal_fit": a.get("journal_fit", ""),
+        "execution_burden": a.get("execution_burden", ""),
+        "reasons": " || ".join(res.reasons),
+        "scanned_at": scanned_at,
+    }
+
+
+def render_report(results: list[CandidateResult], meta: dict) -> str:
+    out = [f"# Topic competitor scan — {meta['scanned_at'][:10]}", "",
+           f"Registry positive control `{meta['positive_control']['accession']}`: "
+           f"{'OK' if meta['positive_control']['ok'] else 'FAILED — every decision is UNKNOWN'}  ",
+           f"PROSPERO window: {meta['registry_since_year']}–present · PubMed reviews since {meta['review_since']}", "",
+           "| Candidate | Decision | Active overlaps | Equivalent reviews | To adjudicate | Reason |", "|---|---|---|---|---|---|"]
+    for r in results:
+        out.append(f"| {r.id} | **{r.decision}** | {len(r.active_competitors)} | {len(r.equivalent_reviews)} | {len(r.needs_adjudication)} | {r.reasons[0][:160] if r.reasons else ''} |")
+    for r in results:
+        out += ["", f"## {r.id} — {r.decision}", "", r.title, ""]
+        out += [f"- {reason}" for reason in r.reasons]
+        flagged = [h for h in r.prospero_hits if h["overlap"] == "high"]
+        out += ["", f"**PROSPERO, title overlap HIGH ({len(flagged)})** — confirm or dismiss under `adjudications`:"]
+        out += [f"- [{h['accession_number']}]({h['url']}) {h['year_first_published']} · {h['review_status']}"
+                f"{' · adjudicated ' + h['adjudication'] if h['adjudication'] else ''} — {h['title']}" for h in flagged[:25]] or ["- none"]
+        reviews = [x for x in r.pubmed_hits if x["overlap"] == "high"]
+        out += ["", f"**PubMed SR/MA since {meta['review_since']}, overlap HIGH ({len(reviews)})**:"]
+        out += [f"- [PMID {x['pmid']}]({x['url']}) {x['pubdate'][:10]} · {'NMA' if x['is_nma'] else 'SR/MA'}"
+                f"{' · adjudicated ' + x['adjudication'] if x['adjudication'] else ''} — {x['title']}" for x in reviews[:25]] or ["- none"]
+        for name, check in r.checks.items():
+            if name == "prospero":
+                for c in check:
+                    out.append(f"\n<sub>PROSPERO `{c['query']}` → {'%s hits' % c['total_hits'] if c['ok'] else 'FAILED'}</sub>")
+            elif name == "pubmed":
+                out.append(f"\n<sub>PubMed `{check['query']}` → {'%s hits' % check['total_hits'] if check['ok'] else 'FAILED'}</sub>")
+    out += ["", "_Title-level screening only: open each flagged record before acting on it._", ""]
+    return "\n".join(out)
+
+
+# --------------------------------------------------------------------------- main
+
+
+def load_candidates(path: Path) -> tuple[dict, list[dict]]:
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    cands = data.get("candidates") or []
+    for c in cands:
+        if not c.get("id") or not (c.get("pico") or {}).get("condition"):
+            raise SystemExit(f"candidate {c.get('id')!r}: needs id and pico.condition")
+    return data.get("scan") or {}, cands
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--candidates", required=True, type=Path)
+    ap.add_argument("--project", help="write to projects/<name>/01_protocol/competitor-scan/")
+    ap.add_argument("--out", type=Path, help="output directory (default topic-scans/<date>/)")
+    ap.add_argument("--registry-years", type=int, help="PROSPERO window in years incl. current (default 3)")
+    ap.add_argument("--review-years", type=int, help="PubMed review window in years (default 3)")
+    ap.add_argument("--max-records", type=int, default=500,
+                    help="per query; a search with more hits than this is truncated and counts as failed")
+    ap.add_argument("--similar", action="store_true", help="also run PROSPERO similar-records (failure => UNKNOWN)")
+    ap.add_argument("--only", action="append", default=[], help="scan only these candidate ids")
+    ap.add_argument("--strict", action="store_true", help="exit 3 if any decision is UNKNOWN")
+    args = ap.parse_args(argv)
+
+    settings, cands = load_candidates(args.candidates)
+    if args.only:
+        cands = [c for c in cands if c["id"] in args.only]
+    today = dt.date.today()
+    registry_years = args.registry_years or int(settings.get("registry_years", 3))
+    review_years = args.review_years or int(settings.get("review_years", 3))
+    registry_since_year = today.year - registry_years + 1
+    review_since = today.replace(year=today.year - review_years)
+
+    prospero, pubmed = ProsperoClient(), PubMed()
+    control = prospero.health(settings.get("positive_control", POSITIVE_CONTROL_ACCESSION))
+    scanned_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    results = []
+    for cand in cands:
+        print(f"scanning {cand['id']} …", file=sys.stderr)
+        results.append(scan_candidate(
+            cand, prospero=prospero, pubmed=pubmed, today=today, registry_since_year=registry_since_year,
+            review_since=review_since, registry_ok=control["ok"], run_similar=args.similar, max_records=args.max_records))
+
+    if args.out:
+        out_dir = args.out
+    elif args.project:
+        out_dir = REPO_ROOT / "projects" / args.project / "01_protocol" / "competitor-scan"
+    else:
+        out_dir = REPO_ROOT / "topic-scans" / today.isoformat()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meta = {"scanned_at": scanned_at, "positive_control": control, "registry_since_year": registry_since_year,
+            "review_since": review_since.isoformat(), "candidates_file": str(args.candidates), "similar": args.similar}
+    (out_dir / "scan.json").write_text(json.dumps({"meta": meta, "results": [r.__dict__ for r in results]},
+                                                  indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    with (out_dir / "opportunities.csv").open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=CSV_COLUMNS)
+        writer.writeheader()
+        for cand, res in zip(cands, results):
+            writer.writerow(to_row(cand, res, scanned_at))
+    (out_dir / "report.md").write_text(render_report(results, meta), encoding="utf-8")
+
+    for r in results:
+        print(f"{r.decision:15s} {r.id}  — {r.reasons[0] if r.reasons else ''}")
+    print(f"wrote {out_dir}/{{scan.json,opportunities.csv,report.md}}", file=sys.stderr)
+    if not control["ok"]:
+        return 2
+    if args.strict and any(r.decision == "UNKNOWN" for r in results):
+        return 3
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
