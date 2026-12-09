@@ -32,6 +32,17 @@ Write your research question in `projects/<project-name>/TOPIC.txt`.
 
 Or say **"brainstorm"** to get interactive help refining your topic.
 
+Before committing to a topic, check nobody is already doing it (PROSPERO + recent PubMed reviews):
+
+```bash
+cd tooling/python
+uv run ../../ma-topic-intake/scripts/prospero_client.py health
+uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
+    --candidates ../../ma-topic-intake/references/competitor-scan-candidates.example.yaml
+```
+
+Only a `GO` clears the topic; `UNKNOWN` means a search failed and is never a pass. See [ma-topic-intake](ma-topic-intake/SKILL.md) Step 0.
+
 ## 3. Run the Pipeline
 
 All stage-by-stage commands are in **[AGENTS.md](AGENTS.md)** — the single source of truth for the pipeline.

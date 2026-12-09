@@ -239,9 +239,38 @@ Check if outcome appears in abstracts. If <30% mention it, **flag immediately**:
 
 This is NOT optional. Run all checks below:
 
-#### 3A. Existing Systematic Reviews
+#### 3A-0. Competitor Scan (registry + recent reviews, fail-closed) — FIRST
 
-**Search #1: Recent reviews**
+Run this before any web search. It queries PROSPERO protocols and PubMed SR/MA/NMA directly, so
+"nobody seems to be doing this" is backed by a real registry search instead of an impression.
+
+1. Write the topic (or several candidates at once) as a YAML entry — copy
+   `ma-topic-intake/references/competitor-scan-candidates.example.yaml`; give condition and
+   intervention **synonyms**, and a `setting` list for line-of-therapy questions.
+2. Run:
+
+   ```bash
+   cd tooling/python
+   uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py --candidates candidates.yaml
+   ```
+
+3. Read `topic-scans/<date>/report.md` with the user and act on the decision:
+   - `UNKNOWN` → a search failed, was truncated or the registry positive control failed.
+     **Never present this as "no competitors".** Fix (narrow the PICO, retry) and re-run.
+   - `HOLD_OR_REJECT` → show the user the overlapping CRD records; propose a differentiated PICO
+     (population, line of therapy, outcome, design) or drop the topic.
+   - `REJECT` → an equivalent review was published after the newest key trial; drop or re-scope.
+   - `PENDING_REVIEW` → open each flagged record, write the verdict under `adjudications`
+     (`overlap` / `different`), and re-run. Manual gates (network, transitivity, novelty) are
+     filled after Phase 3B–3C.
+   - `GO` → continue.
+
+**🤖 AI SELF-CHECK**:
+- [ ] Did the scan actually run, with the positive control OK? (A scan you did not run is `UNKNOWN`.)
+- [ ] Did I open every HIGH-overlap record rather than trusting the title match?
+- [ ] Did I tell the user about every active competitor by CRD number?
+
+**Search #1: Recent reviews (web, complements the scan)**
 
 ```
 Web search: "[intervention] [condition] systematic review meta-analysis 2024 OR 2025 OR 2026"

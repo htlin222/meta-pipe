@@ -1,0 +1,95 @@
+# Candidate topics for topic_competitor_scan.py (Stage 00 competitor intelligence).
+#
+# Only `id` and `pico.condition` are required. Everything else sharpens the decision:
+#   pico.condition               synonyms a competing title would use; the search anchor (PROSPERO + PubMed)
+#   pico.intervention            synonyms / class names (generic words such as "therapies" are fine for
+#                                line-of-therapy questions); a title must name one for HIGH overlap
+#   pico.setting                 optional: line of therapy / setting; when given, HIGH also needs one of these
+#   pico.population              descriptive only (goes into the opportunity table)
+#   pico.exclude_terms           another population or line: caps a title at PARTIAL
+#   key_trials                   the new evidence that justifies the review; a recent review published
+#                                on/after the newest date may already contain it -> "equivalent"
+#   assessments                  the human gates (null = not assessed yet -> PENDING_REVIEW, never GO)
+#   adjudications                after reading a flagged record: overlap | different
+#
+# Run (from tooling/python):
+#   uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
+#     --candidates ../../ma-topic-intake/references/competitor-scan-candidates.example.yaml
+
+scan:
+  registry_years: 3        # PROSPERO window incl. current year
+  review_years: 3          # PubMed SR/MA/NMA window
+  positive_control: CRD420251083802
+
+candidates:
+  - id: cit-tpo-ra
+    title: "Thrombopoietic agents for chemotherapy-induced thrombocytopenia: a network meta-analysis of RCTs"
+    review_question: "What is the comparative efficacy and safety of romiplostim, avatrombopag, eltrombopag, hetrombopag, rhTPO and rhIL-11 for chemotherapy-induced thrombocytopenia?"
+    analysis: nma
+    pico:
+      condition: ["chemotherapy-induced thrombocytopenia", "chemotherapy induced thrombocytopenia", "CIT"]
+      intervention: ["romiplostim", "avatrombopag", "eltrombopag", "hetrombopag", "thrombopoietin receptor agonist",
+                     "thrombopoietin receptor agonists", "TPO-RA", "TPO-RAs", "rhTPO", "recombinant human thrombopoietin", "interleukin-11"]
+      comparator: ["placebo", "standard care"]
+      outcomes: ["platelet recovery", "chemotherapy dose delay", "platelet transfusion"]
+      exclude_terms: ["immune thrombocytopenia", "ITP"]
+    key_trials:
+      - {name: "RECITE (romiplostim phase III)", date: "2026-03"}
+    assessments: {connected_rct_network: null, transitivity: null, substantive_novelty: null}
+    adjudications:
+      CRD420261434452: {verdict: overlap, note: "romiplostim vs placebo/SOC/alternatives for CIT, registered after RECITE"}
+
+  - id: pdac-2l-post-gem
+    title: "Second-line therapy for metastatic pancreatic cancer after gemcitabine-based chemotherapy: an updated network meta-analysis"
+    review_question: "Which second-line regimen maximises OS after gemcitabine-based first-line therapy in metastatic pancreatic cancer?"
+    analysis: nma
+    pico:
+      condition: ["pancreatic cancer", "pancreatic adenocarcinoma", "pancreatic ductal adenocarcinoma", "PDAC", "mPDAC"]
+      population: ["metastatic disease progressing after gemcitabine-based first-line chemotherapy"]
+      intervention: ["therapy", "therapies", "treatment", "treatments", "chemotherapy", "regimens",
+                     "nal-IRI", "liposomal irinotecan", "nanoliposomal irinotecan", "oxaliplatin", "FOLFOX", "S-1"]
+      setting: ["second-line", "second line", "gemcitabine-refractory", "gemcitabine refractory", "after gemcitabine",
+                "following gemcitabine", "gemcitabine failure", "previously treated", "pretreated", "refractory"]
+      exclude_terms: ["after FOLFIRINOX", "following FOLFIRINOX", "failure of FOLFIRINOX", "first-line triplet",
+                      "neoadjuvant", "adjuvant", "resectable"]
+      outcomes: ["overall survival", "progression-free survival"]
+    previous_nma: {pmid: "37337148", search_cutoff: "2022"}
+    key_trials:
+      - {name: "TRYBECA-1", pmid: "41187298", date: "2025-12"}
+      - {name: "NAPAN", pmid: "41921365", date: "2026-05"}
+    assessments: {connected_rct_network: null, transitivity: null, substantive_novelty: null}
+    adjudications:
+      # Different population (post-FOLFIRINOX/NALIRIFOX), confirmed in the 2026 review.
+      CRD420251276176: {verdict: different, note: "post-FOLFIRINOX/NALIRIFOX population"}
+
+  - id: mm-mobilization
+    title: "Stem cell mobilisation strategies in multiple myeloma including motixafortide: a network meta-analysis"
+    review_question: "How do G-CSF, plerixafor, motixafortide and chemomobilisation compare for CD34+ yield in myeloma?"
+    analysis: nma
+    pico:
+      condition: ["mobilization", "mobilisation", "mobilized", "mobilised", "mobilizing", "stem cell collection"]
+      population: ["multiple myeloma eligible for autologous transplant"]
+      setting: ["myeloma", "lymphoma", "autologous", "stem cell", "stem cells", "CD34", "apheresis", "transplantation"]
+      exclude_terms: ["myocardial infarction", "cardiac", "heart failure", "stroke", "limb ischemia", "WHIM"]
+      intervention: ["motixafortide", "plerixafor", "CXCR4", "G-CSF", "filgrastim", "cyclophosphamide"]
+      outcomes: ["CD34+ yield", "apheresis sessions"]
+    key_trials:
+      - {name: "GENESIS (motixafortide phase III)", date: "2023-05"}
+    assessments: {connected_rct_network: null, transitivity: null, substantive_novelty: null}
+
+  - id: gist-later-line-tki
+    title: "TKIs after imatinib failure in GIST: a line-specific network meta-analysis"
+    review_question: "Which TKI maximises PFS in second-, third- and fourth-line GIST?"
+    analysis: nma
+    pico:
+      condition: ["gastrointestinal stromal tumor", "gastrointestinal stromal tumour", "GIST"]
+      intervention: ["ripretinib", "sunitinib", "regorafenib", "avapritinib", "tyrosine kinase inhibitor",
+                     "tyrosine kinase inhibitors", "TKI", "TKIs"]
+      setting: ["advanced", "metastatic", "unresectable", "imatinib-resistant", "imatinib resistant", "imatinib failure",
+                "after imatinib", "second-line", "third-line", "fourth-line", "later-line", "previously treated", "refractory"]
+      exclude_terms: ["neoadjuvant", "adjuvant", "localized", "local"]
+      outcomes: ["progression-free survival"]
+    previous_nma: {pmid: "33131035"}
+    key_trials:
+      - {name: "INTRIGUE", pmid: "35947817", date: "2022-08"}
+    assessments: {connected_rct_network: null, transitivity: null, substantive_novelty: null}

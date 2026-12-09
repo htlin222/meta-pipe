@@ -1,0 +1,337 @@
+"""Tests for the PROSPERO client and the topic competitor scan (offline, fake HTTP).
+
+The point of these tests is the fail-closed contract: no failure, truncation or error
+payload may ever be read as "zero competing registrations".
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+import requests
+
+SCRIPTS = Path(__file__).resolve().parents[3] / "ma-topic-intake" / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+
+def _load(name: str):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+pc = _load("prospero_client")
+tcs = _load("topic_competitor_scan")
+
+
+# --------------------------------------------------------------------------- fakes
+
+
+class FakeResponse:
+    def __init__(self, status: int = 200, payload=None, text: str | None = None):
+        self.status_code = status
+        self._payload = payload
+        self.text = text if text is not None else ("" if payload is None else "json")
+        self.ok = 200 <= status < 300
+
+    def json(self):
+        if self._payload is None:
+            raise ValueError("not json")
+        return self._payload
+
+
+class FakeSession:
+    """Returns queued responses (or raises queued exceptions) in order; records calls."""
+
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def _next(self, *args, **kwargs):
+        self.calls.append((args, kwargs))
+        item = self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    post = _next
+    get = _next
+
+
+def search_payload(hits, total=None, status="ok"):
+    return [{
+        "note": {"status": status} if status == "ok" else {"status": "error", "errormessage": {"errormessage": "boom"}},
+        "retvals": {"aggs": {}, "hits": {"total": {"value": len(hits) if total is None else total}, "hits": [
+            {"_id": str(i), "_source": {"accessionnumber": acc, "title": f"<p>{title}</p>", "reviewstatus": status_,
+                                        "yearfirstpublished": str(year), "recordtype": "Clinical"}}
+            for i, (acc, title, status_, year) in enumerate(hits)]}},
+    }]
+
+
+def client(*responses):
+    return pc.ProsperoClient(session=FakeSession(*responses), cache=pc.PublicCache(enabled=False), sleep=lambda s: None)
+
+
+# --------------------------------------------------------------------------- prospero_client
+
+
+def test_search_sends_identical_term_and_actual():
+    c = client(FakeResponse(payload=search_payload([])))
+    c.search("romiplostim", field="TI")
+    body = c.session.calls[0][1]["data"]
+    assert '"term": "(romiplostim):TI"' in body and '"actual": "(romiplostim):TI"' in body
+
+
+def test_search_parses_and_unescapes_html():
+    c = client(FakeResponse(payload=search_payload([("CRD1", "Plerixafor &#43; G-CSF", "Ongoing", 2026)])))
+    page = c.search("x")
+    assert page.total_hits == 1
+    assert page.hits[0].title == "Plerixafor + G-CSF"
+    assert page.hits[0].year_first_published == 2026
+    assert page.hits[0].url.endswith("/CRD1")
+
+
+@pytest.mark.parametrize("response, code", [
+    (FakeResponse(payload=search_payload([], status="error")), "SEARCH_ERROR"),
+    (FakeResponse(payload={"unexpected": True}), "INVALID_RESPONSE"),
+    (FakeResponse(payload=[{"note": {"status": "ok"}, "retvals": {}}]), "INVALID_RESPONSE"),
+    (FakeResponse(status=200, payload=None, text="<html>"), "INVALID_RESPONSE"),
+    (FakeResponse(status=404, text="nope"), "HTTP_ERROR"),
+    (FakeResponse(status=403), "AUTH_REQUIRED"),
+])
+def test_search_failures_raise_never_return_empty(response, code):
+    with pytest.raises(pc.ProsperoError) as err:
+        client(response).search("x")
+    assert err.value.code == code
+
+
+def test_retryable_errors_retry_then_raise():
+    c = client(FakeResponse(status=503))
+    with pytest.raises(pc.ProsperoError) as err:
+        c.search("x")
+    assert err.value.code == "SITE_UNAVAILABLE"
+    assert len(c.session.calls) == len(pc.RETRY_DELAYS_S) + 1
+
+
+def test_retry_recovers_after_timeout():
+    c = client(requests.Timeout("slow"), FakeResponse(payload=search_payload([("CRD1", "t", "Ongoing", 2026)])))
+    assert c.search("x").total_hits == 1
+
+
+def test_similar_records_error_status_raises():
+    # Live PROSPERO answers anonymous calls with HTTP 200 + status:error; the TS original returned [].
+    c = client(FakeResponse(payload={"status": "error", "errormessage": {"errormessage": "An error occurred"}}))
+    with pytest.raises(pc.ProsperoError) as err:
+        c.check_similar(title="t", review_question="q")
+    assert err.value.code == "SIMILAR_CHECK_ERROR"
+
+
+def test_similar_records_ok():
+    c = client(FakeResponse(payload={"results": [{"AccessionNumber": "CRD9", "Title": "<b>T</b>", "ReviewQ": "Q", "percent": "61.5"}]}))
+    out = c.check_similar(title="t", review_question="q")
+    assert out[0].accession_number == "CRD9" and out[0].score == 61.5 and out[0].title == "T"
+
+
+def test_health_positive_control():
+    ok = client(FakeResponse(payload=search_payload([(pc.POSITIVE_CONTROL_ACCESSION, "t", "Ongoing", 2025)])))
+    assert ok.health()["ok"] is True
+    missing = client(FakeResponse(payload=search_payload([])))
+    assert missing.health()["ok"] is False
+    down = client(FakeResponse(status=500))
+    assert down.health()["error"]["code"] == "SITE_UNAVAILABLE"
+
+
+def test_search_all_pages_and_dedupes():
+    p1 = search_payload([(f"CRD{i}", "t", "Ongoing", 2026) for i in range(50)], total=60)
+    p2 = search_payload([(f"CRD{i}", "t", "Ongoing", 2026) for i in range(45, 60)], total=60)
+    c = client(FakeResponse(payload=p1), FakeResponse(payload=p2))
+    total, hits = c.search_all("x", max_records=100)
+    assert total == 60 and len(hits) == 60
+
+
+def test_build_pico_query_and_filters():
+    q = pc.build_pico_query(condition=["pancreatic cancer"], intervention=["nal-IRI", "S-1"], fielded=True)
+    assert q == '("pancreatic cancer"):PA AND ("nal-IRI" OR "S-1"):IV'
+    assert pc.build_filters(year_first_published=[2025, 2026]) == [{"name": "yearfirstpublished", "value": ["2025", "2026"]}]
+
+
+def test_export_formats():
+    hits = [pc.ProsperoHit("CRD1", "Title", "Ongoing", "Clinical", 2026, "1", "u")]
+    assert "AN  - CRD1" in pc.export_hits(hits, "ris")
+    assert pc.export_hits(hits, "csv").splitlines()[1].startswith("CRD1,Title")
+
+
+def test_cache_never_stores_failures(tmp_path):
+    cache = pc.PublicCache(directory=tmp_path, enabled=True)
+    c = pc.ProsperoClient(session=FakeSession(FakeResponse(payload=search_payload([], status="error"))), cache=cache, sleep=lambda s: None)
+    with pytest.raises(pc.ProsperoError):
+        c.search("x")
+    assert not list(tmp_path.rglob("*.json"))
+
+
+# --------------------------------------------------------------------------- classification / decision
+
+
+PICO = {
+    "condition": ["chemotherapy-induced thrombocytopenia"],
+    "intervention": ["romiplostim", "thrombopoietin receptor agonists"],
+    "exclude_terms": ["pediatric"],
+}
+
+
+@pytest.mark.parametrize("title, level", [
+    ("Romiplostim for chemotherapy-induced thrombocytopenia: a network meta-analysis", "high"),
+    ("Platelet transfusion thresholds in chemotherapy-induced thrombocytopenia", "partial"),
+    ("Romiplostim in immune thrombocytopenia", "low"),
+    ("Thrombopoietin receptor agonists for chemotherapy-induced thrombocytopenia in pediatric patients", "partial"),
+    ("Romiplostim for chemotherapy-induced thrombocytopenia: a case report", "partial"),
+])
+def test_classify_overlap(title, level):
+    assert tcs.classify_overlap(title, PICO)[0] == level
+
+
+def test_setting_is_required_for_high_when_given():
+    pico = {"condition": ["pancreatic cancer"], "intervention": ["therapies"], "setting": ["second-line"]}
+    assert tcs.classify_overlap("Second-line therapies for pancreatic cancer", pico)[0] == "high"
+    assert tcs.classify_overlap("First-line therapies for pancreatic cancer", pico)[0] == "partial"
+
+
+@pytest.mark.parametrize("failures, active, equivalent, gates, unadj, expected", [
+    (["PROSPERO search failed"], [{"accession_number": "X", "year_first_published": 2026, "title": "t"}], [], {}, [], "UNKNOWN"),
+    ([], [{"accession_number": "X", "year_first_published": 2026, "title": "t"}], [], {}, [], "HOLD_OR_REJECT"),
+    ([], [], [{"pmid": "1", "pubdate": "2026/01/01", "title": "t"}], {}, [], "REJECT"),
+    ([], [], [], {"connected_rct_network": False}, [], "REJECT"),
+    ([], [], [], {"connected_rct_network": True, "transitivity": False}, [], "REJECT"),
+    ([], [], [], {"connected_rct_network": True, "transitivity": True, "substantive_novelty": False}, [], "REJECT"),
+    ([], [], [], {"connected_rct_network": True, "transitivity": None}, [], "PENDING_REVIEW"),
+    ([], [], [], dict.fromkeys(tcs.MANUAL_GATES, True), [{"accession_number": "CRD1"}], "PENDING_REVIEW"),
+    ([], [], [], dict.fromkeys(tcs.MANUAL_GATES, True), [], "GO"),
+])
+def test_decision_rule_order(failures, active, equivalent, gates, unadj, expected):
+    assert tcs.decide(failures, active, equivalent, gates, unadj)[0] == expected
+
+
+# --------------------------------------------------------------------------- end-to-end scan (fake HTTP)
+
+
+class FakePubMed:
+    def __init__(self, records=None, fail=False, count=None):
+        self.records, self.fail, self.count = records or [], fail, count
+
+    def recent_reviews(self, query, since, retmax=500):
+        if self.fail:
+            raise tcs.SearchFailed("pubmed", "HTTP 500")
+        return (len(self.records) if self.count is None else self.count), [dict(r) for r in self.records]
+
+
+CAND = {
+    "id": "cit", "title": "TPO-RAs for CIT: NMA", "analysis": "nma",
+    "pico": PICO,
+    "key_trials": [{"name": "RECITE", "date": "2026-03"}],
+    "assessments": dict.fromkeys(tcs.MANUAL_GATES, True),
+}
+
+
+def run(prospero, pubmed, cand=CAND, registry_ok=True):
+    return tcs.scan_candidate(cand, prospero=prospero, pubmed=pubmed, today=dt.date(2026, 12, 9),
+                              registry_since_year=2024, review_since=dt.date(2023, 12, 9),
+                              registry_ok=registry_ok, run_similar=False, max_records=500)
+
+
+def test_clean_scan_with_gates_passed_is_go():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed())
+    assert res.decision == "GO"
+
+
+def test_registry_failure_is_unknown_not_go():
+    res = run(client(FakeResponse(status=500)), FakePubMed())
+    assert res.decision == "UNKNOWN"
+    assert any("PROSPERO search failed" in r for r in res.reasons)
+
+
+def test_pubmed_failure_is_unknown_not_go():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(fail=True))
+    assert res.decision == "UNKNOWN"
+
+
+def test_positive_control_failure_is_unknown():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(), registry_ok=False)
+    assert res.decision == "UNKNOWN"
+
+
+def test_truncated_search_is_unknown():
+    many = search_payload([("CRD1", "unrelated", "Ongoing", 2026)], total=10_000)
+    res = run(pc.ProsperoClient(session=FakeSession(FakeResponse(payload=many)), cache=pc.PublicCache(enabled=False),
+                                sleep=lambda s: None), FakePubMed())
+    # max_records=500 -> 10 pages are requested, each returning one hit: 1 unique of 10,000.
+    assert res.decision == "UNKNOWN"
+    assert any("truncated" in r for r in res.reasons)
+
+
+def test_truncated_pubmed_is_unknown():
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed(count=900))
+    assert res.decision == "UNKNOWN"
+
+
+def test_active_comparative_protocol_blocks():
+    hits = [("CRD420261510944", "Comparative effectiveness of thrombopoietin receptor agonists for chemotherapy-induced "
+             "thrombocytopenia: network meta-analysis", "Ongoing", 2026)]
+    res = run(client(FakeResponse(payload=search_payload(hits))), FakePubMed())
+    assert res.decision == "HOLD_OR_REJECT"
+    assert res.active_competitors[0]["accession_number"] == "CRD420261510944"
+
+
+def test_single_drug_protocol_needs_adjudication_not_go():
+    hits = [("CRD2", "Romiplostim for chemotherapy-induced thrombocytopenia: a meta-analysis", "Ongoing", 2026)]
+    res = run(client(FakeResponse(payload=search_payload(hits))), FakePubMed())
+    assert res.decision == "PENDING_REVIEW"
+    cand = {**CAND, "adjudications": {"CRD2": {"verdict": "different"}}}
+    assert run(client(FakeResponse(payload=search_payload(hits))), FakePubMed(), cand).decision == "GO"
+    cand = {**CAND, "adjudications": {"CRD2": "overlap"}}
+    assert run(client(FakeResponse(payload=search_payload(hits))), FakePubMed(), cand).decision == "HOLD_OR_REJECT"
+
+
+def test_old_completed_protocol_does_not_block():
+    hits = [("CRD42016", "Thrombopoietin receptor agonists versus placebo for chemotherapy-induced thrombocytopenia",
+             "Completed", 2016)]
+    assert run(client(FakeResponse(payload=search_payload(hits))), FakePubMed()).decision == "GO"
+
+
+def test_recent_nma_after_key_trial_is_equivalent():
+    rec = {"pmid": "9", "title": "Thrombopoietin receptor agonists for chemotherapy-induced thrombocytopenia: "
+                                 "a network meta-analysis", "pubdate": "2026/06/01", "journal": "", "url": ""}
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed([rec]))
+    assert res.decision == "REJECT"
+
+
+def test_nma_before_key_trial_is_baseline_not_equivalent():
+    rec = {"pmid": "8", "title": "Thrombopoietin receptor agonists for chemotherapy-induced thrombocytopenia: "
+                                 "a network meta-analysis", "pubdate": "2025/12/01", "journal": "", "url": ""}
+    res = run(client(FakeResponse(payload=search_payload([]))), FakePubMed([rec]))
+    assert res.decision == "GO"
+    assert res.latest_review["pmid"] == "8"
+
+
+def test_main_writes_outputs(tmp_path, monkeypatch):
+    cfile = tmp_path / "c.yaml"
+    cfile.write_text("candidates:\n  - id: a\n    pico: {condition: [x], intervention: [y]}\n", encoding="utf-8")
+
+    class FakeClient:
+        def health(self, accession):
+            return {"ok": False, "accession": accession, "error": {"code": "NETWORK_ERROR"}}
+
+        def search_all(self, *a, **k):
+            raise pc.ProsperoError("NETWORK_ERROR", "down", retryable=True)
+
+    monkeypatch.setattr(tcs, "ProsperoClient", FakeClient)
+    monkeypatch.setattr(tcs, "PubMed", lambda: FakePubMed())
+    code = tcs.main(["--candidates", str(cfile), "--out", str(tmp_path / "out")])
+    assert code == 2
+    assert (tmp_path / "out" / "opportunities.csv").read_text().count("UNKNOWN") == 1
+    assert "FAILED" in (tmp_path / "out" / "report.md").read_text()
