@@ -1,0 +1,21 @@
+key_name,value,section,where_to_get
+PUBMED_API_KEY,,PubMed (Required) (required),https://www.ncbi.nlm.nih.gov/account/
+SCOPUS_API_KEY,,Elsevier: Scopus & Embase (Same API key),https://dev.elsevier.com/
+SCOPUS_INST_TOKEN,,Elsevier: Scopus & Embase (Same API key),https://dev.elsevier.com/
+EMBASE_API_KEY,,Elsevier: Scopus & Embase (Same API key),https://dev.elsevier.com/
+EMBASE_INST_TOKEN,,Elsevier: Scopus & Embase (Same API key),https://dev.elsevier.com/
+EMBASE_AUTH_TOKEN,,Elsevier: Scopus & Embase (Same API key),https://dev.elsevier.com/
+COCHRANE_OAUTH_TOKEN,,Cochrane (Usually manual export instead),
+COCHRANE_USERNAME,,Cochrane (Usually manual export instead),
+COCHRANE_PASSWORD,,Cochrane (Usually manual export instead),
+ZOTERO_API_KEY,,Zotero,https://www.zotero.org/settings/keys
+ZOTERO_LIBRARY_TYPE,user,Zotero,https://www.zotero.org/settings/keys
+ZOTERO_LIBRARY_ID,,Zotero,https://www.zotero.org/settings/keys
+ZOTERO_COLLECTION_KEY,,Zotero,https://www.zotero.org/settings/keys
+MESH_LOOKUP_URL,,Utilities,
+UNPAYWALL_EMAIL,,Utilities,
+RESULTS_MIN_WORDS,,Utilities,
+LLM_API_BASE,,LLM API (Optional: for assisted extraction),
+LLM_API_KEY,,LLM API (Optional: for assisted extraction),
+LLM_MODEL,,LLM API (Optional: for assisted extraction),
+LLM_HEADERS_JSON,,LLM API (Optional: for assisted extraction),
