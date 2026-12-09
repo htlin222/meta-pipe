@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/readme/logo.png" width="260" alt="meta-pipe logo: an isometric cube of flanged pipes, valves and meters on a blue steel frame, with 'meta pipe' stencilled on its base">
+
 # meta-pipe
 
 ### AI-assisted systematic review and meta-analysis pipeline: from research question to manuscript
