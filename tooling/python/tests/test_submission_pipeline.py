@@ -80,6 +80,7 @@ def test_fulltext_retries_and_requires_adjudication(tmp_path, monkeypatch):
         return {"decision": decision, "confidence": "test", "reason": "fixture", "exclusion_code": "P1"}
 
     monkeypatch.setattr(ai_screen, "screen_fulltext_one", screen)
+    monkeypatch.setattr(ai_screen.llm_backend, "record_use", lambda *args, **kwargs: None)
     args_state = SimpleNamespace(project="fixture", reviewer=1, workers=1)
     ai_screen.run_fulltext_screening(args_state, tmp_path)
     args_state.reviewer = 2
