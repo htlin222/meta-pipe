@@ -1,10 +1,12 @@
 // meta-pipe logo: a random but rigid industrial pipework cube in true isometric, so the cube's
-// outline is a hexagon. Hard 90-degree elbows with bolted flanges, valves and dial meters, a blue
-// steel scaffold, and "meta" / "pipe" stencilled on the concrete base.
+// outline is a hexagon. Every pipe rises out of the base and returns to it (no loose ends),
+// long-radius 90-degree elbows with bolted flanges, valves and dial meters placed only where
+// they stand clear of other pipes, a blue steel scaffold, and "meta" / "pipe" on the base.
 // Built with the vendored anatomy kit (./kit, MIT, github.com/wheresryan22/anatomy).
-//   node tooling/readme/logo/build_logo.mjs [--seed 191] [--sheet]
+//   node tooling/readme/logo/build_logo.mjs [--seed 413] [--sheet] [--debug]
 //   -> docs/assets/readme/logo.svg and logo.png (transparent, 1200 px, pngquant)
 //   --sheet also writes logo-candidates.html: 9 seeds in a 3x3 grid, to pick a new route.
+//   --debug tints each pipe run its own colour (don't commit that render).
 import { writeFileSync, mkdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
@@ -19,7 +21,7 @@ const ROOT = resolve(HERE, "../../..");
 const OUT = resolve(ROOT, "docs/assets/readme");
 mkdirSync(OUT, { recursive: true });
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; };
-const SEED = Number(arg("--seed", 191));
+const SEED = Number(arg("--seed", 413));
 const ISO_EL = Math.atan(1 / Math.SQRT2) * 180 / Math.PI;
 const S = 120, B = 36;
 const rng = (seed) => { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -28,20 +30,21 @@ const eq = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
 // ---------------------------------------------------------------- routing on a lattice
 function route(o) {
+  // Every pipe rises from a floor node and returns to another floor node, so both ends visibly
+  // plug into the base. Straight runs are at least two lattice steps, so no two elbows touch.
   const N = o.N, R = rng(o.seed);
   const occ = new Set();
   const K = (p) => p.join(",");
   const inside = (p) => p.every((v) => v >= 0 && v < N);
   const pipes = [];
-  const exits = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  for (let n = 0; n < o.pipes * 6 && pipes.length < o.pipes; n++) {
-    // start on the floor at a free node
+  for (let n = 0; n < o.pipes * 30 && pipes.length < o.pipes; n++) {
     const start = [Math.floor(R() * N), Math.floor(R() * N), 0];
     if (occ.has(K(start))) continue;
     let ok = false, path;
-    for (let attempt = 0; attempt < 40 && !ok; attempt++) {
+    for (let attempt = 0; attempt < 200 && !ok; attempt++) {
       path = [start];
       const mine = new Set([K(start)]);
+      const free = (q) => inside(q) && !occ.has(K(q)) && !mine.has(K(q));
       let dir = [0, 0, 1];
       const target = o.len[0] + Math.floor(R() * (o.len[1] - o.len[0]));
       let guard = 0;
@@ -50,21 +53,22 @@ function route(o) {
         let moved = 0;
         for (let s = 0; s < run; s++) {
           const nx = path[path.length - 1].map((v, d) => v + dir[d]);
-          if (!inside(nx) || occ.has(K(nx)) || mine.has(K(nx))) break;
+          if (!free(nx) || nx[2] < 1) break;
           path.push(nx); mine.add(K(nx)); moved++;
         }
+        if (moved < 2) break;
         const here = path[path.length - 1];
-        // exit when long enough and on a visible boundary with a free way out
-        if (path.length >= target) {
-          const ex = exits.find((e) => here.every((v, d) => !e[d] || v === N - 1) && !(e[0] === -dir[0] && e[1] === -dir[1] && e[2] === -dir[2]));
-          if (ex && path.length > 2) { path.exit = ex; ok = true; break; }
+        // land: once long enough, drop straight down to a free floor node
+        if (path.length >= target && dir[2] === 0 && here[2] >= 2) {
+          const drop = [];
+          for (let l = here[2] - 1; l >= 0; l--) drop.push([here[0], here[1], l]);
+          if (drop.every(free)) { drop.forEach((q) => { path.push(q); mine.add(K(q)); }); ok = true; break; }
         }
-        const opts = DIRS.filter((d) => !(d[0] === dir[0] && d[1] === dir[1] && d[2] === dir[2]) && !(d[0] === -dir[0] && d[1] === -dir[1] && d[2] === -dir[2]))
-          .filter((d) => { const q = here.map((v, i) => v + d[i]); return inside(q) && !occ.has(K(q)) && !mine.has(K(q)); })
-          .filter((d) => !(d[2] === -1 && here[2] <= 1));
+        const opts = DIRS.filter((d) => !eq(d, dir) && !eq(d, dir.map((v) => -v)))
+          .filter((d) => { const q = here.map((v, i) => v + d[i]); const q2 = q.map((v, i) => v + d[i]); return free(q) && free(q2) && q2[2] >= 1; })
+          .filter((d) => !(d[2] === -1 && here[2] <= 2));
         if (!opts.length) break;
-        // bias towards the exits once long enough
-        const w = opts.map((d) => 1 + (path.length >= target ? 2 * (d[0] + d[1] + d[2] > 0) : 0) + (d[2] === 1 ? 0.3 : 0));
+        const w = opts.map((d) => 1 + (d[2] === 1 ? 0.3 : 0));
         let t = R() * w.reduce((a, b) => a + b, 0), pick = 0;
         while ((t -= w[pick]) > 0) pick++;
         dir = opts[pick];
@@ -135,79 +139,118 @@ function scene(o) {
   for (const [x, y] of [[f, f], [f, e], [e, f]]) for (const z of [B + 3, S - 3]) gus.push(at([x + (x > 60 ? m / 2 : -m / 2), y + (y > 60 ? m / 2 : -m / 2), z]));
 
   // ---------- pipes
-  const reserved = new Set();
-  pipes.forEach((path, n) => {
+  // pass 1: geometry of every pipe, so fittings can be checked against all of them
+  const rb = r * 2, fl = Math.max(1.4, r * 0.24), reach = r * 2.7;
+  const geo = pipes.map((path) => {
     const pts = path.map(w);
-    const p0 = pts[0];
-    const ex = path.exit, last = pts[pts.length - 1];
-    const outEnd = [last[0] + ex[0] * (ex[2] ? S - m0 - last[2] + 1 : m0 + 0.5), last[1] + ex[1] * (m0 + 0.5), last[2] + ex[2] * (S - last[2] + 0.5)];
-    const routePts = [[p0[0], p0[1], B + 14], ...pts.slice(1, -1), last, outEnd];
-    // drop duplicate collinear points so fillet only bends at real corners
+    const foot = (p) => [p[0], p[1], B + 14];
+    const routePts = [foot(pts[0]), ...pts.slice(1, -1), foot(pts[pts.length - 1])];
+    // drop collinear points so fillet only bends at real corners
     const poly = [routePts[0]];
     for (let q = 1; q < routePts.length - 1; q++) {
       const a = poly[poly.length - 1], b = routePts[q], c = routePts[q + 1];
-      const u = G.unit3(G.sub3(b, a)), v = G.unit3(G.sub3(c, b));
-      if (G.dot3(u, v) < 0.999) poly.push(b);
+      if (G.dot3(G.unit3(G.sub3(b, a)), G.unit3(G.sub3(c, b))) < 0.999) poly.push(b);
     }
     poly.push(routePts[routePts.length - 1]);
-    const rb = r * 1.25;
     const fr = G.fillet(poly, rb, 8);
     const cum = [0]; for (let q = 1; q < fr.length; q++) cum.push(cum[q - 1] + G.len3(G.sub3(fr[q], fr[q - 1])));
-    const arcAt = (pt) => { let bi = 0, bd = 1e9; fr.forEach((q, i) => { const d = G.len3(G.sub3(q, pt)); if (d < bd) { bd = d; bi = i; } }); return cum[bi]; };
-    const total = cum[cum.length - 1];
-    const fl = Math.max(1.4, r * 0.24);
-    const flanges = [], gaps = [];
-    const pushFl = (s, cls = "fl") => { if (s < fl || s > total - fl) return; flanges.push({ s, cls }); gaps.push([s - fl / 2, s + fl / 2]); };
-    // elbow flanges: at both tangent points of every bend
+    // arc length of the closest point on the polyline (projected onto segments, not snapped to vertices)
+    const arcAt = (pt) => {
+      let best = 1e9, at = 0;
+      for (let q = 0; q < fr.length - 1; q++) {
+        const d = G.sub3(fr[q + 1], fr[q]), L = G.len3(d);
+        const t = Math.max(0, Math.min(L, G.dot3(G.sub3(pt, fr[q]), d) / (L || 1)));
+        const e = G.len3(G.sub3(pt, G.add3(fr[q], G.mul3(d, t / (L || 1)))));
+        if (e < best) { best = e; at = cum[q] + t; }
+      }
+      return at;
+    };
+    const samples = [];
+    for (let s = 0; s <= cum[cum.length - 1]; s += 1.5) samples.push({ s, p: G.pointAlong(fr, s) });
+    return { pts, poly, fr, cum, total: cum[cum.length - 1], samples, arcAt };
+  });
+  // a fitting is kept only where its handwheel / dial stays clear of every pipe and fitting
+  const placed = [];
+  const PXU = Math.hypot(...at([0, 0, 0]).map((v, i) => v - at([1, 0, 0])[i])) / Math.sqrt(2 / 3); // screen px per world unit
+  const clear = (n, s0, c0, dn) => {
+    const cloud = [];
+    for (let t = r * 1.2; t <= reach + 0.8; t += 1) cloud.push(G.add3(c0, G.mul3(dn, t)));
+    const Fn = G.frameAlong(G.add3(c0, G.mul3(dn, reach)), dn);
+    for (let a = 0; a < 12; a++) cloud.push(G.pointOf(Fn, 0, r * 1.45, (a / 12) * Math.PI * 2));
+    const inBox = cloud.every((q) => q[0] > 4 && q[1] > 4 && q[0] < S + 10 && q[1] < S + 10 && q[2] > B + 4 && q[2] < S + 2);
+    if (!inBox) return false;
+    for (const [m, g] of geo.entries()) for (const { s, p } of g.samples) {
+      if (m === n && Math.abs(s - s0) < r * 2.2) continue;
+      if (cloud.some((q) => G.len3(G.sub3(q, p)) < r * 1.4)) return false;
+    }
+    // and it must read on its own on screen: no other pipe crosses (in front or behind) the
+    // silhouette of its body or wheel / dial, and nothing of its own pipe passes in front of them
+    const near = [c0, G.add3(c0, G.mul3(dn, reach * 0.55)), G.add3(c0, G.mul3(dn, reach))];
+    for (const [m, g] of geo.entries()) for (const { s, p } of g.samples) {
+      const own = m === n;
+      if (own && Math.abs(s - s0) < r * 2.2) continue;
+      const sp2 = at(p);
+      for (const [k2, D] of near.entries()) {
+        const sd = at(D);
+        if ((!own || (k2 === 2 && dep(p) > dep(D))) && Math.hypot(sp2[0] - sd[0], sp2[1] - sd[1]) < r * 2.4 * PXU) return false;
+      }
+    }
+    return placed.every((f) => cloud.every((q) => f.cloud.every((u) => G.len3(G.sub3(q, u)) > r * 1.2)) && G.len3(G.sub3(f.c0, c0)) > r * 4) && (placed.push({ c0, cloud }), true);
+  };
+  // pass 2: draw
+  geo.forEach(({ pts, poly, fr, total, arcAt }, n) => {
+    const flanges = [], gaps = [[0, fl], [total - fl, total]];
+    const pushFl = (s) => { if (s < fl || s > total - fl) return; flanges.push(s); gaps.push([s - fl / 2, s + fl / 2]); };
+    // elbow flanges at both tangent points of every bend
     for (let q = 1; q < poly.length - 1; q++) {
       const a = poly[q - 1], b = poly[q], c = poly[q + 1];
       const ta = G.sub3(b, G.mul3(G.unit3(G.sub3(b, a)), rb)), tc = G.add3(b, G.mul3(G.unit3(G.sub3(c, b)), rb));
       pushFl(arcAt(ta) - fl / 2 - 0.2); pushFl(arcAt(tc) + fl / 2 + 0.2);
     }
-    // end flanges
-    gaps.push([0, fl], [total - fl, total]);
-    const accent = n === pipes.length - 1;
-    // valves / meters centred on long straight segments of the route
+    // valves / meters centred on the longest straight runs, facing the viewer
     const fits = [];
     const segs = [];
     for (let q = 0; q < poly.length - 1; q++) {
       const a = poly[q], b = poly[q + 1], L = G.len3(G.sub3(b, a));
-      const trimA = q === 0 ? 16 : rb + fl, trimB = q === poly.length - 2 ? fl * 2 : rb + fl;
+      const trimA = q === 0 ? 16 : rb + fl, trimB = q === poly.length - 2 ? 16 : rb + fl;
       if (L - trimA - trimB >= r * 3.8) segs.push({ q, a, b, L, mid: G.add3(a, G.mul3(G.unit3(G.sub3(b, a)), trimA + (L - trimA - trimB) / 2)) });
     }
     segs.sort((x, y) => y.L - x.L);
-    for (const sg of segs.slice(0, o.fitsPer)) {
+    for (const sg of segs) {
+      if (fits.length >= o.fitsPer) break;
       const ax = G.unit3(G.sub3(sg.b, sg.a)).map(Math.round);
-      // face the viewer: prefer +z on horizontal runs, else +x / +y
-      const cand = [[0, 0, 1], [1, 0, 0], [0, 1, 0]].filter((d) => G.dot3(d, ax) === 0);
-      const dn = cand[(n + sg.q) % cand.length];
       const c0 = sg.mid, s0 = arcAt(c0);
-      fits.push({ c0, axis: ax, dn, kind: (n + fits.length) % 2 ? "meter" : "valve" });
+      const cand = [[0, 0, 1], [1, 0, 0], [0, 1, 0]].filter((d) => G.dot3(d, ax) === 0);
+      const start = (n + sg.q) % cand.length;
+      const dn = [...cand.slice(start), ...cand.slice(0, start)].find((d) => clear(n, s0, c0, d));
+      if (!dn) continue;
+      fits.push({ c0, axis: ax, dn, kind: placed.length % 2 ? "valve" : "meter" });
       gaps.push([s0 - r * 1.7, s0 + r * 1.7]);
     }
     gaps.sort((x, y) => x[0] - y[0]);
     const pieces = tubePieces(fr, r, P, { maxLength: Math.max(2.5, r * 0.8), gaps, rings: o.welds ? { pitch: o.welds, tone: "lo", fade: [0.1, 0.6] } : undefined });
-    for (const p of pieces) add(dep(p.mid), `<g class="pp">${tubeSvg(p, { tone: "hi" })}</g>`);
-    const flSvg = (s, cls, wdt = fl, ro = 1.38, bolts = 8) => {
+    for (const p of pieces) add(dep(p.mid), `<g class="pp d${n}">${tubeSvg(p, { tone: "hi" })}</g>`);
+    for (const s of flanges) {
       const q = G.pointAlong(fr, s), F = G.frameAlong(q, G.tangentAlong(fr, s));
-      add(dep(q) + 0.3, Sd(G.ringBand(-wdt / 2, wdt / 2, r * 0.9, r * ro, F, P), cls, { tone: "hi", lit: cls === "acc" }) +
-        D([...G.dotsOf(F, wdt / 2, r * (ro - 0.2), bolts, P, { all: true }), ...G.dotsOf(F, -wdt / 2, r * (ro - 0.2), bolts, P, { all: true })], { size: 0.42, tone: "hi" }));
-    };
-    for (const { s, cls } of flanges) flSvg(s, cls);
-    flSvg(total - fl / 2, accent ? "acc" : "fl", fl * 1.2, 1.5, 10);
-    // floor flange + flared bell at the riser foot
-    const Fb = Fz(p0[0], p0[1], 0);
-    add(dep([p0[0], p0[1], B]), Sd(G.solidOf([[B, r * 1.8], [B + 2, r * 1.8], [B + 2, r * 1.3], [B + 7, r * 1.3], [B + 11, r * 1.04, 1], [B + 14, r, 1]], Fb, P), "pp", { tone: "hi" }) +
-      D(G.dotsOf(Fb, B + 2, r * 1.55, 12, P, { all: true }), { size: 0.5, tone: "hi" }) + L(G.arcOf(Fb, B + 7, r * 1.3, P), { tone: "lo" }));
-    // fittings
+      add(dep(q) + 0.3, Sd(G.ringBand(-fl / 2, fl / 2, r * 0.9, r * 1.38, F, P), "fl", { tone: "hi" }) +
+        D([...G.dotsOf(F, fl / 2, r * 1.18, 8, P, { all: true }), ...G.dotsOf(F, -fl / 2, r * 1.18, 8, P, { all: true })], { size: 0.42, tone: "hi" }));
+    }
+    // floor flange + flared bell at both feet
+    for (const p of [pts[0], pts[pts.length - 1]]) {
+      const Fb = Fz(p[0], p[1], 0);
+      add(dep([p[0], p[1], B]), Sd(G.solidOf([[B, r * 1.8], [B + 2, r * 1.8], [B + 2, r * 1.3], [B + 7, r * 1.3], [B + 11, r * 1.04, 1], [B + 14, r, 1]], Fb, P), "pp", { tone: "hi" }) +
+        D(G.dotsOf(Fb, B + 2, r * 1.55, 12, P, { all: true }), { size: 0.5, tone: "hi" }) + L(G.arcOf(Fb, B + 7, r * 1.3, P), { tone: "lo" }));
+    }
+    // fittings: each part is its own depth item, so pipes sort correctly around them
     for (const { c0, axis, dn, kind } of fits) {
       const Fa = G.frameAlong(c0, axis), Fn = G.frameAlong(c0, dn);
-      const reach = r * 3.1;
+      const along = (t) => dep(G.add3(c0, G.mul3(axis, t)));
+      const out = (t) => dep(G.add3(c0, G.mul3(dn, t)));
+      add(along(-r * 1.5) + 0.4, Sd(G.ringBand(-r * 1.7, -r * 1.25, r * 0.9, r * 1.7, Fa, P), "fl", { tone: "hi" }) + D(G.dotsOf(Fa, -r * 1.25, r * 1.42, 8, P, { all: true }), { size: 0.42, tone: "hi" }));
+      add(along(r * 1.5) + 0.4, Sd(G.ringBand(r * 1.25, r * 1.7, r * 0.9, r * 1.7, Fa, P), "fl", { tone: "hi" }) + D(G.dotsOf(Fa, r * 1.25, r * 1.42, 8, P, { all: true }), { size: 0.42, tone: "hi" }));
       const v = [];
-      v.push(Sd(G.ringBand(-r * 1.7, -r * 1.25, r * 0.9, r * 1.7, Fa, P), "fl", { tone: "hi" }), Sd(G.ringBand(r * 1.25, r * 1.7, r * 0.9, r * 1.7, Fa, P), "fl", { tone: "hi" }));
-      v.push(D([...G.dotsOf(Fa, -r * 1.25, r * 1.42, 8, P, { all: true }), ...G.dotsOf(Fa, r * 1.25, r * 1.42, 8, P, { all: true })], { size: 0.42, tone: "hi" }));
       if (kind === "valve") {
-        v.push(Sd(G.solidOf([[-r * 1.25, r * 1.15], [-r * 0.5, r * 1.5, 1], [r * 0.5, r * 1.5, 1], [r * 1.25, r * 1.15]], Fa, P), "valve", { tone: "hi" }));
+        add(dep(c0) + 0.4, Sd(G.solidOf([[-r * 1.25, r * 1.15], [-r * 0.5, r * 1.5, 1], [r * 0.5, r * 1.5, 1], [r * 1.25, r * 1.15]], Fa, P), "valve", { tone: "hi" }));
         v.push(Sd(G.solidOf([[r * 1.05, r], [r * 1.35, r], [r * 1.35, r * 0.72], [reach * 0.7, r * 0.42, 1], [reach * 0.75, r * 0.24]], Fn, P), "valve", { tone: "hi" }));
         v.push(D(G.dotsOf(Fn, r * 1.35, r * 0.86, 6, P, { all: true }), { size: 0.38, tone: "hi" }));
         v.push(Sd(G.disc(reach * 0.72, reach, r * 0.13, Fn, P), "steel"));
@@ -215,7 +258,7 @@ function scene(o) {
         v.push(L(G.spokesOf(Fn, reach + 0.15, r * 0.26, r * 1.15, 5, P, { phase: c0[0] * 0.13 }), { tone: "hi" }));
         v.push(Sd(G.disc(reach - 0.5, reach + 0.8, r * 0.3, Fn, P), "wheel"));
       } else {
-        v.push(Sd(G.solidOf([[-r * 1.25, r * 1.12], [r * 1.25, r * 1.12]], Fa, P), "valve", { tone: "hi" }));
+        add(dep(c0) + 0.4, Sd(G.solidOf([[-r * 1.25, r * 1.12], [r * 1.25, r * 1.12]], Fa, P), "valve", { tone: "hi" }));
         v.push(Sd(G.disc(r * 1.05, reach * 0.6, r * 0.2, Fn, P), "steel"));
         v.push(Sd(G.solidOf([[reach * 0.58, r * 0.4], [reach * 0.64, r * 0.4], [reach * 0.68, r * 1.4], [reach, r * 1.4]], Fn, P), "fl", { tone: "hi" }));
         v.push(D(G.dotsOf(Fn, reach, r * 1.25, 8, P, { all: true }), { size: 0.38, tone: "hi" }));
@@ -226,7 +269,7 @@ function scene(o) {
         v.push(`<path class="needle" d="M${at(G.pointOf(Fn, reach + 0.2, r * 0.22, na + Math.PI)).join(" ")}L${at(G.pointOf(Fn, reach + 0.2, r * 0.92, na)).join(" ")}"/>`);
         v.push(D([at(G.pointOf(Fn, reach + 0.25, 0, 0))], { size: 0.8, tone: "hi" }));
       }
-      add(dep(G.add3(c0, G.mul3(dn, reach * 0.5))) + 0.5, v.join(""));
+      add(out(reach * 0.6) + 0.5, v.join(""));
     }
   });
 
@@ -246,12 +289,17 @@ function scene(o) {
   box([f, f, B + m / 2], [f, f, top]); box([f, e, top], [f, f, top]); box([e, f, top], [f, f, top]);
   body += front.join("") + D(gus, { size: 0.5, tone: "hi" });
   // stencils on the base
-  const sten = (txt, face, size, pt, lift = 0) => `<text class="sten" transform="${k.sideMatrix(pt, B * 0.5 - size * 0.36 + lift, P, face)}" text-anchor="middle" font-size="${size}">${txt}</text>`;
-  body += sten("meta", "left", B * 1.0, [S / 2, S], -1) + sten(o.word2, "right", B * 0.95, [S, S / 2], B * 0.24);
+  // Both words share one size and one baseline. Inter Display Black ink, in em: the tallest
+  // glyph ("i" dot) rises 0.74, the "p" descender drops 0.21. Size and baseline centre that
+  // 0.95 em band on the base face with `pad` to spare above and below, so nothing overhangs.
+  const ASC = 0.74, DESC = 0.21, pad = 3;
+  const size = (B - 2 * pad) / (ASC + DESC), base = pad + DESC * size;
+  const sten = (txt, face, pt) => `<text class="sten" transform="${k.sideMatrix(pt, base, P, face)}" text-anchor="middle" font-size="${size.toFixed(2)}">${txt}</text>`;
+  body += sten("meta", "left", [S / 2, S]) + sten(o.word2, "right", [S, S / 2]);
   const anchors = []; for (let v = 8; v < S; v += 14) anchors.push(at([v, S, B * 0.12]), at([S, v, B * 0.12]));
   body += D(anchors, { size: 0.6, tone: "mid" });
   const hex = [[0, 0, 1], [1, 0, 1], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1]].map((q) => at(q.map((v) => v * S)));
-  return { body, W, H, hex, count: pipes.length };
+  return { body, W, H, hex, count: pipes.length, fits: placed.length };
 }
 
 // ---------------------------------------------------------------- palettes
@@ -273,10 +321,11 @@ const PAL = {
     steel: ramp("#c9d8f6", "#d8e4fa", "#e6eefc", "#f1f6fe", "#ffffff"), valve: ramp("#c9d8f6", "#d8e4fa", "#e6eefc", "#f1f6fe", "#ffffff"), wheel: ramp("#c9d8f6", "#d8e4fa", "#e6eefc", "#f1f6fe", "#ffffff"), accent: ramp("#d9e6ff", "#e6efff", "#f0f5ff", "#f7faff", "#ffffff"), dial: ramp("#05163f", "#071b4a", "#092056", "#0b2662", "#0e2c70"), needle: "#ffffff" },
 };
 
-const BASE = { N: 4, rk: 0.33, pipes: 4, len: [7, 11], run: 2, beams: 2, fitsPer: 1, welds: 0, word2: "pipe", font: ["Inter Display", 900] };
+let STATS;
+const BASE = { N: 4, rk: 0.33, pipes: 4, len: [6, 10], run: 2, beams: 2, fitsPer: 1, welds: 0, word2: "pipe", font: ["Inter Display", 900] };
 function logo(v, i) {
   const p = PAL[v.pal];
-  const m = scene(v);
+  const m = scene(v); if (!i) STATS = m;
   const { W, H } = m;
   const cx = m.hex.reduce((s, q) => s + q[0], 0) / 6, cy = m.hex.reduce((s, q) => s + q[1], 0) / 6;
   const grow = (pts, d) => pts.map(([x, y]) => { const dx = x - cx, dy = y - cy, L = Math.hypot(dx, dy); return [x + (dx / L) * d, y + (dy / L) * d]; });
@@ -307,7 +356,9 @@ ${mats}
 }
 
 const v = { ...BASE, pal: "blue", seed: SEED };
-const svg = logo(v, 0);
+// --debug tints each pipe run its own colour, to check by eye that every run is continuous
+const TINT = ["#d33", "#2a2", "#d90", "#a3a", "#0aa", "#963"].map((c) => ramp(c, c, c, c, c));
+const svg = logo(v, 0).replace("</style>", (process.argv.includes("--debug") ? TINT.map((t, n) => `#v0 .d${n}{${t}}`).join("\n") + "\n" : "") + "</style>");
 writeFileSync(`${OUT}/logo.svg`, svg);
 
 if (process.argv.includes("--sheet")) {
@@ -330,4 +381,4 @@ await page.locator("svg").screenshot({ path: png, omitBackground: true });
 await browser.close();
 const q = spawnSync("pngquant", ["--quality=70-90", "--strip", "--force", "--output", png, png], { stdio: "inherit" });
 if (q.error || q.status !== 0) console.warn("pngquant missing or failed: the PNG is valid but large");
-console.log(`logo.svg + logo.png (seed ${SEED}, ${(statSync(png).size / 1024).toFixed(0)} KB)`);
+console.log(`logo.svg + logo.png (seed ${SEED}, ${STATS.count} pipes, ${STATS.fits} fittings, ${(statSync(png).size / 1024).toFixed(0)} KB)`);
