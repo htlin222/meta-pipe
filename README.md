@@ -227,7 +227,7 @@ NMA figures come in Lancet and BMJ house styles. Pairwise forest and funnel plot
 
 | Guide | Purpose |
 | ----- | ------- |
-| [GETTING_STARTED.md](GETTING_STARTED.md) | step-by-step manual walkthrough |
+| [Getting Started](GETTING_STARTED.md) · [繁體中文](GETTING_STARTED.zh-TW.md) | illustrated guide to setup, project intake, and worked examples |
 | [ENVIRONMENT_QUICK_START.md](ENVIRONMENT_QUICK_START.md) | setup and verification |
 | [AGENTS.md](AGENTS.md) (= CLAUDE.md, GEMINI.md) | agent instructions, read automatically by most coding agents |
 | [docs/AGENT_PORTABILITY.md](docs/AGENT_PORTABILITY.md) | per-agent setup, LLM backend for screening/extraction (`MA_LLM_BACKEND`), hooks, subagents |

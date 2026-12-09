@@ -23,7 +23,8 @@ INCLUDE=(
   tooling/python/ tooling/scripts/ tooling/setup/ tooling/projects/
   projects/ici-breast-cancer/
   CLAUDE.md AGENTS.md README.md LICENSE CITATION.cff CHANGELOG.md
-  ENVIRONMENT_QUICK_START.md GETTING_STARTED.md
+  ENVIRONMENT_QUICK_START.md GETTING_STARTED.md GETTING_STARTED.zh-TW.md
+  docs/assets/getting-started/ docs/assets/readme/nma-showcase-{light,dark}.png
   setup.sh verify_environment.sh .env.example
 )
 
