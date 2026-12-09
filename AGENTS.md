@@ -85,7 +85,7 @@ meta-pipe/
 
 | Stage | Skill                       | Key Tasks                           | Invoke                           |
 | ----- | --------------------------- | ----------------------------------- | -------------------------------- |
-| 00    | `/ma-topic-intake`          | Brainstorming, feasibility checks   | `/brainstorm` or use skill       |
+| 00    | `/ma-topic-intake`          | Brainstorming, competitor scan, feasibility | `/brainstorm` or use skill |
 | 01-02 | `/ma-search-bibliography`   | PROSPERO, search, dedupe            | Use skill for detailed commands  |
 | 03    | `/ma-screening-quality`     | Dual-review screening, kappa        | Use skill for detailed commands  |
 | 03b   | `/ma-screening-quality`     | **Analysis type confirmation gate** | Confirm NMA vs pairwise (Step 8) |
@@ -162,7 +162,11 @@ uv run tooling/python/team_spawn_helper.py --project <project-name> --role <role
 
 ## When User Says "Start" or "See TOPIC.txt"
 
-⚠️ **MANDATORY FIRST STEP**: Run 4-hour feasibility assessment ([Feasibility Checklist](ma-topic-intake/references/feasibility-checklist.md)) before any data extraction or protocol writing.
+⚠️ **MANDATORY FIRST STEP**: Run the competitor scan, then the 4-hour feasibility assessment ([Feasibility Checklist](ma-topic-intake/references/feasibility-checklist.md)) before any data extraction or protocol writing.
+
+**Competitor scan (fail-closed)**: `cd tooling/python && uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py --candidates <file>.yaml [--project <name>]`
+searches PROSPERO (`prospero_client.py`) and recent PubMed SR/MA/NMA and decides `GO` / `PENDING_REVIEW` / `HOLD_OR_REJECT` / `REJECT` / `UNKNOWN`.
+A failed, truncated or unverified search is `UNKNOWN`, never "no competitors". See [ma-topic-intake Step 0](ma-topic-intake/SKILL.md).
 
 **Why**: Prevents 10-40 hours of wasted work on unanswerable research questions.
 

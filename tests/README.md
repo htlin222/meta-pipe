@@ -137,6 +137,20 @@ uv run generate_prospero_protocol.py \
 # Expected: Formatted PROSPERO registration document
 ```
 
+### Test topic competitor scan (PROSPERO + PubMed)
+
+```bash
+# Offline unit tests: fail-closed contract, overlap rules, decision order
+uv run pytest -q tests -k competitor_scan
+
+# Live (network): registry positive control, then the example candidates
+uv run ../../ma-topic-intake/scripts/prospero_client.py health
+uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py \
+  --candidates ../../ma-topic-intake/references/competitor-scan-candidates.example.yaml \
+  --out /tmp/test_competitor_scan
+# Expected: positive control OK; one decision per candidate; no UNKNOWN unless a search failed
+```
+
 ## Expected Results
 
 | Stage      | Input      | Output       | Validation                  |

@@ -156,3 +156,6 @@ projects/_archive/
 # R package build artefacts
 packages/*.tar.gz
 packages/*.Rcheck/
+
+# Topic competitor scans written without --project (regenerable)
+topic-scans/
