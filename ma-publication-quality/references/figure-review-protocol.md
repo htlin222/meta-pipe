@@ -79,6 +79,8 @@ If the fetch fails (offline), the reviewer uses the written conventions in the Y
 >    patients, line width vs trials); if bold marks intervals that exclude the null, check bounds near the
 >    null at full precision and say whether bolding uses the printed (rounded) interval.
 > 8. Key labels (league-table diagonal, panel titles, row labels) are never smaller than the values they index.
+> 9. Multi-panel & dual-series forest plots: stacked panels share one vertical column grid; each panel's x-axis spine and centered title span strictly the effect-size plot region (never extending beneath side text columns); directional favours labels (e.g. `← Safer` / `More toxic →`) use uniform neutral ink rather than reusing a data-series colour; legend item order matches plotted row/column order; colour names (`red`, `navy`) never appear in axis titles or labels.
+> 10. Rendered PDF page-fit check: after compiling the manuscript PDF (`quarto render --to typst`), rasterise pages containing tall figures (`height > 8 in`) and verify captions never collide with page numbers/footers (scale `width=78%`–`85%` if needed) and section headings are never orphaned beneath a full-page figure (`{{< pagebreak >}}` before `## Supplementary Figures`).
 >
 > Output, per figure: `PASS` or `FAIL`, then numbered findings, each with the location in the image,
 > what is wrong, the exemplar it departs from (file name), and a concrete fix (e.g. "move favours labels
@@ -91,5 +93,5 @@ If the fetch fails (offline), the reviewer uses the written conventions in the Y
 
 - Fix the generating script and re-render; never patch the PNG.
 - If you disagree with a finding, write why in the round file; the next reviewer sees the disagreement.
-- Generic fixes go into the shared generator (nmakit, `nma_15_bayes_figures.R`, `prisma2020_flow.R`),
+- Generic fixes go into the shared generator (nmakit, `nma_15_bayes_figures.R`, `nma_18_decision_threshold.R`, `prisma2020_flow.R`),
   so the next project inherits them.

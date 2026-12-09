@@ -75,10 +75,18 @@ colnames(S) <- map_orig(substring(colnames(S), nchar(pref) + 1L))
 tau <- if (res$model$linearModel == "random") as.matrix(res$samples)[, "sd.d"] else rep(0, nrow(S))
 pred <- function(x) x + rnorm(length(x), 0, tau)   # predictive draw for a new trial
 
-# 1. prediction intervals vs REF and for chosen pairs ---------------------------------
+# 1. prediction intervals vs REF and for chosen pairs (plus optional MID probabilities) -
+MID_STR <- Sys.getenv("NMA_MID", "")
+MID_OR  <- if (nzchar(MID_STR)) suppressWarnings(as.numeric(MID_STR)) else NA_real_
 row_of <- function(name, x, comp) {
   a <- q3(exp(x)); p <- q3(exp(pred(x)))
-  data.frame(contrast = name, comparator = comp, OR = a[1], CrI_lo = a[2], CrI_hi = a[3], PrI_lo = p[2], PrI_hi = p[3])
+  out <- data.frame(contrast = name, comparator = comp, OR = a[1], CrI_lo = a[2], CrI_hi = a[3], PrI_lo = p[2], PrI_hi = p[3])
+  if (!is.na(MID_OR) && MID_OR > 0) {
+    out$P_benefit <- mean(DIRN * x > 0)
+    out$P_mid     <- mean(DIRN * x > DIRN * log(MID_OR))
+    out$MID       <- MID_OR
+  }
+  out
 }
 pi_tab <- bind_rows(lapply(colnames(S), function(t) row_of(lab[t], S[, t], lab[REF])))
 pairs <- strsplit(strsplit(Sys.getenv("NMA_PAIRS", ""), ",")[[1]], ":")

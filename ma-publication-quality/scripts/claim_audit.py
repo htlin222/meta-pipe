@@ -51,8 +51,8 @@ OVERCLAIM_PATTERNS = [
      "CRITICAL",
      "Meta-analyses do not 'prove' - use 'suggest' or 'support'"),
 
-    # Causality overclaims
-    (r"\b(cause[sd]?|led to|resulted in)\b",
+    # Causality overclaims (exclude standard hyphenated clinical terms like 'all-cause mortality')
+    (r"(?<!all-)(?<!non-)\b(cause[sd]?|led to|resulted in)\b",
      "MODERATE",
      "Use 'associated with' unless RCT evidence supports causality"),
 
