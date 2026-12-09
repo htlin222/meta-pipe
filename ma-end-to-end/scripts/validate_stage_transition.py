@@ -65,7 +65,8 @@ def read_decisions(path: Path, decision_col: str) -> Tuple[Set[str], Set[str]]:
                 continue
             all_ids.add(rid)
             decision = (row.get(dec_col) or "").strip().lower()
-            if decision == "include":
+            advancing = {"include"} if dec_col.casefold().startswith("ft_") else {"include", "maybe", "unclear"}
+            if decision in advancing:
                 included.add(rid)
     return included, all_ids
 
@@ -78,48 +79,79 @@ def load_manifest_ids(path: Path) -> Tuple[Set[str], Optional[str]]:
         id_col = resolve_id_column(reader.fieldnames)
         if not id_col:
             return set(), "missing_record_id_column"
-        ids = {
-            row.get(id_col, "").strip() for row in reader if row.get(id_col, "").strip()
-        }
-        return ids, None
+        ids = [(row.get(id_col) or "").strip() for row in reader]
+        if "" in ids or len(set(ids)) != len(ids):
+            return set(ids) - {""}, "blank_or_duplicate_record_id"
+        return set(ids), None
 
 
-def load_extraction_ids(path: Path) -> Tuple[Set[str], Optional[str]]:
-    if not path.exists():
-        return set(), "missing_extraction"
+def load_fulltext_decisions(path: Path) -> tuple[dict[str, str], list[str]]:
+    """Read finalized report dispositions, with explicit evidence for exclusions."""
+    if not path.is_file():
+        return {}, ["Missing full-text decisions"]
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
-        if not reader.fieldnames:
-            return set(), "missing_headers"
-        if "record_id" in reader.fieldnames:
-            ids = {
-                row.get("record_id", "").strip()
-                for row in reader
-                if row.get("record_id", "").strip()
-            }
-            return ids, None
-        if "study_id" in reader.fieldnames:
-            ids = {
-                row.get("study_id", "").strip()
-                for row in reader
-                if row.get("study_id", "").strip()
-            }
-            return ids, "record_id_missing_using_study_id"
-    return set(), "missing_record_id"
-
-
-def load_study_map(path: Path) -> Dict[str, str]:
-    if not path.exists():
-        return {}
-    with path.open(newline="", encoding="utf-8") as handle:
-        reader = csv.DictReader(handle)
-        mapping = {}
+        id_col = resolve_id_column(reader.fieldnames)
+        if not id_col or "FT_Final_Decision" not in (reader.fieldnames or []):
+            return {}, ["Missing full-text ID or decision column"]
+        decisions = {}
+        issues = []
         for row in reader:
-            record_id = (row.get("record_id") or "").strip()
-            study_id = (row.get("study_id") or "").strip()
-            if record_id and study_id:
-                mapping[study_id] = record_id
-        return mapping
+            record_id = (row.get(id_col) or "").strip()
+            if not record_id or record_id in decisions:
+                issues.append(f"Blank or duplicate report ID on line {reader.line_num}")
+                continue
+            decision = (row.get("FT_Final_Decision") or "").strip().lower()
+            decisions[record_id] = decision
+            if decision not in {"include", "exclude", "not_retrieved"}:
+                issues.append(f"{record_id}: unresolved full-text decision")
+            code = (row.get("FT_Exclusion_Code") or "").strip()
+            if decision == "exclude" and code in ("", "NONE", "NOT_RETRIEVED"):
+                issues.append(f"{record_id}: missing exclusion reason code")
+            reviews = [(row.get(f"FT_Reviewer{n}_Decision") or "").strip().lower() for n in (1, 2)]
+            if decision in {"include", "exclude"} and any(reviews) and reviews != [decision, decision]:
+                adjudicated = (row.get("FT_Adjudicated_Decision") or "").strip().lower()
+                reason = (row.get("FT_Adjudication_Reason") or "").strip()
+                if adjudicated != decision or not reason:
+                    issues.append(f"{record_id}: reviewer decisions require documented adjudication")
+    return decisions, issues
+
+
+def extraction_coverage(root: Path, included: set[str]) -> tuple[set[str], list[str]]:
+    """Reconcile materialized extraction rows and explicit secondary-report links."""
+    directory = root / "05_extraction"
+    extraction = directory / "extraction.csv"
+    if not extraction.is_file():
+        return set(), ["Missing extraction.csv"]
+    mapping: dict[str, set[str]] = {}
+    for path in (directory / "study_map.csv", extraction):
+        if not path.is_file():
+            continue
+        with path.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                rid = (row.get("record_id") or "").strip()
+                sid = (row.get("study_id") or row.get("trial_id") or "").strip()
+                if sid and rid in included:
+                    mapping.setdefault(sid, set()).add(rid)
+    reports: set[str] = set()
+    issues = []
+    with extraction.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if not set(reader.fieldnames or []) & {"record_id", "study_id", "trial_id"}:
+            return set(), ["Extraction must contain record_id, study_id, or trial_id"]
+        for row in reader:
+            rid = (row.get("record_id") or "").strip()
+            sid = (row.get("study_id") or row.get("trial_id") or "").strip()
+            if rid and rid not in included:
+                issues.append(f"Extraction row {reader.line_num} references ineligible report {rid}")
+            if not rid and sid not in mapping:
+                issues.append(f"Extraction row {reader.line_num} has no eligible report link")
+            if rid in included:
+                reports.add(rid)
+            reports.update(mapping.get(sid, set()))
+    if included - reports:
+        issues.append(f"Included reports missing from extraction: {', '.join(sorted(included - reports))}")
+    return reports, issues
 
 
 def load_db_total(path: Path) -> Optional[int]:
@@ -193,6 +225,22 @@ def main() -> None:
 
     checks = args.check or ["record_ids_match", "counts_reconcile"]
 
+    required_inputs = {
+        "02->03": [round_dir / "dedupe.bib", decisions_csv],
+        "03->04": [decisions_csv, included_bib, manifest_csv],
+        "04->04b": [manifest_csv, fulltext_decisions_csv],
+        "04->05": [fulltext_decisions_csv, extraction_csv],
+        "04b->05": [fulltext_decisions_csv, extraction_csv],
+    }
+    for path in required_inputs.get(stage_pair, []):
+        if not path.is_file() or path.stat().st_size == 0:
+            failures.append(f"missing or empty {path.relative_to(root)}")
+
+    ft_dispositions = {}
+    if stage_pair in {"04->04b", "04->05", "04b->05"}:
+        ft_dispositions, ft_issues = load_fulltext_decisions(fulltext_decisions_csv)
+        failures.extend(ft_issues)
+
     if "record_ids_match" in checks:
         check_result = {"ok": True, "notes": []}
         if stage_pair == "02->03":
@@ -261,49 +309,12 @@ def main() -> None:
                             f"ft_decisions_not_in_manifest: {len(extra)}"
                         )
         elif stage_pair in ("04->05", "04b->05"):
-            # Stage 05 should only contain studies with FT_Final_Decision=include
-            # If fulltext_decisions.csv exists, use it as the source of truth
-            if fulltext_decisions_csv.exists():
-                ft_included, _ = read_decisions(
-                    fulltext_decisions_csv, "FT_Final_Decision"
-                )
-                source_ids = ft_included
-                check_result["notes"].append(f"ft_included_records: {len(ft_included)}")
-            else:
-                source_ids, manifest_issue = load_manifest_ids(manifest_csv)
-                if manifest_issue:
-                    check_result["ok"] = False
-                    check_result["notes"].append(f"manifest_issue: {manifest_issue}")
-                check_result["notes"].append(
-                    f"manifest_records (no FT screening): {len(source_ids)}"
-                )
-                check_result["notes"].append(
-                    "WARNING: fulltext_decisions.csv missing — PRISMA item 16 not met"
-                )
-            extraction_ids, extraction_issue = load_extraction_ids(extraction_csv)
-            mapping = load_study_map(study_map_csv)
-            if extraction_issue == "record_id_missing_using_study_id" and mapping:
-                mapped = {mapping.get(study_id, "") for study_id in extraction_ids}
-                extraction_ids = {rid for rid in mapped if rid}
-                extraction_issue = None
-            if extraction_issue:
-                check_result["notes"].append(f"extraction_issue: {extraction_issue}")
-            if mapping:
-                check_result["notes"].append(f"study_map_records: {len(mapping)}")
-            check_result["notes"].append(f"extraction_records: {len(extraction_ids)}")
-            if source_ids and extraction_ids:
-                missing = sorted(source_ids - extraction_ids)
-                extra = sorted(extraction_ids - source_ids)
-                if missing or extra:
-                    check_result["ok"] = False
-                    if missing:
-                        check_result["notes"].append(
-                            f"source_missing_in_extraction: {len(missing)}"
-                        )
-                    if extra:
-                        check_result["notes"].append(
-                            f"extraction_not_in_source: {len(extra)}"
-                        )
+            source_ids = {rid for rid, decision in ft_dispositions.items() if decision == "include"}
+            check_result["notes"].append(f"ft_included_records: {len(source_ids)}")
+            extracted, extraction_issues = extraction_coverage(root, source_ids)
+            check_result["notes"].append(f"extracted_reports: {len(extracted)}")
+            check_result["notes"].extend(extraction_issues)
+            check_result["ok"] = not extraction_issues
         else:
             check_result["notes"].append(
                 "record_id check not defined for this stage pair."
@@ -328,6 +339,9 @@ def main() -> None:
                 if total_retrieved < len(dedupe_ids):
                     count_result["ok"] = False
                     count_result["notes"].append("db_total_retrieved < dedupe_records")
+            if total_retrieved is None:
+                count_result["ok"] = False
+                count_result["notes"].append("Missing verifiable search total")
             if len(dedupe_ids) != len(decision_ids):
                 count_result["ok"] = False
                 count_result["notes"].append("dedupe_records != decisions_records")
@@ -342,7 +356,7 @@ def main() -> None:
                 count_result["notes"].append(f"manifest_issue: {manifest_issue}")
             else:
                 count_result["notes"].append(f"manifest_records: {len(manifest_ids)}")
-            if included_bib_ids and len(included_bib_ids) != len(included_ids):
+            if included_bib_ids != included_ids:
                 count_result["ok"] = False
                 count_result["notes"].append("included_bib != included_decisions")
             if manifest_ids and len(manifest_ids) != len(included_ids):
@@ -365,38 +379,15 @@ def main() -> None:
                         "manifest_records != fulltext_decisions_records"
                     )
         elif stage_pair in ("04->05", "04b->05"):
-            if fulltext_decisions_csv.exists():
-                ft_included, ft_all = read_decisions(
-                    fulltext_decisions_csv, "FT_Final_Decision"
-                )
-                count_result["notes"].append(f"ft_total_screened: {len(ft_all)}")
-                count_result["notes"].append(f"ft_included: {len(ft_included)}")
-                ft_excluded = len(ft_all) - len(ft_included)
-                count_result["notes"].append(f"ft_excluded: {ft_excluded}")
-                source_count = len(ft_included)
-            else:
-                source_ids, manifest_issue = load_manifest_ids(manifest_csv)
-                if manifest_issue:
-                    count_result["ok"] = False
-                    count_result["notes"].append(f"manifest_issue: {manifest_issue}")
-                source_count = len(source_ids)
-                count_result["notes"].append(
-                    f"manifest_records (no FT screening): {source_count}"
-                )
-            extraction_ids, extraction_issue = load_extraction_ids(extraction_csv)
-            mapping = load_study_map(study_map_csv)
-            if extraction_issue == "record_id_missing_using_study_id" and mapping:
-                mapped = {mapping.get(study_id, "") for study_id in extraction_ids}
-                extraction_ids = {rid for rid in mapped if rid}
-                extraction_issue = None
-            if extraction_issue:
-                count_result["notes"].append(f"extraction_issue: {extraction_issue}")
-            if mapping:
-                count_result["notes"].append(f"study_map_records: {len(mapping)}")
-            count_result["notes"].append(f"extraction_records: {len(extraction_ids)}")
-            if source_count and extraction_ids and source_count != len(extraction_ids):
-                count_result["ok"] = False
-                count_result["notes"].append("source_records != extraction_records")
+            included = {rid for rid, decision in ft_dispositions.items() if decision == "include"}
+            count_result["notes"].extend(
+                f"ft_{status}: {sum(decision == status for decision in ft_dispositions.values())}"
+                for status in ("include", "exclude", "not_retrieved")
+            )
+            extracted, extraction_issues = extraction_coverage(root, included)
+            count_result["notes"].append(f"extracted_reports: {len(extracted)}")
+            count_result["notes"].extend(extraction_issues)
+            count_result["ok"] = not extraction_issues
         else:
             count_result["notes"].append(
                 "count reconciliation not defined for this stage pair."
@@ -440,7 +431,7 @@ def main() -> None:
     json_out = root / args.out_json if args.out_json else None
     write_report(out_path, sections, json_out, payload)
 
-    if failures:
+    if failures or undefined:
         raise SystemExit(2)
 
 

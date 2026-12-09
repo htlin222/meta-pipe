@@ -13,10 +13,19 @@
 mtc_run_par <- function(model, n.adapt = 5000, n.iter = 20000, thin = 1, n.burnin = 0, sampler = NA,
                         parallel = TRUE) {
   orig <- .mtc_run_orig()
-  serial <- function() orig(model, n.adapt = n.adapt, n.iter = n.iter, thin = thin, n.burnin = n.burnin)
+  serial <- function() {
+    run_args <- list(model = model, sampler = sampler, n.adapt = n.adapt, n.iter = n.iter, thin = thin)
+    if ("n.burnin" %in% names(formals(orig))) {
+      run_args$n.burnin <- n.burnin
+    } else if (n.burnin != 0) {
+      stop("This gemtc version does not support n.burnin in serial mode.")
+    }
+    do.call(orig, run_args)
+  }
   nc <- model[["n.chain"]]
+  cores <- parallel::detectCores()
   if (!isTRUE(parallel) || .Platform$OS.type != "unix" || tolower(Sys.getenv("NMA_PARALLEL", "yes")) == "no" ||
-      nc < 2 || parallel::detectCores() < 2) return(serial())
+      nc < 2 || is.na(cores) || cores < 2 || !is.na(sampler)) return(serial())
   rng <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
   out <- tryCatch({
     ns <- asNamespace("gemtc")
@@ -40,7 +49,7 @@ mtc_run_par <- function(model, n.adapt = 5000, n.iter = 20000, thin = 1, n.burni
       if (n.burnin > 0) stats::update(j, n.iter = n.burnin, progress.bar = "none")
       rjags::coda.samples(j, variable.names = vars, n.iter = n.iter, thin = thin, progress.bar = "none")[[1]]
     }
-    chains <- parallel::mclapply(seq_len(nc), one_chain, mc.cores = min(nc, parallel::detectCores()),
+    chains <- parallel::mclapply(seq_len(nc), one_chain, mc.cores = min(nc, cores),
                                  mc.set.seed = FALSE)
     bad <- vapply(chains, function(x) inherits(x, "try-error") || is.null(x), logical(1))
     if (any(bad)) stop("chain(s) failed: ", paste(which(bad), collapse = ", "))

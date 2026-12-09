@@ -50,7 +50,9 @@ def validate_against_known_results(
 
     for metric, expected_value in expected_results.items():
         if metric not in actual_results.columns:
-            print(f"⚠️  Metric '{metric}' not found in results")
+            print(f"❌ Required metric '{metric}' not found in results")
+            validation_passed = False
+            results[metric] = {"passed": False, "expected": expected_value, "issue": "missing column"}
             continue
 
         actual_value = actual_results[metric].iloc[0]
@@ -160,7 +162,7 @@ def main():
     else:
         print(f"⚠️  No benchmark data for project: {args.project}")
         print(f"Available benchmarks: {', '.join(BENCHMARK_DATASETS.keys())}")
-        return
+        raise SystemExit(1)
 
     # Run validation
     results = validate_against_known_results(

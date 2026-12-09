@@ -2,6 +2,10 @@
 # Input : 05_extraction/nma_input.csv (study, treatment, event, n, rob, ...)
 # Output: tables/ and figures/ (300 dpi), bayes_summary.txt
 suppressPackageStartupMessages({library(gemtc); library(coda); library(dplyr); library(ggplot2); library(readr); library(tidyr)})
+# Use the pipeline's explicit JAGS chain seeds for the fit and node splitting.
+script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
+repo <- file.path(dirname(normalizePath(script)), "..", "..", "..")
+source(file.path(repo, "ma-network-meta-analysis", "assets", "r", "nma_parallel_chains.R"))
 set.seed(20261208)
 args <- commandArgs(trailingOnly = TRUE)
 infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"
@@ -20,17 +24,26 @@ REF <- "A_HP"   # anthracycline-based chemo + HP (ddAC-THP class): DESTINY-Breas
 lab <- c(TDXd_THP="T-DXd-THP", TDXd="T-DXd", A_HP="Anthracycline-THP", TCbHP="TCbHP", THP="THP",
          TDM1P="T-DM1+P", TDM1="T-DM1", HP="HP (chemotherapy-free start)", TH="TH", TP="TP", SHRA1811="SHR-A1811",
          A_TCbHP="Anthracycline-TCbHP (TRAIN-2)")
+dir.create("tables", showWarnings = FALSE)
+dir.create("figures", showWarnings = FALSE)
 d <- read_csv(infile, show_col_types = FALSE)
 dat <- data.frame(study = d$study, treatment = d$treatment, responders = d$event, sampleSize = d$n)
 net <- mtc.network(data.ab = dat)
 mod <- if (lm == "fixed") mtc.model(net, likelihood = "binom", link = "logit", linearModel = "fixed", n.chain = 4) else
   mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random", n.chain = 4, hy.prior = HY)
-res <- mtc.run(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
+res <- mtc_run_par(mod, n.adapt = 5000, n.iter = 50000, thin = 10)
+gd <- gelman.diag(res$samples, autoburnin = FALSE)
+diagnostics <- data.frame(parameter = rownames(gd$psrf), rhat = gd$psrf[, 1],
+                          ess = unname(effectiveSize(res$samples)[rownames(gd$psrf)]))
+write_csv(diagnostics, sprintf("tables/bayes_diagnostics_%s.csv", tag))
+writeLines(c(capture.output(sessionInfo()), paste("JAGS", rjags::jags.version())),
+           sprintf("session_info_%s.txt", tag))
+
 sink(sprintf("bayes_summary_%s.txt", tag))
 cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")
 cat("Data:", infile, "\nStudies:", length(unique(dat$study)), " Arms:", nrow(dat), " Patients:", sum(dat$sampleSize), "\n\n")
-print(summary(res)); cat("\nGelman-Rubin PSRF (multivariate):", gelman.diag(res$samples)$mpsrf, "\n")
-print(gelman.diag(res$samples)); cat("\nEffective sample sizes:\n"); print(effectiveSize(res$samples))
+print(summary(res)); cat("\nGelman-Rubin PSRF (multivariate):", gd$mpsrf, "\n")
+print(gd); cat("\nEffective sample sizes:\n"); print(effectiveSize(res$samples))
 cat("\nDIC:\n"); print(res$deviance[c("Dbar","pD","DIC")])
 sink()
 if (tag == "main") { png(sprintf("figures/bayes_trace_%s.png", tag), width = 10, height = 12, units = "in", res = 300); plot(res$samples); dev.off() }
@@ -72,8 +85,8 @@ g2 <- ggplot(rpl, aes(as.integer(rank), p)) + geom_col(fill = "#1f4e79") + facet
 ggsave(sprintf("figures/bayes_rankogram_%s.png", tag), g2, width = 10, height = 7, dpi = 300)
 
 # node-splitting (only if loops exist)
-ns <- if (tag != "main") NULL else tryCatch(mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-               n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY), error = function(e) NULL)
+ns <- if (tag != "main") NULL else tryCatch(with_parallel_chains(mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
+               n.adapt = 5000, n.iter = 30000, thin = 10, hy.prior = HY)), error = function(e) NULL)
 if (!is.null(ns)) { nss <- summary(ns); sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
   png(sprintf("figures/bayes_nodesplit_%s.png", tag), width = 9, height = 7, units = "in", res = 300); plot(nss); dev.off() }
 saveRDS(list(res = res, net = net), sprintf("bayes_fit_%s.rds", tag))

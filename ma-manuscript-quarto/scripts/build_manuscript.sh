@@ -148,7 +148,7 @@ ok "Synced $fig_count figures, $tbl_count table files"
 # Methods/Results paragraphs written by the analysis scripts -> _generated/*.md includes
 # (always run: the scaffold's .qmd files include _generated/*, so they must exist before render)
 set +e
-snip_out=$(cd "$REPO_ROOT" && uv run --no-project python ma-manuscript-quarto/scripts/collect_snippets.py \
+snip_out=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked python ma-manuscript-quarto/scripts/collect_snippets.py \
   --project "$PROJECT_NAME" 2>&1 | grep -v UV_NATIVE_TLS)
 set -e
 echo "$snip_out" | sed 's/^/  /'
@@ -272,7 +272,7 @@ LEN_SCRIPT="$REPO_ROOT/ma-manuscript-quarto/scripts/length_lint.py"
 LEN_BENCH="${LENGTH_BENCHMARK:-$REPO_ROOT/ma-manuscript-quarto/references/length-benchmarks/bmj_nma.json}"
 if [ -f "$LEN_SCRIPT" ] && [ -f "$LEN_BENCH" ]; then
   set +e
-  len_output=$(cd "$REPO_ROOT" && uv run "$LEN_SCRIPT" --dir "$MS_DIR" --benchmark "$LEN_BENCH" 2>&1)
+  len_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked "$LEN_SCRIPT" --dir "$MS_DIR" --benchmark "$LEN_BENCH" 2>&1)
   len_rc=$?
   set -e
   echo "$len_output" | grep -v UV_NATIVE_TLS
@@ -301,7 +301,7 @@ if [ -f "$LINT_SCRIPT" ]; then
   fi
   # Run lint, capture output and exit code
   set +e
-  lint_output=$(cd "$REPO_ROOT" && uv run "$LINT_SCRIPT" $lint_flags 2>&1)
+  lint_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked "$LINT_SCRIPT" $lint_flags 2>&1)
   lint_rc=$?
   set -e
 
@@ -343,7 +343,7 @@ if [ -f "$MS_DIR/references.bib" ] && [ "$bib_count" -gt 0 ]; then
     fi
 
     set +e
-    doi_output=$(cd "$REPO_ROOT" && uv run "$DOI_SCRIPT" $doi_flags 2>&1)
+    doi_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked "$DOI_SCRIPT" $doi_flags 2>&1)
     doi_rc=$?
     set -e
 
@@ -429,17 +429,17 @@ if $DO_RENDER; then
     render_rc=$?
     set -e
 
-    if [ $render_rc -eq 0 ]; then
-      if [ "$to" != "$fmt" ]; then ok "Rendered $fmt (via $to)"; else ok "Rendered $fmt"; fi
+    if [ "$render_rc" -ne 0 ] || grep -Eqi 'Could not fetch resource|Could not load include|Could not find (image|resource)|citation .*not found|unresolved (cite|cross)' <<< "$render_output"; then
+      fail "Render $fmt failed or emitted missing resource warnings"
+      echo "$render_output" | tail -15
+      ERRORS=$((ERRORS+1))
+    elif [ ! -s "$MS_DIR/index.$fmt" ] && [ ! -s "$MS_DIR/_manuscript/index.$fmt" ]; then
+      fail "Render $fmt did not produce the expected file"
+      ERRORS=$((ERRORS+1))
+    elif [ "$to" != "$fmt" ]; then
+      ok "Rendered $fmt (via $to)"
     else
-      if [ "$fmt" = "pdf" ]; then
-        warn "PDF render failed (use DOCX for submission); last lines:"
-        echo "$render_output" | tail -5
-      else
-        fail "Render $fmt failed"
-        echo "$render_output" | tail -10
-        ERRORS=$((ERRORS+1))
-      fi
+      ok "Rendered $fmt"
     fi
   done
 
@@ -476,4 +476,20 @@ echo "  bash ma-manuscript-quarto/scripts/build_manuscript.sh --project $PROJECT
 echo "  bash ma-manuscript-quarto/scripts/build_manuscript.sh --project $PROJECT_NAME --all"
 echo ""
 
+if [ "$ERRORS" -eq 0 ] && [ "$DO_RENDER" = true ]; then
+  render_digest=$(uv run --project "$REPO_ROOT/tooling/python" --locked \
+    "$REPO_ROOT/ma-end-to-end/scripts/hash_artifacts.py" --root "$PROJECT_ROOT" --render-digest)
+  uv run --project "$REPO_ROOT/tooling/python" --locked python - \
+    "$PROJECT_ROOT/09_qa/render_validation.json" "$render_digest" "$FORMATS" "$(quarto --version)" <<'RENDER_RECORD'
+import json
+import sys
+from pathlib import Path
+
+path, digest, formats, version = sys.argv[1:]
+receipt = {"sha256": digest, "formats": [fmt.strip() for fmt in formats.split(",")], "quarto": version}
+output = Path(path)
+output.parent.mkdir(parents=True, exist_ok=True)
+output.write_text(json.dumps(receipt, indent=2) + "\n")
+RENDER_RECORD
+fi
 exit $ERRORS

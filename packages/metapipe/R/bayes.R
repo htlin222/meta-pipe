@@ -105,7 +105,7 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     }
     res <- mtc_run_par(mod, n.adapt = n_adapt, n.iter = n_iter, thin = thin, parallel = parallel)
 
-    gd <- coda::gelman.diag(res$samples)
+    gd <- coda::gelman.diag(res$samples, autoburnin = FALSE)
     max_rhat <- max(gd$psrf[, 1], na.rm = TRUE)
     if (is.finite(max_rhat) && max_rhat > 1.05) {
       warning(sprintf("MCMC convergence warning: max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing n_iter / n_adapt.", max_rhat), call. = FALSE)
@@ -167,7 +167,7 @@ print.mp_bayes <- function(x, ...) {
   s <- x$settings
   cat(sprintf("Bayesian arm-level NMA (%s effects, prior %s): %d treatments, reference %s\n",
               s$model, if (s$model == "fixed") "none" else s$prior, nrow(x$sucra), x$reference))
-  psrf <- coda::gelman.diag(x$fit$samples)$mpsrf
+  psrf <- coda::gelman.diag(x$fit$samples, autoburnin = FALSE)$mpsrf
   cat(sprintf("Convergence: multivariate PSRF %.3f%s\n\n", psrf, if (psrf > 1.05) "  (check: > 1.05)" else ""))
   tab <- x$or_vs_ref
   out <- data.frame(Treatment = x$labels[tab$treatment],
@@ -185,6 +185,12 @@ mp_write <- function(x, dir = ".", tag = "main") {
   .need("readr")
   dir.create(file.path(dir, "tables"), recursive = TRUE, showWarnings = FALSE)
   writeLines(x$summary_text, file.path(dir, sprintf("bayes_summary_%s.txt", tag)))
+  gd <- coda::gelman.diag(x$fit$samples, autoburnin = FALSE)
+  diagnostics <- data.frame(parameter = rownames(gd$psrf), rhat = gd$psrf[, 1],
+                            ess = unname(coda::effectiveSize(x$fit$samples)[rownames(gd$psrf)]))
+  readr::write_csv(diagnostics, file.path(dir, "tables", sprintf("bayes_diagnostics_%s.csv", tag)))
+  writeLines(c(utils::capture.output(utils::sessionInfo()), paste("JAGS", rjags::jags.version())),
+             file.path(dir, sprintf("session_info_%s.txt", tag)))
   readr::write_csv(x$sucra, file.path(dir, "tables", sprintf("bayes_sucra_%s.csv", tag)))
   readr::write_csv(x$or_vs_ref, file.path(dir, "tables", sprintf("bayes_or_vs_ref_%s.csv", tag)))
   utils::write.csv(x$league, file.path(dir, "tables", sprintf("bayes_league_%s.csv", tag)))

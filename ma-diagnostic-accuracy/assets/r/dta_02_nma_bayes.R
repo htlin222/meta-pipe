@@ -80,8 +80,12 @@ jm <- jags.model(textConnection(model), data = jd, inits = inits, n.chains = 3, 
 update(jm, 5000, progress.bar = "none")
 smp <- coda.samples(jm, c("mu", "sd_d", "sd_s", "rho"), n.iter = ITER, thin = max(1, ITER %/% 5000),
                     progress.bar = "none")
-rhat <- gelman.diag(smp, multivariate = FALSE)$psrf[, 1]
+rhat <- gelman.diag(smp, multivariate = FALSE, autoburnin = FALSE)$psrf[, 1]
 neff <- effectiveSize(smp)
+write.csv(data.frame(parameter = names(rhat), rhat = unname(rhat), ess = unname(neff[names(rhat)])),
+          file.path("tables", paste0("bayes_diagnostics_", tag, ".csv")), row.names = FALSE)
+writeLines(c(capture.output(sessionInfo()), paste("JAGS", jags.version())),
+           paste0("session_info_", tag, ".txt"))
 M <- as.matrix(smp)
 
 # population-averaged accuracy: E[expit(mu + u)] with u ~ N(0, sd_s^2 + sd_d^2),
@@ -141,7 +145,7 @@ g <- ggplot(res, aes(1 - spec, sens, colour = test)) +
   theme_minimal(base_size = 9) + theme(plot.title.position = "plot", legend.position = "bottom")
 ggsave(file.path("figures", paste0("dta_nma_", tag, ".png")), g, width = 5.2, height = 5.6, dpi = 300, bg = "white")
 
-conv_ok <- all(rhat < 1.05, na.rm = TRUE)
+conv_ok <- all(is.finite(rhat) & rhat < 1.05) && all(is.finite(neff) & neff >= 400)
 md <- c(sprintf("# DTA network meta-analysis (%s)", tag), "",
         sprintf("- Tests: %d; studies: %d (%d evaluated more than one test); reference test: %s", K, NS, paired, REF),
         sprintf("- Convergence: max Rhat %.3f, min effective sample size %.0f (%s)", max(rhat, na.rm = TRUE),

@@ -58,7 +58,7 @@ tooling/python/   # uv project
    - Register the protocol on PROSPERO or OSF and record `registration:` (`status`, `registry`, `id`, `date`) in `01_protocol/pico.yaml`; if running unregistered, explicitly set `status: not_registered` upfront and disclose it in Methods and Limitations.
 2. Plan and run database searches, then save round-based `.bib` files in `02_search/`.
    - Use `/ma-search-bibliography` skill
-   - Minimum: PubMed + Scopus (≥2 databases per PRISMA). For Cochrane/top-journal competitiveness, add CENTRAL, Embase, and trial registries (ClinicalTrials.gov / ICTRP) without language restriction, and plan extraction of serious adverse events (SAEs) and HRQoL alongside Grade ≥3 AEs where reported.
+   - Minimum: PubMed + Scopus (the pipeline minimum). For Cochrane/top-journal competitiveness, add CENTRAL, Embase, and trial registries (ClinicalTrials.gov / ICTRP) without language restriction, and plan extraction of serious adverse events (SAEs) and HRQoL alongside Grade ≥3 AEs where reported.
    - Write to `02_search/round-01/queries.txt`, `02_search/round-01/results.bib`, `02_search/round-01/dedupe.bib`, `02_search/round-01/log.md`
 3. Screen titles and abstracts, record decisions, and generate included `.bib` in `03_screening/`.
    - Use `/ma-screening-quality` skill
@@ -101,10 +101,8 @@ tooling/python/   # uv project
    - Write to `08_reviews/grade_summary.csv`, `08_reviews/rob2_assessment.csv`
 9. Maintain cross-step validation logs in `09_qa/`.
    - Write to `09_qa/pipeline-checklist.md`
-10. Add robustness checks: GRADE profiles, dual-review agreement stats, and PRISMA flow summary.
-    - Use `scripts/run_robustness_checks.py`
-11. Optionally run `scripts/run_robustness_checks.py` via `uv run` to generate all robustness artifacts at once.
-    - Use `scripts/run_robustness_checks.py`
+10. Review the model-specific statistical sensitivity and robustness outputs against the protocol.
+11. Use `scripts/run_robustness_checks.py` to summarize reviewer agreement and PRISMA counts, then fingerprint the artifacts. Completed certainty assessments are preserved.
 12. Apply publication-quality checks (PRISMA/MOOSE, HK, influence, SoF, claim audit, crossref).
     - Use `/ma-publication-quality` skill
     - Write to `09_qa/claim_audit.md`, `09_qa/crossref_report.md`, `09_qa/reporting_checklist_audit.md`
@@ -145,7 +143,7 @@ When running with agent teams (automated in Claude Code with `CLAUDE_CODE_EXPERI
 - **Stage 04→05**: FT screening kappa ≥ 0.60
 - **Stage 05→06**: Extraction completeness (all included studies extracted)
 - **Stage 06→07**: All figures ≥ 300 DPI and through the figure review loop (rasterise → independent reviewer vs published exemplars → fix → repeat until PASS; `ma-publication-quality/references/figure-review-protocol.md`)
-- **Stage 09**: PRISMA 27/27 (or 32/32 for NMA), publication readiness ≥ 95%
+- **Stages 09–10**: Complete reporting checklists, then pass the submission gate for the reviewed snapshot.
 
 ### Generate Spawn Prompts
 
@@ -160,14 +158,45 @@ See `ma-agent-teams/SKILL.md` for complete orchestration details.
 ## Resources
 
 - `scripts/init_project.py` creates the numbered folder tree and a checklist.
-- `scripts/run_robustness_checks.py` runs agreement stats, PRISMA flow, and GRADE summaries.
+- `scripts/run_robustness_checks.py` generates agreement statistics, a reconciled PRISMA flow, and artifact hashes.
 - `scripts/validate_pipeline.py` enforces checklist completion before final render.
-- `scripts/publication_readiness_score.py` gives an objective 0-100% publication-readiness score (8 components); target ≥ 95% before submission: `uv run ma-end-to-end/scripts/publication_readiness_score.py --root projects/<name> --out 09_qa/readiness_score.md`.
+- `scripts/publication_readiness_score.py` reports checklist and artifact coverage (8 components): `uv run ma-end-to-end/scripts/publication_readiness_score.py --root projects/<name> --out 09_qa/readiness_score.md`.
 - `scripts/final_qa_report.py` generates a final QA report and blocks on failures.
 - `scripts/validate_stage_transition.py` validates continuity between stages.
 - `scripts/checkpoint.py` creates and restores pipeline checkpoints.
 - `scripts/hash_artifacts.py` computes SHA-256 hashes for reproducibility audit.
 - `scripts/validate_module_registry.py` checks all scripts are documented across SKILL.md, AGENTS.md, and GETTING_STARTED.md.
+
+## Submission gate
+
+Run from the repository root. Stage 10 evaluates the current project and writes
+`09_qa/final_qa_report.md`. A blocked submission exits with status 2.
+
+1. Complete `01_protocol/pico.yaml` with a dated registration decision and the confirmed analysis type. Specify the estimand and map each prespecified sensitivity scenario to its result path relative to `06_analysis/` in `sensitivity_scenarios`.
+2. Retain each round's executed queries, export, dated log, `search_audit.json`, database counts, deduplicated bibliography and screening CSV. Keep explicit `record_id,study_id` links in `05_extraction/study_map.csv` when multiple reports describe a study. A normalized extraction CSV can supply the same links.
+3. Restore the analysis environment from `06_analysis/renv.lock`, run the analysis and sensitivity scenarios from archived inputs in a clean directory, and compare the regenerated results to the submission tables using the specified numerical tolerances. Record the commands, R/JAGS versions where applicable, seeds, fit diagnostics, exclusions or inapplicable scenarios and numeric comparison in the replay review.
+4. Fill the PRISMA 2020 checklist with item numbers, statuses and manuscript locations. Include PRISMA-NMA for an NMA. A status of `N/A` requires a reason in the Notes column. Complete the author statements, certainty assessment and structured Results claims. Follow the [publication quality workflow](../ma-publication-quality/SKILL.md) to review the actual figures and manuscript.
+5. Build the journal's formats using `build_manuscript.sh --project <name> --render --formats pdf,docx`, adapting the formats to the target journal. A passing run writes `09_qa/render_validation.json`.
+6. Run `uv run ma-end-to-end/scripts/hash_artifacts.py --root projects/<name> --review-digest`. Enter the printed fingerprint in `09_qa/submission_review.json` with the full pipeline commit, journal, list of formats and dated reviews for `methods`, `eligibility`, `extraction`, `certainty`, `claims`, `figures`, `replay`, and `submission`. Each review has `reviewer`, `date` (YYYY-MM-DD), `verdict` and `evidence` fields. Reserve `pass` for work reviewed against this exact snapshot. Link or cite the supporting evidence in the review.
+
+   ```json
+   {
+     "reviewed_inputs_sha256": "<digest>",
+     "pipeline_commit": "<40-character Git commit>",
+     "journal": "<target journal>",
+     "formats": ["pdf", "docx"],
+     "reviews": {
+       "replay": {
+         "reviewer": "<reviewer name>",
+         "date": "<YYYY-MM-DD>",
+         "verdict": "pending",
+         "evidence": "<commands, versions, tolerances and replay report>"
+       }
+     }
+   }
+   ```
+
+7. Run `uv run ma-end-to-end/scripts/hash_artifacts.py --root projects/<name>` to seal the artifact inventory, then run `make check-stage STAGE=10 PROJECT=<name>`. If evidence or rendered files change, rerun the affected checks and update the dated reviews for the new fingerprint. Use `final_qa_report.py --out-json 09_qa/submission_status.json` for automation.
 
 ## Step References
 

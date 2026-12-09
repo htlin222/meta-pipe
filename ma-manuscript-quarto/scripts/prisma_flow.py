@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 import re
+import sys
 from pathlib import Path
 
 
@@ -20,101 +21,123 @@ def read_kv(path: Path, key: str) -> int | None:
     return None
 
 
-def count_decisions(path: Path, column: str) -> dict[str, int]:
-    if not path.exists():
-        return {}
+def read_selection(path: Path, column: str) -> tuple[dict[str, str], list[str]]:
+    if not path.is_file():
+        return {}, ["Missing title/abstract decisions"]
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
-        if column not in reader.fieldnames:
-            return {}
-        counts: dict[str, int] = {}
+        headers = {name.casefold(): name for name in reader.fieldnames or []}
+        key = headers.get(column.casefold())
+        id_key = headers.get("record_id") or headers.get("recordid")
+        if not key or not id_key:
+            return {}, ["Missing title/abstract decision or record ID column"]
+        decisions, issues = {}, []
         for row in reader:
-            decision = row.get(column, "").strip().lower()
-            if not decision:
+            record_id = (row.get(id_key) or "").strip()
+            decision = (row.get(key) or "").strip().lower()
+            if not record_id or record_id in decisions:
+                issues.append(f"Blank or duplicate screening record ID on line {reader.line_num}")
                 continue
-            counts[decision] = counts.get(decision, 0) + 1
-        return counts
+            if decision not in {"include", "maybe", "unclear", "exclude", "registry_track"}:
+                issues.append(f"{record_id}: unresolved title/abstract decision")
+            decisions[record_id] = decision
+    return decisions, issues
 
 
-def count_fulltext(path: Path) -> int | None:
-    if not path.exists():
+def study_ids_for_reports(root: Path, included: set[str]) -> set[str] | None:
+    """Count unique studies from explicit report-to-study links."""
+    if not included:
+        return set()
+    mapping = {}
+    for filename in ("extraction.csv", "study_map.csv"):
+        path = root / "05_extraction" / filename
+        if not path.is_file():
+            continue
+        with path.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                record_id = (row.get("record_id") or "").strip()
+                study_id = (row.get("study_id") or row.get("trial_id") or "").strip()
+                if record_id in included and study_id:
+                    mapping.setdefault(record_id, set()).add(study_id)
+    if included != mapping.keys() or any(len(studies) != 1 for studies in mapping.values()):
         return None
-    with path.open(newline="", encoding="utf-8") as handle:
-        reader = csv.DictReader(handle)
-        if "file_path" not in reader.fieldnames:
-            return None
-        count = 0
-        for row in reader:
-            if row.get("file_path", "").strip():
-                count += 1
-        return count
+    return set().union(*mapping.values())
 
 
 def build_prisma_summary(
     root: Path,
-    round_name: str,
+    round_name: str | None,
     decisions_column: str,
-    out_md: Path,
+    out_md: Path | None,
     strict: bool = False,
 ) -> dict[str, str]:
-    search_log = root / "02_search" / round_name / "log.md"
-    dedupe_log = root / "02_search" / round_name / "dedupe.log"
-    decisions_csv = root / "03_screening" / round_name / "decisions.csv"
-    manifest_csv = root / "04_fulltext" / "manifest.csv"
+    transition_scripts = Path(__file__).resolve().parents[2] / "ma-end-to-end" / "scripts"
+    sys.path.insert(0, str(transition_scripts))
+    from validate_stage_transition import load_db_total, load_fulltext_decisions, read_bib_ids
 
-    records_identified = read_kv(search_log, "count")
-    db_counts_csv = root / "02_search" / round_name / "db_counts.csv"
-    db_total = None
-    if db_counts_csv.exists():
-        try:
-            import csv
-
-            with db_counts_csv.open(newline="", encoding="utf-8") as handle:
-                reader = csv.DictReader(handle)
-                total = 0
-                for row in reader:
-                    if row.get("database") == "total":
-                        value = row.get("retrieved", "")
-                        try:
-                            total = int(value)
-                        except ValueError:
-                            total = None
-                        break
-                    value = row.get("retrieved", "")
-                    if value and value != "NA":
-                        total += int(value)
-                db_total = total
-        except Exception:
-            db_total = None
-
-    if db_total is not None:
-        records_identified = db_total
-    records_after_dedupe = read_kv(dedupe_log, "deduped_records")
-
-    decisions = count_decisions(decisions_csv, decisions_column)
-    included = decisions.get("include", 0)
-    excluded = decisions.get("exclude", 0)
-    maybe = decisions.get("maybe", 0)
-
-    fulltext_count = count_fulltext(manifest_csv)
-
-    def fmt(value: int | None) -> str:
-        return str(value) if value is not None else "NA"
-
+    fulltext_csv = root / "04_fulltext" / "fulltext_decisions.csv"
+    search_dir = root / "02_search"
+    rounds = [round_name] if round_name else [
+        path.parent.name for path in sorted(search_dir.glob("round-*/search_audit.json"))
+    ]
+    totals = []
+    records = set()
+    decisions = {}
+    screening_issues = []
+    all_have_dedupe = bool(rounds)
+    for name in rounds:
+        search_round = search_dir / name
+        total = load_db_total(search_round / "db_counts.csv")
+        totals.append(total if total is not None else read_kv(search_round / "log.md", "count"))
+        dedupe_bib = search_round / "dedupe.bib"
+        round_records = read_bib_ids(dedupe_bib)
+        if not dedupe_bib.is_file():
+            all_have_dedupe = False
+            screening_issues.append(f"{name}: missing deduplicated bibliography")
+        records.update(round_records)
+        round_decisions, round_issues = read_selection(
+            root / "03_screening" / name / "decisions.csv", decisions_column
+        )
+        screening_issues.extend(f"{name}: {issue}" for issue in round_issues)
+        if round_records != round_decisions.keys():
+            screening_issues.append(f"{name}: deduplicated IDs do not match screening decisions")
+        if totals[-1] is not None and totals[-1] < len(round_records):
+            screening_issues.append(f"{name}: search total is smaller than the deduplicated count")
+        for record_id, decision in round_decisions.items():
+            if record_id in decisions and decisions[record_id] != decision:
+                screening_issues.append(f"{record_id}: conflicting decisions across search rounds")
+            decisions[record_id] = decision
+    records_identified = sum(totals) if totals and None not in totals else None
+    records_after_dedupe = len(records) if all_have_dedupe else None
+    advanced = {record_id for record_id, decision in decisions.items() if decision in {"include", "maybe", "unclear"}}
+    fulltext, fulltext_issues = load_fulltext_decisions(fulltext_csv)
+    included = {record_id for record_id, decision in fulltext.items() if decision == "include"}
+    studies = study_ids_for_reports(root, included) if fulltext_csv.is_file() else None
     counts = {
-        "records_identified": fmt(records_identified),
-        "records_after_dedupe": fmt(records_after_dedupe),
-        "records_screened": fmt(records_after_dedupe),
-        "records_excluded": str(excluded),
-        "reports_sought": str(included + maybe),
-        "reports_assessed": fmt(fulltext_count),
-        "studies_included": str(included),
+        "records_identified": records_identified,
+        "records_after_dedupe": records_after_dedupe,
+        "records_screened": len(decisions) if rounds else None,
+        "records_excluded": sum(d == "exclude" for d in decisions.values()),
+        "records_registry_track": sum(d == "registry_track" for d in decisions.values()),
+        "reports_sought": len(advanced),
+        "reports_not_retrieved": sum(d == "not_retrieved" for d in fulltext.values()) if fulltext_csv.is_file() else None,
+        "reports_assessed": sum(d in {"include", "exclude"} for d in fulltext.values()) if fulltext_csv.is_file() else None,
+        "reports_excluded": sum(d == "exclude" for d in fulltext.values()) if fulltext_csv.is_file() else None,
+        "reports_included": len(included) if fulltext_csv.is_file() else None,
+        "studies_included": len(studies) if studies is not None else None,
     }
 
-    if strict:
-        missing = [key for key, value in counts.items() if value == "NA"]
-        if missing:
-            raise SystemExit(f"PRISMA counts missing: {', '.join(missing)}")
+    issues = screening_issues + fulltext_issues
+    if advanced != fulltext.keys():
+        issues.append("Reports sought do not match the full-text decision IDs")
+    if studies is None and included:
+        issues.append("Included reports lack a consistent report-to-study mapping")
+    missing = [key for key, value in counts.items() if value is None]
+    if missing:
+        issues.append(f"Missing counts: {', '.join(missing)}")
+    if strict and issues:
+        raise SystemExit("PRISMA flow failed: " + "; ".join(issues))
+    counts = {key: "NA" if value is None else str(value) for key, value in counts.items()}
 
     lines = [
         "# PRISMA Flow Summary",
@@ -126,7 +149,11 @@ def build_prisma_summary(
         f"- Records screened: {counts['records_screened']}",
         f"- Records excluded: {counts['records_excluded']}",
         f"- Reports sought for retrieval: {counts['reports_sought']}",
+        f"- Records routed to registry track: {counts['records_registry_track']}",
+        f"- Reports not retrieved: {counts['reports_not_retrieved']}",
         f"- Reports assessed for eligibility: {counts['reports_assessed']}",
+        f"- Reports excluded: {counts['reports_excluded']}",
+        f"- Reports included: {counts['reports_included']}",
         f"- Studies included: {counts['studies_included']}",
         "",
         "## Mermaid Diagram",
@@ -137,23 +164,26 @@ def build_prisma_summary(
         f"B --> C[Records screened (n={counts['records_screened']})]",
         f"C --> D[Records excluded (n={counts['records_excluded']})]",
         f"C --> E[Reports sought for retrieval (n={counts['reports_sought']})]",
+        f"E --> H[Reports not retrieved (n={counts['reports_not_retrieved']})]",
         f"E --> F[Reports assessed for eligibility (n={counts['reports_assessed']})]",
+        f"F --> I[Reports excluded (n={counts['reports_excluded']})]",
         f"F --> G[Studies included (n={counts['studies_included']})]",
         "```",
         "",
         "## Notes",
-        "- If any counts show NA, populate the missing logs or override manually.",
+        *([f"- {issue}" for issue in issues] or ["- Counts reconcile for the selected search rounds."]),
     ]
 
-    out_md.parent.mkdir(parents=True, exist_ok=True)
-    out_md.write_text("\n".join(lines) + "\n")
+    if out_md is not None:
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text("\n".join(lines) + "\n")
     return counts
 
 
 def render_svg(out_path: Path, counts: dict[str, str]) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     width = 900
-    height = 700
+    height = 900
     box_w = 360
     box_h = 60
     x = (width - box_w) // 2
@@ -166,7 +196,10 @@ def render_svg(out_path: Path, counts: dict[str, str]) -> None:
         ("Records screened", counts.get("records_screened", "NA")),
         ("Records excluded", counts.get("records_excluded", "NA")),
         ("Reports sought for retrieval", counts.get("reports_sought", "NA")),
+        ("Reports not retrieved", counts.get("reports_not_retrieved", "NA")),
         ("Reports assessed for eligibility", counts.get("reports_assessed", "NA")),
+        ("Reports excluded", counts.get("reports_excluded", "NA")),
+        ("Reports included", counts.get("reports_included", "NA")),
         ("Studies included", counts.get("studies_included", "NA")),
     ]
 
@@ -205,15 +238,15 @@ def render_svg(out_path: Path, counts: dict[str, str]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate PRISMA flow markdown.")
     parser.add_argument("--root", default=".", help="Project root")
-    parser.add_argument("--round", default="round-01", help="Search/screening round")
+    parser.add_argument("--round", default="all", help="Search round (default: all audited rounds)")
     parser.add_argument("--decisions-column", default="final_decision", help="Decision column name")
     parser.add_argument("--out", required=True, help="Output markdown file")
     parser.add_argument("--out-svg", default=None, help="Optional SVG output path")
-    parser.add_argument("--strict", action="store_true", help="Fail if any counts are NA")
+    parser.add_argument("--strict", action="store_true", help="Fail if counts or report dispositions are incomplete or inconsistent")
     args = parser.parse_args()
 
     root = Path(args.root)
-    round_name = args.round
+    round_name = None if args.round == "all" else args.round
 
     counts = build_prisma_summary(
         root,

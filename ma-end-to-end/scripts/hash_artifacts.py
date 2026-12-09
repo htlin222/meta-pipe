@@ -24,32 +24,72 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 # group -> (subdirectory, glob). Order is the order a reader would check them.
 GROUPS: list[tuple[str, str, str]] = [
-    ("protocol", "01_protocol", "*.md"),
-    ("protocol", "01_protocol", "*.yaml"),
-    ("search_strategies", "02_search", "round-*/queries.txt"),
-    ("screening", "03_screening", "round-*/decisions.csv"),
-    ("fulltext", "04_fulltext", "*.csv"),
-    ("extraction", "05_extraction", "*.csv"),
-    ("extraction", "05_extraction", "*.sqlite"),
-    ("analysis_code", "06_analysis", "*.R"),
-    ("analysis_code", "06_analysis", "renv.lock"),
-    ("analysis_inputs", "06_analysis", "nma_*.csv"),
-    ("tables", "06_analysis/tables", "*.*"),
-    ("figures", "06_analysis/figures", "*.png"),
+    ("project", ".", ".ma_meta.json"),
+    ("project", ".", "TOPIC.txt"),
+    ("ai_provenance", "00_overview", "ai_use_log.jsonl"),
+    ("protocol", "01_protocol", "*.*"),
+    ("search", "02_search", "round-*/*.*"),
+    ("screening", "03_screening", "**/*.csv"),
+    ("screening", "03_screening", "**/*.bib"),
+    ("screening", "03_screening", "**/*.md"),
+    ("fulltext", "04_fulltext", "**/*.csv"),
+    ("extraction", "05_extraction", "**/*.csv"),
+    ("extraction", "05_extraction", "**/*.sqlite"),
+    ("extraction", "05_extraction", "**/*.md"),
+    ("extraction", "05_extraction", "**/*.jsonl"),
+    ("analysis", "06_analysis", "*.R"),
+    ("analysis", "06_analysis", "*.sh"),
+    ("analysis", "06_analysis", "*.csv"),
+    ("analysis", "06_analysis", "*.rds"),
+    ("analysis", "06_analysis", "*.txt"),
+    ("analysis", "06_analysis", "*.md"),
+    ("analysis", "06_analysis", "renv.lock"),
+    ("analysis", "06_analysis", ".Rprofile"),
+    ("analysis", "06_analysis/renv", "activate.R"),
+    ("analysis", "06_analysis/manuscript_snippets", "*.md"),
+    ("analysis", "06_analysis/nmakit", "summary.json"),
+    ("analysis", "06_analysis/tables", "**/*.*"),
+    ("analysis", "06_analysis/figures", "**/*.*"),
     ("manuscript", "07_manuscript", "*.qmd"),
-    ("manuscript", "07_manuscript", "index.pdf"),
-    ("manuscript", "07_manuscript", "index.html"),
-    ("manuscript", "07_manuscript", "references.bib"),
-    ("supplementary", "07_manuscript/supplementary", "*.*"),
+    ("manuscript", "07_manuscript", "*.md"),
+    ("manuscript", "07_manuscript", "*.bib"),
+    ("manuscript", "07_manuscript", "*.csl"),
+    ("manuscript", "07_manuscript", "*.csv"),
+    ("manuscript", "07_manuscript", "*.py"),
+    ("manuscript", "07_manuscript", "*.yml"),
+    ("manuscript", "07_manuscript", "_generated/*.md"),
+    ("manuscript", "07_manuscript", "figures/**/*.*"),
+    ("manuscript", "07_manuscript", "tables/**/*.*"),
+    ("manuscript", "07_manuscript", "supplement/**/*.*"),
+    ("manuscript", "07_manuscript", "supplementary/**/*.*"),
+    ("rendered", "07_manuscript", "index_files/**/*.*"),
+    ("rendered", "07_manuscript", "_manuscript/**/*.*"),
+    ("rendered", "07_manuscript", "index.docx"),
+    ("rendered", "07_manuscript", "index.html"),
+    ("rendered", "07_manuscript", "index.pdf"),
+    ("rendered", "07_manuscript", "index.tex"),
+    ("rendered", "07_manuscript", "manuscript.docx"),
+    ("rendered", "07_manuscript", "manuscript.html"),
+    ("rendered", "07_manuscript", "manuscript.pdf"),
+    ("rendered", "07_manuscript", "manuscript.tex"),
     ("certainty", "08_reviews", "*.csv"),
     ("certainty", "08_reviews", "*.md"),
-    ("qa", "09_qa", "*.md"),
+    ("qa", "09_qa", "*_audit.md"),
+    ("qa", "09_qa", "*_check.md"),
+    ("qa", "09_qa", "*_checklist.md"),
+    ("qa", "09_qa", "*_report.md"),
+    ("qa", "09_qa", "figure_qc_round*.json"),
+    ("qa", "09_qa", "figure_review_round*.md"),
+    ("qa", "09_qa", "submission_review.json"),
+    ("qa", "09_qa", "render_validation.json"),
 ]
+EXCLUDED = {"09_qa/final_qa_report.md"}
 
 
 def sha256(path: Path) -> str:
@@ -67,9 +107,15 @@ def build(root: Path) -> dict:
         if not base.exists():
             continue
         for p in sorted(base.glob(pattern)):
-            if not p.is_file():
+            relative = p.relative_to(root).as_posix()
+            if (relative in EXCLUDED or not p.is_file()
+                    or re.fullmatch(r"metapipe_api_keys(?: \(\d+\))?\.(?:csv|zip)", p.name, re.I)):
                 continue
-            groups.setdefault(group, {})[str(p.relative_to(root))] = sha256(p)
+            if p.name.startswith(".") and relative not in {".ma_meta.json", "06_analysis/.Rprofile"}:
+                continue
+            if not p.resolve().is_relative_to(root.resolve()):
+                raise ValueError(f"Artifact points outside the project: {relative}")
+            groups.setdefault(group, {})[relative] = sha256(p)
     total = sum(len(v) for v in groups.values())
     return {
         "project": root.name,
@@ -82,24 +128,48 @@ def build(root: Path) -> dict:
     }
 
 
+def review_digest(manifest: dict) -> str:
+    """Fingerprint the files a human reviews, independently of QA reports."""
+    reviewable = {group: files for group, files in manifest["files"].items() if group != "qa"}
+    return hashlib.sha256(json.dumps(reviewable, sort_keys=True).encode()).hexdigest()
+
+
+def render_digest(manifest: dict) -> str:
+    groups = {key: manifest["files"].get(key, {}) for key in ("manuscript", "rendered")}
+    return hashlib.sha256(json.dumps(groups, sort_keys=True).encode()).hexdigest()
+
+
+def verification_issues(root: Path, manifest_path: Path) -> list[str]:
+    try:
+        data = json.loads(manifest_path.read_text())
+        expected = data["files"]
+        if data.get("algorithm") != "sha256" or not isinstance(expected, dict) or not expected:
+            raise ValueError("expected nonempty SHA-256 file groups")
+        for group, files in expected.items():
+            if not isinstance(files, dict) or not files:
+                raise ValueError(f"expected nonempty file map in {group}")
+        size = sum(len(files) for files in expected.values())
+        if data.get("file_count") != size:
+            raise ValueError("file count does not match inventory")
+        actual = build(root)["files"]
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        return [f"Artifact manifest invalid: {exc}"]
+
+    issues = []
+    for group in sorted(expected.keys() | actual.keys()):
+        old, new = expected.get(group, {}), actual.get(group, {})
+        issues.extend(f"Missing artifact: {path}" for path in sorted(old.keys() - new.keys()))
+        issues.extend(f"Unrecorded artifact: {path}" for path in sorted(new.keys() - old.keys()))
+        issues.extend(f"Changed artifact: {path}" for path in sorted(old.keys() & new.keys()) if old[path] != new[path])
+    return issues
+
+
 def verify(root: Path, manifest_path: Path) -> int:
-    data = json.loads(manifest_path.read_text())
-    missing, changed, ok = [], [], 0
-    for group, files in data.get("files", {}).items():
-        for rel, want in files.items():
-            p = root / rel
-            if not p.exists():
-                missing.append(rel)
-            elif sha256(p) != want:
-                changed.append(rel)
-            else:
-                ok += 1
-    print(f"{ok} unchanged, {len(changed)} changed, {len(missing)} missing")
-    for rel in changed[:20]:
-        print(f"  CHANGED  {rel}")
-    for rel in missing[:20]:
-        print(f"  MISSING  {rel}")
-    return 1 if (changed or missing) else 0
+    issues = verification_issues(root, manifest_path)
+    for issue in issues[:20]:
+        print(issue)
+    print(f"{len(issues)} manifest verification issues")
+    return int(bool(issues))
 
 
 def main() -> None:
@@ -115,6 +185,8 @@ def main() -> None:
         default=None,
         help="Verify an existing manifest instead of writing one",
     )
+    ap.add_argument("--review-digest", action="store_true", help="Print the current review input fingerprint")
+    ap.add_argument("--render-digest", action="store_true", help="Print the manuscript and render fingerprint")
     args = ap.parse_args()
 
     root = Path(args.root).resolve()
@@ -122,6 +194,14 @@ def main() -> None:
         raise SystemExit(verify(root, Path(args.verify).resolve()))
 
     data = build(root)
+    if not data["file_count"]:
+        raise SystemExit("No project artifacts to fingerprint")
+    if args.review_digest:
+        print(review_digest(data))
+        return
+    if args.render_digest:
+        print(render_digest(data))
+        return
     out_path = (root / args.out).resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(data, indent=2) + "\n")

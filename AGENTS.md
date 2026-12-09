@@ -17,7 +17,7 @@ Per-agent setup, hooks and LLM backends: [docs/AGENT_PORTABILITY.md](docs/AGENT_
   same prompt in a fresh session or via the scripted LLM backend. Independence of the two reviewers is what
   matters, not the mechanism.
 - **"Web search / fetch"** = your agent's web tools, or the scripted fallbacks named in each skill.
-- **Hooks are optional adapters.** Gates live in plain scripts: `make progress`, `make check-stage STAGE=03`.
+- **Hooks are optional adapters.** Gates live in plain scripts: `make progress`, `make check-stage STAGE=03`, and `make check-stage STAGE=10 PROJECT=<name>` for submission.
 
 > 🔐 **TOP RULE: API-key upload.** A file named **`metapipe_api_keys.csv`** or **`metapipe_api_keys.zip`**
 > (also browser copies such as `metapipe_api_keys (1).zip`) holds the user's real API keys. Wherever it
@@ -186,7 +186,7 @@ Then proceed:
 2. **Read `projects/<project-name>/TOPIC.txt`** to understand the research question
 3. **Check project state** - which stages are complete in `projects/<project-name>/`?
 4. **Ask only essential questions** before proceeding:
-   - Databases to search — **PubMed + Scopus are mandatory minimum** (PRISMA requires ≥2 databases); optionally add Embase, Cochrane
+   - Databases to search — **PubMed + Scopus are mandatory minimum** (the pipeline minimum); optionally add Embase, Cochrane
    - Date range limits?
    - Language restrictions?
    - Study design (RCTs only, or include observational?)
@@ -237,7 +237,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 
 **Phase 2**: Use the **meta-manuscript-assembly** skill (6-8 hours to 90% publication-ready manuscript)
 
-**Phase 3 (QUALITY REFINEMENT)** ⚠️ **DO NOT SKIP** - See [ma-submission-prep/SKILL.md](ma-submission-prep/README.md)
+**Phase 3 (QUALITY REFINEMENT)** ⚠️ **DO NOT SKIP** - See [ma-submission-prep](ma-submission-prep/README.md)
 
 - Transforms 90% → 95-98% readiness (+10% acceptance rate)
 - 5 Required Items (Total: 2-3 hours)
@@ -330,7 +330,7 @@ See [ma-end-to-end/SKILL.md](ma-end-to-end/SKILL.md) for complete QA threshold t
 - Figure DPI ≥ 300, and every figure rasterised and looped until it passes: `figure_qc.py` + an independent reviewer agent comparing it with real published figures ([figure review protocol](ma-publication-quality/references/figure-review-protocol.md))
 - PRISMA checklist 27/27 (or 32/32 for NMA)
 - Manuscript length: `length_lint.py` no FAIL — sections, paragraph counts and paragraph lengths inside the range of published articles of the same type ([length linter](ma-manuscript-quarto/SKILL.md))
-- Publication readiness score ≥ 95%
+- Stage 10 submission gate passes for the reviewed snapshot ([release procedure](ma-end-to-end/SKILL.md#submission-gate))
 
 ---
 

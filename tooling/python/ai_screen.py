@@ -110,7 +110,7 @@ def screen_fulltext_one(
 ) -> dict:
     """
     Call the LLM backend to re-screen a study at the full-text stage.
-    Uses local PDF text if available, otherwise attempts to use web search.
+    Uses local PDF text. Missing or unparseable source text requires review.
     Returns dict with decision, reason, confidence, exclusion_code.
     """
     pdf_text = ""
@@ -134,39 +134,20 @@ def screen_fulltext_one(
             pdf_text = ""
 
     prompt_context = f"STUDY TO SCREEN:\nRecord ID: {record_id}\nTitle: {title}\nDOI: {doi}\nPMID: {pmid}\n"
-    if pdf_text:
+    if pdf_text.strip():
         prompt_context += f"\nFULL TEXT CONTENT (first 10 pages):\n{pdf_text[:15000]}\n"
         search_instruction = (
             "2. EVIDENCE AVAILABLE: the full text is provided above. Evaluate ALL "
             "eligibility criteria against it. Reserve UNCLEAR for genuine ambiguity "
             "in the document, not for extraction difficulty."
         )
-    elif abstract:
-        # No full text could be retrieved, but the abstract is available. Give it to
-        # the reviewer and state the rule, instead of asking for a web search that
-        # usually fails and yields a meaningless "unable to determine".
-        prompt_context += (
-            f"\nABSTRACT (no full text could be retrieved):\n{abstract[:6000]}\n"
-        )
-        search_instruction = (
-            "2. EVIDENCE AVAILABLE: ABSTRACT ONLY -- no full text could be retrieved.\n"
-            "   Apply the protocol rule for this case:\n"
-            "   - EXCLUDE if the abstract shows a HARD, SELF-EVIDENT violation: metastatic/"
-            "stage IV population, HER2-negative population, explicitly non-randomised or "
-            "single-arm, review/editorial/commentary, a SECONDARY or POOLED analysis of "
-            "previously reported trials, protocol without results, or non-breast primary. "
-            "Name the criterion.\n"
-            "   - UNCLEAR if the abstract is consistent with eligibility but lacks detail only "
-            "the full text could supply (arm-level pCR numbers, exact stage distribution).\n"
-            "   - Do NOT answer UNCLEAR merely because the full text is unavailable, and do NOT "
-            "EXCLUDE for missing arm-level outcome data -- that is reporting depth, not "
-            "ineligibility."
-        )
     else:
-        search_instruction = (
-            "2. EVIDENCE AVAILABLE: title only. Answer UNCLEAR unless the title itself shows a "
-            "hard violation."
-        )
+        return {
+            "decision": "unclear",
+            "reason": "No readable full-text content. Retrieve or inspect the report manually.",
+            "confidence": "LOW",
+            "exclusion_code": "NONE",
+        }
 
     prompt = f"""You are an expert systematic reviewer performing FULL-TEXT eligibility screening for a meta-analysis.
 
@@ -180,14 +161,14 @@ ELIGIBILITY CRITERIA (from the project protocol -- read carefully):
 {prompt_context}
 
 INSTRUCTIONS:
-1. {search_instruction}
+{search_instruction}
 3. Pay special attention to: study design details, exact population definitions,
    intervention/comparator specifics, outcome measurement methods, and follow-up duration.
-4. If the full text reveals ANY eligibility violation not apparent from the abstract, EXCLUDE.
+4. Use UNCLEAR when the available excerpt does not establish the protocol criteria.
 5. Document the specific reason with reference to which criterion failed.
 
 Respond in this EXACT format (one line each, no markdown, no extra text):
-DECISION: [INCLUDE/EXCLUDE]
+DECISION: [INCLUDE/EXCLUDE/UNCLEAR]
 REASON: [Brief explanation referencing specific full-text content]
 CONFIDENCE: [HIGH/MEDIUM/LOW]
 EXCLUSION_CODE: [code or NONE]
@@ -213,11 +194,13 @@ Exclusion codes:
         "confidence": "LOW",
         "exclusion_code": "NONE",
     }
+    fields_seen = set()
     for line in text.strip().split("\n"):
         line = line.strip()
         if line.startswith("DECISION:"):
             parsed["decision"] = line.split(":", 1)[1].strip().lower()
         elif line.startswith("REASON:"):
+            fields_seen.add("reason")
             parsed["reason"] = line.split(":", 1)[1].strip()
         elif line.startswith("CONFIDENCE:"):
             parsed["confidence"] = line.split(":", 1)[1].strip()
@@ -226,10 +209,35 @@ Exclusion codes:
 
     # Anything that is not a clean include/exclude becomes `unclear`, which
     # advances the record rather than silently excluding it.
-    if parsed["decision"] not in ("include", "exclude"):
+    if parsed["decision"] not in ("include", "exclude") or "reason" not in fields_seen or not parsed["reason"]:
         parsed["decision"] = "unclear"
 
     return parsed
+
+
+def resolve_fulltext_decision(record: dict) -> None:
+    """Finalize agreeing decisions or a documented adjudication."""
+    decisions = [
+        (record.get(f"FT_Reviewer{reviewer}_Decision") or "").strip().lower()
+        for reviewer in (1, 2)
+    ]
+    adjudicated = (record.get("FT_Adjudicated_Decision") or "").strip().lower()
+    reason = (record.get("FT_Adjudication_Reason") or "").strip()
+    code = (record.get("FT_Adjudication_Code") or "").strip()
+    if adjudicated == "include" and reason:
+        final, code = "include", "NONE"
+    elif adjudicated == "exclude" and reason and code and code != "NONE":
+        final = "exclude"
+    elif decisions == ["include", "include"]:
+        final, code = "include", "NONE"
+    elif decisions == ["exclude", "exclude"]:
+        reasons = [(record.get(f"FT_Reviewer{n}_Reason") or "").partition(":") for n in (1, 2)]
+        codes = [prefix.strip() if detail.strip() else "" for prefix, _, detail in reasons]
+        final, code = ("exclude", codes[0]) if codes[0] == codes[1] and codes[0] not in ("", "NONE") else ("pending", "")
+    else:
+        final, code = "pending", ""
+    record["FT_Final_Decision"] = final
+    record["FT_Exclusion_Code"] = code
 
 
 def screen_batch(records: List[dict], eligibility_criteria: str) -> Dict[int, dict]:
@@ -754,6 +762,9 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         "FT_Reviewer1_Reason",
         "FT_Reviewer2_Decision",
         "FT_Reviewer2_Reason",
+        "FT_Adjudicated_Decision",
+        "FT_Adjudication_Reason",
+        "FT_Adjudication_Code",
         "FT_Final_Decision",
         "FT_Exclusion_Code",
     ]
@@ -776,6 +787,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
     NOT_RETRIEVABLE = {"unavailable", "registry_only", "pdf_invalid"}
     skipped_unretrieved = 0
     records = []
+    unretrieved = []
     for m in manifest_records:
         rid = m.get("record_id", "").strip()
         if not rid:
@@ -795,7 +807,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
             )
             if not row.get("FT_Reviewer1_Reason"):
                 row["FT_Reviewer1_Reason"] = f"full text not retrieved ({status})"
-            existing[rid] = row
+            unretrieved.append(row)
             skipped_unretrieved += 1
             continue
         if rid in existing:
@@ -837,7 +849,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
     jobs = []  # (index, record, kwargs) for every record this reviewer still has to decide
     for i, record in enumerate(records, 1):
         # Skip if this reviewer already decided
-        if record.get(decision_col, "").strip():
+        if (record.get(decision_col) or "").strip().lower() in ("include", "exclude", "unclear") and not (record.get(reason_col) or "").startswith("AI error"):
             skipped += 1
             continue
 
@@ -902,39 +914,18 @@ def run_fulltext_screening(args, project_path: Path) -> None:
 
         except Exception as e:
             print(f"   ERROR: {e}")
-            record[decision_col] = "include"
-            record[reason_col] = f"AI error (defaulting to include): {e}"
+            record[decision_col] = "error"
+            record[reason_col] = f"AI error (retry required): {e}"
             screened += 1
 
-    # Resolve final decisions (after both reviewers)
     for record in records:
-        r1 = record.get("FT_Reviewer1_Decision", "").strip().lower()
-        r2 = record.get("FT_Reviewer2_Decision", "").strip().lower()
-        if r1 and r2:
-            if r1 == "exclude" or r2 == "exclude":
-                # Conservative: if either reviewer excludes, mark as exclude
-                # (requires conflict resolution by human if disagreed)
-                record["FT_Final_Decision"] = "exclude"
-                # Use the exclusion reason from whichever reviewer excluded
-                if r1 == "exclude":
-                    reason = record.get("FT_Reviewer1_Reason", "")
-                else:
-                    reason = record.get("FT_Reviewer2_Reason", "")
-                # Extract exclusion code from reason string
-                code = reason.split(":")[0].strip() if ":" in reason else "NONE"
-                record["FT_Exclusion_Code"] = code
-            else:
-                record["FT_Final_Decision"] = "include"
-                record["FT_Exclusion_Code"] = "NONE"
+        resolve_fulltext_decision(record)
 
-    # Write fulltext_decisions.csv.
-    # Unsharded runs also emit the not_retrieved rows so the file accounts for
-    # every manifest record; sharded runs emit only their own shard, and the
-    # merge step restores the full set.
+    # Keep only the current manifest's records. Removed reports cannot retain
+    # a stale inclusion when a revised manifest is screened.
     out_rows = records
     if not ft_sharded:
-        screened_ids = {r.get("record_id") for r in records}
-        out_rows = records + [v for k, v in existing.items() if k not in screened_ids]
+        out_rows = records + unretrieved
     with open(output_csv, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=ft_fieldnames, extrasaction="ignore")
         writer.writeheader()
@@ -961,7 +952,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
 
     # Check if both reviewers are done
     final_decisions = [r.get("FT_Final_Decision", "").strip() for r in records]
-    resolved = sum(1 for d in final_decisions if d)
+    resolved = sum(1 for d in final_decisions if d in ("include", "exclude"))
 
     if resolved == total and total > 0:
         ft_included = sum(1 for d in final_decisions if d.lower() == "include")
@@ -975,6 +966,8 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         print(f"    --file {output_csv} \\")
         print(f"    --col-a FT_Reviewer1_Decision --col-b FT_Reviewer2_Decision \\")
         print(f"    --out {agreement_out}")
+    elif args.reviewer == 2:
+        print(f"Pending: {total - resolved} reports require a retry or documented adjudication.")
     elif args.reviewer == 1:
         print(f"\nNext: run with --reviewer 2 for dual review:")
         print(

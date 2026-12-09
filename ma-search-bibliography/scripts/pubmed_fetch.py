@@ -134,10 +134,13 @@ def fetch_pubmed_records(
     search = Entrez.read(handle)
     handle.close()
 
-    count = int(search.get("Count", 0))
+    if "Count" not in search:
+        raise SystemExit("PubMed response did not contain an ESearch count")
+    count = int(search["Count"])
     webenv = search.get("WebEnv")
     query_key = search.get("QueryKey")
 
+    unique_ids = set()
     for start in range(0, count, batch_size):
         handle = Entrez.efetch(
             db="pubmed",
@@ -151,7 +154,13 @@ def fetch_pubmed_records(
         records = Entrez.read(handle)
         handle.close()
         for article in records.get("PubmedArticle", []):
+            pmid = str(article.get("MedlineCitation", {}).get("PMID", "")).strip()
+            if not pmid or pmid in unique_ids:
+                raise SystemExit(f"PubMed returned a missing or repeated PMID at offset {start}")
+            unique_ids.add(pmid)
             yield article
+    if len(unique_ids) != count:
+        raise SystemExit(f"PubMed retrieval incomplete: expected {count}, received {len(unique_ids)} unique records")
 
 
 def main() -> None:
@@ -196,6 +205,8 @@ def main() -> None:
         f"date: {dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "")}Z",
         f"query: {args.query}",
         f"count: {count}",
+        f"total_available: {count}",
+        "complete: true",
         f"mindate: {args.mindate or ''}",
         f"maxdate: {args.maxdate or ''}",
         f"datetype: {args.datetype}",

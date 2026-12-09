@@ -42,7 +42,7 @@ progress: ## write projects/<name>/.progress/ snapshot (what agent hooks call)
 	bash tooling/hooks/pipeline-progress.sh $(P)
 
 check-stage: ## stage gate: make check-stage STAGE=03 [PROJECT=name]
-	@test -n "$(STAGE)" || { echo "usage: make check-stage STAGE=01..09 [PROJECT=name]"; exit 2; }
+	@test -n "$(STAGE)" || { echo "usage: make check-stage STAGE=01..10 [PROJECT=name]"; exit 2; }
 	bash tooling/hooks/check-stage.sh $(P) $(STAGE)
 
 lint-length: ## manuscript length linter: make lint-length PROJECT=name
@@ -59,5 +59,5 @@ keys: ## API keys: which are set (never values), template links and the cloud KE
 	uv run tooling/python/import_keys_csv.py status
 	uv run tooling/python/import_keys_csv.py where
 
-test: ## Python unit tests
-	cd tooling/python && uv run pytest -q tests
+test: ## Python unit tests and available R integration tests
+	cd tooling/python && uv run --locked pytest -q tests

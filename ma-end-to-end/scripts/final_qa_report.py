@@ -1,327 +1,302 @@
 #!/usr/bin/env python3
-"""Generate a final QA report and fail if critical items are missing."""
+"""Validate a project snapshot for submission and emit a QA report."""
 
 from __future__ import annotations
 
 import argparse
-import sys
-from pathlib import Path
-from typing import Dict, List, Tuple
-import datetime as dt
+import csv
+from datetime import date
 import json
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+for directory in (
+    "ma-search-bibliography/scripts", "ma-manuscript-quarto/scripts",
+    "ma-publication-quality/scripts", "ma-network-meta-analysis/scripts",
+):
+    sys.path.insert(0, str(REPO / directory))
+
+from claim_table_check import validate_claims
+from hash_artifacts import build, render_digest, review_digest, verification_issues
+from prisma_flow import build_prisma_summary
+from publication_readiness_score import check_author_statements, check_prisma_checklist, has_placeholder
+from search_audit import audit_issues
+from validate_nma_outputs import diagnostics_issues
+from validate_stage_transition import extraction_coverage, load_fulltext_decisions, load_manifest_ids
+
+REVIEW_AREAS = ("methods", "eligibility", "extraction", "certainty", "claims", "figures", "replay", "submission")
+ANALYSIS_TYPES = {"pairwise", "nma", "dta", "dta_nma", "diagnostic_accuracy", "pooled_proportion", "narrative"}
 
 
-def status_line(ok: bool, label: str) -> str:
-    return f"- {'PASS' if ok else 'FAIL'}: {label}"
+def read_json(path: Path) -> dict:
+    data = json.loads(path.read_text())
+    if not isinstance(data, dict):
+        raise ValueError(f"{path.name} must contain a JSON object")
+    return data
 
 
-def load_checklist_lines(path: Path) -> Tuple[List[str], List[str]]:
-    checked: List[str] = []
-    unchecked: List[str] = []
-    if not path.exists():
-        return checked, unchecked
-    for line in path.read_text().splitlines():
-        if line.strip().startswith("- [x]") or line.strip().startswith("- [X]"):
-            checked.append(line.strip())
-        elif line.strip().startswith("- [ ]"):
-            unchecked.append(line.strip())
-    return checked, unchecked
-
-
-def file_timestamp(path: Path) -> str:
-    if not path.exists():
-        return "missing"
-    ts = dt.datetime.utcfromtimestamp(path.stat().st_mtime)
-    return ts.isoformat() + "Z"
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate final QA report.")
-    parser.add_argument("--root", default=".", help="Project root")
-    parser.add_argument("--round", default="round-01", help="Search round")
-    parser.add_argument("--out", default="09_qa/final_qa_report.md", help="Output report path")
-    parser.add_argument("--out-json", default=None, help="Optional JSON report path")
-    parser.add_argument("--hashes", default="09_qa/artifact_hashes.json", help="Artifact hashes JSON")
-    args = parser.parse_args()
-
-    root = Path(args.root).resolve()
-    repo_root = Path(__file__).resolve().parents[2]
-
-    sys.path.append(str(repo_root / "ma-end-to-end" / "scripts"))
-    sys.path.append(str(repo_root / "ma-manuscript-quarto" / "scripts"))
-
-    import validate_pipeline  # type: ignore
-    import prisma_flow  # type: ignore
-
-    issues: List[str] = []
-    checks: List[str] = []
-
-    ok_checklists, checklist_issues = validate_pipeline.validate(root)
-    checks.append(status_line(ok_checklists, "All checklists completed"))
-    if not ok_checklists:
-        issues.extend(checklist_issues)
-
-    search_audit = root / "02_search" / args.round / "search_audit.json"
-    ok_audit = search_audit.exists()
-    checks.append(status_line(ok_audit, "Search audit present"))
-    if not ok_audit:
-        issues.append(f"Missing search audit: {search_audit}")
-
-    claim_audit = root / "09_qa" / "claim_audit.md"
-    crossref_report = root / "09_qa" / "crossref_report.md"
-    reporting_audit = root / "09_qa" / "reporting_checklist_audit.md"
-    claim_table = root / "09_qa" / "claim_table_check.md"
-    stage_transition = root / "09_qa" / "stage_transition_report.md"
-    checkpoint_log = root / "09_qa" / "checkpoint.log"
-    checkpoints_dir = root / "09_qa" / "checkpoints"
-    evidence_map = root / "07_manuscript" / "evidence_map.md"
-    result_claims = root / "07_manuscript" / "result_claims.csv"
-    result_paragraphs = root / "07_manuscript" / "result_paragraphs.md"
-    result_paragraphs_qmd = root / "07_manuscript" / "result_paragraphs.qmd"
-    result_summary_table = root / "07_manuscript" / "result_summary_table.md"
-    study_characteristics_md = root / "07_manuscript" / "study_characteristics.md"
-    study_characteristics_csv = root / "07_manuscript" / "study_characteristics.csv"
-    traceability_table = root / "07_manuscript" / "traceability_table.md"
-    methods_qmd = root / "07_manuscript" / "02_methods.qmd"
-    results_qmd = root / "07_manuscript" / "03_results.qmd"
-    results_consistency = root / "09_qa" / "results_consistency_report.md"
-    submission_checklist = root / "07_manuscript" / "submission_checklist.md"
-    ok_claim = claim_audit.exists()
-    ok_crossref = crossref_report.exists()
-    ok_reporting = reporting_audit.exists()
-    ok_claim_table = claim_table.exists()
-    ok_stage_transition = stage_transition.exists()
-    ok_checkpoint = checkpoint_log.exists() or (checkpoints_dir.exists() and any(checkpoints_dir.glob("*.tar.gz")))
-    ok_evidence_map = evidence_map.exists()
-    ok_result_claims = result_claims.exists()
-    ok_result_paragraphs = result_paragraphs.exists()
-    ok_result_paragraphs_qmd = result_paragraphs_qmd.exists()
-    ok_result_summary_table = result_summary_table.exists()
-    ok_study_characteristics_md = study_characteristics_md.exists()
-    ok_study_characteristics_csv = study_characteristics_csv.exists()
-    ok_traceability = traceability_table.exists()
-    ok_traceability_inserted = False
-    if methods_qmd.exists():
-        text = methods_qmd.read_text()
-        ok_traceability_inserted = "<!-- TRACEABILITY_TABLE_START -->" in text and "<!-- TRACEABILITY_TABLE_END -->" in text
-    ok_results_inserted = False
-    if results_qmd.exists():
-        text = results_qmd.read_text()
-        ok_results_inserted = "<!-- RESULT_PARAGRAPHS_START -->" in text and "<!-- RESULT_PARAGRAPHS_END -->" in text
-    ok_summary_inserted = False
-    if results_qmd.exists():
-        text = results_qmd.read_text()
-        ok_summary_inserted = "<!-- RESULT_SUMMARY_TABLE_START -->" in text and "<!-- RESULT_SUMMARY_TABLE_END -->" in text
-    ok_study_characteristics_inserted = False
-    if results_qmd.exists():
-        text = results_qmd.read_text()
-        ok_study_characteristics_inserted = "<!-- STUDY_CHARACTERISTICS_START -->" in text and "<!-- STUDY_CHARACTERISTICS_END -->" in text
-    hash_json = root / args.hashes
-    checks.append(status_line(ok_claim, "Claim audit present"))
-    checks.append(status_line(ok_crossref, "Cross-reference report present"))
-    checks.append(status_line(ok_reporting, "Reporting checklist audit present"))
-    checks.append(status_line(ok_claim_table, "Claim-to-table report present"))
-    checks.append(status_line(ok_stage_transition, "Stage transition report present"))
-    checks.append(status_line(ok_checkpoint, "Checkpoint log or archive present"))
-    checks.append(status_line(ok_evidence_map, "Manuscript evidence map present"))
-    checks.append(status_line(ok_result_claims, "Result claims table present"))
-    checks.append(status_line(ok_result_paragraphs, "Result paragraph stubs present"))
-    checks.append(status_line(ok_result_paragraphs_qmd, "Result paragraph QMD present"))
-    checks.append(status_line(ok_result_summary_table, "Result summary table present"))
-    checks.append(status_line(ok_study_characteristics_md, "Study characteristics table (md) present"))
-    checks.append(status_line(ok_study_characteristics_csv, "Study characteristics table (csv) present"))
-    checks.append(status_line(ok_traceability, "Traceability table present"))
-    checks.append(status_line(ok_traceability_inserted, "Traceability table inserted into Methods"))
-    checks.append(status_line(ok_results_inserted, "Result paragraphs inserted into Results"))
-    checks.append(status_line(ok_summary_inserted, "Result summary table inserted into Results"))
-    checks.append(status_line(ok_study_characteristics_inserted, "Study characteristics inserted into Results"))
-    checks.append(status_line(submission_checklist.exists(), "Submission checklist present"))
-    checks.append(status_line(results_consistency.exists(), "Results consistency report present"))
-    checks.append(status_line(hash_json.exists(), "Artifact hashes present"))
-    if not ok_claim:
-        issues.append(f"Missing claim audit: {claim_audit}")
-    if not ok_crossref:
-        issues.append(f"Missing crossref report: {crossref_report}")
-    if not ok_reporting:
-        issues.append(f"Missing reporting checklist audit: {reporting_audit}")
-    if not ok_claim_table:
-        issues.append(f"Missing claim-to-table report: {claim_table}")
-    if not ok_stage_transition:
-        issues.append(f"Missing stage transition report: {stage_transition}")
-    if not ok_checkpoint:
-        issues.append("Missing checkpoint log or archive in 09_qa/checkpoints")
-    if not ok_evidence_map:
-        issues.append(f"Missing manuscript evidence map: {evidence_map}")
-    if not ok_result_claims:
-        issues.append(f"Missing result claims table: {result_claims}")
-    if not ok_result_paragraphs:
-        issues.append(f"Missing result paragraph stubs: {result_paragraphs}")
-    if not ok_result_paragraphs_qmd:
-        issues.append(f"Missing result paragraph QMD: {result_paragraphs_qmd}")
-    if not ok_result_summary_table:
-        issues.append(f"Missing result summary table: {result_summary_table}")
-    if not ok_study_characteristics_md:
-        issues.append(f"Missing study characteristics table: {study_characteristics_md}")
-    if not ok_study_characteristics_csv:
-        issues.append(f"Missing study characteristics CSV: {study_characteristics_csv}")
-    if not ok_traceability:
-        issues.append(f"Missing traceability table: {traceability_table}")
-    if not ok_traceability_inserted:
-        issues.append(f"Traceability table not inserted into Methods: {methods_qmd}")
-    if not ok_results_inserted:
-        issues.append(f"Result paragraphs not inserted into Results: {results_qmd}")
-    if not ok_summary_inserted:
-        issues.append(f"Result summary table not inserted into Results: {results_qmd}")
-    if not ok_study_characteristics_inserted:
-        issues.append(f"Study characteristics not inserted into Results: {results_qmd}")
-    if not submission_checklist.exists():
-        issues.append(f"Missing submission checklist: {submission_checklist}")
-    if not results_consistency.exists():
-        issues.append(f"Missing results consistency report: {results_consistency}")
-    if not hash_json.exists():
-        issues.append(f"Missing artifact hashes: {hash_json}")
-
-    prisma_ok = True
-    prisma_error = ""
+def protocol_details(root: Path) -> tuple[dict, list[str]]:
     try:
-        prisma_flow.build_prisma_summary(
-            root=root,
-            round_name=args.round,
-            decisions_column="final_decision",
-            out_md=root / "07_manuscript" / "prisma_flow.md",
-            strict=True,
-        )
-    except SystemExit as exc:
-        prisma_ok = False
-        prisma_error = str(exc)
-        issues.append(f"PRISMA strict check failed: {prisma_error}")
+        protocol = yaml.safe_load((root / "01_protocol/pico.yaml").read_text())
+        if not isinstance(protocol, dict):
+            raise ValueError("PICO must contain a mapping")
+        registration = protocol.get("registration")
+        if not isinstance(registration, dict) or registration.get("status") not in {"registered", "not_registered"}:
+            raise ValueError("document prospective registration or a dated not_registered decision")
+        date.fromisoformat(str(registration.get("date", "")))
+        if registration["status"] == "registered" and not all(registration.get(key) for key in ("registry", "id")):
+            raise ValueError("registered protocol needs a registry and ID")
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        return {}, [f"Protocol: {exc}"]
 
-    checks.append(status_line(prisma_ok, "PRISMA counts complete (strict)"))
+    issues = []
+    for name in ("eligibility.md", "outcomes.md", "search-plan.md"):
+        path = root / "01_protocol" / name
+        if not path.is_file() or not path.read_text().strip():
+            issues.append(f"Missing protocol evidence: {name}")
+    return protocol, issues
 
-    manuscript_pdf = root / "07_manuscript" / "manuscript.pdf"
-    manuscript_html = root / "07_manuscript" / "manuscript.html"
-    ok_render = manuscript_pdf.exists() and manuscript_html.exists()
-    checks.append(status_line(ok_render, "Rendered manuscript outputs present"))
-    if not ok_render:
-        issues.append("Missing manuscript.pdf or manuscript.html")
 
-    report_path = root / args.out
-    report_path.parent.mkdir(parents=True, exist_ok=True)
+def check_searches(root: Path, protocol: dict, round_name: str) -> list[str]:
+    rounds = sorted(path for path in (root / "02_search").glob("round-*") if path.is_dir() and any(path.iterdir()))
+    if not rounds:
+        return ["No executed search rounds"]
+    if round_name != "all" and (len(rounds) != 1 or rounds[0].name != round_name):
+        return ["Submission requires all executed search rounds"]
+    issues, all_sources = [], set()
+    registration_date = str(protocol.get("registration", {}).get("date", ""))
+    for path in rounds:
+        round_issues = audit_issues(path)
+        issues.extend(round_issues)
+        if round_issues:
+            continue
+        audit = read_json(path / "search_audit.json")
+        sources = set(audit["selected_sources"])
+        all_sources.update(sources)
+        for entry in audit["databases"]:
+            if entry["database"] not in sources:
+                continue
+            try:
+                run_date = date.fromisoformat(entry["params"]["date"][:10])
+            except ValueError:
+                issues.append(f"{path.name}: invalid search date for {entry['database']}")
+                continue
+            if registration_date and run_date < date.fromisoformat(registration_date):
+                issues.append(f"{path.name}: {entry['database']} search predates the protocol decision")
+    return issues + [f"Missing completed search in {db}" for db in sorted({"pubmed", "scopus"} - all_sources)]
 
-    checklist_details: Dict[str, Dict[str, List[str]]] = {}
-    for rel in validate_pipeline.CHECKLISTS:
-        path = root / rel
-        checked, unchecked = load_checklist_lines(path)
-        checklist_details[rel] = {"checked": checked, "unchecked": unchecked}
 
-    timestamps = {
-        "dedupe_bib": file_timestamp(root / "02_search" / args.round / "dedupe.bib"),
-        "db_counts_csv": file_timestamp(root / "02_search" / args.round / "db_counts.csv"),
-        "search_audit": file_timestamp(root / "02_search" / args.round / "search_audit.json"),
-        "prisma_flow_svg": file_timestamp(root / "07_manuscript" / "prisma_flow.svg"),
-        "manuscript_pdf": file_timestamp(root / "07_manuscript" / "manuscript.pdf"),
-        "manuscript_html": file_timestamp(root / "07_manuscript" / "manuscript.html"),
-        "grade_summary_csv": file_timestamp(root / "08_reviews" / "grade_summary.csv"),
-        "agreement_md": file_timestamp(root / "03_screening" / args.round / "agreement.md"),
-        "claim_audit": file_timestamp(claim_audit),
-        "crossref_report": file_timestamp(crossref_report),
-        "reporting_checklist_audit": file_timestamp(reporting_audit),
-        "claim_table_check": file_timestamp(claim_table),
-        "stage_transition_report": file_timestamp(stage_transition),
-        "checkpoint_log": file_timestamp(checkpoint_log),
-        "evidence_map": file_timestamp(evidence_map),
-        "result_claims": file_timestamp(result_claims),
-        "result_paragraphs": file_timestamp(result_paragraphs),
-        "result_paragraphs_qmd": file_timestamp(result_paragraphs_qmd),
-        "result_summary_table": file_timestamp(result_summary_table),
-        "study_characteristics_md": file_timestamp(study_characteristics_md),
-        "study_characteristics_csv": file_timestamp(study_characteristics_csv),
-        "traceability_table": file_timestamp(traceability_table),
-        "results_qmd": file_timestamp(results_qmd),
-        "results_consistency_report": file_timestamp(results_consistency),
-        "submission_checklist": file_timestamp(submission_checklist),
-        "artifact_hashes": file_timestamp(hash_json),
-    }
+def check_fulltext(root: Path) -> list[str]:
+    dispositions, issues = load_fulltext_decisions(root / "04_fulltext/fulltext_decisions.csv")
+    manifest_ids, manifest_issue = load_manifest_ids(root / "04_fulltext/manifest.csv")
+    if manifest_issue or dispositions.keys() != manifest_ids:
+        issues.append(f"Full-text manifest does not reconcile with decisions ({manifest_issue or 'ID mismatch'})")
+    included = {rid for rid, decision in dispositions.items() if decision == "include"}
+    if not included:
+        issues.append("No studies included in the review")
+    return issues + extraction_coverage(root, included)[1]
 
-    hashes_path = root / args.hashes
-    hashes = {}
-    if hashes_path.exists():
+
+def check_grade(root: Path) -> list[str]:
+    path = root / "08_reviews/grade_summary.csv"
+    if not path.is_file():
+        return ["Missing certainty assessment"]
+    with path.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    if not rows:
+        return ["Certainty assessment is empty"]
+    issues = []
+    for i, row in enumerate(rows, 2):
+        outcome = row.get("outcome") or row.get("outcome_name") or row.get("outcome_id") or ""
+        certainty = row.get("certainty") or row.get("quality_rating") or ""
+        reason = row.get("reasons") or row.get("explanation") or row.get("notes") or ""
+        ratings = {"high", "moderate", "low", "very low"}
+        if (not outcome.strip() or has_placeholder(outcome)
+                or certainty.strip().casefold().replace("_", " ") not in ratings
+                or not reason.strip() or has_placeholder(reason)):
+            issues.append(f"GRADE row {i}: outcome, certainty, and justification required")
+    return issues
+
+
+def analysis_type(protocol: dict) -> str:
+    value = protocol.get("analysis_type")
+    value = value.get("confirmed") if isinstance(value, dict) else value
+    return value if isinstance(value, str) else ""
+
+
+def check_analysis(root: Path, protocol: dict) -> list[str]:
+    analysis = root / "06_analysis"
+    kind = analysis_type(protocol)
+    if kind not in ANALYSIS_TYPES:
+        return ["Confirm the protocol analysis type before submission"]
+    issues = []
+    if kind == "narrative":
+        return issues
+    try:
+        lock = read_json(analysis / "renv.lock")
+        if not lock["R"]["Version"] or not lock["Packages"]:
+            raise ValueError("R version and package versions are required")
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        issues.append(f"Analysis environment lock: {exc}")
+    if not any(path.stat().st_size for path in (analysis / "tables").glob("*.csv")):
+        issues.append("No statistical result tables")
+    estimand = protocol.get("estimand")
+    if not isinstance(estimand, dict) or not (estimand.get("summary_measure") or estimand.get("effect_measure")):
+        issues.append("Prespecify the effect measure in the protocol estimand")
+    tables = analysis / "tables"
+    diagnostics = set(tables.glob("bayes_diagnostics_*.csv"))
+    diagnostics.update(tables / f"bayes_diagnostics_{fit.stem.removeprefix('bayes_fit_')}.csv"
+                       for fit in analysis.glob("bayes_fit_*.rds"))
+    if kind == "dta_nma" or protocol.get("analysis_model") == "bayesian" or any(analysis.glob("bayes_summary_*.txt")):
+        if not diagnostics:
+            issues.append("Bayesian analysis is missing fitted-model diagnostics")
+    for path in sorted(diagnostics):
+        issues.extend(diagnostics_issues(path))
+    scenarios = protocol.get("sensitivity_scenarios")
+    if not isinstance(scenarios, dict) or not scenarios:
+        issues.append("Record the prespecified sensitivity scenarios and their relative result paths in sensitivity_scenarios")
+    else:
+        for scenario, output in scenarios.items():
+            if not isinstance(output, str) or not output.strip():
+                issues.append(f"Missing result path for sensitivity scenario {scenario}")
+                continue
+            file = (analysis / output).resolve()
+            if not file.is_relative_to(analysis.resolve()) or not file.is_file() or file.stat().st_size == 0:
+                issues.append(f"Missing sensitivity result for {scenario}: {output}")
+    return issues
+
+
+def rendered_manuscript(root: Path, fmt: str) -> bool:
+    for relative in (f"_manuscript/index.{fmt}", f"index.{fmt}", f"manuscript.{fmt}"):
+        path = root / "07_manuscript" / relative
+        if not path.is_file() or not path.stat().st_size:
+            continue
+        if fmt == "docx":
+            try:
+                with zipfile.ZipFile(path) as archive:
+                    if "word/document.xml" in archive.namelist():
+                        return True
+            except zipfile.BadZipFile:
+                continue
+        else:
+            with path.open("rb") as handle:
+                prefix = handle.read(2048).lstrip().lower()
+            if (fmt == "pdf" and prefix.startswith(b"%pdf-")) or (fmt == "html" and b"<html" in prefix):
+                return True
+    return False
+
+
+def check_review(root: Path) -> tuple[dict, list[str]]:
+    try:
+        review = read_json(root / "09_qa/submission_review.json")
+        current = review_digest(build(root))
+    except (OSError, ValueError) as exc:
+        return {}, [f"Submission review: {exc}"]
+    issues = []
+    if review.get("reviewed_inputs_sha256") != current:
+        issues.append(f"Submission reviews do not cover the current snapshot ({current})")
+    if not re.fullmatch(r"[0-9a-f]{40}", str(review.get("pipeline_commit", ""))):
+        issues.append("Record the full pipeline commit used to build the submission")
+    checks = review.get("reviews", {})
+    for area in REVIEW_AREAS:
+        item = checks.get(area, {}) if isinstance(checks, dict) else {}
+        if not isinstance(item, dict) or item.get("verdict") != "pass":
+            issues.append(f"Missing passing {area} review")
+            continue
+        if not all(isinstance(item.get(key), str) and item[key].strip() and not has_placeholder(item[key])
+                   for key in ("reviewer", "evidence")):
+            issues.append(f"{area}: reviewer name and evidence are required")
         try:
-            hashes = json.loads(hashes_path.read_text())
-        except Exception:
-            hashes = {}
+            date.fromisoformat(str(item.get("date", "")))
+        except ValueError:
+            issues.append(f"{area}: dated review is required")
+    journal = review.get("journal")
+    if not isinstance(journal, str) or not journal.strip() or has_placeholder(journal):
+        issues.append("Target journal is required")
+    return review, issues
 
-    lines = [
-        "# Final QA Report",
-        "",
-        "## Summary",
-        *checks,
-        "",
-        "## Issues",
-    ]
 
+def evaluate(root: Path, round_name: str, manifest: Path) -> dict[str, list[str]]:
+    checks = {}
+    meta_path = root / ".ma_meta.json"
+    try:
+        meta = read_json(meta_path) if meta_path.exists() else {}
+        checks["Publication mode"] = [] if meta.get("quality_mode", "strict") == "strict" else ["Project must be in strict mode"]
+    except (OSError, ValueError) as exc:
+        checks["Publication mode"] = [f"Invalid project metadata: {exc}"]
+    protocol, checks["Protocol"] = protocol_details(root)
+    checks["Search evidence"] = check_searches(root, protocol, round_name)
+    checks["Full-text decisions"] = check_fulltext(root)
+    try:
+        build_prisma_summary(root, None, "final_decision", None, strict=True)
+        checks["PRISMA flow"] = []
+    except SystemExit as exc:
+        checks["PRISMA flow"] = [str(exc)]
+    checks["Certainty assessment"] = check_grade(root)
+    checks["Analysis and sensitivity evidence"] = check_analysis(root, protocol)
+    checks["PRISMA 2020 checklist"] = check_prisma_checklist(root, "pairwise")[2]
+    if analysis_type(protocol) == "nma":
+        checks["PRISMA-NMA checklist"] = check_prisma_checklist(root, "nma")[2]
+    checks["Author statements"] = check_author_statements(root)[2]
+    manuscript = root / "07_manuscript"
+    if analysis_type(protocol) != "narrative" or (manuscript / "result_claims.csv").exists():
+        checks["Claim-to-source consistency"] = validate_claims(
+            manuscript / "03_results.qmd", root / "06_analysis/tables", manuscript / "result_claims.csv"
+        )
+    checks["Artifact manifest"] = verification_issues(root, manifest)
+    review, checks["Dated review and replay evidence"] = check_review(root)
+    formats = review.get("formats")
+    if not isinstance(formats, list) or not formats or any(fmt not in ("pdf", "docx", "html") for fmt in formats):
+        checks["Journal renders"] = ["Declare the required journal formats (pdf, docx, html) in the submission review"]
+    else:
+        checks["Journal renders"] = [f"Missing or invalid {fmt} render" for fmt in formats if not rendered_manuscript(root, fmt)]
+        try:
+            receipt = read_json(root / "09_qa/render_validation.json")
+            if (receipt.get("sha256") != render_digest(build(root))
+                    or not isinstance(receipt.get("formats"), list)
+                    or not all(fmt in receipt["formats"] for fmt in formats)
+                    or not receipt.get("quarto")):
+                checks["Journal renders"].append("Render validation does not cover current sources and journal formats")
+        except (OSError, ValueError) as exc:
+            checks["Journal renders"].append(f"Render validation: {exc}")
+    return checks
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", default=".", help="Project root")
+    parser.add_argument("--round", default="all", help="Check all executed rounds (default), or name the only round")
+    parser.add_argument("--out", default="09_qa/final_qa_report.md", help="Output report path")
+    parser.add_argument("--out-json", help="Machine-readable output report path")
+    parser.add_argument("--hashes", default="09_qa/artifact_hashes.json", help="Artifact manifest path")
+    args = parser.parse_args()
+    root = Path(args.root).resolve()
+    if not root.is_dir():
+        parser.error(f"Missing project: {root}")
+    checks = evaluate(root, args.round, root / args.hashes)
+    issues = [issue for check in checks.values() for issue in check]
+    lines = ["# Submission QA report", "", f"Status: {'BLOCKED' if issues else 'PASS'}", ""]
+    for name, results in checks.items():
+        lines.append(f"- {'FAIL' if results else 'PASS'} · {name}")
+        lines.extend(f"  - {issue}" for issue in results)
+    output = root / args.out
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(lines) + "\n")
+    if args.out_json:
+        output_json = root / args.out_json
+        output_json.parent.mkdir(parents=True, exist_ok=True)
+        output_json.write_text(json.dumps({"passed": not issues, "checks": checks, "issues": issues}, indent=2) + "\n")
+    print(f"{'BLOCKED' if issues else 'PASS'} · {output}")
     if issues:
         for issue in issues:
-            lines.append(f"- {issue}")
-    else:
-        lines.append("- None")
-
-    lines.extend(
-        [
-            "",
-            "## Checklist Details",
-        ]
-    )
-    for rel, detail in checklist_details.items():
-        lines.append("")
-        lines.append(f"### {rel}")
-        if detail["unchecked"]:
-            lines.append("Unchecked items:")
-            for item in detail["unchecked"]:
-                lines.append(f"- {item}")
-        else:
-            lines.append("Unchecked items: none")
-
-    lines.extend(
-        [
-            "",
-            "## Key File Timestamps (UTC)",
-            "",
-            "| Artifact | Timestamp |",
-            "| --- | --- |",
-        ]
-    )
-    for key, value in timestamps.items():
-        lines.append(f"| {key} | {value} |")
-
-    lines.extend(
-        [
-            "",
-            "## Artifact Hashes",
-        ]
-    )
-    if hashes:
-        lines.append("See JSON output for full hashes.")
-    else:
-        lines.append("- Missing or unreadable artifact hashes JSON.")
-
-    report_path.write_text("\n".join(lines) + "\n")
-
-    if args.out_json:
-        json_path = root / args.out_json
-        json_path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "summary": checks,
-            "issues": issues,
-            "checklists": checklist_details,
-            "timestamps": timestamps,
-            "artifact_hashes": hashes,
-        }
-        json_path.write_text(json.dumps(payload, indent=2) + "\n")
-
-    if issues:
-        raise SystemExit(2)
+            print(f"  - {issue}")
+    return 2 if issues else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

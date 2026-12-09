@@ -74,7 +74,14 @@ uv run ../../ma-network-meta-analysis/scripts/validate_nma_outputs.py --root ../
 Set `NMA_FIG_STYLE <- "bmj"` (default `"lancet"`) in `nma_01_setup.R` to match the target journal.
 See [nmakit README](ma-network-meta-analysis/assets/nmakit/README.md).
 
-## 4. Example Project
+## 4. Validate a submission
+
+Run `make check-stage STAGE=10 PROJECT=<name>` after the journal-format render,
+review and artifact inventory have been recorded. Follow the
+[submission gate procedure](ma-end-to-end/SKILL.md#submission-gate) to resolve
+each block in `09_qa/final_qa_report.md`.
+
+## 5. Example Project
 
 See `projects/ici-breast-cancer/` for a complete (99%) meta-analysis you can use as a template.
 

@@ -91,6 +91,10 @@ open ma-submission-prep/references/clinical-implications-guide.md
 
 **Action**: Execute Stage 10 Pre-Submission workflow
 
+Run `make check-stage STAGE=10 PROJECT=<name>` on the sealed submission
+snapshot. The [submission gate procedure](../ma-end-to-end/SKILL.md#submission-gate)
+describes the evidence and review records required for a passing result.
+
 **Step 1**: Start with Quickcard (5 seconds)
 ```bash
 open ma-submission-prep/assets/quickcards/stage10-quickcard.md
