@@ -23,6 +23,19 @@ def agrees(reported: str, actual: str) -> bool:
         return source.quantize(Decimal(1).scaleb(value.as_tuple().exponent)) == value
 
 
+def double_rounding_risk(reported: str, actual: str) -> bool:
+    """True when the source cell is itself rounded to one digit more and ends in 5 (#122).
+
+    Rounding such a cell again (1.065 -> 1.07) can differ from rounding the exact estimate once
+    (1.0645 -> 1.06), so the prose cannot be verified from that cell.
+    """
+    value, source = Decimal(reported), Decimal(actual)
+    if not value.is_finite() or not source.is_finite():
+        return False
+    extra = -source.as_tuple().exponent - (-value.as_tuple().exponent)
+    return extra == 1 and source.as_tuple().digits[-1] == 5
+
+
 def validate_claims(results_path: Path, tables_dir: Path, claims_path: Path) -> list[str]:
     if not claims_path.is_file() or not results_path.is_file() or not tables_dir.is_dir():
         return ["Missing Results, analysis tables, or structured result_claims.csv"]
@@ -82,8 +95,19 @@ def validate_claims(results_path: Path, tables_dir: Path, claims_path: Path) -> 
             values = [row["effect_estimate"].strip(), *interval]
             if len(interval) != 2 or not all(NUMBER_RE.fullmatch(value) for value in values):
                 raise ValueError("claim must specify a numeric estimate and two interval bounds")
-            if not all(agrees(value, matching[0][columns[key]]) for key, value in zip(("estimate", "lower", "upper"), values)):
-                raise ValueError("claim estimate or interval differs from the specified source row")
+            fields = list(zip(("estimate", "lower", "upper"), values))
+            mismatched = [f"{key} {value} vs {matching[0][columns[key]]}" for key, value in fields
+                          if not agrees(value, matching[0][columns[key]])]
+            if mismatched:
+                raise ValueError("claim estimate or interval differs from the specified source row ("
+                                 + "; ".join(mismatched) + "): round once from the exact estimate")
+            risky = [f"{key} {matching[0][columns[key]]}" for key, value in fields
+                     if double_rounding_risk(value, matching[0][columns[key]])]
+            if risky:
+                raise ValueError("source cell is already rounded and ends in 5 (" + "; ".join(risky)
+                                 + "), so rounding it again can misreport the estimate (double rounding): "
+                                 "point source_columns at the unrounded estimate saved from the fit "
+                                 "(at least two more decimals than the prose)")
             if not Decimal(values[1]) <= Decimal(values[0]) <= Decimal(values[2]):
                 raise ValueError("claim interval does not contain the estimate")
             # Locate estimate before the ordered interval in the anchored prose.

@@ -558,15 +558,15 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
   --fix --out-md /tmp/lint_report.md
 ```
 
-**Checks** (17 rules, L001-L017):
+**Checks** (19 rules, L001-L019):
 
 | Severity | Rules                                                                                                                                           |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| error    | L001 underscore in labels, L002 uppercase labels, L011 missing YAML, L012 missing bib, L013 missing include, L017 Typst tables cannot break                                   |
+| error    | L001 underscore in labels, L002 uppercase labels, L011 missing YAML, L012 missing bib, L013 missing include, L017 Typst tables cannot break, L018 table caption detached from its table, L019 figure + caption taller than the page |
 | warning  | L003 figure no label, L004 table no label, L005 footnote numbers, L006 \\newpage, L007 bare URL, L010 skipped heading, L014 missing figure file, L016 list without a blank line before it |
 | style    | L008 trailing whitespace, L009 no blank before heading, L015 double blank lines                                                                 |
 
-**Auto-fixable**: L006, L008, L009, L015, L016, L017. Exit codes: 0 clean, 1 warnings, 2 errors.
+**Auto-fixable**: L006, L008, L009, L015, L016, L017, L018. Exit codes: 0 clean, 1 warnings, 2 errors. `build_manuscript.sh` writes the report to `09_qa/qmd_lint.md` and fails the build on L018 or L019, because both break the PDF without failing the render. L019 assumes a 9 × 6.5 in text block; pass `--text-height` / `--text-width` for other page setups.
 
 ### Rendering pitfalls (all formats)
 
@@ -581,6 +581,21 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
       #show table: set par(justify: false)
   ```
 
+- **A table caption goes directly after its table, before the footnote paragraph.** Pandoc attaches `: Caption {#tbl-x}` only when it touches the table (blank lines allowed). Written after the footnote, it becomes a plain paragraph: `#tbl-x` is never defined and every `@tbl-x` renders as **`?@tbl-x`**, with no render error. Right:
+
+  ```markdown
+  | Trial | N |
+  |-------|---|
+  | A     | 1 |
+
+  : Trial characteristics {#tbl-trialchars}
+
+  FL = follicular lymphoma.
+  ```
+
+  Lint **L018** finds and `--fix` moves a detached caption. After every render, `scripts/rendered_crossrefs.py` reads the PDF/HTML/DOCX for literal `?@fig-` / `?@tbl-` / `?@sec-`, and both `build_manuscript.sh --render` and the Stage 10 gate fail on any.
+- **A figure and its whole caption must fit on one page.** A 9.4 in forest plot plus a ten-line caption is taller than a 9 in text block, so the caption tail is silently cut. Lint **L019** estimates figure height (from `height=`/`width=` or the image's aspect ratio) plus caption lines; scale with `height=6.8in` or shorten the caption. Then check the rendered page (figure review item 10).
+- **Numbers in prose: round once, from the exact estimate.** Copy an estimate from the saved fit or an unrounded table column, never from a rounded league-table or figure cell: 1.0645 saved as 1.065 re-rounds to 1.07, while the exact value gives 1.06. The claim check (`claim_table_check.py`, Stage 10) fails when `source_columns` points at a cell already rounded to one more decimal that ends in 5, and names each mismatched value.
 - **Audit every rendered PDF, loop until it passes.** `build_manuscript.sh --render` runs `ma-publication-quality/scripts/pdf_layout_audit.py` on the PDF (overprinted glyphs, text off the page or below the page number, over-wide tables) and writes red-boxed rasters of flagged pages plus `contact_sheet.png` to `09_qa/pdf_layout/`. On FAIL: open the flagged page images, fix the source (table breakable rule, split or landscape a wide table, shorten cells), re-render, re-run, until PASS. Then look at the contact sheet yourself for anything a glyph check cannot see.
 - **Typst output justifies text by default**, which spreads words apart in narrow table cells. Add to the `typst:` format block:
 

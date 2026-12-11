@@ -132,6 +132,30 @@ def test_prisma_counts_reports_and_studies_separately(evidence):
     assert "- Studies included: 1" in text
 
 
+def test_prisma_accepts_declared_other_source_reports(evidence):
+    """#120: a hand-searched report enters at full text; declared, it reconciles instead of failing."""
+    decisions = evidence / "04_fulltext/fulltext_decisions.csv"
+    decisions.write_text(decisions.read_text() + "r5,include,NONE\n")
+    manifest = evidence / "04_fulltext/manifest.csv"
+    manifest.write_text(manifest.read_text() + "r5,e.pdf\n")
+    extraction = evidence / "05_extraction/extraction.csv"
+    extraction.write_text(extraction.read_text() + "r5,s2\n")
+    flow = evidence / "flow.md"
+    result = subprocess.run([sys.executable, str(MANUSCRIPT / "prisma_flow.py"), "--strict", "--root", str(evidence),
+                             "--out", str(flow)], capture_output=True, text=True)
+    assert result.returncode != 0 and "in fulltext_decisions.csv only: r5" in result.stdout + result.stderr
+    put(evidence, "04_fulltext/other_sources.csv", "record_id,source\nr5,Reference list of a previous NMA\n")
+    cli(MANUSCRIPT / "prisma_flow.py", "--strict", "--root", evidence, "--out", flow)
+    text = flow.read_text()
+    assert "- Reports from other sources (hand-search, citations...): 1" in text
+    assert "- Reference list of a previous NMA: 1" in text
+    assert "- Studies included: 2" in text
+    put(evidence, "04_fulltext/other_sources.csv", "record_id,source\nr5,Hand search\nr1,Hand search\n")
+    result = subprocess.run([sys.executable, str(MANUSCRIPT / "prisma_flow.py"), "--strict", "--root", str(evidence),
+                             "--out", str(flow)], capture_output=True, text=True)
+    assert result.returncode != 0 and "Also found by the database search" in result.stdout + result.stderr
+
+
 def test_legacy_provider_error_requires_adjudication(evidence):
     put(evidence, "04_fulltext/fulltext_decisions.csv",
         "record_id,FT_Final_Decision,FT_Reviewer1_Decision,FT_Reviewer1_Reason\n"

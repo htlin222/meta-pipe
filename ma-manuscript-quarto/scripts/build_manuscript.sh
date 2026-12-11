@@ -101,6 +101,23 @@ echo ""
 
 ERRORS=0
 
+# Every Python step runs in the locked tooling environment. If uv.lock no longer matches
+# tooling/python/pyproject.toml (a local `uv add`, another uv version), `uv run --locked` fails
+# before the script even starts, which used to look like a failed check (#121). Check once, say
+# exactly what is out of step, and fall back to --frozen: the same pinned versions from uv.lock,
+# without re-resolving, so the build and a direct run agree.
+UV_LOCK="--locked"
+set +e
+lock_check=$(uv lock --check --project "$REPO_ROOT/tooling/python" 2>&1)
+lock_rc=$?
+set -e
+if [ "$lock_rc" -ne 0 ]; then
+  warn "tooling/python/uv.lock is out of step with pyproject.toml; running steps with --frozen (versions from uv.lock)"
+  echo "$lock_check" | grep -v UV_NATIVE_TLS | sed 's/^/    /' | tail -5
+  echo "    Fix: cd tooling/python && uv lock   (or: git checkout tooling/python/uv.lock pyproject.toml)"
+  UV_LOCK="--frozen"
+fi
+
 # -------------------------------------------------------------------
 # 1. Sync figures/tables from 06_analysis
 # -------------------------------------------------------------------
@@ -148,7 +165,7 @@ ok "Synced $fig_count figures, $tbl_count table files"
 # Methods/Results paragraphs written by the analysis scripts -> _generated/*.md includes
 # (always run: the scaffold's .qmd files include _generated/*, so they must exist before render)
 set +e
-snip_out=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked python ma-manuscript-quarto/scripts/collect_snippets.py \
+snip_out=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python ma-manuscript-quarto/scripts/collect_snippets.py \
   --project "$PROJECT_NAME" 2>&1 | grep -v UV_NATIVE_TLS)
 set -e
 echo "$snip_out" | sed 's/^/  /'
@@ -272,12 +289,15 @@ LEN_SCRIPT="$REPO_ROOT/ma-manuscript-quarto/scripts/length_lint.py"
 LEN_BENCH="${LENGTH_BENCHMARK:-$REPO_ROOT/ma-manuscript-quarto/references/length-benchmarks/bmj_nma.json}"
 if [ -f "$LEN_SCRIPT" ] && [ -f "$LEN_BENCH" ]; then
   set +e
-  len_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked "$LEN_SCRIPT" --dir "$MS_DIR" --benchmark "$LEN_BENCH" 2>&1)
+  len_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK "$LEN_SCRIPT" --dir "$MS_DIR" --benchmark "$LEN_BENCH" 2>&1)
   len_rc=$?
   set -e
   echo "$len_output" | grep -v UV_NATIVE_TLS
   if [ "$len_rc" -eq 0 ]; then
     ok "Lengths: within the published range (check any WARN rows)"
+  elif [ "$len_rc" -ne 1 ]; then
+    fail "Lengths: length_lint.py could not run (exit $len_rc); see the message above. This is not a length result"
+    ERRORS=$((ERRORS+1))
   else
     fail "Lengths: a section or the main text is outside the published range by more than 10%"
     ERRORS=$((ERRORS+1))
@@ -294,14 +314,15 @@ info "Step 5: QMD lint check"
 
 LINT_SCRIPT="$REPO_ROOT/ma-manuscript-quarto/scripts/lint_qmd.py"
 if [ -f "$LINT_SCRIPT" ]; then
-  lint_flags="--dir $MS_DIR"
+  lint_report="$PROJECT_ROOT/09_qa/qmd_lint.md"
+  lint_flags="--dir $MS_DIR --out-md $lint_report"
   if $DO_FIX; then
     lint_flags="$lint_flags --fix"
     info "Auto-fixing lint issues..."
   fi
   # Run lint, capture output and exit code
   set +e
-  lint_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked "$LINT_SCRIPT" $lint_flags 2>&1)
+  lint_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK "$LINT_SCRIPT" $lint_flags 2>&1)
   lint_rc=$?
   set -e
 
@@ -312,6 +333,13 @@ if [ -f "$LINT_SCRIPT" ]; then
     warn "Lint: warnings found (non-blocking)"
   else
     warn "Lint: errors found (check for include-file false positives)"
+  fi
+  # These two rules break the PDF without failing the render, so they block the build:
+  # L018 detached table caption (@tbl- renders as ?@tbl-), L019 figure + caption taller than the page.
+  if [ -f "$lint_report" ] && grep -E '^\| [0-9]+ \| L01[89] \|' "$lint_report" >/dev/null; then
+    fail "Lint: L018/L019 found (see $lint_report). Run with --fix for L018; scale the figure or shorten the caption for L019"
+    grep -E '^\| [0-9]+ \| L01[89] \|' "$lint_report" | head -10
+    ERRORS=$((ERRORS+1))
   fi
 else
   warn "lint_qmd.py not found at $LINT_SCRIPT, skipping"
@@ -343,7 +371,7 @@ if [ -f "$MS_DIR/references.bib" ] && [ "$bib_count" -gt 0 ]; then
     fi
 
     set +e
-    doi_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked "$DOI_SCRIPT" $doi_flags 2>&1)
+    doi_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK "$DOI_SCRIPT" $doi_flags 2>&1)
     doi_rc=$?
     set -e
 
@@ -429,7 +457,7 @@ if $DO_RENDER; then
     render_rc=$?
     set -e
 
-    if [ "$render_rc" -ne 0 ] || grep -Eqi 'Could not fetch resource|Could not load include|Could not find (image|resource)|citation .*not found|unresolved (cite|cross)' <<< "$render_output"; then
+    if [ "$render_rc" -ne 0 ] || grep -Eqi 'Could not fetch resource|Could not load include|Could not find (image|resource)|citation .*not found|unresolved (cite|cross)|Unable to resolve crossref' <<< "$render_output"; then
       fail "Render $fmt failed or emitted missing resource warnings"
       echo "$render_output" | tail -15
       ERRORS=$((ERRORS+1))
@@ -442,6 +470,25 @@ if $DO_RENDER; then
       ok "Rendered $fmt"
     fi
 
+    # Unresolved cross-references: a label Pandoc never attached (e.g. a table caption line placed
+    # after the footnote paragraph) renders as literal "?@tbl-x" without failing the render (#118).
+    out_file="$MS_DIR/_manuscript/index.$fmt"
+    [ -s "$out_file" ] || out_file="$MS_DIR/index.$fmt"
+    if [ -s "$out_file" ]; then
+      set +e
+      xref_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
+        ma-manuscript-quarto/scripts/rendered_crossrefs.py "$out_file" 2>&1)
+      xref_rc=$?
+      set -e
+      if [ "$xref_rc" -eq 0 ]; then
+        ok "No unresolved cross-references in $fmt"
+      else
+        fail "Unresolved cross-references in $fmt"
+        echo "$xref_output"
+        ERRORS=$((ERRORS+1))
+      fi
+    fi
+
     # PDF layout audit: a render that "succeeds" can still overprint long tables at the page
     # foot or push text off the page. Flagged pages are rasterised into 09_qa/pdf_layout/.
     if [ "$fmt" = "pdf" ]; then
@@ -449,7 +496,7 @@ if $DO_RENDER; then
       [ -s "$pdf_file" ] || pdf_file="$MS_DIR/index.pdf"
       if [ -s "$pdf_file" ]; then
         set +e
-        audit_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked \
+        audit_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
           ma-publication-quality/scripts/pdf_layout_audit.py --pdf "$pdf_file" \
           --png-dir "$PROJECT_ROOT/09_qa/pdf_layout" --json "$PROJECT_ROOT/09_qa/pdf_layout_audit.json" 2>&1)
         audit_rc=$?
@@ -499,9 +546,9 @@ echo "  bash ma-manuscript-quarto/scripts/build_manuscript.sh --project $PROJECT
 echo ""
 
 if [ "$ERRORS" -eq 0 ] && [ "$DO_RENDER" = true ]; then
-  render_digest=$(uv run --project "$REPO_ROOT/tooling/python" --locked \
+  render_digest=$(uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
     "$REPO_ROOT/ma-end-to-end/scripts/hash_artifacts.py" --root "$PROJECT_ROOT" --render-digest)
-  uv run --project "$REPO_ROOT/tooling/python" --locked python - \
+  uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python - \
     "$PROJECT_ROOT/09_qa/render_validation.json" "$render_digest" "$FORMATS" "$(quarto --version)" <<'RENDER_RECORD'
 import json
 import sys
