@@ -490,17 +490,43 @@ def _env_lookup(env_path: Path, name: str) -> str:
     return ""
 
 
+def key_states(env_path: Path, names: list[str]) -> dict[str, str]:
+    """Name -> status ("set", "1Password reference", "set in the environment" or "empty"). Never values."""
+    states = {}
+    for name in names:
+        kind = _env_value_kind(_env_lookup(env_path, name))
+        if kind == "empty" and os.environ.get(name):
+            kind = "set in the environment"
+        states[name] = kind
+    return states
+
+
+MISSING_KEYS_HELP = """\
+Missing required key(s): {names} (checked {env} and the process environment).
+This session cannot see them. A .env written in another session or container does not
+travel with it: a delegated agent in the SAME checkout reads <repo>/.env, but a separate
+cloud session or worktree starts without it. Fix it here, then rerun:
+  uv run tooling/python/import_keys_csv.py prompt     # the KEY UPLOAD message to send with the key sheet
+  uv run tooling/python/import_keys_csv.py import     # after the user uploads the filled key sheet
+Or start this session with the keys injected (op run --env-file=.env -- <agent>)."""
+
+
 def cmd_status(args: argparse.Namespace) -> int:
     env_path = Path(args.env) if args.env else REPO_ROOT / ".env"
     specs = read_specs()
-    width = max(len(s.name) for s in specs)
+    names = [s.name for s in specs]
+    required = [n.strip() for n in (args.require or "").split(",") if n.strip()]
+    names += [n for n in required if n not in names]
+    states = key_states(env_path, names)
+    width = max(len(n) for n in names)
     print(f".env: {env_path}" + ("" if env_path.exists() else " (missing)"))
-    for s in specs:
-        kind = _env_value_kind(_env_lookup(env_path, s.name))
-        if kind == "empty" and os.environ.get(s.name):
-            kind = "set in the environment"
-        flag = "  (required)" if s.name in REQUIRED else ""
-        print(f"  {s.name.ljust(width)}  {kind}{flag}")
+    for name in names:
+        flag = "  (required)" if name in REQUIRED or name in required else ""
+        print(f"  {name.ljust(width)}  {states[name]}{flag}")
+    missing = [n for n in required if states[n] == "empty"]
+    if missing:
+        print(MISSING_KEYS_HELP.format(names=", ".join(missing), env=env_path), file=sys.stderr)
+        return 3
     return 0
 
 
@@ -529,6 +555,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("status", help="which keys are set (never values)")
     s.add_argument("--env", help="file to inspect (default: <repo>/.env)")
+    s.add_argument("--require", metavar="NAMES",
+                   help="comma-separated keys that must be set; exit 3 with a fix-it message if any is empty")
     s.set_defaults(func=cmd_status)
     return p
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
-from datetime import date
+from datetime import date, datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -117,10 +117,17 @@ def check_grade(root: Path) -> list[str]:
         certainty = row.get("certainty") or row.get("quality_rating") or ""
         reason = row.get("reasons") or row.get("explanation") or row.get("notes") or ""
         ratings = {"high", "moderate", "low", "very low"}
-        if (not outcome.strip() or has_placeholder(outcome)
-                or certainty.strip().casefold().replace("_", " ") not in ratings
-                or not reason.strip() or has_placeholder(reason)):
-            issues.append(f"GRADE row {i}: outcome, certainty, and justification required")
+        problems = []
+        if not outcome.strip() or has_placeholder(outcome):
+            problems.append("outcome missing")
+        if certainty.strip().casefold().replace("_", " ") not in ratings:
+            problems.append(f"certainty {certainty.strip()!r} is not high/moderate/low/very low"
+                            if certainty.strip() else "certainty missing")
+        if not reason.strip() or has_placeholder(reason):
+            problems.append("justification (reasons/explanation/notes) missing")
+        if problems:
+            label = f" ({outcome.strip()})" if outcome.strip() else ""
+            issues.append(f"GRADE row {i}{label} in {path.relative_to(root)}: " + "; ".join(problems))
     return issues
 
 
@@ -235,6 +242,35 @@ def check_review(root: Path) -> tuple[dict, list[str]]:
     return review, issues
 
 
+def prerequisites(root: Path, manifest: Path) -> dict[str, list[tuple[Path, str]]]:
+    """Generated files each check reads, with the step that writes them (#113).
+
+    A check whose input is not generated yet is reported PENDING, not FAIL, so a reader can
+    tell an ordering problem from a content failure.
+    """
+    rounds, _ = executed_search_rounds(root)
+    return {
+        "Search evidence": [(path / "search_audit.json",
+                             "uv run ma-search-bibliography/scripts/search_audit.py --root <project> --round "
+                             + path.name) for path in rounds],
+        "Certainty assessment": [(root / "08_reviews/grade_summary.csv", "Stage 08 GRADE (/ma-peer-review)")],
+        "Artifact manifest": [(manifest, "uv run ma-end-to-end/scripts/hash_artifacts.py --root <project>")],
+        "Dated review and replay evidence": [(root / "09_qa/submission_review.json",
+                                              "Stage 10 step 6 (hash_artifacts.py --review-digest, then record reviews)")],
+        "Journal renders": [(root / "09_qa/render_validation.json", "render and validate the manuscript (Stage 07)")],
+    }
+
+
+def missing_prerequisites(root: Path, manifest: Path) -> dict[str, list[str]]:
+    missing = {}
+    for check, needs in prerequisites(root, manifest).items():
+        absent = [f"{path.relative_to(root) if path.is_relative_to(root) else path} (run: {step})"
+                  for path, step in needs if not path.is_file()]
+        if absent:
+            missing[check] = absent
+    return missing
+
+
 def evaluate(root: Path, round_name: str, manifest: Path) -> dict[str, list[str]]:
     checks = {}
     meta_path = root / ".ma_meta.json"
@@ -294,11 +330,26 @@ def main() -> int:
     root = Path(args.root).resolve()
     if not root.is_dir():
         parser.error(f"Missing project: {root}")
-    checks = evaluate(root, args.round, root / args.hashes)
+    manifest = root / args.hashes
+    checks = evaluate(root, args.round, manifest)
+    pending = {name: files for name, files in missing_prerequisites(root, manifest).items()
+               if checks.get(name)}
     issues = [issue for check in checks.values() for issue in check]
-    lines = ["# Submission QA report", "", f"Status: {'BLOCKED' if issues else 'PASS'}", ""]
+    failed = [name for name, results in checks.items() if results and name not in pending]
+    status = "PASS" if not issues else ("BLOCKED" if failed else "INCOMPLETE")
+    generated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    lines = ["# Submission QA report", "", f"Status: {status}", f"Generated: {generated}", ""]
+    if status == "INCOMPLETE":
+        lines += ["Nothing failed on content, but some inputs are not generated yet. Generate them "
+                  "(steps below), then rerun this gate.", ""]
+    elif pending:
+        lines += [f"{len(failed)} check(s) failed on content; {len(pending)} more are PENDING because "
+                  "their inputs are not generated yet.", ""]
     for name, results in checks.items():
-        lines.append(f"- {'FAIL' if results else 'PASS'} · {name}")
+        label = "PASS" if not results else ("PENDING" if name in pending else "FAIL")
+        lines.append(f"- {label} · {name}")
+        if name in pending:
+            lines.extend(f"  - not generated yet: {item}" for item in pending[name])
         lines.extend(f"  - {issue}" for issue in results)
     output = root / args.out
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -306,11 +357,18 @@ def main() -> int:
     if args.out_json:
         output_json = root / args.out_json
         output_json.parent.mkdir(parents=True, exist_ok=True)
-        output_json.write_text(json.dumps({"passed": not issues, "checks": checks, "issues": issues}, indent=2) + "\n")
-    print(f"{'BLOCKED' if issues else 'PASS'} · {output}")
+        output_json.write_text(json.dumps({
+            "passed": not issues, "status": status.lower(), "generated_at": generated,
+            "checks": checks, "pending": pending, "failed": failed, "issues": issues,
+        }, indent=2) + "\n")
+    print(f"{status} · {output}")
     if issues:
-        for issue in issues:
-            print(f"  - {issue}")
+        for name in checks:
+            if name in pending:
+                print(f"  - PENDING {name}: not generated yet: " + "; ".join(pending[name]))
+            elif checks[name]:
+                for issue in checks[name]:
+                    print(f"  - {issue}")
     return 2 if issues else 0
 
 

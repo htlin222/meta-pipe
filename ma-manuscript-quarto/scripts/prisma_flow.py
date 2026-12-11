@@ -44,11 +44,9 @@ def read_selection(path: Path, column: str) -> tuple[dict[str, str], list[str]]:
     return decisions, issues
 
 
-def study_ids_for_reports(root: Path, included: set[str]) -> set[str] | None:
-    """Count unique studies from explicit report-to-study links."""
-    if not included:
-        return set()
-    mapping = {}
+def report_study_map(root: Path, included: set[str]) -> dict[str, set[str]]:
+    """record_id -> study IDs from 05_extraction/extraction.csv and study_map.csv."""
+    mapping: dict[str, set[str]] = {}
     for filename in ("extraction.csv", "study_map.csv"):
         path = root / "05_extraction" / filename
         if not path.is_file():
@@ -59,9 +57,44 @@ def study_ids_for_reports(root: Path, included: set[str]) -> set[str] | None:
                 study_id = (row.get("study_id") or row.get("trial_id") or "").strip()
                 if record_id in included and study_id:
                     mapping.setdefault(record_id, set()).add(study_id)
+    return mapping
+
+
+def study_ids_for_reports(root: Path, included: set[str]) -> set[str] | None:
+    """Count unique studies from explicit report-to-study links."""
+    if not included:
+        return set()
+    mapping = report_study_map(root, included)
     if included != mapping.keys() or any(len(studies) != 1 for studies in mapping.values()):
         return None
     return set().union(*mapping.values())
+
+
+def mapping_problems(root: Path, included: set[str]) -> str:
+    mapping = report_study_map(root, included)
+    parts = []
+    if included - mapping.keys():
+        parts.append(describe_ids("no study_id", included - mapping.keys()))
+    ambiguous = {rid for rid, studies in mapping.items() if len(studies) != 1}
+    if ambiguous:
+        parts.append(describe_ids("more than one study_id", ambiguous))
+    return "; ".join(parts)
+
+
+def describe_ids(label: str, ids: set[str], limit: int = 10) -> str:
+    """'label: a, b, c (+N more)' so a failure names the records to fix (#113)."""
+    shown = sorted(ids)[:limit]
+    more = f" (+{len(ids) - limit} more)" if len(ids) > limit else ""
+    return f"{label}: {', '.join(shown)}{more}"
+
+
+def id_mismatch(left_label: str, left: set[str], right_label: str, right: set[str]) -> str:
+    parts = []
+    if left - right:
+        parts.append(describe_ids(f"in {left_label} only", left - right))
+    if right - left:
+        parts.append(describe_ids(f"in {right_label} only", right - left))
+    return "; ".join(parts)
 
 
 def build_prisma_summary(
@@ -91,7 +124,10 @@ def build_prisma_summary(
     for name in rounds:
         search_round = search_dir / name
         total = load_db_total(search_round / "db_counts.csv")
-        totals.append(total if total is not None else read_kv(search_round / "log.md", "count"))
+        total_source = "db_counts.csv"
+        if total is None:
+            total, total_source = read_kv(search_round / "log.md", "count"), "log.md (PubMed only; db_counts.csv missing)"
+        totals.append(total)
         dedupe_bib = search_round / "dedupe.bib"
         round_records = read_bib_ids(dedupe_bib)
         if not dedupe_bib.is_file():
@@ -103,9 +139,12 @@ def build_prisma_summary(
         )
         screening_issues.extend(f"{name}: {issue}" for issue in round_issues)
         if round_records != round_decisions.keys():
-            screening_issues.append(f"{name}: deduplicated IDs do not match screening decisions")
+            screening_issues.append(f"{name}: deduplicated IDs do not match screening decisions ("
+                                    + id_mismatch("dedupe.bib", set(round_records), "decisions.csv",
+                                                  set(round_decisions)) + ")")
         if totals[-1] is not None and totals[-1] < len(round_records):
-            screening_issues.append(f"{name}: search total is smaller than the deduplicated count")
+            screening_issues.append(f"{name}: search total {totals[-1]} from {total_source} is smaller than "
+                                    f"the deduplicated count {len(round_records)}")
         for record_id, decision in round_decisions.items():
             if record_id in decisions and decisions[record_id] != decision:
                 screening_issues.append(f"{record_id}: conflicting decisions across search rounds")
@@ -132,9 +171,12 @@ def build_prisma_summary(
 
     issues = screening_issues + fulltext_issues
     if advanced != fulltext.keys():
-        issues.append("Reports sought do not match the full-text decision IDs")
+        issues.append("Reports sought do not match the full-text decision IDs ("
+                      + id_mismatch("screening include/maybe", advanced, "fulltext_decisions.csv",
+                                    set(fulltext)) + ")")
     if studies is None and included:
-        issues.append("Included reports lack a consistent report-to-study mapping")
+        issues.append("Included reports lack a consistent report-to-study mapping in 05_extraction/"
+                      "study_map.csv or extraction.csv (" + mapping_problems(root, included) + ")")
     missing = [key for key, value in counts.items() if value is None]
     if missing:
         issues.append(f"Missing counts: {', '.join(missing)}")

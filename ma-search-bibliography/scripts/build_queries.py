@@ -26,6 +26,32 @@ def split_terms(value: Any) -> List[str]:
     return []
 
 
+def pico_terms(value: Any) -> List[str]:
+    """Terms from any PICO element shape Stage 01 or a template may write (#111).
+
+    Accepts a plain string, a list of strings, a dict with ``terms`` / ``description`` /
+    ``name``, or a list of such dicts.
+    """
+    if isinstance(value, dict):
+        for key in ("terms", "description", "name"):
+            if value.get(key):
+                return pico_terms(value[key])
+        return []
+    if isinstance(value, list):
+        terms: List[str] = []
+        for item in value:
+            terms.extend(pico_terms(item))
+        return terms
+    return split_terms(value)
+
+
+def outcome_terms(block: Any) -> List[str]:
+    """Outcome terms from ``outcomes`` as a string, a list, or a primary/secondary mapping."""
+    if isinstance(block, dict) and ({"primary", "secondary"} & block.keys()):
+        return pico_terms(block.get("primary")) + pico_terms(block.get("secondary"))
+    return pico_terms(block)
+
+
 def quote(term: str) -> str:
     term = term.strip()
     if " " in term and not term.startswith('"'):
@@ -186,16 +212,12 @@ def main() -> None:
         if not pico_path.exists():
             raise SystemExit(f"Missing PICO file: {pico_path}")
         pico = yaml.safe_load(pico_path.read_text()) or {}
-        population = split_terms(pico.get("population", {}).get("description"))
-        intervention = split_terms(pico.get("intervention", {}).get("description"))
-        comparison = split_terms(pico.get("comparison", {}).get("description"))
-
-        outcomes = []
-        outcomes_block = pico.get("outcomes", {})
-        for outcome in outcomes_block.get("primary", []) or []:
-            outcomes.extend(split_terms(outcome.get("name")))
-        for outcome in outcomes_block.get("secondary", []) or []:
-            outcomes.extend(split_terms(outcome.get("name")))
+        population = pico_terms(pico.get("population"))
+        intervention = pico_terms(pico.get("intervention"))
+        comparison = pico_terms(pico.get("comparison"))
+        outcomes = outcome_terms(pico.get("outcomes"))
+        if not (population or intervention):
+            raise SystemExit(f"{pico_path}: no population or intervention terms found")
 
     # population, intervention, comparison, outcomes populated above
 

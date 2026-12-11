@@ -18,6 +18,32 @@ def run(cmd: list[str]) -> None:
         raise SystemExit(result.returncode)
 
 
+KEY_HELP = (
+    "Missing API key(s) for the selected databases: {names}. Nothing was searched.\n"
+    "This session cannot see them: a .env written in another session or container does not travel\n"
+    "with a delegated agent. Check with\n"
+    "  uv run tooling/python/import_keys_csv.py status --require {csv}\n"
+    "and import the key sheet here (see .claude/skills/api-keys/SKILL.md), or skip the database\n"
+    "(--skip-scopus / --skip-embase / --skip-cochrane)."
+)
+
+
+def required_keys(args: argparse.Namespace) -> list[str]:
+    """Keys the selected databases need; checked before any search starts (#114)."""
+    names = [] if args.allow_no_pubmed_key else ["PUBMED_API_KEY"]
+    if not args.skip_scopus:
+        names.append("SCOPUS_API_KEY")
+    if not args.skip_embase:
+        names.append("EMBASE_API_KEY")
+    return names
+
+
+def check_keys(args: argparse.Namespace) -> None:
+    missing = [name for name in required_keys(args) if not os.environ.get(name, "").strip()]
+    if missing:
+        raise SystemExit(KEY_HELP.format(names=", ".join(missing), csv=",".join(missing)))
+
+
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(description="Run multi-DB search pipeline.")
@@ -34,7 +60,10 @@ def main() -> None:
     parser.add_argument("--zotero-collection-key", default=None)
     parser.add_argument("--zotero-library-type", default=None)
     parser.add_argument("--zotero-library-id", default=None)
+    parser.add_argument("--allow-no-pubmed-key", action="store_true",
+                        help="Search PubMed without PUBMED_API_KEY (lower NCBI rate limit)")
     args = parser.parse_args()
+    check_keys(args)
 
     root = Path(args.root).resolve()
     round_dir = root / "02_search" / args.round

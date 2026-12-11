@@ -20,6 +20,27 @@ esac
 
 echo "📍 Detected platform: ${PLATFORM}"
 echo ""
+SETUP_WARNINGS=()
+
+# Constrained machines (#112): a small /tmp (tmpfs) breaks TinyTeX and R source builds, and
+# tar run as root inside a user-namespaced container fails to chown extracted files.
+tmp_free_mb=$(df -Pm "${TMPDIR:-/tmp}" 2>/dev/null | awk 'NR==2 {print $4}')
+if [ -n "${tmp_free_mb}" ] && [ "${tmp_free_mb}" -lt 2048 ]; then
+    export TMPDIR="$HOME/tmp"
+    mkdir -p "$TMPDIR"
+    echo "⚠️  Only ${tmp_free_mb} MB free in /tmp: using TMPDIR=$TMPDIR for this setup."
+    echo "   Keep it for later installs: export TMPDIR=\"\$HOME/tmp\""
+    echo ""
+fi
+in_container=false
+if [ -f /.dockerenv ] || [ -f /run/.containerenv ] || grep -qaE 'docker|containerd|kubepods|lxc' /proc/1/cgroup 2>/dev/null; then
+    in_container=true
+fi
+if [ "$(id -u)" = "0" ] && [ "${in_container}" = true ]; then
+    export TAR_OPTIONS="${TAR_OPTIONS:+$TAR_OPTIONS }--no-same-owner"
+    echo "ℹ️  Running as root in a container: TAR_OPTIONS=--no-same-owner for archive extraction."
+    echo ""
+fi
 
 # Step 1: Check Python
 echo "Step 1/5: Checking Python..."
@@ -40,15 +61,22 @@ if ! command -v uv &> /dev/null; then
     echo "📦 Installing uv..."
     curl -LsSf https://astral.sh/uv/install.sh | sh
 
-    # Add to PATH for current session
-    export PATH="$HOME/.cargo/bin:$PATH"
+    # Add to PATH for current session. The astral installer now uses ~/.local/bin
+    # (older releases used ~/.cargo/bin); XDG_BIN_HOME / UV_INSTALL_DIR override both.
+    for uv_dir in "${UV_INSTALL_DIR:-}" "${XDG_BIN_HOME:-}" "$HOME/.local/bin" "$HOME/.cargo/bin"; do
+        if [ -n "$uv_dir" ] && [ -x "$uv_dir/uv" ]; then
+            export PATH="$uv_dir:$PATH"
+            break
+        fi
+    done
 
     if command -v uv &> /dev/null; then
-        echo "✅ uv installed successfully"
+        echo "✅ uv installed successfully ($(command -v uv))"
+        echo "   New shells need it on PATH: export PATH=\"$(dirname "$(command -v uv)"):\$PATH\""
     else
-        echo "⚠️  uv installed, but not in PATH yet"
-        echo "   Please restart your terminal or run:"
-        echo "   export PATH=\"\$HOME/.cargo/bin:\$PATH\""
+        echo "❌ uv install did not produce a uv binary in ~/.local/bin or ~/.cargo/bin"
+        echo "   Install it by hand (https://docs.astral.sh/uv/) and run this script again."
+        exit 1
     fi
 else
     UV_VERSION=$(uv --version | cut -d' ' -f2)
@@ -128,9 +156,23 @@ if [ "${R_INSTALLED}" = true ]; then
         renv::restore(prompt = FALSE)
         "
     fi
-    # rjags/gemtc/pcnetmeta (groups nma, methods) are included automatically when JAGS is installed
-    Rscript tooling/setup/r_deps.R || echo "⚠️  Some R packages are missing (see the list above)"
-    echo "✅ R environment ready"
+    # rjags/gemtc/pcnetmeta (groups nma, methods) are included automatically when JAGS is installed.
+    # A failed group is retried once (a dropped download or a first rjags build often succeeds on
+    # the second pass), then reported loudly instead of leaving gemtc silently missing (#112).
+    if Rscript tooling/setup/r_deps.R; then
+        echo "✅ R environment ready"
+    else
+        echo "↻ Some R packages failed; retrying once..."
+        if Rscript tooling/setup/r_deps.R; then
+            echo "✅ R environment ready (after one retry)"
+        else
+            echo "⚠️  R packages are still missing after a retry (see the list above)."
+            echo "   Rerun one group at a time to see its error, e.g.:"
+            echo "     Rscript tooling/setup/r_deps.R --groups nma       # gemtc/rjags: Bayesian NMA"
+            echo "     Rscript tooling/setup/r_deps.R --groups methods"
+            SETUP_WARNINGS+=("R packages missing: rerun Rscript tooling/setup/r_deps.R --check for the list")
+        fi
+    fi
 else
     echo "Step 5/5: Skipped (R not installed)"
 fi
@@ -148,6 +190,7 @@ if uv run python -c "import pandas, bibtexparser, pdfplumber" &> /dev/null; then
     echo "✅ Python environment: OK"
 else
     echo "⚠️  Python environment: Some packages missing"
+    SETUP_WARNINGS+=("Python packages missing: cd tooling/python && uv sync")
 fi
 cd ../..
 
@@ -157,12 +200,18 @@ if [ "${R_INSTALLED}" = true ]; then
         echo "✅ R environment: OK"
     else
         echo "⚠️  R environment: Some packages missing"
+        SETUP_WARNINGS+=("Core R packages (meta, metafor) do not load")
     fi
 fi
 
 echo ""
 echo "============================================================"
-echo "✅ SETUP COMPLETE!"
+if [ ${#SETUP_WARNINGS[@]} -eq 0 ]; then
+    echo "✅ SETUP COMPLETE!"
+else
+    echo "⚠️  SETUP FINISHED WITH ${#SETUP_WARNINGS[@]} WARNING(S):"
+    for w in "${SETUP_WARNINGS[@]}"; do echo "   - $w"; done
+fi
 echo "============================================================"
 echo ""
 echo "Next steps:"
@@ -191,6 +240,10 @@ fi
 if ! command -v quarto &> /dev/null; then
     echo "   ⬜ Quarto (for manuscript rendering)"
     echo "      Download: https://quarto.org"
+elif ! quarto list tools 2>/dev/null | grep -qi 'tinytex.*installed\|tinytex.*up to date' \
+        && ! command -v pdflatex &> /dev/null && ! command -v xelatex &> /dev/null; then
+    echo "   ⬜ TinyTeX (for PDF manuscripts)"
+    echo "      Install: ${TMPDIR:+TMPDIR=$TMPDIR }${TAR_OPTIONS:+TAR_OPTIONS=\"$TAR_OPTIONS\" }quarto install tinytex --no-prompt"
 fi
 
 echo ""

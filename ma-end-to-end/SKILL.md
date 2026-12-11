@@ -170,7 +170,19 @@ See `ma-agent-teams/SKILL.md` for complete orchestration details.
 ## Submission gate
 
 Run from the repository root. Stage 10 evaluates the current project and writes
-`09_qa/final_qa_report.md`. A blocked submission exits with status 2.
+`09_qa/final_qa_report.md` with a `Generated:` UTC timestamp. Its status is one of:
+
+- `PASS`: every check passed.
+- `INCOMPLETE`: no check failed on content, but inputs it reads are **not generated yet** (each is listed
+  as `PENDING` with the command that writes it: `search_audit.json`, `08_reviews/grade_summary.csv`,
+  `09_qa/artifact_hashes.json`, `09_qa/submission_review.json`, `09_qa/render_validation.json`).
+  Generate them in the order below and rerun; do not treat this as a content failure.
+- `BLOCKED`: at least one check failed on content. PRISMA and GRADE failures name the record IDs and
+  GRADE rows to fix.
+
+Anything other than `PASS` exits with status 2. The gate runs **last**: after steps 1–7 below, never
+before the search audit and the artifact manifest exist. A report older than the files it cites is stale;
+rerun it.
 
 1. Complete `01_protocol/pico.yaml` with a dated registration decision and the confirmed analysis type. Specify the estimand and map each prespecified sensitivity scenario to its result path relative to `06_analysis/` in `sensitivity_scenarios`.
 2. Retain each round's executed queries, export, dated log, `search_audit.json`, database counts, deduplicated bibliography and screening CSV. For a failed round replaced by a later rerun, keep its files and record the active replacement and reason in `superseded_search_rounds` in the protocol, for example `round-01: {replacement: round-02, reason: Truncated source export}`. Keep explicit `record_id,study_id` links in `05_extraction/study_map.csv` when multiple reports describe a study. A normalized extraction CSV can supply the same links.
