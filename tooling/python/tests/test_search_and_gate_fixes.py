@@ -17,7 +17,8 @@ REPO = Path(__file__).resolve().parents[3]
 SEARCH = REPO / "ma-search-bibliography/scripts"
 END = REPO / "ma-end-to-end/scripts"
 MANUSCRIPT = REPO / "ma-manuscript-quarto/scripts"
-for directory in (SEARCH, END, MANUSCRIPT):
+QUALITY = REPO / "ma-publication-quality/scripts"
+for directory in (SEARCH, END, MANUSCRIPT, QUALITY):
     if str(directory) not in sys.path:
         sys.path.insert(0, str(directory))
 
@@ -272,3 +273,70 @@ def test_prisma_mismatch_names_records():
     assert message == "in screening only: r1; in fulltext only: r3"
     many = prisma_flow.describe_ids("ids", {f"r{i:02d}" for i in range(15)})
     assert many.endswith("(+5 more)")
+
+
+# --------------------------------------------------------------------------- #118-#122 manuscript
+
+
+def lint_module():
+    return importlib.import_module("lint_qmd")
+
+
+def test_l018_detached_table_caption_is_found_and_fixed(tmp_path):
+    lint = lint_module()
+    path = tmp_path / "02_tables.qmd"
+    path.write_text("| A | B |\n|---|---|\n| 1 | 2 |\n\nFL = follicular lymphoma.\n\n"
+                    ": Trial characteristics {#tbl-trialchars}\n\nSee @tbl-trialchars.\n")
+    found = [d for d in lint.lint_file(path) if d.rule == "L018"]
+    assert len(found) == 1 and found[0].line == 7 and "line 3" in found[0].message
+    count, fixed = lint.fix_file(path)
+    assert count >= 1
+    assert fixed.split("\n")[:7] == ["| A | B |", "|---|---|", "| 1 | 2 |", "",
+                                     ": Trial characteristics {#tbl-trialchars}", "", "FL = follicular lymphoma."]
+    path.write_text(fixed)
+    assert not [d for d in lint.lint_file(path) if d.rule == "L018"]
+
+
+def test_l018_accepts_caption_before_or_after_table(tmp_path):
+    lint = lint_module()
+    path = tmp_path / "02_tables.qmd"
+    path.write_text(": Before {#tbl-a}\n\n| A |\n|---|\n| 1 |\n\n| B |\n|---|\n| 2 |\n\n: After {#tbl-b}\n\nNote.\n")
+    assert not [d for d in lint.lint_file(path) if d.rule == "L018"]
+
+
+def test_l019_flags_figure_and_caption_taller_than_page(tmp_path):
+    from PIL import Image
+
+    lint = lint_module()
+    Image.new("RGB", (700, 1040)).save(tmp_path / "forest.png")  # 6.5 in wide -> 9.7 in tall
+    caption = "Forest plot of overall survival against R2. " * 20
+    path = tmp_path / "03_figures.qmd"
+    path.write_text(f"![{caption}](forest.png){{#fig-forest}}\n\n![Short caption.](forest.png){{#fig-b height=6.8in}}\n")
+    found = [d for d in lint.lint_file(path) if d.rule == "L019"]
+    assert len(found) == 1 and found[0].line == 1 and "height=" in found[0].message
+
+
+def test_rendered_crossrefs_finds_literal_question_marks(tmp_path):
+    import zipfile
+    rendered_crossrefs = importlib.import_module("rendered_crossrefs")
+
+    html_file = tmp_path / "index.html"
+    html_file.write_text("<p>See <strong>?@tbl-trialchars</strong> and Table 2 and ?@fig-forest.</p>")
+    assert rendered_crossrefs.unresolved_crossrefs(html_file) == ["?@tbl-trialchars", "?@fig-forest"]
+    docx = tmp_path / "index.docx"
+    with zipfile.ZipFile(docx, "w") as archive:
+        archive.writestr("word/document.xml", "<w:t>?@</w:t><w:t>tbl-rob2</w:t><w:t> resolved Table 1</w:t>")
+    assert rendered_crossrefs.unresolved_crossrefs(docx) == ["?@tbl-rob2"]
+    clean = tmp_path / "clean.html"
+    clean.write_text("<p>Email a@b.c? @tbl-x is fine in source but Table 1 here.</p>")
+    assert rendered_crossrefs.main([str(clean)]) == 0
+    assert rendered_crossrefs.main([str(html_file)]) == 1
+
+
+def test_claim_check_flags_double_rounding_risk():
+    claim_table_check = importlib.import_module("claim_table_check")
+
+    assert claim_table_check.double_rounding_risk("1.07", "1.065")      # cell already rounded, ends in 5
+    assert not claim_table_check.double_rounding_risk("1.06", "1.0645")  # exact estimate: unambiguous
+    assert not claim_table_check.double_rounding_risk("1.06", "1.064")
+    assert not claim_table_check.agrees("1.07", "1.0645")

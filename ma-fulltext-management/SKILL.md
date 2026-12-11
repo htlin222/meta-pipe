@@ -126,6 +126,22 @@ the full text to confirm eligibility. This step catches issues not visible at th
 | `FT_Final_Decision` | include / exclude / pending / not_retrieved |
 | `FT_Exclusion_Code` | Exclusion code (P1, S2, etc.) or NONE |
 
+### Reports from other sources (`other_sources.csv`)
+
+A report that enters at full-text assessment without passing the database search, dedupe and
+screening (hand-searched reference lists, citation searching, experts, conference abstracts) is
+listed in `04_fulltext/other_sources.csv`:
+
+| Column | Description |
+|--------|-------------|
+| `record_id` | Same ID as in `fulltext_decisions.csv` and `manifest.csv` |
+| `source` | Where it was found, e.g. `Reference list of Smith 2025 NMA` |
+
+The PRISMA check then requires *screening include/maybe + other sources = full-text decisions*, and
+reports them as "Identification via other methods" (PRISMA 2020), with counts per source. Never add
+a hand-searched record to the screening file to make the counts match; and a record the database
+search also found does not belong here (the check rejects it).
+
 ### Exclusion Codes
 
 Reuses standard codes from `ma-screening-quality/references/screening-labels.md`:

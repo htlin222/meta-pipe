@@ -24,6 +24,7 @@ for directory in (
 from claim_table_check import validate_claims
 from hash_artifacts import build, render_digest, review_digest, verification_issues
 from pdf_layout_audit import audit as audit_pdf_layout
+from rendered_crossrefs import describe as describe_crossrefs, unresolved_crossrefs
 from prisma_flow import build_prisma_summary
 from publication_readiness_score import check_author_statements, check_prisma_checklist, has_placeholder
 from search_audit import audit_issues, executed_search_rounds
@@ -199,6 +200,24 @@ def rendered_manuscript(root: Path, fmt: str) -> bool:
     return False
 
 
+def rendered_crossref_issues(root: Path, formats: list[str]) -> list[str]:
+    """Literal '?@tbl-x' / '?@fig-x' in a rendered manuscript: a label Pandoc never attached (#118)."""
+    issues = []
+    for fmt in formats:
+        for relative in (f"_manuscript/index.{fmt}", f"index.{fmt}", f"manuscript.{fmt}"):
+            path = root / "07_manuscript" / relative
+            if path.is_file() and path.stat().st_size:
+                try:
+                    refs = unresolved_crossrefs(path)
+                except Exception as exc:  # unreadable output is reported, not raised
+                    issues.append(f"Cross-reference check could not read {relative}: {exc}")
+                    break
+                if refs:
+                    issues.append(describe_crossrefs(path, refs))
+                break
+    return issues
+
+
 def pdf_layout_issues(root: Path) -> list[str]:
     """Overprinted tables, off-page or past-footer text in the rendered PDF (pdf_layout_audit.py)."""
     for relative in ("_manuscript/index.pdf", "index.pdf", "manuscript.pdf"):
@@ -305,6 +324,7 @@ def evaluate(root: Path, round_name: str, manifest: Path) -> dict[str, list[str]
         checks["Journal renders"] = ["Declare the required journal formats (pdf, docx, html) in the submission review"]
     else:
         checks["Journal renders"] = [f"Missing or invalid {fmt} render" for fmt in formats if not rendered_manuscript(root, fmt)]
+        checks["Journal renders"] += rendered_crossref_issues(root, formats)
         if "pdf" in formats:
             checks["Journal renders"] += pdf_layout_issues(root)
         try:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 import re
 import sys
 from pathlib import Path
@@ -42,6 +43,37 @@ def read_selection(path: Path, column: str) -> tuple[dict[str, str], list[str]]:
                 issues.append(f"{record_id}: unresolved title/abstract decision")
             decisions[record_id] = decision
     return decisions, issues
+
+
+OTHER_SOURCES = "04_fulltext/other_sources.csv"
+
+
+def read_other_sources(root: Path) -> tuple[dict[str, str], list[str]]:
+    """Reports identified outside the database search (hand-search, citation lists, experts...).
+
+    ``04_fulltext/other_sources.csv`` with columns ``record_id,source``: one row per report that
+    enters at full-text assessment without passing the search/dedupe/screening counts. PRISMA 2020
+    reports these in the "Identification of studies via other methods" column (#120).
+    """
+    path = root / OTHER_SOURCES
+    if not path.is_file():
+        return {}, []
+    sources: dict[str, str] = {}
+    issues = []
+    with path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if not {"record_id", "source"} <= set(reader.fieldnames or []):
+            return {}, [f"{OTHER_SOURCES}: needs record_id and source columns"]
+        for row in reader:
+            record_id = (row.get("record_id") or "").strip()
+            source = (row.get("source") or "").strip()
+            if not record_id or record_id in sources:
+                issues.append(f"{OTHER_SOURCES}: blank or duplicate record_id on line {reader.line_num}")
+            elif not source:
+                issues.append(f"{OTHER_SOURCES}: {record_id} has no source (say where it was found)")
+            else:
+                sources[record_id] = source
+    return sources, issues
 
 
 def report_study_map(root: Path, included: set[str]) -> dict[str, set[str]]:
@@ -153,6 +185,7 @@ def build_prisma_summary(
     records_after_dedupe = len(records) if all_have_dedupe else None
     advanced = {record_id for record_id, decision in decisions.items() if decision in {"include", "maybe", "unclear"}}
     fulltext, fulltext_issues = load_fulltext_decisions(fulltext_csv)
+    other_sources, other_issues = read_other_sources(root)
     included = {record_id for record_id, decision in fulltext.items() if decision == "include"}
     studies = study_ids_for_reports(root, included) if fulltext_csv.is_file() else None
     counts = {
@@ -162,6 +195,7 @@ def build_prisma_summary(
         "records_excluded": sum(d == "exclude" for d in decisions.values()),
         "records_registry_track": sum(d == "registry_track" for d in decisions.values()),
         "reports_sought": len(advanced),
+        "reports_other_sources": len(other_sources),
         "reports_not_retrieved": sum(d == "not_retrieved" for d in fulltext.values()) if fulltext_csv.is_file() else None,
         "reports_assessed": sum(d in {"include", "exclude"} for d in fulltext.values()) if fulltext_csv.is_file() else None,
         "reports_excluded": sum(d == "exclude" for d in fulltext.values()) if fulltext_csv.is_file() else None,
@@ -169,11 +203,18 @@ def build_prisma_summary(
         "studies_included": len(studies) if studies is not None else None,
     }
 
-    issues = screening_issues + fulltext_issues
-    if advanced != fulltext.keys():
+    issues = screening_issues + fulltext_issues + other_issues
+    found_twice = advanced & other_sources.keys()
+    if found_twice:
+        issues.append(describe_ids(f"Also found by the database search, so not an other-source report "
+                                   f"(remove from {OTHER_SOURCES})", found_twice))
+    if advanced | other_sources.keys() != fulltext.keys():
         issues.append("Reports sought do not match the full-text decision IDs ("
-                      + id_mismatch("screening include/maybe", advanced, "fulltext_decisions.csv",
-                                    set(fulltext)) + ")")
+                      + id_mismatch(f"screening include/maybe or {OTHER_SOURCES}",
+                                    advanced | other_sources.keys(), "fulltext_decisions.csv",
+                                    set(fulltext))
+                      + f"). A report found outside the database search goes in {OTHER_SOURCES} "
+                      "(record_id,source)")
     if studies is None and included:
         issues.append("Included reports lack a consistent report-to-study mapping in 05_extraction/"
                       "study_map.csv or extraction.csv (" + mapping_problems(root, included) + ")")
@@ -194,6 +235,7 @@ def build_prisma_summary(
         f"- Records screened: {counts['records_screened']}",
         f"- Records excluded: {counts['records_excluded']}",
         f"- Reports sought for retrieval: {counts['reports_sought']}",
+        f"- Reports from other sources (hand-search, citations...): {counts['reports_other_sources']}",
         f"- Records routed to registry track: {counts['records_registry_track']}",
         f"- Reports not retrieved: {counts['reports_not_retrieved']}",
         f"- Reports assessed for eligibility: {counts['reports_assessed']}",
@@ -213,7 +255,10 @@ def build_prisma_summary(
         f"E --> F[Reports assessed for eligibility (n={counts['reports_assessed']})]",
         f"F --> I[Reports excluded (n={counts['reports_excluded']})]",
         f"F --> G[Studies included (n={counts['studies_included']})]",
+        *([f"O[Reports from other sources (n={counts['reports_other_sources']})] --> F"] if other_sources else []),
         "```",
+        *(["", "## Other sources", ""] + [f"- {name}: {n}" for name, n in
+                                         sorted(Counter(other_sources.values()).items())] if other_sources else []),
         "",
         "## Notes",
         *([f"- {issue}" for issue in issues] or ["- Counts reconcile for the selected search rounds."]),

@@ -37,10 +37,162 @@ RULES = {
     "L015": ("Double blank lines", SEVERITY_STYLE),
     "L016": ("No blank line before list (Pandoc merges it into the paragraph)", SEVERITY_WARNING),
     "L017": ("Typst format lets long tables overflow the page (no breakable rule for table floats)", SEVERITY_ERROR),
+    "L019": ("Figure plus caption taller than the page text height (caption tail gets cut off in the PDF)", SEVERITY_ERROR),
+    "L018": ("Table caption {#tbl-} not attached to its table (renders every @tbl- reference as ?@tbl-)", SEVERITY_ERROR),
 }
 
 # Fixable rules
-FIXABLE = {"L006", "L008", "L009", "L015", "L016", "L017"}
+FIXABLE = {"L006", "L008", "L009", "L015", "L016", "L017", "L018"}
+
+# A Pandoc table caption that carries a cross-reference label: ": Caption {#tbl-x}" / "Table: ...".
+RE_LABELLED_CAPTION = re.compile(r"^\s*(?:Table)?:\s+\S.*\{#tbl-[^}]*\}")
+
+
+def _is_table_line(line: str) -> bool:
+    stripped = line.strip()
+    return bool(stripped) and (stripped.startswith("|") or stripped.startswith("+"))
+
+
+# Page geometry for L019. Read from the manuscript's index.qmd (typst/pdf format: papersize, margin,
+# fontsize) when present; --text-height/--text-width override it.
+PAGE: dict = {"text_height_in": None, "text_width_in": None, "font_pt": None}
+PAPER_IN = {"a4": (8.27, 11.69), "us-letter": (8.5, 11.0), "letter": (8.5, 11.0), "a5": (5.83, 8.27),
+            "us-legal": (8.5, 14.0), "legal": (8.5, 14.0)}
+# Calibrated on a rendered Typst manuscript (A4, 10.5 pt body): captions set at ~0.85 x body size,
+# ~0.42 em per character, 1.3 em line pitch, ~0.1 in between figure and caption; Typst lets the last
+# caption line reach slightly into the bottom margin, hence the tolerance. L019 flags clear overflows.
+CAPTION_SCALE = 0.85
+CHAR_EM = 0.42
+LINE_EM = 1.3
+FIGURE_GAP_IN = 0.1
+FIT_TOLERANCE_IN = 0.4
+RE_ATTR_LENGTH = r"(\d+(?:\.\d+)?)\s*(in|cm|mm|pt|px|%)"
+UNIT_IN = {"in": 1.0, "cm": 1 / 2.54, "mm": 1 / 25.4, "pt": 1 / 72, "px": 1 / 96}
+
+
+def _yaml_length(value) -> float | None:
+    m = re.fullmatch(RE_ATTR_LENGTH, str(value).strip()) if value is not None else None
+    return float(m.group(1)) * UNIT_IN[m.group(2)] if m and m.group(2) != "%" else None
+
+
+def page_geometry(base_dir: Path) -> dict:
+    """Text block (inches) and caption font size from index.qmd, overridden by PAGE values."""
+    paper, margin_x, margin_y, font_pt = "us-letter", 1.0, 1.0, 11.0
+    index = base_dir / "index.qmd"
+    try:
+        import yaml
+
+        text = index.read_text(encoding="utf-8") if index.is_file() else ""
+        front = yaml.safe_load(text.split("---", 2)[1]) if text.startswith("---") else {}
+        formats = (front or {}).get("format") or {}
+        block = next((formats[k] for k in ("typst", "pdf") if isinstance(formats, dict) and isinstance(formats.get(k), dict)), {})
+        settings = {**(front or {}), **block}
+        paper = str(settings.get("papersize", paper)).lower()
+        margin = settings.get("margin", settings.get("geometry"))
+        if isinstance(margin, dict):
+            margin_x = _yaml_length(margin.get("x", margin.get("left"))) or margin_x
+            margin_y = _yaml_length(margin.get("y", margin.get("top"))) or margin_y
+        elif _yaml_length(margin):
+            margin_x = margin_y = _yaml_length(margin)
+        font_pt = (_yaml_length(settings.get("fontsize")) or font_pt / 72) * 72
+    except Exception:
+        pass
+    width, height = PAPER_IN.get(paper, PAPER_IN["us-letter"])
+    return {
+        "text_width_in": PAGE["text_width_in"] or width - 2 * margin_x,
+        "text_height_in": PAGE["text_height_in"] or height - 2 * margin_y,
+        "font_pt": PAGE["font_pt"] or font_pt,
+    }
+
+
+def _length_in(attrs: str, key: str, reference_in: float) -> float | None:
+    m = re.search(rf"(?<![\w-]){key}\s*=\s*[\"']?{RE_ATTR_LENGTH}", attrs)
+    if not m:
+        return None
+    value, unit = float(m.group(1)), m.group(2)
+    return reference_in * value / 100 if unit == "%" else value * UNIT_IN[unit]
+
+
+def _image_aspect(path: Path) -> float | None:
+    """height / width of a raster image, or None if it cannot be read."""
+    try:
+        from PIL import Image
+
+        with Image.open(path) as image:
+            width, height = image.size
+        return height / width if width else None
+    except Exception:
+        return None
+
+
+def figure_page_fit(caption: str, target: str, attrs: str, base_dir: Path,
+                    geometry: dict | None = None) -> tuple[float, float] | None:
+    """(figure height, figure + caption height) in inches, when the figure height can be estimated (#119)."""
+    geometry = geometry or page_geometry(base_dir)
+    width_in = geometry["text_width_in"]
+    height = _length_in(attrs, "height", geometry["text_height_in"])
+    if height is None:
+        width = _length_in(attrs, "width", width_in) or width_in
+        aspect = _image_aspect((base_dir / target.split()[0]).resolve())
+        if aspect is None:
+            return None
+        height = min(width, width_in) * aspect
+    caption_text = re.sub(r"\[@[^\]]*\]|@\S+|[*_`]", "", caption)
+    caption_pt = geometry["font_pt"] * CAPTION_SCALE
+    chars_per_line = max(20, int(width_in * 72 / (caption_pt * CHAR_EM)))
+    lines = max(1, -(-len(caption_text) // chars_per_line))
+    return height, height + FIGURE_GAP_IN + lines * caption_pt * LINE_EM / 72
+
+
+def detached_table_captions(lines: list[str]) -> list[tuple[int, int | None]]:
+    """(caption line index, index of the last line of the table it belongs to, or None).
+
+    Pandoc attaches a caption only when it sits directly before or after the table (blank
+    lines allowed). A caption written after the table's footnote paragraph is parsed as a
+    plain paragraph: the label is never defined and every @tbl- reference renders as ?@tbl-
+    (#118).
+    """
+    found = []
+    in_code = False
+    code_lines = set()
+    for i, line in enumerate(lines):
+        if line.startswith("```"):
+            in_code = not in_code
+            code_lines.add(i)
+        elif in_code:
+            code_lines.add(i)
+    for i, line in enumerate(lines):
+        if i in code_lines or not RE_LABELLED_CAPTION.match(line):
+            continue
+        before = next((j for j in range(i - 1, -1, -1) if lines[j].strip()), None)
+        after = next((j for j in range(i + 1, len(lines)) if lines[j].strip()), None)
+        if (before is not None and _is_table_line(lines[before])) or (after is not None and _is_table_line(lines[after])):
+            continue
+        # Walk back over the paragraph(s) in between to the table the caption was meant for.
+        table_end = None
+        j = before
+        while j is not None and j >= 0:
+            text = lines[j]
+            if _is_table_line(text):
+                table_end = j
+                break
+            if text.lstrip().startswith("#") or RE_LABELLED_CAPTION.match(text) or j in code_lines:
+                break
+            j -= 1
+        found.append((i, table_end))
+    return found
+
+
+def fix_detached_table_captions(text: str) -> tuple[int, str]:
+    """Move each detached caption line to directly after its table (L018)."""
+    lines = text.split("\n")
+    moves = [(cap, end) for cap, end in detached_table_captions(lines) if end is not None]
+    for cap, end in sorted(moves, reverse=True):
+        caption = lines.pop(cap)
+        if cap < len(lines) and cap > 0 and not lines[cap].strip() and not lines[cap - 1].strip():
+            lines.pop(cap)  # drop the blank line the caption leaves behind
+        lines[end + 1:end + 1] = ["", caption]
+    return len(moves), "\n".join(lines)
 
 # Quarto writes captioned tables as `#figure(..., kind: "quarto-float-tbl")`. Typst figures do
 # not break across pages, so a long table piles its overflow rows on top of each other at the
@@ -170,6 +322,7 @@ def lint_file(path: Path) -> list[Diagnostic]:
     yaml_content = ""
     prev_heading_level = 0
     in_code_block = False
+    geometry: dict | None = None
 
     for i, line in enumerate(lines):
         lineno = i + 1
@@ -234,6 +387,27 @@ def lint_file(path: Path) -> list[Diagnostic]:
                         lineno,
                         f"Figure '{m.group(2)}' missing {{#fig-label}}",
                         SEVERITY_WARNING,
+                        m.start(),
+                    )
+                )
+
+        # L019: figure + caption taller than the page can hold
+        for m in RE_FIGURE.finditer(line):
+            geometry = geometry or page_geometry(base_dir)
+            attrs_match = re.match(r"\s*\{([^}]*)\}", line[m.end():])
+            fit = figure_page_fit(m.group(1), m.group(2), attrs_match.group(1) if attrs_match else "", base_dir,
+                                  geometry)
+            if fit and fit[1] > geometry["text_height_in"] + FIT_TOLERANCE_IN:
+                room = geometry["text_height_in"] - (fit[1] - fit[0])
+                diagnostics.append(
+                    Diagnostic(
+                        "L019",
+                        lineno,
+                        f"Figure '{m.group(2)}' is ~{fit[0]:.1f} in tall and with its caption needs "
+                        f"~{fit[1]:.1f} in, more than the {geometry['text_height_in']:.1f} in text height: the caption "
+                        f"tail is cut off in the PDF. Set height={max(room, 1):.1f}in (or less) in its "
+                        "{...} attributes, or shorten the caption, then check the rendered page",
+                        SEVERITY_ERROR,
                         m.start(),
                     )
                 )
@@ -404,6 +578,20 @@ def lint_file(path: Path) -> list[Diagnostic]:
             )
         )
 
+    # L018: labelled table caption that Pandoc will not attach to its table
+    for cap, end in detached_table_captions(lines):
+        where = f"; its table ends on line {end + 1} (run with --fix to move it there)" if end is not None else ""
+        diagnostics.append(
+            Diagnostic(
+                "L018",
+                cap + 1,
+                "Table caption is separated from its table by other text, so Pandoc never attaches "
+                "the {#tbl-} label and every @tbl- reference renders as '?@tbl-'. Put the caption line "
+                "directly after the table, then the footnote paragraph" + where,
+                SEVERITY_ERROR,
+            )
+        )
+
     # L017: Typst output whose table floats cannot break across pages
     if yaml_content and typst_table_rule_missing(yaml_content):
         diagnostics.append(
@@ -443,10 +631,10 @@ def lint_file(path: Path) -> list[Diagnostic]:
 
 def fix_file(path: Path) -> tuple[int, str]:
     """Apply auto-fixes and return (fix_count, fixed_text)."""
-    text = path.read_text(encoding="utf-8")
+    caption_fixes, text = fix_detached_table_captions(path.read_text(encoding="utf-8"))
     lines = text.split("\n")
     fixed_lines: list[str] = []
-    fixes = 0
+    fixes = caption_fixes
     in_code_block = False
     in_yaml = False
     yaml_started = False
@@ -573,13 +761,18 @@ def main() -> None:
         "--fix",
         action="store_true",
         default=False,
-        help="Auto-fix fixable issues (L006, L008, L009, L015, L016, L017)",
+        help="Auto-fix fixable issues (L006, L008, L009, L015, L016, L017, L018)",
     )
     parser.add_argument(
         "--out-md",
         help="Write markdown report to this path",
     )
+    parser.add_argument("--text-height", type=float, default=None,
+                        help="Text height in inches for the figure page-fit rule L019 "
+                             "(default: from index.qmd papersize and margin, else US Letter with 1 in margins)")
+    parser.add_argument("--text-width", type=float, default=None, help="Text width in inches for L019 (default: as above)")
     args = parser.parse_args()
+    PAGE.update(text_height_in=args.text_height, text_width_in=args.text_width)
 
     target = Path(args.dir)
     if not target.is_dir():
