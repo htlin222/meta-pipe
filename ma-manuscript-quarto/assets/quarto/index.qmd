@@ -36,7 +36,13 @@ format:
     fontsize: 11pt
     include-in-header:
       text: |
+        // Quarto emits captioned tables as figures of kind "quarto-float-tbl", not `table`.
+        // Unbreakable, a long table piles its overflow rows on top of each other at the page foot.
+        #show figure.where(kind: "quarto-float-tbl"): set block(breakable: true)
         #show figure.where(kind: table): set block(breakable: true)
+        // Justified text in narrow cells spreads words apart; keep cells ragged and compact.
+        #show table: set par(justify: false)
+        #show table: set text(size: 9pt, hyphenate: false)
 bibliography: references.bib
 csl: style.csl
 ---

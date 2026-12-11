@@ -36,10 +36,72 @@ RULES = {
     "L014": ("Figure file referenced but not found", SEVERITY_WARNING),
     "L015": ("Double blank lines", SEVERITY_STYLE),
     "L016": ("No blank line before list (Pandoc merges it into the paragraph)", SEVERITY_WARNING),
+    "L017": ("Typst format lets long tables overflow the page (no breakable rule for table floats)", SEVERITY_ERROR),
 }
 
 # Fixable rules
-FIXABLE = {"L006", "L008", "L009", "L015", "L016"}
+FIXABLE = {"L006", "L008", "L009", "L015", "L016", "L017"}
+
+# Quarto writes captioned tables as `#figure(..., kind: "quarto-float-tbl")`. Typst figures do
+# not break across pages, so a long table piles its overflow rows on top of each other at the
+# foot of the page. These rules (also in assets/quarto/index.qmd) let it break and keep cells ragged.
+TYPST_TABLE_RULES = (
+    '#show figure.where(kind: "quarto-float-tbl"): set block(breakable: true)',
+    "#show table: set par(justify: false)",
+)
+RE_TYPST_KEY = re.compile(r"^(\s*)typst:\s*$")
+
+
+def _typst_block(yaml_lines: list[str]) -> tuple[int, int, str] | None:
+    """(start, end, child indent) of the `typst:` format block inside YAML lines, if any."""
+    for i, line in enumerate(yaml_lines):
+        m = RE_TYPST_KEY.match(line)
+        if not m:
+            continue
+        indent = len(m.group(1))
+        end, child, seen_child = len(yaml_lines), " " * (indent + 2), False
+        for j in range(i + 1, len(yaml_lines)):
+            stripped = yaml_lines[j].strip()
+            if not stripped:
+                continue
+            cur = len(yaml_lines[j]) - len(yaml_lines[j].lstrip())
+            if cur <= indent:
+                end = j
+                break
+            if not seen_child:
+                child, seen_child = " " * cur, True
+        return i, end, child
+    return None
+
+
+def typst_table_rule_missing(yaml_text: str) -> bool:
+    lines = yaml_text.split("\n")
+    block = _typst_block(lines)
+    if block is None:
+        return bool(re.search(r"^\s*format:\s*typst\s*$", yaml_text, re.M))
+    body = "\n".join(lines[block[0]:block[1]])
+    return "quarto-float-tbl" not in body or "breakable: true" not in body
+
+
+def fix_typst_table_rules(text: str) -> tuple[int, str]:
+    """Insert TYPST_TABLE_RULES as include-in-header of the typst block (only when it has none)."""
+    lines = text.split("\n")
+    if not lines or not RE_YAML_FENCE.match(lines[0]):
+        return 0, text
+    try:
+        close = next(i for i in range(1, len(lines)) if RE_YAML_FENCE.match(lines[i]))
+    except StopIteration:
+        return 0, text
+    yaml_lines = lines[1:close]
+    block = _typst_block(yaml_lines)
+    if block is None or not typst_table_rule_missing("\n".join(yaml_lines)):
+        return 0, text
+    start, end, child = block
+    if any(l.strip().startswith("include-in-header:") for l in yaml_lines[start:end]):
+        return 0, text  # existing header include: user merges by hand (L017 stays reported)
+    insert = [f"{child}include-in-header:", f"{child}  text: |"] + [f"{child}    {r}" for r in TYPST_TABLE_RULES]
+    at = 1 + start + 1
+    return 1, "\n".join(lines[:at] + insert + lines[at:])
 
 # Regex patterns
 RE_CROSSREF_LABEL = re.compile(r"\{#(fig-|tbl-|sec-|eq-|lst-|thm-|lem-|def-)([^}]+)\}")
@@ -342,6 +404,19 @@ def lint_file(path: Path) -> list[Diagnostic]:
             )
         )
 
+    # L017: Typst output whose table floats cannot break across pages
+    if yaml_content and typst_table_rule_missing(yaml_content):
+        diagnostics.append(
+            Diagnostic(
+                "L017",
+                1,
+                "typst format has no `#show figure.where(kind: \"quarto-float-tbl\"): set block(breakable: true)`; "
+                "long tables will overprint at the page foot (run with --fix, or copy include-in-header "
+                "from ma-manuscript-quarto/assets/quarto/index.qmd)",
+                SEVERITY_ERROR,
+            )
+        )
+
     # L012: Bibliography file not found
     if yaml_content:
         bib_match = RE_BIB_KEY.search(yaml_content)
@@ -428,7 +503,8 @@ def fix_file(path: Path) -> tuple[int, str]:
 
         fixed_lines.append(line)
 
-    return fixes, "\n".join(fixed_lines)
+    typst_fixes, fixed_text = fix_typst_table_rules("\n".join(fixed_lines))
+    return fixes + typst_fixes, fixed_text
 
 
 # ---------------------------------------------------------------------------
@@ -497,7 +573,7 @@ def main() -> None:
         "--fix",
         action="store_true",
         default=False,
-        help="Auto-fix fixable issues (L006, L008, L009, L015, L016)",
+        help="Auto-fix fixable issues (L006, L008, L009, L015, L016, L017)",
     )
     parser.add_argument(
         "--out-md",

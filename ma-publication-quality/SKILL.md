@@ -81,6 +81,7 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 - `scripts/crossref_check.py` checks for unreferenced figures/tables.
 - `scripts/init_reporting_checklists.py` copies PRISMA/MOOSE templates.
 - `scripts/figure_qc.py` raster QC of manuscript figures (gate 1 of the figure review loop).
+- `uv run --project tooling/python scripts/pdf_layout_audit.py --pdf 07_manuscript/_manuscript/index.pdf --png-dir 09_qa/pdf_layout` layout audit of the rendered PDF: overprinted text (long tables that could not break across pages), text off the page or below the page number, over-wide tables; rasterises flagged pages with red boxes. Exit 1 on FAIL. Loop fix → re-render → re-audit until PASS.
 - `scripts/fetch_figure_benchmarks.py` fetches published exemplar figures listed in `references/figure-benchmarks.yaml`.
 - `references/figure-review-protocol.md` figure review loop and the independent reviewer prompt (gate 2).
 - `references/prisma2020-checklist-template.md`

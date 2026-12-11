@@ -7,6 +7,8 @@ All notable changes to meta-pipe are documented in this file.
 - Generate quickstart guides from project inputs and check skill links, the Python lockfile, and the screening CLI in CI.
 - Validate arm-level inputs before R analysis and deduplicate metadata lookups within each API run.
 - Document isolated reviewer worktrees and add a runnable published-result replication.
+- **PDF layout audit** (`ma-publication-quality/scripts/pdf_layout_audit.py`): after every PDF render, checks the PDF's glyph boxes for overprinted text (long tables whose overflow rows Typst piles on top of each other at the page foot), text off the page or below the page number, and over-wide tables; rasterises flagged pages with the offending text boxed in red plus a contact sheet into `09_qa/pdf_layout/`. Fails `build_manuscript.sh --render`, `make check-stage STAGE=07` (when a PDF exists) and the Stage 10 submission gate. Fix, re-render and re-run until it passes.
+- **Typst long-table fix**: Quarto emits captioned tables as figures of kind `"quarto-float-tbl"`, so the template's `figure.where(kind: table)` breakable rule never applied. The template now makes `quarto-float-tbl` figures breakable and sets table cells ragged (`justify: false`) at 9 pt; new lint rule **L017** (`lint_qmd.py`, auto-fixable) flags a `typst:` format block without the breakable rule.
 
 ## [v2026.12.09-105cff7](https://github.com/htlin222/meta-pipe/releases/tag/v2026.12.09-105cff7)
 
