@@ -441,6 +441,28 @@ if $DO_RENDER; then
     else
       ok "Rendered $fmt"
     fi
+
+    # PDF layout audit: a render that "succeeds" can still overprint long tables at the page
+    # foot or push text off the page. Flagged pages are rasterised into 09_qa/pdf_layout/.
+    if [ "$fmt" = "pdf" ]; then
+      pdf_file="$MS_DIR/_manuscript/index.pdf"
+      [ -s "$pdf_file" ] || pdf_file="$MS_DIR/index.pdf"
+      if [ -s "$pdf_file" ]; then
+        set +e
+        audit_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" --locked \
+          ma-publication-quality/scripts/pdf_layout_audit.py --pdf "$pdf_file" \
+          --png-dir "$PROJECT_ROOT/09_qa/pdf_layout" --json "$PROJECT_ROOT/09_qa/pdf_layout_audit.json" 2>&1)
+        audit_rc=$?
+        set -e
+        echo "$audit_output"
+        if [ "$audit_rc" -eq 0 ]; then
+          ok "PDF layout audit passed"
+        else
+          fail "PDF layout audit failed: look at 09_qa/pdf_layout/, fix the source, re-render (loop until it passes)"
+          ERRORS=$((ERRORS+1))
+        fi
+      fi
+    fi
   done
 
   # List output files

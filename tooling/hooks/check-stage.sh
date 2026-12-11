@@ -68,7 +68,15 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
     06|analysis|meta-analysis)
                    need d 06_analysis/figures "Analysis figures required."
                    need d 06_analysis/tables "Analysis tables required." ;;
-    07|manuscript) need f 07_manuscript/index.qmd "Manuscript required." ;;
+    07|manuscript) need f 07_manuscript/index.qmd "Manuscript required."
+                   for pdf in "$P/07_manuscript/_manuscript/index.pdf" "$P/07_manuscript/index.pdf"; do
+                     if [ -s "$pdf" ]; then   # rendered: its layout must pass (no overprinted tables)
+                       uv run --project "$REPO/tooling/python" --locked \
+                         "$REPO/ma-publication-quality/scripts/pdf_layout_audit.py" --pdf "$pdf" \
+                         --png-dir "$P/09_qa/pdf_layout" || exit 2
+                       break
+                     fi
+                   done ;;
     08|grade|review) need f 08_reviews/grade_summary.csv "GRADE assessment required." ;;
     09|qa)         need f 09_qa/pipeline-checklist.md "PRISMA checklist required." ;;
     10|submission) uv run --project "$REPO/tooling/python" --locked \

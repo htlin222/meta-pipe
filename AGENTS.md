@@ -331,6 +331,7 @@ Repository CI checks module structure and local documentation links with
 
 - Dual-review kappa ≥ 0.60
 - Figure DPI ≥ 300, and every figure rasterised and looped until it passes: `figure_qc.py` + an independent reviewer agent comparing it with real published figures ([figure review protocol](ma-publication-quality/references/figure-review-protocol.md))
+- Rendered PDF layout: `pdf_layout_audit.py` no FAIL (no overprinted/overflowing tables), looped fix → re-render → re-audit; flagged pages rasterised to `09_qa/pdf_layout/`
 - PRISMA checklist 27/27 (or 32/32 for NMA)
 - Manuscript length: `length_lint.py` no FAIL — sections, paragraph counts and paragraph lengths inside the range of published articles of the same type ([length linter](ma-manuscript-quarto/SKILL.md))
 - Stage 10 submission gate passes for the reviewed snapshot ([release procedure](ma-end-to-end/SKILL.md#submission-gate))

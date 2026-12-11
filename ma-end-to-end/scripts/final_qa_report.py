@@ -23,6 +23,7 @@ for directory in (
 
 from claim_table_check import validate_claims
 from hash_artifacts import build, render_digest, review_digest, verification_issues
+from pdf_layout_audit import audit as audit_pdf_layout
 from prisma_flow import build_prisma_summary
 from publication_readiness_score import check_author_statements, check_prisma_checklist, has_placeholder
 from search_audit import audit_issues, executed_search_rounds
@@ -191,6 +192,19 @@ def rendered_manuscript(root: Path, fmt: str) -> bool:
     return False
 
 
+def pdf_layout_issues(root: Path) -> list[str]:
+    """Overprinted tables, off-page or past-footer text in the rendered PDF (pdf_layout_audit.py)."""
+    for relative in ("_manuscript/index.pdf", "index.pdf", "manuscript.pdf"):
+        path = root / "07_manuscript" / relative
+        if path.is_file() and path.stat().st_size:
+            try:
+                report = audit_pdf_layout(path)
+            except Exception as exc:  # unreadable PDF is reported, not raised
+                return [f"PDF layout audit could not read {relative}: {exc}"]
+            return [f"PDF layout p{page['page']}: {issue}" for page in report["pages"] for issue in page["issues"]]
+    return []
+
+
 def check_review(root: Path) -> tuple[dict, list[str]]:
     try:
         review = read_json(root / "09_qa/submission_review.json")
@@ -255,6 +269,8 @@ def evaluate(root: Path, round_name: str, manifest: Path) -> dict[str, list[str]
         checks["Journal renders"] = ["Declare the required journal formats (pdf, docx, html) in the submission review"]
     else:
         checks["Journal renders"] = [f"Missing or invalid {fmt} render" for fmt in formats if not rendered_manuscript(root, fmt)]
+        if "pdf" in formats:
+            checks["Journal renders"] += pdf_layout_issues(root)
         try:
             receipt = read_json(root / "09_qa/render_validation.json")
             if (receipt.get("sha256") != render_digest(build(root))

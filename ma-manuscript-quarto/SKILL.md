@@ -558,20 +558,30 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
   --fix --out-md /tmp/lint_report.md
 ```
 
-**Checks** (16 rules, L001-L016):
+**Checks** (17 rules, L001-L017):
 
 | Severity | Rules                                                                                                                                           |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| error    | L001 underscore in labels, L002 uppercase labels, L011 missing YAML, L012 missing bib, L013 missing include                                     |
+| error    | L001 underscore in labels, L002 uppercase labels, L011 missing YAML, L012 missing bib, L013 missing include, L017 Typst tables cannot break                                   |
 | warning  | L003 figure no label, L004 table no label, L005 footnote numbers, L006 \\newpage, L007 bare URL, L010 skipped heading, L014 missing figure file, L016 list without a blank line before it |
 | style    | L008 trailing whitespace, L009 no blank before heading, L015 double blank lines                                                                 |
 
-**Auto-fixable**: L006, L008, L009, L015, L016. Exit codes: 0 clean, 1 warnings, 2 errors.
+**Auto-fixable**: L006, L008, L009, L015, L016, L017. Exit codes: 0 clean, 1 warnings, 2 errors.
 
 ### Rendering pitfalls (all formats)
 
 - **Lists need a blank line before them.** Pandoc otherwise folds `- item` lines into the preceding paragraph (L016).
 - **Pipe-table column widths follow the dash counts** in the separator row. When a table generator writes `|---|---|---|`, every column gets the same width and long text columns wrap badly in DOCX/PDF. Weight the dashes by expected content length (e.g. `|----------|---|------|`).
+- **Long tables overprint in Typst PDFs unless table floats can break.** Quarto writes a captioned table as `#figure(..., kind: "quarto-float-tbl")`, and Typst never breaks a figure across pages by default: the rows that do not fit are drawn on top of each other at the page foot (text lost, no render error). A `typst:` block must carry (lint **L017**, auto-fixed by `lint_qmd.py --fix`; the template has it):
+
+  ```yaml
+  include-in-header:
+    text: |
+      #show figure.where(kind: "quarto-float-tbl"): set block(breakable: true)
+      #show table: set par(justify: false)
+  ```
+
+- **Audit every rendered PDF, loop until it passes.** `build_manuscript.sh --render` runs `ma-publication-quality/scripts/pdf_layout_audit.py` on the PDF (overprinted glyphs, text off the page or below the page number, over-wide tables) and writes red-boxed rasters of flagged pages plus `contact_sheet.png` to `09_qa/pdf_layout/`. On FAIL: open the flagged page images, fix the source (table breakable rule, split or landscape a wide table, shorten cells), re-render, re-run, until PASS. Then look at the contact sheet yourself for anything a glyph check cannot see.
 - **Typst output justifies text by default**, which spreads words apart in narrow table cells. Add to the `typst:` format block:
 
   ```yaml
