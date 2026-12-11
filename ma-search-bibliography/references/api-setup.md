@@ -92,6 +92,16 @@ the platform's secret settings.
 Other commands: `status` (which keys are set), `where` (download links for your fork), `find`,
 `prompt`, `template --check`.
 
+## Muse: connector credentials (agent-side searches only)
+
+In Muse, PubMed and Scopus keys can be held as Secure Vault connector credentials, typed on a secure
+page instead of the chat. They let the **agent** query those APIs. They do **not** reach the pipeline
+scripts, which read `.env`, and they cannot be copied out into it, so Stage 02 still needs the key sheet
+or `op://` route. Provider slugs, hosts, key placement and the read-only verification calls are in the
+[api-keys skill](../../.claude/skills/api-keys/SKILL.md#muse-connector-route-agent-side-searches-only).
+
+Never paste a key into the chat. If one was pasted, rotate it and set up the new key by one of these routes.
+
 ---
 
 ## Details by Database
