@@ -105,6 +105,26 @@ uv run tooling/python/import_keys_csv.py import "<path>"   # if the chat showed 
   platform's environment or secret settings.
 - Never commit `.env` or the filled file. `.gitignore` covers both.
 
+## Delegated agents and other sessions
+
+The keys live in `<repo>/.env` of the checkout where the import ran, and the importer deletes the
+upload. So who sees them depends on where the next agent runs:
+
+| Where the agent runs | Sees the keys? | What to do |
+| --- | --- | --- |
+| Subagent / teammate in the **same checkout and container** | Yes: scripts read `<repo>/.env` | Nothing |
+| Another worktree, cloud session or container | **No**: `.env` is not copied and the upload is gone | Import again *in that session*, or save the keys in the platform's environment/secret settings, or keep search in the session that holds them |
+
+Before delegating Stage 02, and as the first step of any delegated search, preflight:
+
+```bash
+uv run tooling/python/import_keys_csv.py status --require PUBMED_API_KEY,SCOPUS_API_KEY
+```
+
+It prints names and statuses only and exits 3, with these instructions, when a key is missing.
+`run_multi_db_search.py` runs the same check and stops before searching. A delegated agent that
+fails this check reports it and asks for the import; it never asks for a key in chat.
+
 ## Validation
 
 - `uv run tooling/python/import_keys_csv.py status` shows `PUBMED_API_KEY  set`

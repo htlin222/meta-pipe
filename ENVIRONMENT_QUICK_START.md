@@ -114,8 +114,8 @@ bash verify_environment.sh
 # Install uv
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# Add to PATH
-export PATH="$HOME/.cargo/bin:$PATH"
+# Add to PATH (current installers use ~/.local/bin; older ones used ~/.cargo/bin)
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
 # Restart terminal
 ```
@@ -153,6 +153,39 @@ brew install jags
 # Linux
 sudo apt install jags
 ```
+
+### "gemtc missing" after setup (Linux, JAGS 4)
+
+Ubuntu and Debian ship JAGS 4.3, but the current CRAN `rjags` source needs JAGS 5. `r_deps.R`
+installs the archived `rjags` 4-16 (retrying once), then falls back to the repository binary; `setup.sh`
+reruns a failed group once. If `gemtc` is still missing, run the group by itself to see the error:
+
+```bash
+jags -v
+Rscript tooling/setup/r_deps.R --groups nma
+```
+
+### Small `/tmp` or root inside a container
+
+On a VM whose `/tmp` is a small tmpfs (e.g. 512 MB), TinyTeX and R source builds fail with
+`No space left on device`; as root in a user-namespaced container, `tar` fails to `chown` extracted files.
+`setup.sh` detects both and sets the workaround for its own run. For later installs:
+
+```bash
+TMPDIR="$HOME/tmp" TAR_OPTIONS="--no-same-owner" quarto install tinytex --no-prompt
+```
+
+### Known gap: `pcnetmeta` and `MBNMAdose` (optional methods)
+
+Their dependency chain (`BigDataStatMeth` → Bioconductor `Rhdf5lib`) is not served by the CRAN or
+Posit repository, so the `methods` group can report them missing. They are **not** needed for pairwise
+meta-analysis or Bayesian NMA (`gemtc`). To add them:
+
+```r
+install.packages("BiocManager"); BiocManager::install("Rhdf5lib")
+```
+
+then rerun `Rscript tooling/setup/r_deps.R --groups methods`.
 
 ---
 

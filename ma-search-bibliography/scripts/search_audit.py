@@ -104,6 +104,9 @@ def evidence_for_source(round_dir: Path, db: str, query: str) -> dict:
             status, issue = "partial", "Pagination was incomplete"
         else:
             status, issue = "complete", ""
+            if params.get("unretrievable_ids"):
+                issue = ("Source counted but never returned these IDs (logged, not exported): "
+                         + params["unretrievable_ids"])
     return {
         "database": db,
         "endpoint": endpoint,

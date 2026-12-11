@@ -23,13 +23,26 @@ Run reproducible database searches, capture the search strategy, and produce ver
 
 ## Workflow
 
+0. **Preflight the API keys before anything else** (a delegated or new session does not inherit
+   another session's `.env`):
+   `uv run tooling/python/import_keys_csv.py status --require PUBMED_API_KEY,SCOPUS_API_KEY`
+   prints names and statuses only, and exits 3 with the fix (import the key sheet in *this* session,
+   see `.claude/skills/api-keys/SKILL.md`) when one is missing. `run_multi_db_search.py` runs the same
+   check for the databases you select and stops before searching.
 1. Translate PICO terms into database-specific queries and save them in `queries.txt`.
-   - Read from `01_protocol/pico.yaml` (L1-8: population, intervention, comparison fields)
+   - Read from `01_protocol/pico.yaml`: `scripts/build_queries.py --pico` accepts each PICO element as a
+     plain string, a list of strings, or a mapping with `description` / `name` / `terms` (outcomes as a
+     string, a list, or `primary` / `secondary`), so Stage 01 output feeds it directly
    - Write to `02_search/round-01/queries.txt`
 2. Initialize Python tooling with uv in `tooling/python/` using `uv init` and `uv add` dependencies.
 3. Run search scripts with `uv run` from `tooling/python/` (avoid direct `python3` calls).
-   - Use `scripts/pubmed_fetch.py` (L105-155: fetch_pubmed_records function)
-   - Use `scripts/scopus_fetch.py` for Scopus API
+   - Use `scripts/pubmed_fetch.py`. NCBI Bookshelf records are exported as `@book`; a PMID that esearch
+     counts but efetch never returns is retried by ID, then logged as `unretrievable_ids` (with
+     `esearch_count`) instead of aborting the search. `--strict` restores the hard failure.
+   - Use `scripts/scopus_fetch.py` for Scopus API. Each page retries timeouts, dropped connections, 429
+     and 5xx with exponential backoff (`--timeout 90 --retries 4 --backoff 5`). If a page still fails, the
+     records fetched so far, `scopus.log` with `complete: False`, `error` and `next_start` are written and
+     the script exits non-zero; rerun later or with a smaller `--count`.
 4. Use `uv tool` for any one-off CLI utilities (do not install them globally).
 5. **Always search PubMed + Scopus as the mandatory minimum** (the pipeline minimum). Optionally extend to Embase and Cochrane if defined in the protocol.
 6. Export results to `.bib` and record the run date, database, and query hash in `log.md`.

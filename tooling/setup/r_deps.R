@@ -88,6 +88,12 @@ report <- function() {
     cat("\n")
   }
   req_missing <- m$package[m$kind == "required" & !st]
+  bioc_blocked <- intersect(c("pcnetmeta", "MBNMAdose"), m$package[!st])
+  if (length(bioc_blocked))
+    cat("Note:", paste(bioc_blocked, collapse = ", "), "can fail when a dependency needs a Bioconductor package",
+        "(BigDataStatMeth -> Rhdf5lib) that the CRAN/Posit repository does not serve. They are not needed",
+        "for pairwise MA or Bayesian NMA (gemtc). To add them: install.packages('BiocManager');",
+        "BiocManager::install('Rhdf5lib'); then rerun r_deps.R. See ENVIRONMENT_QUICK_START.md.\n")
   if (length(req_missing) && is.na(jags_major) && any(req_missing %in% needs_jags))
     cat("Note: rjags, gemtc and pcnetmeta need the JAGS system library first.\n")
   invisible(req_missing)
@@ -134,16 +140,30 @@ install <- function(pk) if (length(pk)) withCallingHandlers(
   tryCatch(install.packages(pk, quiet = TRUE), error = function(e) cat("install error:", conditionMessage(e), "\n")),
   warning = function(w) { cat("note:", conditionMessage(w), "\n"); invokeRestart("muffleWarning") })
 ensure_remotes <- function() if (!installed("remotes")) install("remotes")
+rjags_loads <- function() installed("rjags") && isTRUE(tryCatch({ loadNamespace("rjags"); TRUE },
+                                                              error = function(e) FALSE))
 
 # 1. rjags first, matched to the system JAGS (gemtc and pcnetmeta build against it)
 if ("rjags" %in% todo) {
   if (is.na(jags_major)) {
     cat("Skipping rjags: JAGS is not installed.\n")
   } else if (jags_major < 5) {
+    # The current CRAN rjags source needs JAGS 5; JAGS 4 needs rjags 4-16. Try the archived
+    # 4-16 (twice: the first build often fails on a dropped download), then the repository's
+    # binary, which on Linux (Posit) is built against the distribution's JAGS 4 (#112).
     cat("JAGS", jags_major, ".x -> rjags 4-16\n")
     ensure_remotes()
-    tryCatch(remotes::install_version("rjags", version = "4-16", upgrade = "never", quiet = TRUE),
-             error = function(e) cat("rjags 4-16 failed:", conditionMessage(e), "\n"))
+    for (attempt in 1:2) {
+      if (rjags_loads()) break
+      tryCatch(remotes::install_version("rjags", version = "4-16", upgrade = "never", quiet = TRUE),
+               error = function(e) cat("rjags 4-16 attempt", attempt, "failed:", conditionMessage(e), "\n"))
+    }
+    if (!rjags_loads()) {
+      cat("rjags 4-16 from the archive did not load -> trying the repository binary\n")
+      install("rjags")
+      if (!rjags_loads()) cat("rjags still does not load: Bayesian NMA (gemtc) will be unavailable.\n",
+                              "  Check: jags -v; then rerun: Rscript tooling/setup/r_deps.R --groups nma\n")
+    }
   } else install("rjags")
 }
 if (!installed("rjags")) todo <- setdiff(todo, needs_jags)
