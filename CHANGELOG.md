@@ -4,6 +4,12 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+- **Methods contract and content gates**, from the adhesive capsulitis NMA (Meng, BMJ 2026;395:e101057) and an audit of three other BMJ NMAs against the same checklist:
+  - `analysis_plan:` in `pico.yaml` (template updated): reference, each outcome's measure and MID with source, time-point windows and selection rule, harms outcomes, restricted populations, software.
+  - `ma-end-to-end/scripts/methods_gate.py` checks content at Stages 01, 05, 06, 07 and 08 (time points chosen by the rule, evidence profile present, wording matched to certainty, "clinically meaningful" only with a MID, safety claims with the "not reported is not absent" caveat, indirectness rated, software versions and a data statement). It runs inside `make check-stage`, in the Stage 10 report, and as a Stop hook (`tooling/hooks/methods-gate.sh`) that blocks only when work moved past a failing stage.
+  - `ma-data-extraction/scripts/select_timepoints.py`: one assessment per trial, outcome and window (arms of a trial at the same time), timing-imbalance report by treatment, alternative-rule datasets for sensitivity.
+  - `ma-network-meta-analysis/scripts/evidence_profile.py`: per treatment vs the reference, direct trials, % direct evidence, no-direct flags, restricted-population share, position against the MID.
+  - The three example projects now pass: `tdxd-neoadjuvant-bc` rates CINeMA indirectness (`nma_07_indirectness.R`; no confidence rating changed) and states the China-only applicability limit; `ici-breast-cancer` drops "clinically meaningful" claims made without a MID and adds the harms caveat; `dlbcl-frontline-nma` adds an evidence profile and a harms section from double-extracted, quoted trial data.
 - Generate quickstart guides from project inputs and check skill links, the Python lockfile, and the screening CLI in CI.
 - Validate arm-level inputs before R analysis and deduplicate metadata lookups within each API run.
 - Document isolated reviewer worktrees and add a runnable published-result replication.

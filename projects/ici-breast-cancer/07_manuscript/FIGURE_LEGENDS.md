@@ -29,7 +29,7 @@ Forest plot showing pCR risk ratios stratified by PD-L1 expression status across
 
 **Bottom panel (PD-L1-negative)**: In patients with PD-L1-negative tumors (N=284), a similar treatment effect was observed (pooled RR 1.75, 95% CI 0.09–33.96, p=0.25; I²=29.9%). The wide confidence interval reflects the smaller sample size (k=2 trials) but the point estimate suggests benefit. Absolute benefit: +15.3% (52.0% vs 36.7%, NNT=7).
 
-**Interaction test**: p=0.169 (not statistically significant), indicating no evidence of differential treatment effect by PD-L1 status. Both PD-L1-positive and PD-L1-negative patients derive clinically meaningful benefit from ICI therapy, supporting treatment recommendations that do not require PD-L1 testing for neoadjuvant ICI in TNBC.
+**Interaction test**: p=0.169 (not statistically significant), indicating no evidence of differential treatment effect by PD-L1 status. Both PD-L1-positive and PD-L1-negative patients derive benefit from ICI therapy, supporting treatment recommendations that do not require PD-L1 testing for neoadjuvant ICI in TNBC.
 
 **Note**: PD-L1 definitions varied across trials: KEYNOTE-522 and CamRelief used CPS ≥1 (Combined Positive Score); IMpassion031 and NeoTRIPaPDL1 used IC ≥1% (Immune Cell percentage); GeparNuevo used investigator-defined criteria.
 

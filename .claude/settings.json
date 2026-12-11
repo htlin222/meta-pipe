@@ -21,6 +21,12 @@
 						"command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/pipeline-progress.sh\"",
 						"timeout": 60,
 						"statusMessage": "Snapshotting pipeline progress..."
+					},
+					{
+						"type": "command",
+						"command": "bash \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/methods-gate.sh\"",
+						"timeout": 120,
+						"statusMessage": "Running the methods gate..."
 					}
 				]
 			}

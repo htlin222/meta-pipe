@@ -64,6 +64,7 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 - `scripts/init_extraction_db.py` initializes a standard extraction schema.
 - `scripts/llm_extract.py` provides LLM-assisted extraction suggestions.
 - `scripts/validate_sources.py` validates extraction vs source references.
+- `scripts/select_timepoints.py` picks one assessment per trial, outcome and protocol time window and reports timing imbalance.
 - `references/data-dictionary-template.md` provides a dictionary scaffold.
 - `references/study-map-template.csv` maps `record_id` to `study_id` if needed.
 - `references/source-template.csv` for source references.
@@ -120,6 +121,25 @@ When no second human extractor is available, two independent subagents (or, with
 - Event counts by subgroup are rarely in abstracts
 - Risk-of-bias details require full Methods section
 - Always cross-check web-filled values if PDFs become available later
+
+### Time points (outcomes measured more than once)
+
+Trials report the same outcome at several times. Choose one per trial, outcome and window with the rule fixed
+in `analysis_plan.timepoints` (01_protocol/pico.yaml), never by looking at the results:
+
+```bash
+uv run ma-data-extraction/scripts/select_timepoints.py --input 05_extraction/extraction.csv \
+  --window short:0-13:13 --window mid:13-26:26 --rule closest --alt-rules earliest \
+  --out-dir 05_extraction/timepoints
+```
+
+- Within a trial every arm is read at the same time (the rule picks among the times all arms report);
+  trials with no shared time are listed, and need a common time or a line in `timepoints/justifications.csv`.
+- `timepoint_report.md` flags treatments measured at a different moment from the rest of the network
+  (a fast-acting treatment read at the end of a window looks weaker than it is) and writes the same data
+  under each `--alt-rules` rule for a sensitivity analysis.
+- Stage 05 gate: `methods_gate.py --stage 05` fails on unread times, a rule or windows that differ from the
+  protocol, a missing sensitivity rule, or an extraction newer than the selection.
 
 ## Validation
 

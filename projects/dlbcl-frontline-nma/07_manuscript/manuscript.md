@@ -62,6 +62,8 @@ Sensitivity analyses included: (1) leave-one-out analysis to assess the influenc
 
 Subgroup analyses were descriptive, synthesizing COO-specific, age-stratified, IPI-stratified, and molecular marker-defined subgroup results from individual trials, as formal NMA of subgroups was precluded by insufficient data.
 
+Adverse events (grade 3 or higher adverse events, serious adverse events and treatment-related or fatal adverse events) were summarized descriptively by trial and arm, because definitions and reporting differed too much between trials for pooling. Values were extracted twice and kept only when quoted from the source publication (supplementary harms table).
+
 ### Protocol Registration
 
 This systematic review was registered with PROSPERO (registration number: [to be assigned]). The study protocol is available in the Supplementary Materials.
@@ -124,7 +126,7 @@ Bayesian and frequentist NMA results were highly concordant. The frequentist ran
 
 ### Subgroup Analyses
 
-Although formal NMA of subgroup data was not feasible due to limited reporting, descriptive synthesis of trial-level subgroup analyses revealed several clinically important signals (Table 3).
+Although formal NMA of subgroup data was not feasible due to limited reporting, descriptive synthesis of trial-level subgroup analyses showed several subgroup differences, which are hypothesis generating (Table 3).
 
 **Cell of origin (ABC/non-GCB subtype).** A consistent pattern of enhanced PFS benefit in ABC/non-GCB DLBCL was observed across multiple regimens. In POLARIX, the ABC subgroup demonstrated a markedly greater benefit from Pola-R-CHP (HR 0.34) compared with the overall population (HR 0.77). Similarly, REMoDL-B reported greater bortezomib benefit in ABC patients (HR 0.65), and ECOG-E1412 showed a numerically greater lenalidomide benefit in the non-GCB subgroup (HR 0.68). These convergent findings across three mechanistically distinct agents targeting the ABC/non-GCB subtype suggest that COO-guided therapy may represent a rational strategy for treatment intensification.
 
@@ -147,6 +149,11 @@ Although formal NMA of subgroup data was not feasible due to limited reporting, 
 | Age >=70 | POLARIX | Pola-R-CHP | 0.63 | Tilly, JCO 2026 |
 | Age <60 | PHOENIX | Ibrut+R-CHOP | 0.56 | Younes, JCO 2019 |
 | Age >=60 | PHOENIX | Ibrut+R-CHOP | 1.20 | Younes, JCO 2019 |
+
+
+### Adverse Events
+
+Reporting of adverse events was incomplete and inconsistent (06_analysis/tables/harms_by_trial.csv). Grade 3 or higher adverse events were similar with Pola-R-CHP and R-CHOP in POLARIX (60.7% v 59.8%) and more frequent with lenalidomide-R-CHOP than placebo-R-CHOP in ROBUST (78% v 71%) and with G-CHOP than R-CHOP in GOYA (grade 3-5, 73.7% v 64.7%). Serious adverse events were more frequent with every added agent where reported: 34.0% v 30.6% in POLARIX, 37% v 31% in ROBUST, 50.2% v 42.5% with bortezomib in REMoDL-B and 42.6% v 37.6% in GOYA; in PHOENIX the excess with ibrutinib was confined largely to patients aged 60 years or older (63.4% v 38.2%, against 35.7% v 28.6% in younger patients). Fatal or treatment-related deaths were few in every trial (13 v 10 grade 5 events in POLARIX, 2 v 7 in ECOG-E1412, 4 v 5 in REMoDL-B, 5 v 5 in CALGB 50303, and 5.8% v 4.3% fatal adverse events in GOYA). Several trials reported no overall grade 3 or higher rate or used different grade ranges, so the absence of a reported event is not evidence that it did not occur, and the harms of the regimens could not be compared across the network.
 
 ## Discussion
 

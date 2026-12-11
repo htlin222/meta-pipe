@@ -139,6 +139,7 @@ Report both rounds in the PRISMA flow diagram.
 - `references/nma-figure-styles.md` — Lancet/BMJ figure conventions taken from published open-access NMAs, plus the beading plot (Chiang 2024).
 - `references/nma-results-interpretation.md` — how to read each figure, quality-flag rules, CINeMA-style rules, wording templates.
 - `references/nmakit-data-format.md` — accepted input formats, column aliases, automatic validation and repair.
+- `scripts/evidence_profile.py` — per treatment vs the reference: number of direct trials, % of the estimate from direct evidence (netsplit), comparisons with no direct trial, share of trials with a restricted population (`--covariates` + `--restriction`), and position against the MID. Reads nmakit's `tables/` (or `--vs-ref` / `--netsplit` from any engine). Required at Stage 06 for NMA (`methods_gate.py`); quote it in the results and use it for CINeMA indirectness.
 - `scripts/validate_nma_outputs.py` — also checks `06_analysis/nmakit/summary.json` (figure QC and quality flags) when present.
 
 ### Binary arm-level CSV for `nma_15_bayes_armlevel.R`

@@ -45,6 +45,25 @@ estimand:
     value: ""
     source: ""               # published anchor / guideline panel / clinician survey
   pre_specified_effect_modifiers: []  # used for the exchangeability plot and meta-regression
+# --- Methods contract (checked by ma-end-to-end/scripts/methods_gate.py at Stages 01, 05-08, 10) ---
+# Fill before the search. Later stages are checked against it: time points chosen by this rule,
+# effects read against these MIDs, harms reported, restricted populations tracked.
+analysis_plan:
+  reference: ""              # NMA: reference treatment (usual care / placebo / standard regimen)
+  outcomes:                  # one entry per outcome
+    - name: ""
+      measure: ""            # MD | SMD | OR | RR | HR | RD
+      mid: ""                # value on the effect scale (ratio MID e.g. 1.25), or `none` with mid_reason
+      mid_source: ""         # citation for the MID
+  timepoints:                # outcomes measured repeatedly: windows + one selection rule
+    applicable: true         # false (with reason) when there is one fixed assessment, e.g. pCR at surgery
+    windows: []              # NAME:LOW-HIGH:TARGET in weeks, e.g. ["short:0-13:13", "mid:13-26:26"]
+    rule: closest            # closest | earliest | latest assessment to the window target
+    sensitivity_rules: []    # e.g. [earliest]: rerun to show whether timing changes the answer
+    reason: ""
+  harms_outcomes: []         # adverse-event outcomes to report (or `none` with harms_reason)
+  restrictions: []           # study-level columns marking restricted populations, e.g. [diabetes_only]
+  software: ""               # main packages; exact versions go in the Methods
 # --- Evidence-certainty framework ---
 certainty:
   framework: "Core GRADE"    # Core GRADE (BMJ 2025) | GRADE | CINeMA (NMA)

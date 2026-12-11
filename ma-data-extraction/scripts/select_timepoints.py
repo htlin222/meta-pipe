@@ -45,6 +45,7 @@ Outputs (in --out-dir):
     timepoint_selection.csv      one line per study/arm/outcome/window: every
                                  candidate time and the time each rule chose
     timepoint_report.md          timing by treatment, rule sensitivity, unread times
+    timepoint_summary.json       counts and flags, read by the methods gate (Stage 05)
 
 Exit status: 0 = done; 1 = done but there are flags (timing imbalance, unread
 times, trials whose arms share no time, or arms with no assessment in a
@@ -56,6 +57,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import re
 import statistics
 import sys
@@ -424,6 +426,23 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     flagged = [t for t in timing if t["flag"]]
+    split_keys = sorted({(e["window"], e["study"], e["outcome"]) for e in log if e["same_time_as_other_arms"] == "no"})
+    summary = {
+        "input": str(args.input),
+        "windows": args.window,
+        "rule": args.rule,
+        "alt_rules": alt,
+        "rows": len(rows),
+        "unread": len(unread),
+        "arms_without_assessment": len(missing),
+        "split_trials": [{"window": w, "study": s, "outcome": o} for w, s, o in split_keys],
+        "timing_imbalance": [
+            {"window": t["window"], "treatment": t["treatment"], "median_weeks": round(t["median_weeks"], 1),
+             "rest_median": round(t["rest_median"], 1)}
+            for t in flagged
+        ],
+    }
+    (args.out_dir / "timepoint_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     for w in windows:
         n = len(selected[args.rule][w.name])
         print(f"{w.name}: {n} arm rows selected -> {args.out_dir / (w.name + '.csv')}")
@@ -432,10 +451,9 @@ def main(argv: list[str] | None = None) -> int:
     if unread:
         print(f"{len(unread)} row(s) with a time that could not be read (see timepoint_report.md)")
     print(f"report: {args.out_dir / 'timepoint_report.md'}")
-    split = {(e["window"], e["study"], e["outcome"]) for e in log if e["same_time_as_other_arms"] == "no"}
-    if split:
-        print(f"{len(split)} trial(s) whose arms share no time in a window (see timepoint_report.md)")
-    return 1 if args.strict and (flagged or unread or missing or split) else 0
+    if split_keys:
+        print(f"{len(split_keys)} trial(s) whose arms share no time in a window (see timepoint_report.md)")
+    return 1 if args.strict and (flagged or unread or missing or split_keys) else 0
 
 
 if __name__ == "__main__":

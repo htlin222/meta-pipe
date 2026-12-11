@@ -1,0 +1,56 @@
+comparison,indirectness_score,indirectness
+T-DXd-THP vs HP (chemotherapy-free start),1.143,no concerns
+T-DXd-THP vs TP,1.058,no concerns
+T-DXd-THP vs TH,1.044,no concerns
+T-DXd-THP vs T-DXd,1,no concerns
+T-DXd-THP vs T-DM1+P,1.153,no concerns
+T-DXd-THP vs Anthracycline-THP,1,no concerns
+T-DXd-THP vs SHR-A1811,1,no concerns
+T-DXd-THP vs TCbHP,1,no concerns
+T-DXd-THP vs T-DM1,1.024,no concerns
+T-DXd-THP vs THP,1.029,no concerns
+THP vs HP (chemotherapy-free start),1.139,no concerns
+T-DM1 vs HP (chemotherapy-free start),1.093,no concerns
+TCbHP vs HP (chemotherapy-free start),1.43,no concerns
+SHR-A1811 vs HP (chemotherapy-free start),1.215,no concerns
+Anthracycline-THP vs HP (chemotherapy-free start),1.215,no concerns
+T-DM1+P vs HP (chemotherapy-free start),1.412,no concerns
+THP vs TP,1.025,no concerns
+T-DM1 vs TP,1.019,no concerns
+TCbHP vs TP,1.116,no concerns
+SHR-A1811 vs TP,1.077,no concerns
+T-DXd vs HP (chemotherapy-free start),1.143,no concerns
+THP vs TH,1.014,no concerns
+T-DM1 vs TH,1.011,no concerns
+Anthracycline-THP vs TP,1.077,no concerns
+TH vs HP (chemotherapy-free start),1.074,no concerns
+THP vs T-DXd,1.029,no concerns
+T-DM1 vs T-DXd,1.024,no concerns
+TCbHP vs TH,1.087,no concerns
+T-DM1+P vs TP,1.23,no concerns
+SHR-A1811 vs TH,1.06,no concerns
+TCbHP vs T-DXd,1,no concerns
+SHR-A1811 vs T-DXd,1,no concerns
+Anthracycline-THP vs TH,1.06,no concerns
+TP vs HP (chemotherapy-free start),1.051,no concerns
+Anthracycline-THP vs T-DXd,1,no concerns
+THP vs T-DM1+P,1.284,no concerns
+T-DM1 vs T-DM1+P,1.196,no concerns
+T-DM1+P vs TH,1.222,no concerns
+T-DM1+P vs T-DXd,1.153,no concerns
+T-DXd vs TP,1.058,no concerns
+TCbHP vs T-DM1+P,1.5,some concerns
+THP vs Anthracycline-THP,1.048,no concerns
+T-DM1 vs Anthracycline-THP,1.036,no concerns
+TH vs TP,1.008,no concerns
+SHR-A1811 vs T-DM1+P,1.25,no concerns
+THP vs SHR-A1811,1.048,no concerns
+T-DM1 vs SHR-A1811,1.036,no concerns
+Anthracycline-THP vs T-DM1+P,1.25,no concerns
+THP vs TCbHP,1.07,no concerns
+T-DM1 vs TCbHP,1.048,no concerns
+TCbHP vs Anthracycline-THP,1,no concerns
+SHR-A1811 vs Anthracycline-THP,1,no concerns
+T-DXd vs TH,1.044,no concerns
+TCbHP vs SHR-A1811,1,no concerns
+THP vs T-DM1,1,no concerns

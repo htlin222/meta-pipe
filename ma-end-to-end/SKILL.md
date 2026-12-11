@@ -161,11 +161,33 @@ See `ma-agent-teams/SKILL.md` for complete orchestration details.
 - `scripts/run_robustness_checks.py` generates agreement statistics, a reconciled PRISMA flow, and artifact hashes.
 - `scripts/validate_pipeline.py` enforces checklist completion before final render.
 - `scripts/publication_readiness_score.py` reports checklist and artifact coverage (8 components): `uv run ma-end-to-end/scripts/publication_readiness_score.py --root projects/<name> --out 09_qa/readiness_score.md`.
-- `scripts/final_qa_report.py` generates a final QA report and blocks on failures.
+- `scripts/final_qa_report.py` generates a final QA report and blocks on failures (includes the methods gate).
+- `scripts/methods_gate.py` content checks against the protocol's methods contract (see Methods gate).
 - `scripts/validate_stage_transition.py` validates continuity between stages.
 - `scripts/checkpoint.py` creates and restores pipeline checkpoints.
 - `scripts/hash_artifacts.py` computes SHA-256 hashes for reproducibility audit.
 - `scripts/validate_module_registry.py` checks all scripts are documented across SKILL.md, AGENTS.md, and GETTING_STARTED.md.
+
+## Methods gate
+
+`scripts/methods_gate.py` checks content, not just files, against the methods contract in
+`01_protocol/pico.yaml` (`analysis_plan:`; template in `ma-topic-intake/references/pico-template.yaml`):
+
+| Stage | Fails when |
+|---|---|
+| 01 | no reference (NMA), outcome without effect measure or MID + source (or `mid: none` + reason), no time-point plan, no harms outcomes, no restrictions list, no software |
+| 05 | time points not chosen by the protocol rule (`select_timepoints.py`), unread times, arms of a trial read at different times without justification, extraction newer than the selection |
+| 06 | NMA without an evidence profile (`evidence_profile.py`) or with a stale one; no harms result table |
+| 07 | wording stronger than certainty ("effective" for low/very low), "clinically meaningful" with no MID, safety claims without the "not reported is not absent" caveat, time-point rule / MIDs / software versions / data statement missing, a treatment with no direct trial not called indirect, restricted populations without an applicability statement |
+| 08 | a certainty row without an indirectness rating; a no-direct or mostly indirect estimate rated "no concerns" with no transitivity reason |
+
+It runs inside `make check-stage` (Stage 01 always; later stages once the contract exists), in the Stage 10
+report, and as an end-of-turn hook (`tooling/hooks/methods-gate.sh`; Claude Code `Stop` hook): the hook blocks
+only when work has moved past a failing stage, so a stage can be worked on while its checks fail.
+
+```bash
+uv run ma-end-to-end/scripts/methods_gate.py --root projects/<name> --all --out 09_qa/methods_gate.md
+```
 
 ## Submission gate
 

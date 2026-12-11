@@ -48,7 +48,7 @@
 | **Indirectness**                     | No serious indirectness  | Direct comparison of ICI + chemo vs chemo alone in target population (stage II-III TNBC). pCR is FDA-validated surrogate endpoint.                        |
 | **Imprecision**                      | No serious imprecision   | Large sample (N=2402), narrow 95% CI (1.16-1.37), highly significant (p=0.0015). Optimal information size exceeded.                                       |
 | **Publication Bias**                 | Undetected               | Egger's test p=0.713. Comprehensive search including conference abstracts. All registered trials reported results.                                        |
-| **Overall Certainty**                | ⊕⊕⊕⊕ **HIGH**            | No reasons to downgrade. Robust, consistent evidence of clinically meaningful benefit.                                                                    |
+| **Overall Certainty**                | ⊕⊕⊕⊕ **HIGH**            | No reasons to downgrade. Consistent evidence of benefit.                                                                                                  |
 
 **Clinical Impact**: For every 7 patients treated with ICI + chemotherapy (vs chemotherapy alone), 1 additional patient achieves pCR. pCR is validated as surrogate for improved survival in TNBC.
 

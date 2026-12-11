@@ -21,6 +21,8 @@ Inputs (nmakit writes all of them to its output folder, see nma_14_publication_f
 
 Optional:
     --data FILE         the arm-level input (study, treatment, ...) used for the NMA
+    --covariates FILE   a study-level CSV (study + restriction columns) joined to --data on
+                        study, when the restriction columns are not in --data itself
     --restriction COL   a study-level column in --data that marks a restricted
                         population (yes/true/1); repeatable. Reports, per treatment,
                         how many of its trials carry the restriction.
@@ -217,6 +219,7 @@ def main(argv=None) -> int:
     ap.add_argument("--data", type=Path)
     ap.add_argument("--study-col")
     ap.add_argument("--treatment-col")
+    ap.add_argument("--covariates", type=Path, help="study-level CSV with the restriction columns, joined on study")
     ap.add_argument("--restriction", action="append", default=[])
     ap.add_argument("--mid", type=float)
     ap.add_argument("--indirect-threshold", type=float, default=0.5)
@@ -253,6 +256,21 @@ def main(argv=None) -> int:
             tc = column(header, TREAT, args.treatment_col)
             if not sc or not tc:
                 raise ValueError("--data needs study and treatment columns (or --study-col / --treatment-col)")
+            if args.covariates:
+                cov = read_csv(args.covariates)
+                cov_header = list(cov[0].keys()) if cov else []
+                csc = column(cov_header, STUDY)
+                if not csc:
+                    raise ValueError("--covariates needs a study column")
+                by = {r[csc].strip(): r for r in cov}
+                unmatched = sorted({r[sc].strip() for r in data} - set(by))
+                if unmatched:
+                    raise ValueError(f"--covariates has no row for: {', '.join(unmatched[:5])}")
+                for r in data:
+                    for c in cov_header:
+                        if c != csc:
+                            r.setdefault(c, by[r[sc].strip()].get(c, ""))
+                header = header + [c for c in cov_header if c not in header and c != csc]
             missing = [c for c in args.restriction if c not in header]
             if missing:
                 raise ValueError(f"restriction column(s) not in --data: {', '.join(missing)}")
@@ -275,8 +293,10 @@ def main(argv=None) -> int:
     for r in flagged:
         print(f"{r['treatment']}: {r['flags']}")
     print(f"wrote {out / 'evidence_profile.md'}")
-    if not netsplit:
+    if not (ns_path and ns_path.exists()):
         print("note: no netsplit.csv, so % direct is 0 or 100 only (no-direct vs direct-only)")
+    elif not netsplit:
+        print("note: netsplit.csv has no split comparisons (no closed loops), so % direct is 0 or 100")
     return 1 if args.strict and flagged else 0
 
 

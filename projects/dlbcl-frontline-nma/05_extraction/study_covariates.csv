@@ -1,0 +1,8 @@
+study,population,subtype_restricted,median_fu_months
+POLARIX_5y,All DLBCL (IPI 2-5),no,64.1
+PHOENIX,Non-GCB DLBCL only,yes,34.8
+ROBUST,ABC DLBCL only,yes,27.1
+ECOG-E1412,All DLBCL (IPI >=2),no,36
+REMoDL-B_5y,All DLBCL,no,64
+GOYA,All DLBCL,no,48
+CALGB_50303,All DLBCL,no,62.4

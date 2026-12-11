@@ -1,0 +1,15 @@
+trial,arm,grade3plus_ae,grade_definition,serious_ae,fatal_or_treatment_related_deaths,safety_n,source,verification
+POLARIX,Pola-R-CHP,60.7% (264/435),grade >=3,34.0% (148/435),grade 5 AE 13 (3.0%),435,PMID 34904799 table 3,two extractions agree; quoted from full text
+POLARIX,R-CHOP,59.8% (262/438),grade >=3,30.6% (134/438),grade 5 AE 10 (2.3%),438,PMID 34904799 table 3,two extractions agree; quoted from full text
+PHOENIX,Ibrutinib-R-CHOP,NR,,NR overall (35.7% age <60; 63.4% age >=60),NR,NR,PMID 30901302 abstract,full text not read; first extraction's 89.9% grade >=3 not verified
+PHOENIX,Placebo-R-CHOP,NR,,NR overall (28.6% age <60; 38.2% age >=60),NR,NR,PMID 30901302 abstract,full text not read; first extraction's 87.1% grade >=3 not verified
+ROBUST,Lenalidomide-R-CHOP,78%,grade >=3 TEAE,37%,NR (<3% per arm),283,PMID 33621109 full text,two extractions agree; quoted from full text
+ROBUST,Placebo-R-CHOP,71%,grade >=3 TEAE,31%,NR (<3% per arm),284,PMID 33621109 full text,two extractions agree; quoted from full text
+ECOG-E1412,Lenalidomide-R-CHOP,NR,,NR,treatment-related deaths 2,166,PMID 33555941 full text,two extractions agree; quoted from full text
+ECOG-E1412,R-CHOP,NR,,NR,treatment-related deaths 7,171,PMID 33555941 full text,two extractions agree; quoted from full text
+REMoDL-B,Bortezomib-R-CHOP,NR overall (haematological 42.1%),grade >=3 haematological only,50.2% (223/444),treatment-related deaths 4,444,PMID 30948276 full text,two extractions agree; quoted from full text
+REMoDL-B,R-CHOP,NR overall (haematological 39.8%),grade >=3 haematological only,42.5% (190/447),treatment-related deaths 5,447,PMID 30948276 full text,two extractions agree; quoted from full text
+GOYA,G-CHOP,73.7%,grade 3-5,42.6%,fatal AE 5.8%,NR,PMID 28796588 abstract (primary analysis),quoted from abstract; final analysis (PMID 32505213) gives 75.1% and fatal AE 6.1% per first extraction
+GOYA,R-CHOP,64.7%,grade 3-5,37.6%,fatal AE 4.3%,NR,PMID 28796588 abstract (primary analysis),quoted from abstract; final analysis gives 65.8% and fatal AE 4.4% per first extraction
+CALGB 50303,DA-EPOCH-R,NR overall,grade 3-4 individual events only,NR,treatment-related deaths 5 (2.1%),NR,PMID 30939090 abstract,full text not read; first extraction's 98.3% grade 3-5 not verified
+CALGB 50303,R-CHOP,NR overall,grade 3-4 individual events only,NR,treatment-related deaths 5 (2.1%),NR,PMID 30939090 abstract,full text not read; first extraction's 78.2% not verified
