@@ -51,10 +51,20 @@ need() {  # need <kind f|d> <relative path> <why>
   fi
 }
 
+methods() {  # methods <stage>: content checks (ma-end-to-end/scripts/methods_gate.py)
+  # Stage 01 always (a new project must write its methods contract); later stages once the
+  # contract exists, so projects that predate it keep their existence-only gates.
+  if [ "$1" = 01 ] || grep -q '^analysis_plan:' "$P/01_protocol/pico.yaml" 2>/dev/null; then
+    uv run --project "$REPO/tooling/python" --locked --quiet \
+      "$REPO/ma-end-to-end/scripts/methods_gate.py" --root "$P" --stage "$1" --quiet || exit 2
+  fi
+}
+
 for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
   case "$(printf '%s' "$s" | tr '[:upper:]' '[:lower:]')" in
     01|protocol)   need f 01_protocol/pico.yaml "Protocol must include the PICO framework."
-                   need f 01_protocol/eligibility.md "Eligibility criteria required." ;;
+                   need f 01_protocol/eligibility.md "Eligibility criteria required."
+                   methods 01 ;;
     02|search)     need f 02_search/round-01/dedupe.bib "Deduplicated bibliography required." ;;
     03|screening)  need f 03_screening/round-01/decisions.csv "Screening decisions required." ;;
     04|fulltext)   need f 04_fulltext/manifest.csv "PDF manifest required." ;;
@@ -64,10 +74,12 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
                      --from-stage 04 --to-stage 04b --out 09_qa/fulltext_transition_report.md || exit $? ;;
     05|extraction) if [ ! -s "$P/05_extraction/extraction.csv" ]; then
                      need f 05_extraction/round-01/extraction.csv "Extraction data required."
-                   fi ;;
+                   fi
+                   methods 05 ;;
     06|analysis|meta-analysis)
                    need d 06_analysis/figures "Analysis figures required."
-                   need d 06_analysis/tables "Analysis tables required." ;;
+                   need d 06_analysis/tables "Analysis tables required."
+                   methods 06 ;;
     07|manuscript) need f 07_manuscript/index.qmd "Manuscript required."
                    for pdf in "$P/07_manuscript/_manuscript/index.pdf" "$P/07_manuscript/index.pdf"; do
                      if [ -s "$pdf" ]; then   # rendered: its layout must pass (no overprinted tables)
@@ -76,8 +88,10 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
                          --png-dir "$P/09_qa/pdf_layout" || exit 2
                        break
                      fi
-                   done ;;
-    08|grade|review) need f 08_reviews/grade_summary.csv "GRADE assessment required." ;;
+                   done
+                   methods 07 ;;
+    08|grade|review) need f 08_reviews/grade_summary.csv "GRADE assessment required."
+                   methods 08 ;;
     09|qa)         need f 09_qa/pipeline-checklist.md "PRISMA checklist required." ;;
     10|submission) uv run --project "$REPO/tooling/python" --locked \
                      "$REPO/ma-end-to-end/scripts/final_qa_report.py" --root "$P" || exit $? ;;

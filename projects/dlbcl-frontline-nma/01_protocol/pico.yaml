@@ -58,3 +58,22 @@ subgroup_analyses:
   - name: "Age"
     variable: "≤60 vs >60 (or >70)"
     rationale: "POLARIX benefit in >70; safety profiles differ"
+
+# Methods contract read by ma-end-to-end/scripts/methods_gate.py (added 2026-12-11, after the analysis)
+analysis_plan:
+  reference: "RCHOP"
+  outcomes:
+    - name: "progression-free survival"
+      measure: HR
+      mid: none
+      mid_reason: "No minimal important difference was prespecified; hazard ratios are interpreted against no effect"
+    - name: "overall survival"
+      measure: HR
+      mid: none
+      mid_reason: "Not prespecified; interpreted against no effect"
+  timepoints:
+    applicable: false
+    reason: "PFS and OS are hazard ratios; each trial contributes its latest reported analysis (5-year updates for POLARIX and REMoDL-B), median follow-up recorded in 05_extraction/study_covariates.csv"
+  harms_outcomes: ["grade >=3 adverse events", "treatment-related mortality"]
+  restrictions: ["subtype_restricted"]   # column in 05_extraction/study_covariates.csv (PHOENIX non-GCB, ROBUST ABC only)
+  software: "R, gemtc 1.0-2, netmeta (frequentist sensitivity and evidence profile)"

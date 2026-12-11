@@ -17,3 +17,16 @@ subgroups: ["HER2-positive vs HER2-low/ultralow", "HR status", "T-DXd monotherap
 databases: ["PubMed", "Scopus"]   # round-01 T-DXd; round-02 comparator RCTs
 date_limits: "round-01 2015-01-01, round-02 2010-01-01, to 2026-12-08"
 language: "English"
+analysis_plan:                 # methods contract read by ma-end-to-end/scripts/methods_gate.py (added 2026-12-11, post hoc)
+  reference: "Anthracycline-THP"
+  outcomes:
+    - name: "pCR (ypT0/is ypN0)"
+      measure: OR
+      mid: 1.25                # range of no clinically important difference OR 0.80-1.25
+      mid_source: "chosen post hoc after the first draft (about 55 fewer to 53 more pCRs per 1000); stated in the Methods"
+  timepoints:
+    applicable: false
+    reason: "pCR is assessed once, in the surgical specimen after neoadjuvant therapy; there is no choice of time point"
+  harms_outcomes: ["grade >=3 adverse events", "serious adverse events", "left ventricular dysfunction", "interstitial lung disease", "treatment related deaths"]
+  restrictions: ["China-only trial"]      # column in 05_extraction/exchangeability_modifiers.csv
+  software: "R 4.3.3, gemtc 1.1.2, JAGS 4.3.2, netmeta (nmakit, evidence profile)"

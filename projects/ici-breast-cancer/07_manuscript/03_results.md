@@ -38,7 +38,7 @@ Three trials (KEYNOTE-522, IMpassion031, GeparNuevo; N=1496 evaluable patients) 
 
 In PD-L1-positive patients (n=1212), ICI plus chemotherapy improved pCR rates (RR 1.27, 95% CI 1.10–1.45, p=0.018; I²=0%; Figure 2A). In PD-L1-negative patients (n=284), a similar trend was observed but with wider confidence intervals due to smaller sample size (RR 1.75, 95% CI 0.09–33.96, p=0.25; I²=89.1%; Figure 2B).
 
-The test for subgroup differences was not significant (p=0.169), indicating no statistical evidence of differential treatment effect by PD-L1 status. This finding, combined with KEYNOTE-522's observation of numerically greater EFS benefit in PD-L1-negative patients (HR 0.48 vs 0.67 in PD-L1-positive), suggests PD-L1 is a prognostic biomarker (higher baseline response rates in PD-L1-positive patients) rather than a predictive biomarker (differential treatment effect). Both PD-L1-positive and PD-L1-negative patients derived clinically meaningful benefit from ICI therapy.
+The test for subgroup differences was not significant (p=0.169), indicating no statistical evidence of differential treatment effect by PD-L1 status. This finding, combined with KEYNOTE-522's observation of numerically greater EFS benefit in PD-L1-negative patients (HR 0.48 vs 0.67 in PD-L1-positive), suggests PD-L1 is a prognostic biomarker (higher baseline response rates in PD-L1-positive patients) rather than a predictive biomarker (differential treatment effect). Both PD-L1-positive and PD-L1-negative patients derived benefit from ICI therapy.
 
 ## Safety Outcomes
 

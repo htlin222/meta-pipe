@@ -626,3 +626,27 @@ version_history:
     date: "2026-02-07"
     changes: "Initial PICO definition"
     author: "Meta-analysis team"
+
+# Methods contract read by ma-end-to-end/scripts/methods_gate.py (added 2026-12-11, after the analysis)
+analysis_type:
+  confirmed: pairwise
+analysis_plan:
+  outcomes:
+    - name: "pCR"
+      measure: RR
+      mid: none
+      mid_reason: "No minimal important difference was prespecified; effects are interpreted against no effect and reported as absolute differences (NNT)"
+    - name: "event-free survival"
+      measure: HR
+      mid: none
+      mid_reason: "Not prespecified; interpreted against no effect"
+    - name: "overall survival"
+      measure: HR
+      mid: none
+      mid_reason: "Not prespecified; interpreted against no effect"
+  timepoints:
+    applicable: false
+    reason: "pCR is assessed once, at surgery; EFS and OS are hazard ratios from each trial's latest reported analysis"
+  harms_outcomes: ["grade >=3 immune-related adverse events", "serious adverse events", "treatment discontinuation", "fatal adverse events"]
+  restrictions: []
+  software: "R, meta 8.2-1, metafor 4.8-0"

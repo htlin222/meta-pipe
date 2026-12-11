@@ -65,7 +65,7 @@ def evidence(tmp_path):
         "r1,include,NONE\nr2,include,NONE\nr3,exclude,P1\nr4,not_retrieved,NOT_RETRIEVED\n"
     ))
     put(tmp_path, "05_extraction/extraction.csv", "record_id,study_id\nr1,s1\nr2,s1\n")
-    put(tmp_path, "08_reviews/grade_summary.csv", "outcome,certainty,reasons\nMortality,HIGH,Verified against the trials\n")
+    put(tmp_path, "08_reviews/grade_summary.csv", "outcome,certainty,indirectness,reasons\nMortality,HIGH,no concerns,Verified against the trials\n")
     return tmp_path
 
 
@@ -200,6 +200,19 @@ superseded_search_rounds:
   round-00:
     replacement: round-01
     reason: The original PubMed export was incomplete.
+analysis_plan:
+  outcomes:
+    - name: Mortality
+      measure: RR
+      mid: none
+      mid_reason: Fixture without a prespecified MID
+  timepoints:
+    applicable: false
+    reason: Single assessment
+  harms_outcomes: none
+  harms_reason: Fixture without harms outcomes
+  restrictions: []
+  software: R 4.5.1, meta 8.2-1
 """)
     put(evidence, "02_search/round-00/log.md", "Failed query retained for provenance")
     put(evidence, "02_search/round-03/queries.txt", "Unexecuted update plan")
@@ -207,7 +220,7 @@ superseded_search_rounds:
         put(evidence, f"01_protocol/{name}.md", f"Prespecified {name}\n")
     put(evidence, "06_analysis/renv.lock", '{"R":{"Version":"4.5.1"},"Packages":{"meta":{"Version":"8.2-1"}}}')
     table = put(evidence, "06_analysis/tables/effects.csv", "outcome,RR,lo,hi\nMortality,0.75,0.60,0.90\nOther,1.25,1.1,1.4\n")
-    results = put(evidence, "07_manuscript/03_results.qmd", "<!-- claim:C01 -->\n\nMortality RR was 0.75 (95% CI 0.60 to 0.90).\n")
+    results = put(evidence, "07_manuscript/03_results.qmd", "<!-- claim:C01 -->\n\nMortality RR was 0.75 (95% CI 0.60 to 0.90).\n\nAnalyses used R 4.5.1 and the meta package version 8.2-1.\n")
     claim = put(evidence, "07_manuscript/result_claims.csv", "")
     row = dict(claim_id="C01", outcome="Mortality", effect_measure="RR", effect_estimate="0.75", ci="0.60 to 0.90",
                source_row='{"outcome":"Mortality"}', source_columns='{"estimate":"RR","lower":"lo","upper":"hi"}',
@@ -218,8 +231,8 @@ superseded_search_rounds:
         writer.writerow(row)
     put(evidence, "07_manuscript/author_statements.md", "\n\n".join(
         f"## {name}\nCompleted statement." for name in
-        ("Author Contributions", "Funding", "Conflicts of Interest", "Data Availability")
-    ))
+        ("Author Contributions", "Funding", "Conflicts of Interest")
+    ) + "\n\n## Data Availability\nData and code are available at https://github.com/example/fixture.")
     subitems = {10: "ab", 13: "abcdef", 16: "ab", 20: "abcd", 23: "abcd", 24: "abc"}
     put(evidence, "07_manuscript/prisma_checklist.md", "| Item | Status | Location |\n" + "".join(
         f"| {n}{suffix} | Reported | Manuscript section {n} |\n"

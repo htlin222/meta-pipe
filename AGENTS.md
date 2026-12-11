@@ -334,6 +334,7 @@ Repository CI checks module structure and local documentation links with
 - Rendered PDF layout: `pdf_layout_audit.py` no FAIL (no overprinted/overflowing tables), looped fix → re-render → re-audit; flagged pages rasterised to `09_qa/pdf_layout/`
 - PRISMA checklist 27/27 (or 32/32 for NMA)
 - Manuscript length: `length_lint.py` no FAIL — sections, paragraph counts and paragraph lengths inside the range of published articles of the same type ([length linter](ma-manuscript-quarto/SKILL.md))
+- Methods gate: `methods_gate.py --all` no FAIL — content checks against the protocol's `analysis_plan` (time-point rule, evidence profile, MID-based wording, harms caveat, certainty/indirectness, software and data statements); also an end-of-turn hook ([Methods gate](ma-end-to-end/SKILL.md#methods-gate))
 - Stage 10 submission gate passes for the reviewed snapshot ([release procedure](ma-end-to-end/SKILL.md#submission-gate))
 
 ---

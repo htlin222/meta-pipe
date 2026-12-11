@@ -1,0 +1,7 @@
+treatment,effect_vs_reference,k_direct,percent_direct,percent_indirect,restricted_populations,mid_category,flags
+BortRCHOP,0.81 (0.64 to 1.03),1,100,0,,,only 1 direct trial
+DA_EPOCH_R,0.93 (0.68 to 1.27),1,100,0,,,only 1 direct trial
+GCHOP,0.94 (0.78 to 1.13),1,100,0,,,only 1 direct trial
+IbrutRCHOP,0.92 (0.71 to 1.18),1,100,0,subtype_restricted: 1/1,,only 1 direct trial; 1 of 1 trials subtype_restricted
+LenaRCHOP,0.78 (0.61 to 1.00),2,100,0,subtype_restricted: 1/2,,only 2 direct trials; 1 of 2 trials subtype_restricted
+PolaRCHP,0.77 (0.62 to 0.96),1,100,0,,,only 1 direct trial
