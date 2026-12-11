@@ -65,7 +65,7 @@ def evidence(tmp_path):
         "r1,include,NONE\nr2,include,NONE\nr3,exclude,P1\nr4,not_retrieved,NOT_RETRIEVED\n"
     ))
     put(tmp_path, "05_extraction/extraction.csv", "record_id,study_id\nr1,s1\nr2,s1\n")
-    put(tmp_path, "08_reviews/grade_summary.csv", "outcome,certainty,reasons\nMortality,HIGH,Verified against the trials\n")
+    put(tmp_path, "08_reviews/grade_summary.csv", "outcome,certainty,indirectness,reasons\nMortality,HIGH,no concerns,Verified against the trials\n")
     return tmp_path
 
 
@@ -231,8 +231,8 @@ analysis_plan:
         writer.writerow(row)
     put(evidence, "07_manuscript/author_statements.md", "\n\n".join(
         f"## {name}\nCompleted statement." for name in
-        ("Author Contributions", "Funding", "Conflicts of Interest", "Data Availability")
-    ))
+        ("Author Contributions", "Funding", "Conflicts of Interest")
+    ) + "\n\n## Data Availability\nData and code are available at https://github.com/example/fixture.")
     subitems = {10: "ab", 13: "abcdef", 16: "ab", 20: "abcd", 23: "abcd", 24: "abc"}
     put(evidence, "07_manuscript/prisma_checklist.md", "| Item | Status | Location |\n" + "".join(
         f"| {n}{suffix} | Reported | Manuscript section {n} |\n"
