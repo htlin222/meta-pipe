@@ -28,7 +28,7 @@
 ```bash
 cd JCMIT2026/src
 node render.js                                                   # 需 Playwright + Chromium、Inter 字型
-uv run --no-project --with python-pptx python build_pptx.py
+uv run --no-project --with python-pptx --with pillow python build_pptx.py
 ```
 
 `render.js` 會印出每張投影片與海報兩欄是否超出版面（0 = 剛好放得下）。
