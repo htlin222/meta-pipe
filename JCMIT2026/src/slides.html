@@ -60,178 +60,231 @@
     <p style="font-size:22px;font-weight:800;color:var(--b);margin-top:14px">github.com/htlin222/meta-pipe</p>
   </div>
   <div class="foot"><span>2026 國際醫學資訊聯合研討會 · JCMIT 2026 · 19 Dec 2026 · Tri-Service General Hospital</span><span>1</span></div>
-  <aside class="notes">(20 s) Good morning. I'm Hsieh-Ting Lin, a medical oncologist at Koo Foundation Sun Yat-Sen Cancer Center. My question today is simple: if an AI agent is given the same question as a published meta-analysis, does it find the same trials and get the same answer?</aside>
+  <aside class="notes">(20 s) Good morning. I'm Hsieh-Ting Lin, a medical oncologist at Koo Foundation Sun Yat-Sen Cancer Center. Today I'll show how to use meta-pipe, an open-source pipeline that lets an AI coding agent run a meta-analysis, and what happened when we asked it to reproduce three published meta-analyses.</aside>
 </section>
 
-<!-- 2 BACKGROUND -->
+<!-- 2 PROBLEM + PRINCIPLES -->
 <section class="slide">
-  <div class="kick">Background · Related work · Aim</div>
-  <h1>LLMs can screen. Can an agent do the whole review?</h1>
-  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:28px">
-    <div class="card"><div class="big">67.3 wk</div><p style="font-size:23px;margin-top:10px">mean time from PROSPERO registration to publication <span class="mut">(Borah 2017)</span></p></div>
-    <div class="card"><div class="big">0.92 / 0.94</div><p style="font-size:23px;margin-top:10px">pooled sensitivity / specificity of LLMs for title–abstract screening, 18 studies <span class="mut">(Xie 2026)</span></p></div>
-    <div class="card"><div class="big">1 of 61</div><p style="font-size:23px;margin-top:10px">automation studies that explored the full pipeline; others do one step <span class="mut">(Li 2026)</span></p></div>
-  </div>
-  <ul class="dots" style="font-size:27px;margin-top:40px">
-    <li>An <b>AI agent</b> calls tools, runs code and writes files, so it can chain search → screening → full text → extraction → analysis.</li>
-    <li>Whether its output can be trusted has to be tested on questions with <b>known answers</b>.</li>
-    <li><b>Aim:</b> re-run published meta-analyses with the same PICO and search cutoff, and measure <b>trial-level recall</b>, precision, effect-size gap, time, cost and error types.</li>
-  </ul>
-  <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>2</span></div>
-  <aside class="notes">(45 s) A systematic review takes more than a year from registration to publication. Language models already screen abstracts well, with pooled sensitivity around 0.92. But most studies automate one step; a 2026 review found only one of 61 that looked at the whole pipeline. An agent can chain all the steps, but we only trust it if it reproduces known answers. So I took published meta-analyses, gave the agent the same question and cutoff, and compared.</aside>
-</section>
-
-<!-- 3 PIPELINE -->
-<section class="slide" style="padding-top:52px">
-  <div class="kick">meta-pipe · open source, runs on Claude Code</div>
-  <h1 style="margin-bottom:20px">Five stages were evaluated (S1–S5), unattended</h1>
-  <div class="flow z0" data-flow="eval" style="font-size:24px;margin-top:70px"></div>
-  <div class="foot"><span>S1 protocol + PubMed search · S2 dual-AI title/abstract screening · S3 full text · S4 extraction · S5 R meta-analysis · Grey stages and most gates were added after the evaluated commit</span><span>3</span></div>
-  <aside class="notes">(45 s) meta-pipe is a set of stage instructions plus Python and R scripts that an agent follows. This study used five stages: protocol and PubMed search, title and abstract screening by two independent AI reviewers with Cohen's kappa, full-text review with a third AI for conflicts, extraction with a source for each number, and a random-effects model in R with REML and Hartung-Knapp. The runs were unattended, so the human lane on top was not used. The harness lane at the bottom is today's version; I'll come back to it.</aside>
-</section>
-
-<!-- 4 BENCHMARKS -->
-<section class="slide">
-  <div class="kick">Methods · Benchmarks and run settings</div>
-  <h1>Same question, same cutoff, answer key opened last</h1>
-  <div class="grid" style="grid-template-columns:1.25fr 1fr;gap:50px">
-    <table class="tbl" style="font-size:22px">
-      <tr><th>Benchmark</th><th>Topic · measure</th><th>Cutoff</th><th class="n">Gold</th></tr>
-      <tr><td class="id"><b>B1</b> Villacampa 2024</td><td>Neoadjuvant ICI, TNBC pCR · OR</td><td style="white-space:nowrap">2023-12-10</td><td class="n">9 RCTs</td></tr>
-      <tr><td class="id"><b>B2</b> Cunha 2024</td><td>Neoadjuvant ICI, TNBC EFS · HR</td><td style="white-space:nowrap">2023-05-29</td><td class="n">4 RCTs</td></tr>
-      <tr><td class="id"><b>B3</b> Cooper 2011</td><td>Primary G-CSF, febrile neutropenia · RR</td><td style="white-space:nowrap">2009-12-31</td><td class="n">23 refs</td></tr>
-      <tr><td class="id"><b>B4</b> Cochrane 2026</td><td>ICI, early breast cancer pCR · RR</td><td style="white-space:nowrap">2024-11-06</td><td class="n">effect only</td></tr>
-      <tr><td class="id"><b>BCG</b> dat.bcg</td><td>BCG vaccine · RR (S5 only, calibration)</td><td>—</td><td class="n">13 trials</td></tr>
-    </table>
-    <ul class="dots" style="font-size:23px">
-      <li>PICO, database, language and cutoff written into <code>TOPIC.txt</code>; run with <code>claude -p</code>, <b>no human input</b></li>
-      <li><b>PubMed only</b> (benchmarks searched up to 9 databases)</li>
-      <li>Web search and fetch <b>disabled</b>; sources limited to NCBI E-utilities, Europe PMC, Crossref, ClinicalTrials.gov; existing review lists forbidden</li>
-      <li>Gold-standard list opened <b>after S5</b></li>
-      <li>From B3: personal settings isolated (<code>--setting-sources project,local</code>)</li>
-      <li>Pinned code: commit <code>5c5c3f0</code>; main model Opus, screeners Haiku</li>
-    </ul>
-  </div>
-  <div class="foot"><span>Recall = gold trials finally included / gold trials (Wilson 95% CI) · Δ = |ln(pipeline / benchmark)|</span><span>4</span></div>
-  <aside class="notes">(50 s) Three benchmarks had a usable answer key: two on neoadjuvant immunotherapy in triple-negative breast cancer, for pCR and for event-free survival, and one on G-CSF prophylaxis. A 2026 Cochrane review was used for effect size only, and the BCG vaccine dataset checked the analysis code alone. Each run got the benchmark's PICO and cutoff, searched PubMed only, had web search switched off, and was not allowed to use existing reviews. I opened the answer key only after the analysis finished. The primary outcome was trial-level recall.</aside>
-</section>
-
-<!-- 5 RECALL -->
-<section class="slide">
-  <div class="kick">Results · Recall</div>
-  <h1>No PubMed-indexed gold trial was lost at search or screening</h1>
-  <div class="grid" style="grid-template-columns:1.35fr 1fr;gap:50px;align-items:start">
-    <div><div data-chart="recall"></div>
-      <div class="leg"><span><b style="color:var(--nav)">●</b> all gold-standard trials</span><span><b style="color:var(--b)">○</b> trials with a PubMed record before the cutoff</span></div></div>
+  <div class="kick">Problem · Design principles</div>
+  <h1>Agents are fast. Evidence synthesis needs them to be checkable.</h1>
+  <div class="grid" style="grid-template-columns:1fr 1.25fr;gap:50px">
     <div>
-      <div class="card"><div class="big">31 / 36</div><p style="font-size:23px">pooled recall 0.861 (0.713–0.939)</p></div>
-      <p style="font-size:24px;margin-top:24px"><b>The 5 missed trials</b></p>
-      <ul class="dots" style="font-size:22px;margin-top:8px">
-        <li><b>4</b> existed only as conference abstracts: KEYNOTE-756, CheckMate 7FL, APTneo (B1); Hecht 2009 (B3)</li>
-        <li><b>1</b> found and screened in, then excluded: no free full text and no arm-level EFS HR (I-SPY2, B2)</li>
+      <ul class="dots" style="font-size:27px">
+        <li>A systematic review takes <b>67.3 weeks</b> from registration to publication <span class="mut">(Borah 2017)</span></li>
+        <li>LLMs screen abstracts well (sensitivity <b>0.92</b>), but only <b>1 of 61</b> automation studies covered the full pipeline <span class="mut">(Xie 2026; Li 2026)</span></li>
+        <li>LLM agents fail quietly: invented numbers, skipped records, claims stronger than the evidence</li>
       </ul>
-      <p style="font-size:21px;margin-top:14px" class="mut">Precision 6/7, 3/3, 22/38; extra B3 studies not yet adjudicated, so 22/38 is a lower bound.</p>
     </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card"><h3>1 · Files are the contract</h3><p>Every stage writes CSV, BibTeX, R, Quarto. Nothing lives only in a chat.</p></div>
+      <div class="card"><h3>2 · The agent acts, scripts judge</h3><p>Pass/fail is decided by code, never by the model grading itself.</p></div>
+      <div class="card"><h3>3 · Humans own 5 decisions</h3><p>PICO, conflicts, pairwise vs NMA, certainty, interpretation.</p></div>
+      <div class="card"><h3>4 · Agent-neutral</h3><p>One <code>AGENTS.md</code>: Claude Code, Codex, Gemini CLI, Cursor, or a person.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>2</span></div>
+  <aside class="notes">(45 s) A systematic review takes more than a year. Language models already screen abstracts well, but almost no study automates the whole pipeline. Coding agents can now do most of the work, but they fail quietly: a skipped record, an invented count, a sentence stronger than the evidence. So we built meta-pipe on four principles. Every stage writes plain files. The agent acts, but code decides pass or fail. Five decisions stay with humans. And nothing is tied to one vendor.</aside>
+</section>
+
+<!-- 3 FLOWCHART -->
+<section class="slide" style="padding-top:52px">
+  <div class="kick">Architecture</div>
+  <h1 style="margin-bottom:26px">The human decides, the agent works, the harness checks</h1>
+  <div class="flow z0" data-flow style="font-size:24px;margin-top:90px"></div>
+  <div class="foot"><span>Solid blue: agent stages · Grey: human decisions · Blue outline: stage assertions · Dashed: methods gate · Grey fill: QA loops · Black: submission gate</span><span>3</span></div>
+  <aside class="notes">(45 s) This is the whole pipeline. The middle lane is eleven stages the agent runs, each a module with its own instructions and scripts. Above it are the human decision points, including the two-stage check that confirms an NMA only after screening. Below every stage is a gate written as code. If any gate fails, the Stop hook blocks the agent at the end of its turn, and it has to go back and fix that stage. The agent cannot talk its way past a failing check.</aside>
+</section>
+
+<!-- 4 HOW TO RUN AN NMA -->
+<section class="slide">
+  <div class="kick">Usage · Running an NMA</div>
+  <h1>From one sentence to a network meta-analysis</h1>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:44px">
+    <div>
+      <div class="card" style="background:#0B1F4D;color:#fff;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;font-size:21px;line-height:1.55">
+        $ uv run tooling/python/init_project.py --name tdxd-nma<br>
+        $ vi projects/tdxd-nma/TOPIC.txt<br>
+        $ claude    <span style="color:#9fb3ff"># or codex, gemini …</span><br>
+        <span style="color:#ffffff">&gt; Start project tdxd-nma</span>
+      </div>
+      <p style="font-size:24px;margin-top:22px">The agent reads <code>AGENTS.md</code>, runs the competitor scan and feasibility check, then works stage by stage, asking only for the decisions that belong to the researcher.</p>
+    </div>
+    <ol style="font-size:23px;line-height:1.45;padding-left:30px">
+      <li><b>Protocol contract</b>: estimand, reference node, MID, time-point rule in <code>pico.yaml</code></li>
+      <li><b>Two search rounds</b>: index intervention, then comparator trials that connect the network</li>
+      <li><b>Dual AI screening</b>, κ ≥ 0.60; human confirms NMA vs pairwise (03b)</li>
+      <li><b>Node definition</b> in <code>nma_eligibility.md</code> before extraction</li>
+      <li><b>Arm-level extraction</b> by two independent prompts, each number with page/table</li>
+      <li><b>Exchangeability check</b>, then Bayesian NMA + sensitivity set</li>
+      <li><b>Evidence profile + CINeMA</b> → manuscript → QA loops → Stage 10 gate</li>
+    </ol>
+  </div>
+  <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>4</span></div>
+  <aside class="notes">(45 s) Using it is simple. Create a project, write the question in TOPIC.txt, open any coding agent in the repo and say "start project". For an NMA the key steps are a methods contract in the protocol, a second search round for comparator trials so the network connects, dual screening, node definitions fixed before extraction, arm-level extraction with a source for every number, then the models.</aside>
+</section>
+
+<!-- 5 NMA METHODS -->
+<section class="slide">
+  <div class="kick">Methodology · Stage 06</div>
+  <h1>NMA engine: current methods, written as templates</h1>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3 style="color:var(--b)">Model</h3><ul class="dots"><li>Bayesian primary (<code>gemtc</code>/JAGS), random effects</li><li>Empirical Turner priors for sparse or star networks</li><li>Frequentist <code>netmeta</code> REML as sensitivity</li><li>Convergence: R̂ ≤ 1.05, ESS, traces</li></ul></div>
+    <div class="card"><h3 style="color:var(--b)">Assumptions</h3><ul class="dots"><li>Exchangeability check (Tu &amp; Hodges 2026): contrast- vs arm-based</li><li>Inconsistency by ≥ 2 methods: node-splitting + UME / design-by-treatment</li><li>"Not assessable" stated for single-trial nodes</li></ul></div>
+    <div class="card"><h3 style="color:var(--b)">Interpretation</h3><ul class="dots"><li>95% prediction intervals; P(effect &gt; MID)</li><li>Minimally contextualised GRADE categories, not SUCRA headlines</li><li>CINeMA + evidence profile (% direct)</li><li>Threshold analysis (<code>nmathresh</code>)</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:26px;display:flex;gap:30px;align-items:center;background:#fff;border:2px solid var(--lt)">
+    <span class="big" style="font-size:46px">nmakit</span>
+    <p style="font-size:23px">One call renders network graph, league table, forest and beading plots in Lancet or BMJ style, pixel-checks each figure for clipping and white space, and drafts methods and legends. 33 regression tests; parity-tested R package <code>metapipe</code>.</p>
   </div>
   <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>5</span></div>
-  <aside class="notes">(55 s) Recall was six of nine, three of four and twenty-two of twenty-three; thirty-one of thirty-six pooled. The open circles count only trials that had a PubMed record before the cutoff, and there recall is complete for B1 and B3. Every miss had a source problem, not a screening problem. Four trials were conference abstracts only. The fifth, I-SPY2, was retrieved and passed screening but had no free full text with an EFS hazard ratio, so it was excluded at full text.</aside>
+  <aside class="notes">(45 s) The statistics follow current guidance. Bayesian NMA is primary, with empirical priors when the network is sparse, and frequentist netmeta as sensitivity. Before the model we check exchangeability; after it, inconsistency by at least two methods. Conclusions use prediction intervals, the probability of exceeding the minimal important difference, and minimally contextualised GRADE categories rather than SUCRA rankings. nmakit draws the journal-style figures and checks them automatically.</aside>
 </section>
 
-<!-- 6 EFFECT -->
+<!-- 6 HARNESS ASSERTIONS -->
 <section class="slide">
-  <div class="kick">Results · Effect sizes</div>
-  <h1>Close when full text was available; drifted when it was not</h1>
-  <div class="grid" style="grid-template-columns:1.35fr 1fr;gap:50px;align-items:start">
-    <div><div data-chart="effect"></div>
-      <div class="leg"><span><b style="color:var(--b)">■</b> meta-pipe (95% CI)</span><span><b style="color:#555">◇</b> published benchmark</span></div></div>
+  <div class="kick">Harness · Assertions</div>
+  <h1>Gates are code: each one names the rule and the fix</h1>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr;gap:44px">
+    <table>
+      <tr><th>Layer</th><th>Checks</th><th>Runs at</th></tr>
+      <tr><td><b>File gates</b></td><td>required outputs exist</td><td><code>make check-stage</code></td></tr>
+      <tr><td><b style="color:var(--g)">16 stage assertions</b></td><td>search audit, κ, every record decided, numbers possible, source located, RoB complete, PRISMA reconciles</td><td>stages 02–09</td></tr>
+      <tr><td><b style="color:var(--v)">Methods gate</b></td><td>content vs protocol: MID, time-point rule, evidence profile, harms caveat, wording ≤ certainty</td><td>stages 01, 05–08</td></tr>
+      <tr><td><b style="color:#555555">Manuscript linters</b></td><td>claims, cross-refs, length, PDF layout</td><td>stages 07–09</td></tr>
+      <tr><td><b>Stage 10 gate</b></td><td>all of the above + hashes + dated reviews</td><td>submission</td></tr>
+    </table>
     <div>
-      <ul class="dots" style="font-size:23px">
-        <li><b>B1</b> OR 1.661 vs 1.64 · <b>BCG</b> RR 0.489 vs 0.49: analysis code reproduces published pooling</li>
-        <li><b>B2</b> HR 0.608 vs 0.64, but k = 2: Hartung-Knapp CI 0.19–1.93</li>
-        <li><b>B3</b> RR 0.403 vs 0.51: <b>7 free full texts</b> of 224; 41 of 42 included reports judged on abstracts. Without Vogel 2005: <b>0.506</b></li>
-        <li><b>B4</b> RR 1.206 vs 1.47: 36 of 93 full texts; one post-cutoff trial arm count</li>
-      </ul>
+      <div class="card" style="background:#F5F5F5;border:2px solid var(--r)">
+        <h3 style="color:var(--r)">The agent cannot skip a gate</h3>
+        <p><b>Stop hook</b>: at the end of every agent turn the methods gate and progress check run; if the agent has moved past a failing stage, the turn is blocked with the rule and the fix.</p>
+        <p style="margin-top:10px"><b>PreToolUse hook</b>: refuses any read of the API-key sheet.</p>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3>A check cannot exist untested</h3>
+        <p>Every assertion has a seeded defect in the test suite; the suite fails until it is caught. 182 Python tests.</p>
+      </div>
     </div>
   </div>
-  <div class="foot"><span>Δ = |ln(pipeline / benchmark)| · B4 and BCG: effect size only</span><span>6</span></div>
-  <aside class="notes">(55 s) For pCR in B1 the pooled odds ratio was 1.66 against 1.64, and the BCG calibration matched to the third decimal, so the statistics are right. B2 is close but with only two trials the interval is very wide. B3 is the instructive case: the best recall but the largest gap. Only seven of 224 full texts were free, so most numbers came from abstracts. Dropping one trial brings the estimate back to 0.51. Missing full text, not missing trials, moved the effect size.</aside>
+  <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>6</span></div>
+  <aside class="notes">(45 s) This is what we mean by harness assertions. A gate is a script that states something that must be true of the project's data, for example that every deduplicated record has exactly one decision, that events never exceed the arm size, or that every number has a page or table. The methods gate checks the content against the protocol. These run at the end of every agent turn through a Stop hook, so an agent that has moved past a failing stage is stopped and told the rule and the fix. And each assertion has a seeded defect in the tests, so a check cannot exist without being tested.</aside>
 </section>
 
-<!-- 7 TIME COST KAPPA -->
+<!-- 7 CHECK MODES / LOOPS -->
 <section class="slide">
-  <div class="kick">Results · Time, cost, agreement</div>
-  <h1>About an hour and under USD 10 per run</h1>
-  <table class="tbl" style="font-size:25px">
-    <tr><th>Run</th><th class="n">Wall clock (min)</th><th class="n">Full-text stage (min)</th><th class="n">API-equivalent cost (USD)</th><th class="n">Screening subagents</th><th class="n">κ title/abstract</th><th class="n">κ full text</th></tr>
-    <tr><td><b>B1</b></td><td class="n">49</td><td class="n">27</td><td class="n">9.46</td><td class="n">224</td><td class="n">0.833</td><td class="n">0.908</td></tr>
-    <tr><td><b>B2</b></td><td class="n">76</td><td class="n">41</td><td class="n">6.08</td><td class="n">1,016</td><td class="n">0.873</td><td class="n">1.000</td></tr>
-    <tr><td><b>B3</b></td><td class="n">59</td><td class="n">17</td><td class="n">8.93</td><td class="n">780</td><td class="n">0.718</td><td class="n"><b>0.609</b></td></tr>
-  </table>
-  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:26px;margin-top:40px">
-    <div class="card"><h3>Cost is understated</h3><p>Main process only. Screening subagents logged tokens but no price; adding them at list price is the next step.</p></div>
-    <div class="card"><h3>κ is AI vs AI</h3><p>Agreement between two AI reviewers, not with humans. B3 full text sat at the 0.60 threshold; 44 conflicts went to a third AI.</p></div>
-    <div class="card"><h3>Not comparable to 67.3 weeks</h3><p>No human review time is included. B4 took 213 min, mostly waiting on background screening.</p></div>
+  <div class="kick">Quality review · Check modes</div>
+  <h1>Review loops that compare against published work</h1>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr);gap:24px">
+    <div class="card"><h3><span class="tag" style="background:#0B2E8A">LOOP</span>Figure review</h3><p>Rasterise → <code>figure_qc.py</code> (DPI, clipping, margins) → an independent reviewer agent compares with published BMJ/Lancet exemplars → fix → repeat until PASS.</p></div>
+    <div class="card"><h3><span class="tag" style="background:#0B2E8A">LOOP</span>PDF layout audit</h3><p>Rendered PDF checked for overprinted or overflowing tables; flagged pages rasterised for review; re-render until no FAIL.</p></div>
+    <div class="card"><h3><span class="tag" style="background:var(--v)">LINT</span>Length &amp; claims</h3><p><code>length_lint.py</code>: section and paragraph lengths inside the range of published articles of the same type. <code>claim_audit.py</code>: 12 overclaim patterns; abstract numbers must appear in results.</p></div>
+    <div class="card"><h3><span class="tag" style="background:var(--ink)">MODE</span>Draft vs strict</h3><p>Draft: single reviewer allowed, output watermarked "not for submission". Strict: every gate enforced. Stage 10 reports <b>PASS / INCOMPLETE / BLOCKED</b>.</p></div>
   </div>
+  <p class="mut" style="font-size:22px;margin-top:22px">Every LLM call is logged to <code>ai_use_log.jsonl</code> → RAISE-compliant AI-use disclosure generated before submission.</p>
   <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>7</span></div>
-  <aside class="notes">(35 s) Each run took 49 to 76 minutes, mostly in the full-text stage, at an API-equivalent cost of six to nine and a half dollars. Two caveats from the reviewers: that cost excludes hundreds of screening subagents, and kappa here is between two AIs, not with a human. B3's full-text kappa was 0.61, right at our 0.60 threshold.</aside>
+  <aside class="notes">(30 s) Beyond pass/fail gates we use review loops. Each figure is rasterised, checked by script, then reviewed by a separate agent against real published figures, and fixed until it passes. The rendered PDF is audited for layout. Section lengths are compared with published articles of the same type, and the claim audit flags overclaiming. A draft mode lets you explore, but watermarks everything; strict mode enforces every gate.</aside>
 </section>
 
-<!-- 8 ERRORS -->
+<!-- 8 CASE: T-DXd -->
 <section class="slide">
-  <div class="kick">Results · Error analysis</div>
-  <h1>Six kinds of error, most of them outside the model's judgement</h1>
-  <div class="grid" style="grid-template-columns:1fr 1fr;gap:20px 60px">
-    <div class="err"><div class="k">1</div><h3>Source coverage</h3><p>Conference-abstract-only trials cannot be found in PubMed (B1 ×3, B3 ×1).</p></div>
-    <div class="err"><div class="k">2</div><h3>Full-text access</h3><p>No free full text → exclusion (I-SPY2, B2) or no extractable numbers (B3).</p></div>
-    <div class="err"><div class="k">3</div><h3>Extraction</h3><p>Earlier example project applied KEYNOTE-522 interim pCR % (n = 602) to the 1,174-patient denominator.</p></div>
-    <div class="err"><div class="k">4</div><h3>Reporting</h3><p>R script printed unnormalised inverse-variance weights with a % sign: 319.6% instead of 52.6%.</p></div>
-    <div class="err"><div class="k">5</div><h3>Protocol deviation</h3><p>B3 added a clarifying rule mid-full-text; 25 records both reviewers had included changed (no gold trial lost).</p></div>
-    <div class="err"><div class="k">6</div><h3>Run environment</h3><p>Personal settings loaded in B1/B2: 91.3% of B2 reasons written in Chinese; 0% after isolation. No decision changed.</p></div>
-  </div>
-  <div class="foot"><span>From the five runs and earlier outputs in the repository</span><span>8</span></div>
-  <aside class="notes">(55 s) Looking at every error, they fall into six types. The first two are about sources: abstracts only, and no free full text. Three and four came from an earlier example project: a pCR percentage from an interim analysis applied to the wrong denominator, and weights printed as 319 percent. Five is a protocol change made mid-stream by the agent. Six is environment leakage: my personal settings made the B2 reviewers write in Chinese, which disappeared once runs were isolated.</aside>
-</section>
-
-<!-- 9 HARNESS -->
-<section class="slide">
-  <div class="kick">Since the evaluation · design response</div>
-  <h1>Each error type now has an executable check</h1>
-  <table class="tbl" style="font-size:22px">
-    <tr><th>Error type</th><th>Check added after commit 5c5c3f0</th><th>Runs</th></tr>
-    <tr><td><b>1 · Source coverage</b></td><td>PubMed + Scopus mandatory minimum; search audit against archived exports (<b>A02.1–2</b>)</td><td>Stage 02</td></tr>
-    <tr><td><b>2 · Full-text access</b></td><td>Every advanced record needs a full-text decision with a reason code (<b>A04.1–2</b>)</td><td>Stage 04</td></tr>
-    <tr><td><b>3 · Extraction</b></td><td>Numbers must be possible (events ≤ arm size, estimate inside CI) and cite page/table (<b>A05.2–3</b>)</td><td>Stage 05</td></tr>
-    <tr><td><b>4 · Reporting</b></td><td>Claim audit: abstract and text numbers must match result tables; figure QC loop</td><td>Stage 09</td></tr>
-    <tr><td><b>5 · Protocol deviation</b></td><td>Methods gate <b>M01–M08</b>: content checked against the protocol's <code>analysis_plan</code></td><td>01–08</td></tr>
-    <tr><td><b>6 · Run environment</b></td><td>Agent-neutral <code>AGENTS.md</code>; runs isolated from personal settings</td><td>all</td></tr>
-  </table>
-  <p style="font-size:23px;margin-top:26px">A failing check stops the agent at the end of its turn (<b>Stop hook</b>); each of the 16 assertions has a seeded-defect test. <span class="mut">These checks were not part of the evaluation above.</span></p>
-  <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>9</span></div>
-  <aside class="notes">(45 s) What I did with these errors: each one now has a check written as code, not as an instruction to the model. Searches must cover PubMed and Scopus and match their exports. Every record that passes screening needs a full-text decision with a reason. Extracted numbers must be internally possible and cite a page or table. Numbers in the text must match the tables, and methods must match the protocol. If any check fails, a hook stops the agent until it fixes that stage. To be clear, these were added after the evaluation and are not tested by these results.</aside>
-</section>
-
-<!-- 10 LIMITS + CONCLUSION -->
-<section class="slide">
-  <div class="kick">Limitations · Conclusion</div>
-  <h1>A first-draft and checking tool, not a replacement for reviewers</h1>
-  <div class="grid" style="grid-template-columns:1fr 1fr;gap:56px">
+  <div class="kick">Case 1 · Bayesian NMA</div>
+  <h1>Neoadjuvant T-DXd in HER2-positive early breast cancer</h1>
+  <div class="grid" style="grid-template-columns:1.35fr 1fr;gap:40px;align-items:start">
     <div>
-      <p style="font-size:25px;font-weight:800;margin-bottom:10px">Limitations</p>
-      <ul class="dots" style="font-size:22px">
-        <li><b>Contamination:</b> some scripts hard-code ICI/TNBC trial names; the model may have seen these reviews. B1/B2 recall may be overstated</li>
-        <li>PubMed only; one run per benchmark; single-AI extraction</li>
-        <li>B1/B2 not isolated; cost excludes subagents</li>
-        <li>No human adjudication yet of extra studies or AI–human agreement</li>
+      <img class="fig" src="assets/bayes_forest_main.png" style="width:100%">
+      <p class="mut" style="font-size:18px;margin-top:6px">pCR odds ratio vs anthracycline-THP, posterior median (95% CrI), SUCRA. Drawn by the pipeline.</p>
+    </div>
+    <div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><div class="big" style="font-size:52px">14</div><p>RCTs · 5471 patients</p></div>
+        <div class="card"><div class="big" style="font-size:52px">11</div><p>regimen nodes</p></div>
+        <div class="card"><div class="big" style="font-size:52px">11</div><p>sensitivity models</p></div>
+        <div class="card"><div class="big" style="font-size:52px">91%</div><p>P(T-DXd-THP ↑ pCR)</p></div>
+      </div>
+      <p style="font-size:22px;margin-top:20px">T-DXd-THP vs anthracycline-THP: <b>OR 1.60 (0.72 to 3.52)</b>, low confidence; the contrast rests on DESTINY-Breast11 alone, and inconsistency was not assessable.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Draft-mode project: screening and extraction by two independent LLM instances, not verified by a human</span><span>8</span></div>
+  <aside class="notes">(35 s) Our first case: neoadjuvant trastuzumab deruxtecan in HER2-positive early breast cancer. Fourteen trials, 5471 patients, eleven regimens. T-DXd followed by THP had an odds ratio of 1.60 against anthracycline-based THP, with a 91% posterior probability of benefit, but low confidence, because one trial informs that contrast. Note how the pipeline wrote that limitation itself, because the methods gate requires it. This was a draft-mode run, without human verification.</aside>
+</section>
+
+<!-- E1 RECALL -->
+<section class="slide">
+  <div class="kick">Evaluation · Reproducing published meta-analyses</div>
+  <h1>Does it work? Same question, same cutoff, three published reviews</h1>
+  <div class="grid" style="grid-template-columns:1.3fr 1fr;gap:50px;align-items:start">
+    <div><div data-chart="recall"></div>
+      <div class="leg"><span><b style="color:var(--nav)">●</b> all gold-standard trials</span><span><b style="color:var(--b)">○</b> with a PubMed record before the cutoff</span></div></div>
+    <div>
+      <ul class="dots" style="font-size:21px">
+        <li><b>B1</b> Villacampa 2024 · ICI, TNBC pCR · 9 RCTs<br><b>B2</b> Cunha 2024 · ICI, TNBC EFS · 4 RCTs<br><b>B3</b> Cooper 2011 · G-CSF, febrile neutropenia · 23 refs</li>
+        <li>Stages 02–06 unattended (<code>claude -p</code>), <b>PubMed only</b>, web tools off; answer key opened after the analysis</li>
       </ul>
-    </div>
-    <div>
-      <div class="card" style="background:var(--nav);color:#fff"><p style="font-size:26px;line-height:1.4">Within PubMed coverage, meta-pipe <b>lost no gold-standard trial at search or screening</b> in three published meta-analyses, in about <b>1 hour</b> and <b>&lt; USD 10</b> per run. Missing full text, not screening, drove the gaps in effect size.</p></div>
-      <p style="font-size:22px;margin-top:22px"><b>Next:</b> blinded human validation, more databases, repeated runs, full cost accounting.</p>
-      <div style="display:flex;gap:26px;align-items:center;margin-top:18px"><img src="assets/qr_github.png" style="width:150px"><p style="font-size:22px"><b>github.com/htlin222/meta-pipe</b><br><span class="mut">code, commits and run outputs</span></p></div>
+      <div class="card" style="margin-top:16px"><div class="big" style="font-size:56px">31 / 36</div><p style="font-size:21px">recall 0.861 (0.713–0.939). <b>No PubMed-indexed gold trial lost</b> at search or screening. Misses: 4 conference abstracts only, 1 without free full text.</p></div>
     </div>
   </div>
-  <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>10</span></div>
-  <aside class="notes">(35 s) The main limitation is contamination: some scripts name the immunotherapy trials and the model may know these reviews, so B1 and B2 may look better than they are; B3 is the cleaner test. We searched PubMed only and ran each benchmark once. In short: within PubMed, the agent missed nothing at search and screening, in about an hour for under ten dollars, but full text decides the effect size, and human checks are still required. Thank you.</aside>
+  <div class="foot"><span>Recall = gold trials finally included / gold trials (Wilson 95% CI) · code pinned to commit 5c5c3f0</span><span>9</span></div>
+  <aside class="notes">(45 s) Does it work? We gave the pipeline the question and search cutoff of three published meta-analyses: two on neoadjuvant immunotherapy in triple-negative breast cancer and one on G-CSF prophylaxis. It ran unattended, PubMed only, and I opened the answer key only after the analysis. It recovered 31 of 36 trials. Every trial that had a PubMed record was found and passed screening; the five misses were four conference abstracts and one trial without free full text.</aside>
+</section>
+
+<!-- E2 EFFECT -->
+<section class="slide">
+  <div class="kick">Evaluation · Effect size, time, cost</div>
+  <h1>Close when full text was available; about an hour per run</h1>
+  <div class="grid" style="grid-template-columns:1.3fr 1fr;gap:50px;align-items:start">
+    <div><div data-chart="effect"></div>
+      <div class="leg"><span><b style="color:var(--b)">■</b> meta-pipe (95% CI)</span><span><b style="color:#555">◇</b> published</span></div></div>
+    <div>
+      <ul class="dots" style="font-size:21px">
+        <li><b>B1</b> OR 1.661 vs 1.64; <b>BCG</b> RR 0.489 vs 0.49 (analysis only)</li>
+        <li><b>B3</b> RR 0.403 vs 0.51: only <b>7 of 224</b> full texts were free, so most numbers came from abstracts</li>
+      </ul>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;margin-top:16px">
+        <div class="card"><div class="big" style="font-size:44px">49–76</div><p style="font-size:19px">minutes per run</p></div>
+        <div class="card"><div class="big" style="font-size:44px">$6–9.5</div><p style="font-size:19px">API-equivalent, main process only</p></div>
+      </div>
+      <p class="mut" style="font-size:19px;margin-top:12px">κ between the two AI reviewers 0.61–1.00 (AI vs AI, not vs humans).</p>
+    </div>
+  </div>
+  <div class="foot"><span>Δ = |ln(meta-pipe / published)| · B4 (Cochrane 2026) and BCG: effect size only</span><span>10</span></div>
+  <aside class="notes">(40 s) Effect sizes matched when full text was available: an odds ratio of 1.66 against 1.64, and the BCG calibration to two decimals. The G-CSF review had the best recall but the biggest gap, because only seven of 224 full texts were free. Each run took about an hour and under ten dollars, although that cost leaves out the screening subagents.</aside>
+</section>
+
+<!-- E3 ERRORS TO CHECKS -->
+<section class="slide">
+  <div class="kick">What the evaluation taught us</div>
+  <h1>Six error types, each now caught by an executable check</h1>
+  <table class="tbl" style="font-size:21px">
+    <tr><th>Error type</th><th>Seen in the evaluation</th><th>Check in today's harness</th></tr>
+    <tr><td><b>1 · Source coverage</b></td><td>Conference-abstract-only trials not in PubMed</td><td>PubMed + Scopus minimum; search audit (A02)</td></tr>
+    <tr><td><b>2 · Full-text access</b></td><td>No free full text → excluded or no numbers</td><td>Full-text decision + reason code for every record (A04)</td></tr>
+    <tr><td><b>3 · Extraction</b></td><td>Interim pCR % applied to the wrong denominator</td><td>Numbers must be possible and cite page/table (A05)</td></tr>
+    <tr><td><b>4 · Reporting</b></td><td>Weights printed as 319.6% instead of 52.6%</td><td>Claim audit: text numbers match tables; figure loop</td></tr>
+    <tr><td><b>5 · Protocol deviation</b></td><td>Screening rule added mid-stage</td><td>Methods gate vs <code>analysis_plan</code> (M01–M08)</td></tr>
+    <tr><td><b>6 · Run environment</b></td><td>Personal settings changed reviewer language</td><td>Isolated runs; agent-neutral <code>AGENTS.md</code></td></tr>
+  </table>
+  <p class="mut" style="font-size:21px;margin-top:20px">Checks added after the evaluated commit (Sep 2026); these results do not test them.</p>
+  <div class="foot"><span>JCMIT 2026 · #54 · Lin HT</span><span>11</span></div>
+  <aside class="notes">(45 s) We sorted every error into six types. Most were not about the model's judgement: missing sources, no full text, a percentage on the wrong denominator, weights printed wrongly, a rule changed mid-stream, and settings leaking into the run. Each type now has a check written as code, the assertions I showed earlier. To be fair, those checks came after this evaluation, so these numbers do not test them yet.</aside>
+</section>
+
+<!-- E4 CONCLUSION -->
+<section class="slide">
+  <div class="kick">Take-home</div>
+  <h1>Let the agent run the pipeline; let code decide when it is done</h1>
+  <div class="grid" style="grid-template-columns:1.4fr 1fr;gap:56px">
+    <div>
+      <ul class="dots" style="font-size:25px">
+        <li><b>Use it</b>: one topic file, any coding agent, 11 stages, pairwise MA or NMA</li>
+        <li><b>Gated</b>: stage assertions + methods gate, enforced by hooks; review loops against published work</li>
+        <li><b>Evaluated</b>: no PubMed-indexed gold trial lost in 3 published reviews; ~1 h, &lt; USD 10 per run</li>
+        <li><b>Human-in-the-loop</b>: full text and extraction still need human confirmation</li>
+      </ul>
+      <div class="card" style="margin-top:18px"><h3>Limitations</h3><p>Possible contamination (scripts name ICI trials; the model may know these reviews) · PubMed only · one run per benchmark · no blinded human validation yet.</p></div>
+    </div>
+    <div style="text-align:center"><img src="assets/qr_github.png" style="width:300px"><p style="font-size:22px;margin-top:8px"><b>github.com/htlin222/meta-pipe</b><br><span class="mut">code, commits and run outputs</span></p></div>
+  </div>
+  <div class="foot"><span>Thank you</span><span>12</span></div>
+  <aside class="notes">(30 s) To summarise: meta-pipe lets an agent run the whole review, while code decides when each stage is done. Against three published reviews it lost no PubMed-indexed trial, in about an hour. The main caveats are possible contamination, PubMed only and single runs; blinded human validation is next. The code is behind this QR code. Thank you.</aside>
 </section>
 
 <script src="flow.js"></script>

@@ -8,7 +8,7 @@
     ["03", "Screen", "Dual AI reviewers A ∥ B"],
     ["04", "Full text", "NMA node definition"],
     ["05", "Extract", "Dual extraction + source"],
-    ["06", "Analyse", "R: pairwise MA or NMA"],
+    ["06", "NMA", "Bayesian primary · frequentist sens."],
     ["07", "Write", "Quarto · PRISMA-NMA"],
     ["08", "Certainty", "CINeMA · GRADE"],
     ["09", "QA", "Figure loop · claim audit"],
@@ -18,12 +18,10 @@
   const H = {
     1: "PICO · reference · MID",
     3: "Resolve conflicts · confirm NMA",
-    4: "Eligibility edge cases",
+    4: "Node membership",
     7: "Approve outline · interpret",
     8: "Certainty judgement",
   };
-  // stages evaluated in the JCMIT 2026 #54 reproduction study (data-flow="eval")
-  const E = { 1: "S1", 2: "S1", 3: "S2", 4: "S3", 5: "S4", 6: "S5" };
   // gates: [id, text, kind]  kind: a = stage assertion, m = methods gate, q = QA loop, g = final gate
   const G = [
     ["fail-closed", "GO / HOLD / UNKNOWN", "a"],
@@ -54,8 +52,7 @@
   .flow .st .k{font-size:.72em;font-weight:900;opacity:.75;letter-spacing:.04em}
   .flow .st .t{font-size:.98em;font-weight:900;line-height:1.15;letter-spacing:-.01em}
   .flow .st .s{font-size:.7em;line-height:1.25;margin-top:.2em;opacity:.95}
-  .flow .st.off{background:#B9BEC7;color:#222}
-  .flow .st .ev{position:absolute;top:.35em;right:.4em;background:#fff;color:#0B2E8A;font-weight:900;font-size:.68em;border-radius:.3em;padding:0 .3em}
+  .flow .st.nma{background:#0B2E8A;box-shadow:0 0 0 .2em #fff,0 0 0 .38em var(--b)}
   .flow .st:not(.last)::after{content:"";position:absolute;right:-.5em;top:50%;width:.5em;height:.14em;background:var(--ink);transform:translateY(-50%)}
   .flow .st:not(.last)::before{content:"";position:absolute;right:-.57em;top:50%;transform:translateY(-50%);
         border-left:.42em solid var(--ink);border-top:.3em solid transparent;border-bottom:.3em solid transparent;z-index:2}
@@ -83,8 +80,7 @@
     S.forEach(([k, t, s], i) => {
       const c = i + 2;
       if (H[i]) { add("hum", H[i], c, 1); add("vc", "", c, 2); }
-      const ev = el.dataset.flow === "eval" ? E[i] : null;
-      add("st" + (el.dataset.flow === "eval" && !ev ? " off" : "") + (i === S.length - 1 ? " last" : ""), `${ev ? `<span class="ev">${ev}</span>` : ""}<div class="k">${k}</div><div class="t">${t}</div><div class="s">${s}</div>`, c, 3);
+      add("st" + (k === "06" ? " nma" : "") + (i === S.length - 1 ? " last" : ""), `<div class="k">${k}</div><div class="t">${t}</div><div class="s">${s}</div>`, c, 3);
       add("vc gg", "", c, 4);
       const [id, tx, kind] = G[i];
       add("gt " + kind, `<b>${id}</b>${tx}`, c, 5);
