@@ -15,6 +15,9 @@ from pathlib import Path
 DEFAULT_MODE = "strict"
 DRAFT_MODE = "draft"
 VALID_MODES = (DEFAULT_MODE, DRAFT_MODE)
+# Projects at gate_version >= 2 have their stage assertions enforced (check-stage, Stop hook).
+# Older projects predate the file layout those assertions read and get warnings instead.
+GATE_VERSION = 2
 
 
 def load_project_meta(project_path: Path) -> dict:
@@ -49,6 +52,8 @@ def write_project_meta(project_path: Path, name: str, mode: str) -> None:
     """Initialize project metadata, retaining the creation date and extra keys."""
     path = project_path / ".ma_meta.json"
     meta = load_project_meta(project_path)
+    if not meta:  # a new project: enforce the stage assertions (stage_assertions.py) from the start
+        meta["gate_version"] = GATE_VERSION
     meta.setdefault("created_at", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     meta.setdefault("schema_version", 1)
     meta.update(project_name=name, quality_mode=mode)

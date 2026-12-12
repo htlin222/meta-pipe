@@ -24,6 +24,7 @@ for directory in (
 from claim_table_check import validate_claims
 from hash_artifacts import build, render_digest, review_digest, verification_issues
 from methods_gate import run as run_methods_gate
+from stage_assertions import STAGES as ASSERTION_STAGES, run as run_stage_assertions
 from pdf_layout_audit import audit as audit_pdf_layout
 from rendered_crossrefs import describe as describe_crossrefs, unresolved_crossrefs
 from prisma_flow import build_prisma_summary
@@ -310,6 +311,8 @@ def evaluate(root: Path, round_name: str, manifest: Path) -> dict[str, list[str]
     checks["Certainty assessment"] = check_grade(root)
     checks["Methods gate"] = [f"[{st}] {issue}" for st, r in run_methods_gate(root, ["01", "05", "06", "07", "08"], skip_unreached=True).items()
                               for issue in r["issues"]]
+    checks["Stage assertions"] = [f"[{st}] {issue}" for st, r in run_stage_assertions(root, list(ASSERTION_STAGES), skip_unreached=True).items()
+                                  for issue in r["issues"]]
     checks["Analysis and sensitivity evidence"] = check_analysis(root, protocol)
     checks["PRISMA 2020 checklist"] = check_prisma_checklist(root, "pairwise", require_subitems=True)[2]
     if analysis_type(protocol) == "nma":

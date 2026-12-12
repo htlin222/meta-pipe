@@ -64,7 +64,8 @@ def evidence(tmp_path):
         "record_id,FT_Final_Decision,FT_Exclusion_Code\n"
         "r1,include,NONE\nr2,include,NONE\nr3,exclude,P1\nr4,not_retrieved,NOT_RETRIEVED\n"
     ))
-    put(tmp_path, "05_extraction/extraction.csv", "record_id,study_id\nr1,s1\nr2,s1\n")
+    put(tmp_path, "05_extraction/extraction.csv", "record_id,study_id,source_locator\nr1,s1,Table 2\nr2,s1,Table 1\n")
+    put(tmp_path, "08_reviews/rob2.csv", "study_id,overall\ns1,Low\n")
     put(tmp_path, "08_reviews/grade_summary.csv", "outcome,certainty,indirectness,reasons\nMortality,HIGH,no concerns,Verified against the trials\n")
     return tmp_path
 

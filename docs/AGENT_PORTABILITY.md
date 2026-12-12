@@ -111,7 +111,7 @@ The gates are plain scripts. Hooks only call them:
 | Gate | Command | Claude Code adapter |
 |---|---|---|
 | Progress snapshot → `projects/<p>/.progress/` | `make progress [PROJECT=p]` = `bash tooling/hooks/pipeline-progress.sh` | `Stop` hook in `.claude/settings.json` → `.claude/hooks/pipeline-progress.sh` |
-| Methods gate (content checks) | `bash tooling/hooks/methods-gate.sh [--project p]`; `make check-stage` runs it per stage | `Stop` hook → `.claude/hooks/methods-gate.sh` (blocks once when work moved past a failing stage) |
+| Methods gate + stage assertions | `bash tooling/hooks/methods-gate.sh [--project p]`; `make check-stage` runs both per stage | `Stop` hook → `.claude/hooks/methods-gate.sh` (blocks once when work moved past a failing stage) |
 | Stage artifacts present | `make check-stage STAGE=03 [PROJECT=p]` = `bash tooling/hooks/check-stage.sh` | `TaskCompleted` hook → `ma-agent-teams/hooks/task-completed.sh` |
 | Manuscript length | `make lint-length PROJECT=p` | called by `build_manuscript.sh` |
 | Figure QC | `figure_qc.py` + reviewer loop | (none; protocol in `ma-publication-quality/references/figure-review-protocol.md`) |

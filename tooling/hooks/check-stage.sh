@@ -60,14 +60,31 @@ methods() {  # methods <stage>: content checks (ma-end-to-end/scripts/methods_ga
   fi
 }
 
+assertions() {  # assertions <stage>: data integrity (ma-end-to-end/scripts/stage_assertions.py)
+  # Enforced for projects created with gate_version >= 2 in .ma_meta.json; older projects predate
+  # the file layout the assertions read, so their failures are printed as warnings.
+  local version out
+  version="$(jq -r '.gate_version // 0' "$P/.ma_meta.json" 2>/dev/null || echo 0)"
+  out="$(uv run --project "$REPO/tooling/python" --locked --quiet \
+           "$REPO/ma-end-to-end/scripts/stage_assertions.py" --root "$P" --stage "$1" --quiet 2>&1)"
+  [ $? -eq 0 ] && return 0
+  if [ "${version:-0}" -ge 2 ] 2>/dev/null; then
+    printf '%s\n' "$out"; exit 2
+  fi
+  printf 'warning (not enforced: set "gate_version": 2 in .ma_meta.json): %s\n' "$out" >&2
+}
+
 for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
   case "$(printf '%s' "$s" | tr '[:upper:]' '[:lower:]')" in
     01|protocol)   need f 01_protocol/pico.yaml "Protocol must include the PICO framework."
                    need f 01_protocol/eligibility.md "Eligibility criteria required."
                    methods 01 ;;
-    02|search)     need f 02_search/round-01/dedupe.bib "Deduplicated bibliography required." ;;
-    03|screening)  need f 03_screening/round-01/decisions.csv "Screening decisions required." ;;
-    04|fulltext)   need f 04_fulltext/manifest.csv "PDF manifest required." ;;
+    02|search)     need f 02_search/round-01/dedupe.bib "Deduplicated bibliography required."
+                   assertions 02 ;;
+    03|screening)  need f 03_screening/round-01/decisions.csv "Screening decisions required."
+                   assertions 03 ;;
+    04|fulltext)   need f 04_fulltext/manifest.csv "PDF manifest required."
+                   [ -s "$P/04_fulltext/fulltext_decisions.csv" ] && assertions 04 ;;
     04b|eligibility)
                    uv run --project "$REPO/tooling/python" --locked \
                      "$REPO/ma-end-to-end/scripts/validate_stage_transition.py" --root "$P" \
@@ -75,7 +92,8 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
     05|extraction) if [ ! -s "$P/05_extraction/extraction.csv" ]; then
                      need f 05_extraction/round-01/extraction.csv "Extraction data required."
                    fi
-                   methods 05 ;;
+                   methods 05
+                   assertions 05 ;;
     06|analysis|meta-analysis)
                    need d 06_analysis/figures "Analysis figures required."
                    need d 06_analysis/tables "Analysis tables required."
@@ -91,8 +109,10 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
                    done
                    methods 07 ;;
     08|grade|review) need f 08_reviews/grade_summary.csv "GRADE assessment required."
-                   methods 08 ;;
-    09|qa)         need f 09_qa/pipeline-checklist.md "PRISMA checklist required." ;;
+                   methods 08
+                   assertions 08 ;;
+    09|qa)         need f 09_qa/pipeline-checklist.md "PRISMA checklist required."
+                   assertions 09 ;;
     10|submission) uv run --project "$REPO/tooling/python" --locked \
                      "$REPO/ma-end-to-end/scripts/final_qa_report.py" --root "$P" || exit $? ;;
     *)             echo "Unknown stage: $s" >&2; exit 2 ;;
