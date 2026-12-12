@@ -164,3 +164,33 @@ def test_find_matches_only_the_fixed_name(tmp_path, monkeypatch):
 ])
 def test_guard_decisions(payload, allowed):
     assert _guard().decide(payload) is allowed
+
+
+# --------------------------------------------------------------------------- proxy-injected platform secrets
+
+
+def test_proxy_marks_header_keys_and_status_reports_them(tmp_path, capsys, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text("# keep me\nSCOPUS_API_KEY=\nZOTERO_API_KEY=op://vault/zotero/key\n", encoding="utf-8")
+    assert ik.main(["proxy", "SCOPUS_API_KEY", "ZOTERO_API_KEY", "--env", str(env)]) == 0
+    text = env.read_text(encoding="utf-8")
+    assert "# keep me" in text
+    assert f"SCOPUS_API_KEY={ik.PROXY_PLACEHOLDER}" in text
+    assert "ZOTERO_API_KEY=op://vault/zotero/key" in text  # 1Password reference kept without --force
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
+    monkeypatch.delenv("SCOPUS_API_KEY", raising=False)
+    states = ik.key_states(env, ["SCOPUS_API_KEY"])
+    assert states["SCOPUS_API_KEY"] == "proxy-injected (platform secret)"
+
+
+def test_proxy_refuses_url_keys(tmp_path, capsys):
+    env = tmp_path / ".env"
+    assert ik.main(["proxy", "PUBMED_API_KEY", "--env", str(env)]) == 1
+    assert "URL parameter" in capsys.readouterr().out
+    assert not env.exists()
+
+
+def test_proxy_list_names_host_and_header(capsys):
+    assert ik.main(["proxy", "--list"]) == 0
+    out = capsys.readouterr().out
+    assert "api.elsevier.com" in out and "X-ELS-APIKey" in out and "PUBMED_API_KEY" in out

@@ -255,7 +255,7 @@ See [ma-manuscript-quarto/SKILL.md](ma-manuscript-quarto/SKILL.md) for detailed 
 - **Dependencies**:
   - Python: `uv add <package>` in `tooling/python/`
   - R: `install.packages()` then `renv::snapshot()` in project root
-- **API keys**: Read from `.env` ([ma-search-bibliography/references/api-setup.md](ma-search-bibliography/references/api-setup.md)). In a cloud session, use the CSV route of the [api-keys skill](.claude/skills/api-keys/SKILL.md); never ask for a key in chat
+- **API keys**: Read from `.env` ([ma-search-bibliography/references/api-setup.md](ma-search-bibliography/references/api-setup.md)). In a cloud session, first use the platform's secure entry form if your agent has one (Claude Code: `request_credential`, then `import_keys_csv.py proxy <KEY>`), else the CSV route of the [api-keys skill](.claude/skills/api-keys/SKILL.md); never ask for a key in chat
   - Secret values in `.env` are 1Password `op://` refs. Run credentialed scripts as `op run --env-file=.env -- uv run ...` (or start the agent session itself via `op run --env-file=.env -- <your-agent>`, e.g. `claude`, `codex`, `gemini`); `env_utils.load_dotenv` never overrides injected values.
 - **Rounds**: Keep all `round-XX` data, never overwrite
 - **Delete**: Use `rip` not `rm`
