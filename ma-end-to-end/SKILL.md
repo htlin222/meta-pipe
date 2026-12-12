@@ -189,6 +189,28 @@ only when work has moved past a failing stage, so a stage can be worked on while
 uv run ma-end-to-end/scripts/methods_gate.py --root projects/<name> --all --out 09_qa/methods_gate.md
 ```
 
+## Stage assertions
+
+`scripts/stage_assertions.py` checks that each stage's data are complete, consistent and traceable,
+at the stage that produces them, instead of leaving it to the Stage 10 report. Each assertion has an ID,
+a rule and a fix; the full list is the [assertion catalogue](references/assertion-catalogue.md).
+
+| Stage | Fails when |
+|---|---|
+| 02 | search audit invalid, PubMed or Scopus incomplete, dedupe.bib empty or larger than what the databases returned |
+| 03 | a record without one resolved decision; one reviewer missing; Cohen's kappa < 0.60; a reviewer conflict without a final decision |
+| 04 | screening includes and full-text decisions do not reconcile; unresolved decisions, exclusions without a reason, unadjudicated conflicts; nothing included |
+| 05 | an included report not extracted; impossible numbers (events > arm size, estimate outside its CI, SD <= 0, negative counts, P outside 0-1); a study without a source location |
+| 08 | an incomplete GRADE row; a study without a valid risk-of-bias judgement |
+| 09 | PRISMA checklist incomplete; PRISMA flow counts do not reconcile |
+
+New projects (`gate_version: 2` in `.ma_meta.json`, written by `init_project.py`) are enforced by
+`make check-stage` and the Stop hook; older projects get warnings. The Stage 10 report runs them for every project.
+
+```bash
+uv run ma-end-to-end/scripts/stage_assertions.py --root projects/<name> --all --out 09_qa/stage_assertions.md
+```
+
 ## Submission gate
 
 Run from the repository root. Stage 10 evaluates the current project and writes

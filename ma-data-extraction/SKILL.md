@@ -146,6 +146,7 @@ uv run ma-data-extraction/scripts/select_timepoints.py --input 05_extraction/ext
 - Run consistency checks on missingness, ranges, and duplicated entries.
 - Reconcile any discrepancies between double entries before analysis.
 - Validate source coverage with `scripts/validate_sources.py` when sources are available.
+- `make check-stage STAGE=05` runs the [stage assertions](../ma-end-to-end/references/assertion-catalogue.md): every included report extracted, no impossible numbers (events > arm size, estimate outside its CI, SD <= 0, negative counts), and a `source_locator` (page, table or figure) for every study.
 
 ## Stage Exit: Stamp the artifact
 

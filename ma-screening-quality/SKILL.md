@@ -188,7 +188,7 @@ Review the remaining placeholders before screening.
 
 ## Validation
 
-- Compute agreement for dual screening when applicable (kappa >= 0.60).
+- Dual screening is required: `make check-stage STAGE=03` fails a record without both reviewers' decisions, Cohen's kappa < 0.60, or a reviewer conflict without a `Final_Decision` ([stage assertions](../ma-end-to-end/references/assertion-catalogue.md)).
 - Confirm all included studies meet eligibility criteria.
 - **If `nma_candidate`**: Confirm or change analysis type before proceeding to Stage 04.
 
