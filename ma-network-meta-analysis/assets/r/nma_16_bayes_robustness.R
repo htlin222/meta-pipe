@@ -57,7 +57,9 @@ map_safe <- function(x) {
   if (!is.null(fit$id_map) && isTRUE(fit$id_map$changed)) unname(fit$id_map$to_safe[x]) else x
 }
 d0 <- read_csv(infile, show_col_types = FALSE)
-source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
 mp_record_inputs(c(infile, sprintf("bayes_fit_%s.rds", tag)), run = tag)
 trts <- map_orig(net$treatments$id)
 lab <- setNames(trts, trts)

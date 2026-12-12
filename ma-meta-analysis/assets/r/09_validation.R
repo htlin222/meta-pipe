@@ -2,7 +2,9 @@ library(dplyr)
 
 # Basic consistency checks for extracted data
 raw <- read.csv("../05_extraction/extraction.csv")
-source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
 mp_record_inputs("../05_extraction/extraction.csv")
 
 stopifnot(!any(is.na(raw$study_id)))
