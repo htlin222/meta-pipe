@@ -200,8 +200,9 @@ a rule and a fix; the full list is the [assertion catalogue](references/assertio
 | 02 | search audit invalid, PubMed or Scopus incomplete, dedupe.bib empty or larger than what the databases returned |
 | 03 | a record without one resolved decision; one reviewer missing; Cohen's kappa < 0.60; a reviewer conflict without a final decision |
 | 04 | screening includes and full-text decisions do not reconcile; unresolved decisions, exclusions without a reason, unadjudicated conflicts; nothing included |
-| 05 | an included report not extracted; impossible numbers (events > arm size, estimate outside its CI, SD <= 0, negative counts, P outside 0-1); a study without a source location |
-| 08 | an incomplete GRADE row; a study without a valid risk-of-bias judgement |
+| 05 | an included report not extracted; impossible numbers (events > arm size, estimate outside its CI, SD <= 0, negative counts, P outside 0-1); a numeric column no rule covers (declare it in `05_extraction/column_roles.yaml`); a study without a source location |
+| 06 | the analysis did not record its inputs, or an input changed after the run (`06_analysis/analysis_inputs.csv`, written by `tooling/r/mp_record_inputs.R`) |
+| 08 | an incomplete GRADE row; an included study without a valid risk-of-bias judgement, matched by name (aliases in `05_extraction/study_map.csv`); a judged study that is not included |
 | 09 | PRISMA checklist incomplete; PRISMA flow counts do not reconcile |
 
 New projects (`gate_version: 2` in `.ma_meta.json`, written by `init_project.py`) are enforced by

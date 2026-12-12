@@ -53,6 +53,7 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 2. Copy the R templates from `assets/r/` into `06_analysis/` and adapt them to the study schema.
    - Copy `assets/r/01_setup.R` → `06_analysis/01_setup.R`
    - Copy templates 02-09 similarly
+   - The templates that read `05_extraction/` call `mp_record_inputs()` (`tooling/r/mp_record_inputs.R`), which writes the MD5 of every input to `06_analysis/analysis_inputs.csv`. Keep that call in adapted or new scripts: stage assertion A06.1 fails when the extraction data change after the analysis ran, or when no run recorded its inputs.
 3. Compute effect sizes with `metafor::escalc` for the outcome type.
    - In `06_analysis/02_effect_sizes.R` (use `metafor::escalc()` function)
 4. Fit primary models using `meta` and/or `metafor` with REML + Hartung-Knapp defaults.

@@ -39,6 +39,10 @@ XLAB   <- env("DR_DOSE_LABEL", "Dose"); OUTC <- env("DR_OUTCOME", "outcome")
 for (dd in c("tables", "figures", "manuscript_snippets")) dir.create(dd, showWarnings = FALSE)
 
 d <- read.csv(infile)
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs(infile, run = tag)
 stopifnot(all(c("id", "type", "dose", "cases", "n", "logrr") %in% names(d)))
 if (!"se" %in% names(d)) {
   stopifnot(all(c("lb", "ub") %in% names(d)))
