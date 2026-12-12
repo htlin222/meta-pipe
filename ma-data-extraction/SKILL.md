@@ -146,7 +146,7 @@ uv run ma-data-extraction/scripts/select_timepoints.py --input 05_extraction/ext
 - Run consistency checks on missingness, ranges, and duplicated entries.
 - Reconcile any discrepancies between double entries before analysis.
 - Validate source coverage with `scripts/validate_sources.py` when sources are available.
-- `make check-stage STAGE=05` runs the [stage assertions](../ma-end-to-end/references/assertion-catalogue.md): every included report extracted, no impossible numbers (events > arm size, estimate outside its CI, SD <= 0, negative counts), and a `source_locator` (page, table or figure) for every study.
+- `make check-stage STAGE=05` runs the [stage assertions](../ma-end-to-end/references/assertion-catalogue.md): every included report extracted, no impossible numbers (events > arm size, estimate outside its CI, SD <= 0, negative counts), and a `source_locator` (page, table or figure) for every study. Each numeric column needs a role, which the name gives for the usual ones (`events`, `n_randomized`, `hr`, `hr_lower`, `eI`/`nI`, `TE`/`seTE`, ...); a column no rule covers fails A05.4 until it is declared in `05_extraction/column_roles.yaml`, e.g. `columns: {pcr_ct: {role: events, denominator: itt}, itt: arm_n, site: free}` (roles: count, events, arm_n, spread, ratio, percent, pvalue, ci_lower/ci_upper with `of: <estimate>`, free). When the risk-of-bias table names a study differently from `extraction.csv`, add the name to `05_extraction/study_map.csv` (`study_id,alias`).
 
 ## Stage Exit: Stamp the artifact
 

@@ -7,6 +7,9 @@ without a defect here, so no check can exist untested or silently stop firing.
 from __future__ import annotations
 
 import csv
+import hashlib
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -73,7 +76,16 @@ def project(tmp_path):
     put(root, "07_manuscript/prisma_checklist.md", "| Item | Status | Location |\n|---|---|---|\n"
         + "".join(f"| {n} | Reported | Section {n} |\n" for n in range(1, 28)))
     put(root, "09_qa/readiness.md", "fixture\n")
+    record_inputs(root, "02_effect_sizes.R", "05_extraction/extraction.csv")
+    put(root, "06_analysis/tables/effects.csv", "outcome,hr\nMortality,0.9\n")
     return root
+
+
+def record_inputs(root, run, *inputs):
+    """What tooling/r/mp_record_inputs.R writes after a run (tested against R below)."""
+    rows = "".join(f'"{run}","{rel}","{hashlib.md5((root / rel).read_bytes()).hexdigest()}","2025-01-03T10:00:00+0000"\n'
+                   for rel in inputs)
+    put(root, "06_analysis/analysis_inputs.csv", '"run","input","md5","recorded_at"\n' + rows)
 
 
 def fired(root):
@@ -117,6 +129,9 @@ DEFECTS = {
     "A05.1": lambda r: _drop_row(r / EXTRACT, "r2"),
     "A05.2": lambda r: _set(r / EXTRACT, "r1", events="130"),
     "A05.3": lambda r: _set(r / EXTRACT, "r2", source_locator=""),
+    "A05.4": lambda r: put(r, EXTRACT, (r / EXTRACT).read_text().replace("source_locator\n", "source_locator,pcr_ct\n", 1)
+                           .replace("Table 2\n", "Table 2,12\n").replace("Figure 3\n", "Figure 3,4\n")),
+    "A06.1": lambda r: _set(r / EXTRACT, "r2", hr="1.20"),
     "A08.1": lambda r: put(r, "08_reviews/grade_summary.csv", "outcome,certainty,reasons\nMortality,moderate,\n"),
     "A08.2": lambda r: (r / "08_reviews/rob2.csv").unlink(),
     "A09.1": lambda r: (r / "07_manuscript/prisma_checklist.md").unlink(),
@@ -165,7 +180,7 @@ def test_advance_only_blocks_only_when_work_moved_on(project):
     _set(project / EXTRACT, "r1", events="130")  # stage 05 fails
     result = sa.run(project, list(sa.STAGES), skip_unreached=True)
     assert "05" in sa.blocking_stages(result)
-    result["08"]["status"] = result["09"]["status"] = "not reached"
+    result["06"]["status"] = result["08"]["status"] = result["09"]["status"] = "not reached"
     assert sa.blocking_stages(result) == []
 
 
@@ -219,3 +234,119 @@ def test_new_projects_get_gate_version_2(tmp_path):
     put(old, ".ma_meta.json", '{"project_name": "old", "quality_mode": "strict"}')
     write_project_meta(old, "old", "strict")
     assert "gate_version" not in load_project_meta(old)
+
+
+# ---------------------------------------------------------------- column roles (A05.2 / A05.4)
+
+@pytest.mark.parametrize("column,role", [
+    ("eI", "events"), ("nC", "arm_n"), ("event1", "events"), ("n2", "arm_n"), ("events_a", "events"),
+    ("n_randomized", "arm_n"), ("TE", "free"), ("seTE", "spread"), ("log_hr", "free"), ("logrr", "free"),
+    ("hr", "ratio"), ("or_95", "ratio"), ("pct_response", "percent"), ("p_value", "pvalue"),
+    ("median_followup_months", "free"), ("pmid", "free"), ("year", "free"),
+])
+def test_name_rules(column, role):
+    assert sa.classify([column])[column]["role"] == role
+
+
+def test_ci_bounds_pair_with_their_estimate_and_events_with_their_arm():
+    roles = sa.classify(["hr", "hr_lower", "hr_upper", "events_a", "n_a", "events_b", "n_b"])
+    assert roles["hr_lower"] == {"role": "ci_lower", "of": "hr"}
+    assert roles["events_a"]["denominator"] == "n_a" and roles["events_b"]["denominator"] == "n_b"
+    row = {"hr": "0.8", "hr_lower": "-0.1", "hr_upper": "0.9", "events_a": "40", "n_a": "30", "events_b": "5", "n_b": "80"}
+    issues = sa.numeric_issues(list(row), [row])
+    assert any("events_a=40 exceeds the arm size 30" in i for i in issues), issues   # 40 < n_b: max() missed it
+    assert any("hr_lower=-0.1 is a ratio" in i for i in issues), issues
+
+
+def test_unusual_column_is_reported_not_skipped(project):
+    DEFECTS["A05.4"](project)
+    issues = [i for i in sa.run(project, ["05"], False)["05"]["issues"] if i.startswith("A05.4")]
+    assert issues and "pcr_ct" in issues[0]
+
+
+def test_declared_role_brings_column_under_the_checks(project):
+    DEFECTS["A05.4"](project)
+    put(project, "05_extraction/column_roles.yaml", "columns:\n  pcr_ct: {role: events, denominator: n_randomized}\n")
+    assert sa.run(project, ["05"], False)["05"]["status"] == "PASS"
+    _set(project / EXTRACT, "r2", pcr_ct="51")
+    assert any("pcr_ct=51 exceeds the arm size 50" in i for i in sa.run(project, ["05"], False)["05"]["issues"])
+
+
+def test_bad_declaration_fails(project):
+    put(project, "05_extraction/column_roles.yaml", "columns:\n  hr: hazard\n")
+    assert any(i.startswith("A05.4") and "role must be one of" in i for i in sa.run(project, ["05"], False)["05"]["issues"])
+
+
+# ---------------------------------------------------------------- risk of bias by study (A08.2)
+
+def _rob(project, body):
+    put(project, "08_reviews/rob2.csv", "study_id,overall\n" + body)
+    return sa.run(project, ["08"], False)["08"]["issues"]
+
+
+def test_rob_matches_names_written_differently(project):
+    _set(project / EXTRACT, "r1", study_id="KEYNOTE-522")
+    assert _rob(project, "Keynote 522 (Schmid 2020),Low\nS2,High\n") == []
+
+
+def test_rob_reports_which_study_is_missing_and_which_row_is_unknown(project):
+    issues = _rob(project, "s1,Low\ns9,Low\n")
+    assert any("'s9' is not an included study" in i for i in issues), issues
+    assert any("no risk-of-bias judgement for 1 of 2 included studies: s2" in i for i in issues), issues
+
+
+def test_rob_count_alone_no_longer_passes(project):
+    assert _rob(project, "s1,Low\ns1-duplicate-label,Low\nother,Low\n")  # 3 rows for 2 studies, s2 missing
+
+
+def test_rob_alias_from_study_map(project):
+    put(project, "05_extraction/study_map.csv", "study_id,alias\ns2,GeparNuevo\n")
+    assert _rob(project, "s1,Low\nGeparNuevo,Some concerns\n") == []
+
+
+# ---------------------------------------------------------------- analysis staleness (A06.1)
+
+def test_analysis_without_input_record_fails(project):
+    (project / "06_analysis/analysis_inputs.csv").unlink()
+    assert sa.run(project, ["06"], True)["06"]["status"] == "FAIL"
+
+
+def test_analysis_must_read_extraction_data(project):
+    record_inputs(project, "x.R", "08_reviews/rob2.csv")
+    assert any("no recorded run read a 05_extraction file" in i for i in sa.run(project, ["06"], False)["06"]["issues"])
+
+
+def test_deleted_input_is_stale(project):
+    record_inputs(project, "nma_15_bayes_armlevel.R:main", "05_extraction/extraction.csv", "08_reviews/rob2.csv")
+    (project / "08_reviews/rob2.csv").unlink()
+    issues = sa.run(project, ["06"], False)["06"]["issues"]
+    assert issues == ["A06.1 nma_15_bayes_armlevel.R:main is stale: 08_reviews/rob2.csv (deleted)"]
+
+
+@pytest.mark.skipif(not shutil.which("Rscript"), reason="needs R")
+def test_r_helper_records_what_the_assertion_checks(project):
+    (project / "06_analysis/analysis_inputs.csv").unlink()
+    script = put(project, "06_analysis/fit.R",
+                 'source(Sys.getenv("MP_RECORD_INPUTS"))\n'
+                 'mp_record_inputs("../05_extraction/extraction.csv", run = "main")\n'
+                 'mp_record_inputs(c("../05_extraction/extraction.csv", "../08_reviews/rob2.csv"), run = "sens")\n'
+                 'mp_record_inputs("../05_extraction/extraction.csv", run = "sens")\n')
+    env = {"MP_RECORD_INPUTS": str(REPO / "tooling/r/mp_record_inputs.R"), "PATH": "/usr/bin:/bin"}
+    subprocess.run(["Rscript", script.name], cwd=script.parent, env=env, check=True, capture_output=True)
+    with (project / "06_analysis/analysis_inputs.csv").open() as handle:
+        rows = list(csv.DictReader(handle))
+    assert [(r["run"], r["input"]) for r in rows] == [("fit.R:main", "05_extraction/extraction.csv"),
+                                                      ("fit.R:sens", "05_extraction/extraction.csv")]
+    assert sa.run(project, ["06"], False)["06"]["status"] == "PASS"
+    _set(project / EXTRACT, "r1", events="31")
+    issues = sa.run(project, ["06"], False)["06"]["issues"]
+    assert len(issues) == 2 and all("05_extraction/extraction.csv (changed after" in i for i in issues)
+
+
+def test_r_templates_record_their_inputs():
+    templates = [p for d in ("ma-meta-analysis/assets/r", "ma-network-meta-analysis/assets/r")
+                 for p in (REPO / d).glob("*.R")
+                 if re.search(r"read_csv\(|read\.csv\(", p.read_text()) and "05_extraction" in p.read_text()]
+    assert templates
+    for path in templates:
+        assert "mp_record_inputs(" in path.read_text(), f"{path.name} reads extraction data without recording it"

@@ -2,6 +2,8 @@ library(dplyr)
 
 # Basic consistency checks for extracted data
 raw <- read.csv("../05_extraction/extraction.csv")
+source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+mp_record_inputs("../05_extraction/extraction.csv")
 
 stopifnot(!any(is.na(raw$study_id)))
 

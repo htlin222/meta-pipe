@@ -62,6 +62,8 @@ dir.create("figures", showWarnings = FALSE, recursive = TRUE)
 
 # --- 1. Load trial-level contrast table --------------------------------------
 ext <- read_csv(contrast_csv, show_col_types = FALSE)
+source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+mp_record_inputs(c(contrast_csv, rds_path), run = tag)
 if (!"study" %in% names(ext) && "study_id" %in% names(ext)) ext$study <- ext$study_id
 req_cols <- c("study", "treat1", "treat2", "TE", "seTE")
 miss <- setdiff(req_cols, names(ext))

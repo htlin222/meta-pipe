@@ -11,6 +11,8 @@ raw <- read_csv(
                    arm_label = col_character(), outcome_type = col_character())
 )
 stop_for_problems(raw)
+source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+mp_record_inputs("../05_extraction/extraction.csv")
 required <- c("study_id", "outcome_id", "arm_label", "outcome_type")
 missing <- setdiff(required, names(raw))
 if (length(missing)) stop("Missing extraction columns: ", paste(missing, collapse = ", "))

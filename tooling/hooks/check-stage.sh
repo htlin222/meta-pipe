@@ -97,7 +97,8 @@ for s in ${stages[@]+"${stages[@]}"}; do   # bash 3.2-safe empty array
     06|analysis|meta-analysis)
                    need d 06_analysis/figures "Analysis figures required."
                    need d 06_analysis/tables "Analysis tables required."
-                   methods 06 ;;
+                   methods 06
+                   assertions 06 ;;
     07|manuscript) need f 07_manuscript/index.qmd "Manuscript required."
                    for pdf in "$P/07_manuscript/_manuscript/index.pdf" "$P/07_manuscript/index.pdf"; do
                      if [ -s "$pdf" ]; then   # rendered: its layout must pass (no overprinted tables)

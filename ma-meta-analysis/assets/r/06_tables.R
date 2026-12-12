@@ -3,6 +3,8 @@ library(readr)
 library(gtsummary)
 
 raw <- read_csv("../05_extraction/extraction.csv", show_col_types = FALSE)
+source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+mp_record_inputs("../05_extraction/extraction.csv")
 
 study_table <- raw %>%
   distinct(study_id, outcome_id, outcome_type, n, .keep_all = FALSE) %>%

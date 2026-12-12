@@ -78,6 +78,8 @@ d <- read_csv(infile, show_col_types = FALSE,
               col_types = cols(study = col_character(), treatment = col_character(),
                                event = col_double(), n = col_double()))
 stop_for_problems(d)
+source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+mp_record_inputs(infile, run = tag)
 missing <- setdiff(c("study", "treatment", "event", "n"), names(d))
 if (length(missing)) stop(infile, ": missing columns: ", paste(missing, collapse = ", "))
 if (!nrow(d) || anyNA(d$study) || anyNA(d$treatment) ||

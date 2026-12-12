@@ -76,6 +76,8 @@ MARGIN <- as.numeric(env("NMA_EXCH_MARGIN", "1.25"))
 dir.create("tables", showWarnings = FALSE); dir.create("figures", showWarnings = FALSE)
 
 d <- read_csv(infile, show_col_types = FALSE)
+source(Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R"))  # A06.1 staleness record
+mp_record_inputs(c(infile, if (nzchar(modfile) && file.exists(modfile)) modfile))
 stopifnot(all(c("study", "treatment", "event", "n") %in% names(d)))
 d <- d %>% mutate(study = as.character(study), treatment = as.character(treatment))
 if (nzchar(modfile) && file.exists(modfile)) {
