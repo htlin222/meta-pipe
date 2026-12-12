@@ -36,3 +36,7 @@ uv run --no-project --with python-pptx --with pillow python build_pptx.py
 ```
 
 `render.js` 會印出每張投影片與海報兩欄是否超出版面（0 = 剛好放得下）。
+
+## 審查後補充：加 Scopus（回應審委 B）
+
+`scopus_check/scopus_missed_trials.py` 在 Scopus 查 PubMed-only 執行漏掉的 4 個僅有研討會摘要的試驗（KEYNOTE-756、CheckMate 7FL、APTneo、Hecht 2009）。結果見 `scopus_check/scopus_missed_trials_2026-12-12.txt`：截止日前 Scopus 沒有這 4 個試驗本身的紀錄（ESMO／ASCO 增刊摘要未收錄），加 Scopus 不改變召回率 31/36。這是事後補充，未重跑全流程；投影片第 9 張與海報 §10 已標示。

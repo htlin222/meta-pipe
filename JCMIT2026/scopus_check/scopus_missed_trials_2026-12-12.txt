@@ -1,0 +1,45 @@
+
+== KEYNOTE-756 (B1, cutoff 2023-12-10): total 2
+  2024-01-01 | Review | Expert Opinion on Biological Therapy | Checkpoint inhibition for early-stage hormone receptor-positive breast cancer
+  2023-01-01 | Article | China Oncology | The latest progress of breast cancer treatment at 2023 ESMO
+
+== CheckMate 7FL (B1, cutoff 2023-12-10): total 2
+  2024-01-01 | Review | Expert Opinion on Biological Therapy | Checkpoint inhibition for early-stage hormone receptor-positive breast cancer
+  2023-01-01 | Article | China Oncology | The latest progress of breast cancer treatment at 2023 ESMO
+
+== APTneo (B1, cutoff 2023-12-10): total 0
+
+== Hecht 2009 (B3, cutoff 2009-12-31): total 1
+  2010-04-01 | Article | Clinical Colorectal Cancer | A randomized, placebo-controlled phase II study evaluating the reduction of neutropenia and febrile neutropeni
+
+== Ann Oncol 2023, neoadjuvant ICI in ER+/HR+ breast: total 1
+  2023-11-01 | Conference Paper | Annals of Oncology | Understanding breast cancer complexity to improve patient outcomes: The St Gallen International Consensus Conf
+
+== Any 2023 source, atezolizumab + HER2 neoadjuvant (APTneo topic): total 71
+  2023-12-01 | Article | Npj Breast Cancer | The prognostic value and immune microenvironment association of AR in HER2+ nonmetastatic breast cancer
+  2023-11-01 | Review | Cancers | New Achievements from Molecular Biology and Treatment Options for Refractory/Relapsed Ovarian Cancer—A Systema
+  2023-11-01 | Article | Cancer Discovery | The Promise and Limitations of Neoadjuvant Immune-Checkpoint Blockade in Resectable Non–Small Cell Lung Cancer
+  2023-10-01 | Article | Oncologist | Neoadjuvant Talazoparib in Patients With Germline BRCA1/2 Mutation-Positive, Early-Stage Triple-Negative Breas
+  2023-09-01 | Article | European Journal of Cancer | Landscape of neoadjuvant therapy in HER2-positive breast cancer: a systematic review and network meta-analysis
+  2023-09-01 | Review | Medical Oncology | Current neoadjuvant therapy for operable locally advanced esophageal cancer
+  2023-09-01 | Article | Clinical and Translational Oncology | SEOM-GEICAM-SOLTI clinical guidelines for early-stage breast cancer (2022)
+  2023-05-01 | Review | Current Treatment Options in Oncology | Individualizing Curative-Intent Therapy in HER2-Positive Early-Stage Breast Cancer
+  2023-04-01 | Article | Cold Spring Harbor Perspectives in Medic | Immunotherapy Approaches for Breast Cancer Patients in 2023
+  2023-04-01 | Review | Cancers | Emerging Targeted Therapies for HER2-Positive Breast Cancer
+  2023-03-01 | Review | Cancers | What Is Known about Breast Cancer in Young Women?
+  2023-03-01 | Review | Critical Reviews in Oncology Hematology | Monoclonal antibodies in breast cancer: A critical appraisal
+  2023-02-01 | Review | Hematology Oncology Clinics of North Ame | Systemic Therapy for Early- and Late-Stage, Human Epidermal Growth Factor Receptor-2-Positive Breast Cancer
+  2023-02-01 | Editorial | ESMO Open | Precision medicine in early breast cancer—beginning of a successful story?
+  2023-01-01 | Review | Cancer Control | Prognostic Role of Pathological Complete Response in Early Stage Epithelial Solid Tumors
+  2023-01-01 | Review | Frontiers in Pharmacology | Gallbladder cancer: current and future treatment options
+  2023-01-01 | Review | Breast Cancer Targets and Therapy | Breast Cancer: An Overview of Current Therapeutic Strategies, Challenge, and Perspectives
+  2022-12-01 | Review | Current Oncology Reports | Optimization of Neoadjuvant Therapy for Early-Stage Triple-Negative and HER2 + Breast Cancer
+  2022-12-01 | Article | ESMO Open | COGNITION: a prospective precision oncology trial for patients with early breast cancer at high risk following
+  2022-10-01 | Review | Pathobiology | Assessment of Predictive Biomarkers in Breast Cancer: Challenges and Updates
+  2022-09-23 | Review | Frontiers in Immunology | Therapeutic strategies for gastric cancer targeting immune cells: Future directions
+  2022-09-01 | Article | JAMA Oncology | Response Rate and Safety of a Neoadjuvant Pertuzumab, Atezolizumab, Docetaxel, and Trastuzumab Regimen for Pat
+  2022-09-01 | Review | Memo Magazine of European Medical Oncolo | Neoadjuvant treatment in gastric cancer
+  2022-09-01 | Review | Cancer Treatment Reviews | Therapeutic cancer vaccines: From biological mechanisms and engineering to ongoing clinical trials
+  2022-09-01 | Article | Journal of Clinical Oncology | Atezolizumab With Neoadjuvant Anti-Human Epidermal Growth Factor Receptor 2 Therapy and Chemotherapy in Human 
+
+== J Clin Oncol 2009, pegfilgrastim colorectal: total 0

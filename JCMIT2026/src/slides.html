@@ -220,10 +220,11 @@
         <li>Stages 02–06 unattended (<code>claude -p</code>), <b>PubMed only</b>, web tools off; answer key opened after the analysis</li>
       </ul>
       <div class="card" style="margin-top:16px"><div class="big" style="font-size:56px">31 / 36</div><p style="font-size:21px">recall 0.861 (0.713–0.939). <b>No PubMed-indexed gold trial lost</b> at search or screening. Misses: 4 conference abstracts only, 1 without free full text.</p></div>
+      <div class="card" style="margin-top:14px;background:#fff;border:2px solid var(--b)"><p style="font-size:19px"><b style="color:var(--b)">Post-submission check (Reviewer B): + Scopus.</b> None of the 4 abstract-only trials was indexed in Scopus before the cutoff (ESMO/ASCO supplements not covered), so recall stays 31/36. Meeting abstracts are typically indexed in Embase instead.</p></div>
     </div>
   </div>
   <div class="foot"><span>Recall = gold trials finally included / gold trials (Wilson 95% CI) · code pinned to commit 5c5c3f0</span><span>9</span></div>
-  <aside class="notes">(45 s) Does it work? We gave the pipeline the question and search cutoff of three published meta-analyses: two on neoadjuvant immunotherapy in triple-negative breast cancer and one on G-CSF prophylaxis. It ran unattended, PubMed only, and I opened the answer key only after the analysis. It recovered 31 of 36 trials. Every trial that had a PubMed record was found and passed screening; the five misses were four conference abstracts and one trial without free full text.</aside>
+  <aside class="notes">(50 s) Does it work? We gave the pipeline the question and search cutoff of three published meta-analyses: two on neoadjuvant immunotherapy in triple-negative breast cancer and one on G-CSF prophylaxis. It ran unattended, PubMed only, and I opened the answer key only after the analysis. It recovered 31 of 36 trials. Every trial that had a PubMed record was found and passed screening; the five misses were four conference abstracts and one trial without free full text. Following a reviewer's suggestion, we checked Scopus after submission: none of those four abstracts is indexed there, so a second database like Scopus would not change recall; Embase, which typically indexes meeting abstracts, is the next database to test.</aside>
 </section>
 
 <!-- E2 EFFECT -->
@@ -255,7 +256,7 @@
   <h1>Six error types, each now caught by an executable check</h1>
   <table class="tbl" style="font-size:21px">
     <tr><th>Error type</th><th>Seen in the evaluation</th><th>Check in today's harness</th></tr>
-    <tr><td><b>1 · Source coverage</b></td><td>Conference-abstract-only trials not in PubMed</td><td>PubMed + Scopus minimum; search audit (A02)</td></tr>
+    <tr><td><b>1 · Source coverage</b></td><td>Conference-abstract-only trials not in PubMed</td><td>PubMed + Scopus minimum; search audit (A02); Embase for meeting abstracts (next)</td></tr>
     <tr><td><b>2 · Full-text access</b></td><td>No free full text → excluded or no numbers</td><td>Full-text decision + reason code for every record (A04)</td></tr>
     <tr><td><b>3 · Extraction</b></td><td>Interim pCR % applied to the wrong denominator</td><td>Numbers must be possible and cite page/table (A05)</td></tr>
     <tr><td><b>4 · Reporting</b></td><td>Weights printed as 319.6% instead of 52.6%</td><td>Claim audit: text numbers match tables; figure loop</td></tr>
@@ -279,7 +280,7 @@
         <li><b>Evaluated</b>: no PubMed-indexed gold trial lost in 3 published reviews; ~1 h, &lt; USD 10 per run</li>
         <li><b>Human-in-the-loop</b>: full text and extraction still need human confirmation</li>
       </ul>
-      <div class="card" style="margin-top:18px"><h3>Limitations</h3><p>Possible contamination (scripts name ICI trials; the model may know these reviews) · PubMed only · one run per benchmark · no blinded human validation yet.</p></div>
+      <div class="card" style="margin-top:18px"><h3>Limitations</h3><p>Possible contamination (scripts name ICI trials; the model may know these reviews) · PubMed only (Scopus adds none of the missed trials; Embase next) · one run per benchmark · no blinded human validation yet.</p></div>
     </div>
     <div style="text-align:center"><img src="assets/qr_github.png" style="width:300px"><p style="font-size:22px;margin-top:8px"><b>github.com/htlin222/meta-pipe</b><br><span class="mut">code, commits and run outputs</span></p></div>
   </div>
