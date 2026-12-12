@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JCMIT 2026 #54 — meta-pipe slides</title>
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  :root { --b:#1F4FD8; --nav:#0B2E8A; --h:#D9480F; --g:#2B8A3E; --v:#5F3DC4; --r:#C92A2A;
+          --ink:#111; --mut:#5f6368; --lt:#F2F4F8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", "Noto Sans CJK TC", sans-serif; color: var(--ink); background: #777; }
+  .slide { width: 1920px; height: 1080px; background: #fff; position: relative; overflow: hidden;
+           padding: 64px 96px 70px 110px; page-break-after: always; margin: 0 auto 20px; font-size: 30px; line-height: 1.4; }
+  .slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 18px; background: var(--b); }
+  .kick { color: var(--b); font-weight: 800; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 54px; line-height: 1.12; font-weight: 800; margin: 8px 0 34px; letter-spacing: -.01em; }
+  .foot { position: absolute; left: 110px; right: 96px; bottom: 28px; display: flex; justify-content: space-between;
+          font-size: 17px; color: var(--mut); }
+  .notes { display: none; }
+  .slide > *:not(.foot):not(.notes):not(.z0) { zoom: 1.2; }
+  .slide.title { display:grid; grid-template-columns:1fr 430px; gap:60px; align-content:center; align-items:center }
+  b { font-weight: 800; }
+  .mut { color: var(--mut); }
+  .grid { display: grid; gap: 26px; }
+  .card { background: var(--lt); border-radius: 14px; padding: 26px 30px; }
+  .card h3 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+  .card p, .card li { font-size: 23px; line-height: 1.4; }
+  .big { font-size: 64px; font-weight: 800; color: var(--b); line-height: 1.05; letter-spacing: -.02em; }
+  ul.dots { list-style: none; } ul.dots li { padding-left: 26px; position: relative; margin-bottom: 10px; }
+  ul.dots li::before { content: ""; position: absolute; left: 0; top: .55em; width: 11px; height: 11px; background: var(--b); border-radius: 2px; }
+  code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: .86em; background: #e7ebf3; padding: 1px 7px; border-radius: 5px; }
+  .tag { display: inline-block; font-size: 17px; font-weight: 800; padding: 3px 10px; border-radius: 6px; color: #fff; margin-right: 6px; vertical-align: middle; }
+  img.fig { display: block; max-width: 100%; }
+  table { border-collapse: collapse; width: 100%; font-size: 22px; }
+  td, th { padding: 9px 12px; border-bottom: 1.5px solid #d9dce3; text-align: left; vertical-align: top; }
+  th { font-size: 18px; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); border-bottom: 2.5px solid var(--ink); }
+</style>
+</head>
+<body>
+
+<!-- 1 TITLE -->
+<section class="slide title">
+  <div>
+    <div class="kick">JCMIT 2026 · Paper #54 · Oral session</div>
+    <h1 style="font-size:66px;margin-top:26px">meta-pipe: an agent harness for network meta-analysis, gated by executable assertions</h1>
+    <p style="font-size:30px" class="mut">How an AI coding agent runs a systematic review and NMA from topic to submission, and how scripted checks keep it honest</p>
+    <p style="margin-top:46px;font-size:30px"><b>Hsieh-Ting Lin</b>¹ · Jiunn-Tyng Yeh</p>
+    <p class="mut" style="font-size:22px">¹ Department of Medical Oncology, Koo Foundation Sun Yat-Sen Cancer Center, Taipei</p>
+  </div>
+  <div style="text-align:center">
+    <img src="assets/logo.png" style="width:400px">
+    <p style="font-size:22px;font-weight:800;color:var(--b);margin-top:14px">github.com/htlin222/meta-pipe</p>
+  </div>
+  <div class="foot"><span>Joint Conference on Medical Informatics in Taiwan · 19 Dec 2026 · Tri-Service General Hospital</span><span>1</span></div>
+  <aside class="notes">(20 s) Good morning. I'm Hsieh-Ting Lin, a medical oncologist at Koo Foundation Sun Yat-Sen Cancer Center. Today I'll show meta-pipe, an open-source harness that lets an AI coding agent run a network meta-analysis end to end, and the scripted assertions that stop it when the work is wrong.</aside>
+</section>
+
+<!-- 2 PROBLEM + PRINCIPLES -->
+<section class="slide">
+  <div class="kick">Problem · Design principles</div>
+  <h1>Agents are fast. Evidence synthesis needs them to be checkable.</h1>
+  <div class="grid" style="grid-template-columns:1fr 1.25fr;gap:50px">
+    <div>
+      <ul class="dots" style="font-size:27px">
+        <li>An NMA takes <b>100+ person-hours</b>: two search rounds, dual screening, arm-level extraction, Bayesian models, inconsistency, CINeMA</li>
+        <li>Existing tools automate <b>1–3 stages</b>; statistics and the manuscript stay manual</li>
+        <li>LLM agents fail quietly: invented numbers, skipped records, claims stronger than the evidence</li>
+      </ul>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:20px">
+      <div class="card"><h3>1 · Files are the contract</h3><p>Every stage writes CSV, BibTeX, R, Quarto. Nothing lives only in a chat.</p></div>
+      <div class="card"><h3>2 · The agent acts, scripts judge</h3><p>Pass/fail is decided by code, never by the model grading itself.</p></div>
+      <div class="card"><h3>3 · Humans own 5 decisions</h3><p>PICO, conflicts, pairwise vs NMA, certainty, interpretation.</p></div>
+      <div class="card"><h3>4 · Agent-neutral</h3><p>One <code>AGENTS.md</code>: Claude Code, Codex, Gemini CLI, Cursor, or a person.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>JCMIT 2026 · #54 · meta-pipe</span><span>2</span></div>
+  <aside class="notes">(45 s) A network meta-analysis takes more than a hundred hours, and current tools automate only a few stages. Coding agents can now do most of the work, but they fail quietly: a skipped record, an invented count, a sentence stronger than the evidence. So we built meta-pipe on four principles. Every stage writes plain files. The agent acts, but code decides pass or fail. Five decisions stay with humans. And nothing is tied to one vendor.</aside>
+</section>
+
+<!-- 3 FLOWCHART -->
+<section class="slide" style="padding-top:52px">
+  <div class="kick">Architecture</div>
+  <h1 style="margin-bottom:26px">The human decides, the agent works, the harness checks</h1>
+  <div class="flow z0" data-flow style="font-size:24px;margin-top:90px"></div>
+  <div class="foot"><span>Blue: agent stages · Orange: human decision points · Green: stage assertions · Purple: methods gate · Amber: QA loops</span><span>3</span></div>
+  <aside class="notes">(60 s) This is the whole pipeline. The middle lane is eleven stages the agent runs, each a module with its own instructions and scripts. Above it are the human decision points, including the two-stage check that confirms an NMA only after screening. Below every stage is a gate written as code. If any gate fails, the Stop hook blocks the agent at the end of its turn, and it has to go back and fix that stage. The agent cannot talk its way past a failing check.</aside>
+</section>
+
+<!-- 4 HOW TO RUN AN NMA -->
+<section class="slide">
+  <div class="kick">Usage · Running an NMA</div>
+  <h1>From one sentence to a network meta-analysis</h1>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:44px">
+    <div>
+      <div class="card" style="background:#0B1F4D;color:#fff;font-family:'JetBrains Mono','DejaVu Sans Mono',monospace;font-size:21px;line-height:1.55">
+        $ uv run tooling/python/init_project.py --name tdxd-nma<br>
+        $ vi projects/tdxd-nma/TOPIC.txt<br>
+        $ claude    <span style="color:#9fb3ff"># or codex, gemini …</span><br>
+        <span style="color:#ffd27a">&gt; Start project tdxd-nma</span>
+      </div>
+      <p style="font-size:24px;margin-top:22px">The agent reads <code>AGENTS.md</code>, runs the competitor scan and feasibility check, then works stage by stage, asking only for the decisions that belong to the researcher.</p>
+    </div>
+    <ol style="font-size:23px;line-height:1.45;padding-left:30px">
+      <li><b>Protocol contract</b>: estimand, reference node, MID, time-point rule in <code>pico.yaml</code></li>
+      <li><b>Two search rounds</b>: index intervention, then comparator trials that connect the network</li>
+      <li><b>Dual AI screening</b>, κ ≥ 0.60; human confirms NMA vs pairwise (03b)</li>
+      <li><b>Node definition</b> in <code>nma_eligibility.md</code> before extraction</li>
+      <li><b>Arm-level extraction</b> by two independent prompts, each number with page/table</li>
+      <li><b>Exchangeability check</b>, then Bayesian NMA + sensitivity set</li>
+      <li><b>Evidence profile + CINeMA</b> → manuscript → QA loops → Stage 10 gate</li>
+    </ol>
+  </div>
+  <div class="foot"><span>JCMIT 2026 · #54 · meta-pipe</span><span>4</span></div>
+  <aside class="notes">(45 s) Using it is simple. Create a project, write the question in TOPIC.txt, open any coding agent in the repo and say "start project". For an NMA the key steps are a methods contract in the protocol, a second search round for comparator trials so the network connects, dual screening, node definitions fixed before extraction, arm-level extraction with a source for every number, then the models.</aside>
+</section>
+
+<!-- 5 NMA METHODS -->
+<section class="slide">
+  <div class="kick">Methodology · Stage 06</div>
+  <h1>NMA engine: current methods, written as templates</h1>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card"><h3 style="color:var(--b)">Model</h3><ul class="dots"><li>Bayesian primary (<code>gemtc</code>/JAGS), random effects</li><li>Empirical Turner priors for sparse or star networks</li><li>Frequentist <code>netmeta</code> REML as sensitivity</li><li>Convergence: R̂ ≤ 1.05, ESS, traces</li></ul></div>
+    <div class="card"><h3 style="color:var(--b)">Assumptions</h3><ul class="dots"><li>Exchangeability check (Tu &amp; Hodges 2026): contrast- vs arm-based</li><li>Inconsistency by ≥ 2 methods: node-splitting + UME / design-by-treatment</li><li>"Not assessable" stated for single-trial nodes</li></ul></div>
+    <div class="card"><h3 style="color:var(--b)">Interpretation</h3><ul class="dots"><li>95% prediction intervals; P(effect &gt; MID)</li><li>Minimally contextualised GRADE categories, not SUCRA headlines</li><li>CINeMA + evidence profile (% direct)</li><li>Threshold analysis (<code>nmathresh</code>)</li></ul></div>
+  </div>
+  <div class="card" style="margin-top:26px;display:flex;gap:30px;align-items:center;background:#fff;border:2px solid var(--lt)">
+    <span class="big" style="font-size:46px">nmakit</span>
+    <p style="font-size:23px">One call renders network graph, league table, forest and beading plots in Lancet or BMJ style, pixel-checks each figure for clipping and white space, and drafts methods and legends. 33 regression tests; parity-tested R package <code>metapipe</code>.</p>
+  </div>
+  <div class="foot"><span>JCMIT 2026 · #54 · meta-pipe</span><span>5</span></div>
+  <aside class="notes">(45 s) The statistics follow current guidance. Bayesian NMA is primary, with empirical priors when the network is sparse, and frequentist netmeta as sensitivity. Before the model we check exchangeability; after it, inconsistency by at least two methods. Conclusions use prediction intervals, the probability of exceeding the minimal important difference, and minimally contextualised GRADE categories rather than SUCRA rankings. nmakit draws the journal-style figures and checks them automatically.</aside>
+</section>
+
+<!-- 6 HARNESS ASSERTIONS -->
+<section class="slide">
+  <div class="kick">Harness · Assertions</div>
+  <h1>Gates are code: each one names the rule and the fix</h1>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr;gap:44px">
+    <table>
+      <tr><th>Layer</th><th>Checks</th><th>Runs at</th></tr>
+      <tr><td><b>File gates</b></td><td>required outputs exist</td><td><code>make check-stage</code></td></tr>
+      <tr><td><b style="color:var(--g)">16 stage assertions</b></td><td>search audit, κ, every record decided, numbers possible, source located, RoB complete, PRISMA reconciles</td><td>stages 02–09</td></tr>
+      <tr><td><b style="color:var(--v)">Methods gate</b></td><td>content vs protocol: MID, time-point rule, evidence profile, harms caveat, wording ≤ certainty</td><td>stages 01, 05–08</td></tr>
+      <tr><td><b style="color:#B35C00">Manuscript linters</b></td><td>claims, cross-refs, length, PDF layout</td><td>stages 07–09</td></tr>
+      <tr><td><b>Stage 10 gate</b></td><td>all of the above + hashes + dated reviews</td><td>submission</td></tr>
+    </table>
+    <div>
+      <div class="card" style="background:#FFF5F5;border:2px solid var(--r)">
+        <h3 style="color:var(--r)">The agent cannot skip a gate</h3>
+        <p><b>Stop hook</b>: at the end of every agent turn the methods gate and progress check run; if the agent has moved past a failing stage, the turn is blocked with the rule and the fix.</p>
+        <p style="margin-top:10px"><b>PreToolUse hook</b>: refuses any read of the API-key sheet.</p>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3>A check cannot exist untested</h3>
+        <p>Every assertion has a seeded defect in the test suite; the suite fails until it is caught. 182 Python tests.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>JCMIT 2026 · #54 · meta-pipe</span><span>6</span></div>
+  <aside class="notes">(55 s) This is what we mean by harness assertions. A gate is a script that states something that must be true of the project's data, for example that every deduplicated record has exactly one decision, that events never exceed the arm size, or that every number has a page or table. The methods gate checks the content against the protocol. These run at the end of every agent turn through a Stop hook, so an agent that has moved past a failing stage is stopped and told the rule and the fix. And each assertion has a seeded defect in the tests, so a check cannot exist without being tested.</aside>
+</section>
+
+<!-- 7 CHECK MODES / LOOPS -->
+<section class="slide">
+  <div class="kick">Quality review · Check modes</div>
+  <h1>Review loops that compare against published work</h1>
+  <div class="grid" style="grid-template-columns:repeat(2,1fr);gap:24px">
+    <div class="card"><h3><span class="tag" style="background:#E67700">LOOP</span>Figure review</h3><p>Rasterise → <code>figure_qc.py</code> (DPI, clipping, margins) → an independent reviewer agent compares with published BMJ/Lancet exemplars → fix → repeat until PASS.</p></div>
+    <div class="card"><h3><span class="tag" style="background:#E67700">LOOP</span>PDF layout audit</h3><p>Rendered PDF checked for overprinted or overflowing tables; flagged pages rasterised for review; re-render until no FAIL.</p></div>
+    <div class="card"><h3><span class="tag" style="background:var(--v)">LINT</span>Length &amp; claims</h3><p><code>length_lint.py</code>: section and paragraph lengths inside the range of published articles of the same type. <code>claim_audit.py</code>: 12 overclaim patterns; abstract numbers must appear in results.</p></div>
+    <div class="card"><h3><span class="tag" style="background:var(--ink)">MODE</span>Draft vs strict</h3><p>Draft: single reviewer allowed, output watermarked "not for submission". Strict: every gate enforced. Stage 10 reports <b>PASS / INCOMPLETE / BLOCKED</b>.</p></div>
+  </div>
+  <p class="mut" style="font-size:22px;margin-top:22px">Every LLM call is logged to <code>ai_use_log.jsonl</code> → RAISE-compliant AI-use disclosure generated before submission.</p>
+  <div class="foot"><span>JCMIT 2026 · #54 · meta-pipe</span><span>7</span></div>
+  <aside class="notes">(45 s) Beyond pass/fail gates we use review loops. Each figure is rasterised, checked by script, then reviewed by a separate agent against real published figures, and fixed until it passes. The rendered PDF is audited for layout. Section lengths are compared with published articles of the same type, and the claim audit flags overclaiming. A draft mode lets you explore, but watermarks everything; strict mode enforces every gate.</aside>
+</section>
+
+<!-- 8 CASE: T-DXd -->
+<section class="slide">
+  <div class="kick">Case 1 · Bayesian NMA</div>
+  <h1>Neoadjuvant T-DXd in HER2-positive early breast cancer</h1>
+  <div class="grid" style="grid-template-columns:1.35fr 1fr;gap:40px;align-items:start">
+    <div>
+      <img class="fig" src="assets/bayes_forest_main.png" style="width:100%">
+      <p class="mut" style="font-size:18px;margin-top:6px">pCR odds ratio vs anthracycline-THP, posterior median (95% CrI), SUCRA. Drawn by the pipeline.</p>
+    </div>
+    <div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><div class="big" style="font-size:52px">14</div><p>RCTs · 5471 patients</p></div>
+        <div class="card"><div class="big" style="font-size:52px">11</div><p>regimen nodes</p></div>
+        <div class="card"><div class="big" style="font-size:52px">11</div><p>sensitivity models</p></div>
+        <div class="card"><div class="big" style="font-size:52px">91%</div><p>P(T-DXd-THP ↑ pCR)</p></div>
+      </div>
+      <p style="font-size:22px;margin-top:20px">T-DXd-THP vs anthracycline-THP: <b>OR 1.60 (0.72 to 3.52)</b>, low confidence; the contrast rests on DESTINY-Breast11 alone, and inconsistency was not assessable.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Draft-mode project: screening and extraction by two independent LLM instances, not verified by a human</span><span>8</span></div>
+  <aside class="notes">(45 s) Our first case: neoadjuvant trastuzumab deruxtecan in HER2-positive early breast cancer. Fourteen trials, 5471 patients, eleven regimens. T-DXd followed by THP had an odds ratio of 1.60 against anthracycline-based THP, with a 91% posterior probability of benefit, but low confidence, because one trial informs that contrast. Note how the pipeline wrote that limitation itself, because the methods gate requires it. This was a draft-mode run, without human verification.</aside>
+</section>
+
+<!-- 9 CASE: QA RECORD -->
+<section class="slide">
+  <div class="kick">Case 1 · Audit trail</div>
+  <h1>What the gates did on this project</h1>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr;gap:44px;align-items:start">
+    <div class="card" style="background:#fff;border:2px solid #e3e6ee">
+      <h3>Figure review loop: FAIL verdicts per round (10 figures)</h3>
+      <div style="display:flex;align-items:flex-end;gap:34px;height:230px;margin:26px 10px 0">
+        <div style="flex:1;text-align:center"><div style="height:120px;background:var(--r);border-radius:6px 6px 0 0"></div><b>3</b><br><span class="mut" style="font-size:18px">round 1</span></div>
+        <div style="flex:1;text-align:center"><div style="height:160px;background:var(--r);border-radius:6px 6px 0 0"></div><b>4</b><br><span class="mut" style="font-size:18px">round 2</span></div>
+        <div style="flex:1;text-align:center"><div style="height:40px;background:var(--r);border-radius:6px 6px 0 0"></div><b>1</b><br><span class="mut" style="font-size:18px">round 3</span></div>
+        <div style="flex:1;text-align:center"><div style="height:40px;background:var(--r);border-radius:6px 6px 0 0"></div><b>1</b><br><span class="mut" style="font-size:18px">round 4</span></div>
+        <div style="flex:1;text-align:center"><div style="height:4px;background:var(--g)"></div><b style="color:var(--g)">0</b><br><span class="mut" style="font-size:18px">round 5</span></div>
+      </div>
+      <p class="mut" style="font-size:19px;margin-top:20px">Round 1 example: inconsistent node names across figures; missing PRISMA 2020 boxes; trial vs report counts not reconciling.</p>
+    </div>
+    <table>
+      <tr><th>Check</th><th>Result</th></tr>
+      <tr><td>Length lint vs 4 BMJ NMAs (2018–2024)</td><td><b style="color:var(--g)">15 / 15 PASS</b></td></tr>
+      <tr><td>Claim audit (abstract vs results, overclaim)</td><td><b style="color:var(--g)">0 issues</b></td></tr>
+      <tr><td>PRISMA-NMA checklist</td><td><b>31 / 32</b></td></tr>
+      <tr><td>nmakit global inconsistency</td><td>p = 0.98</td></tr>
+      <tr><td>nmakit run time</td><td>14.3 s</td></tr>
+      <tr><td>Publication-readiness score</td><td><b>96%</b></td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>Source: projects/tdxd-neoadjuvant-bc/09_qa/ in the repository</span><span>9</span></div>
+  <aside class="notes">(40 s) Here is the audit trail. The figure review loop found three failing figures in round one, four in round two as fixes exposed new issues, and none by round five: problems like inconsistent node names and PRISMA counts that did not reconcile. Section lengths fall inside the range of four published BMJ NMAs, and the claim audit found no overclaims. All of these reports are in the repository.</aside>
+</section>
+
+<!-- 10 CASE 2 + BENCHMARK -->
+<section class="slide">
+  <div class="kick">Case 2 · Benchmark</div>
+  <h1>Frontline DLBCL, and reproducing a published result</h1>
+  <div class="grid" style="grid-template-columns:1.15fr 1fr;gap:44px;align-items:start">
+    <div>
+      <img class="fig" src="assets/dlbcl_forest_pfs.png" style="width:100%">
+      <p style="font-size:22px;margin-top:12px">7 phase III RCTs, 5463 patients, star network around R-CHOP. Pola-R-CHP: <b>HR 0.77 (0.62–0.96)</b> for PFS.</p>
+    </div>
+    <div>
+      <div class="card" style="background:var(--b);color:#fff">
+        <h3>BCG vaccine benchmark (Colditz 1994, 13 trials)</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">
+          <div><p style="font-size:19px;opacity:.85">Published</p><div style="font-size:50px;font-weight:800">0.49</div><p style="font-size:19px">0.34–0.70</p></div>
+          <div><p style="font-size:19px;opacity:.85">meta-pipe</p><div style="font-size:50px;font-weight:800">0.490</div><p style="font-size:19px">0.345–0.695</p></div>
+        </div>
+        <p style="font-size:20px;margin-top:12px">Identical after rounding. Covers extraction → analysis.</p>
+      </div>
+      <p class="mut" style="font-size:21px;margin-top:18px">Full end-to-end validation against published Cochrane reviews is in progress.</p>
+    </div>
+  </div>
+  <div class="foot"><span>JCMIT 2026 · #54 · meta-pipe</span><span>10</span></div>
+  <aside class="notes">(35 s) A second case updated a frontline DLBCL network: seven phase three trials, where polatuzumab-R-CHP was the only regimen with a clear PFS benefit over R-CHOP. To check the numbers, we re-ran the classic BCG vaccine meta-analysis from its extraction table and matched the published relative risk exactly. Full validation against Cochrane reviews is under way.</aside>
+</section>
+
+<!-- 11 CONCLUSION -->
+<section class="slide">
+  <div class="kick">Take-home</div>
+  <h1>Let the agent run the pipeline; let code decide when it is done</h1>
+  <div class="grid" style="grid-template-columns:1.3fr 1fr;gap:56px">
+    <div>
+      <ul class="dots" style="font-size:29px">
+        <li><b>End to end</b>: 11 stages, pairwise and network MA, open source, any agent</li>
+        <li><b>Assertion-gated</b>: 16 stage assertions + methods gate, enforced by hooks</li>
+        <li><b>Reviewed against the literature</b>: figure, length and claim loops</li>
+        <li><b>Human-in-the-loop</b>: 5 decisions stay with the researcher</li>
+      </ul>
+      <div class="card" style="margin-top:22px"><h3>Limitations</h3><p>Time savings are our estimates, not a controlled comparison · end-to-end validation ongoing · LLM screening and extraction still need human spot checks in strict mode.</p></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;align-content:start;text-align:center">
+      <div><img src="assets/qr_github.png" style="width:100%"><p style="font-size:20px">GitHub<br>htlin222/meta-pipe</p></div>
+      <div><img src="assets/qr_arxiv.png" style="width:100%"><p style="font-size:20px">arXiv<br>2606.28363</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Thank you</span><span>11</span></div>
+  <aside class="notes">(35 s) To summarise: meta-pipe lets an agent run the whole pipeline, but code decides when each stage is done, hooks enforce it, and review loops compare our output with published work. The limitations: our time savings are estimates, and end-to-end validation is still in progress. The code and preprint are behind these QR codes. Thank you.</aside>
+</section>
+
+<script src="flow.js"></script>
+</body>
+</html>
