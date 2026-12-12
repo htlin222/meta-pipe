@@ -5,7 +5,7 @@
 <title>JCMIT 2026 #54 — meta-pipe slides</title>
 <style>
   @page { size: 1920px 1080px; margin: 0; }
-  :root { --b:#1F4FD8; --nav:#0B2E8A; --h:#D9480F; --g:#2B8A3E; --v:#5F3DC4; --r:#C92A2A;
+  :root { --b:#1F4FD8; --nav:#0B2E8A; --h:#444444; --g:#1F4FD8; --v:#0B2E8A; --r:#111111;
           --ink:#111; --mut:#5f6368; --lt:#F2F4F8; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Inter", "Noto Sans CJK TC", sans-serif; color: var(--ink); background: #777; }
@@ -44,8 +44,8 @@
     <div class="kick">JCMIT 2026 · Paper #54 · Oral session</div>
     <h1 style="font-size:66px;margin-top:26px">meta-pipe: an agent harness for network meta-analysis, gated by executable assertions</h1>
     <p style="font-size:30px" class="mut">How an AI coding agent runs a systematic review and NMA from topic to submission, and how scripted checks keep it honest</p>
-    <p style="margin-top:46px;font-size:30px"><b>Hsieh-Ting Lin</b>¹ · Jiunn-Tyng Yeh</p>
-    <p class="mut" style="font-size:22px">¹ Department of Medical Oncology, Koo Foundation Sun Yat-Sen Cancer Center, Taipei</p>
+    <p style="margin-top:46px;font-size:30px"><b>Hsieh-Ting Lin</b>¹ · Jiunn-Tyng Yeh²</p>
+    <p class="mut" style="font-size:22px">¹ Department of Medical Oncology, Koo Foundation Sun Yat-Sen Cancer Center, Taipei, Taiwan<br>² Duke Institute for Health Innovation, Duke University, Durham, NC, USA</p>
   </div>
   <div style="text-align:center">
     <img src="assets/logo.png" style="width:400px">
@@ -83,7 +83,7 @@
   <div class="kick">Architecture</div>
   <h1 style="margin-bottom:26px">The human decides, the agent works, the harness checks</h1>
   <div class="flow z0" data-flow style="font-size:24px;margin-top:90px"></div>
-  <div class="foot"><span>Blue: agent stages · Orange: human decision points · Green: stage assertions · Purple: methods gate · Amber: QA loops</span><span>3</span></div>
+  <div class="foot"><span>Solid blue: agent stages · Grey: human decisions · Blue outline: stage assertions · Dashed: methods gate · Grey fill: QA loops · Black: submission gate</span><span>3</span></div>
   <aside class="notes">(60 s) This is the whole pipeline. The middle lane is eleven stages the agent runs, each a module with its own instructions and scripts. Above it are the human decision points, including the two-stage check that confirms an NMA only after screening. Below every stage is a gate written as code. If any gate fails, the Stop hook blocks the agent at the end of its turn, and it has to go back and fix that stage. The agent cannot talk its way past a failing check.</aside>
 </section>
 
@@ -97,7 +97,7 @@
         $ uv run tooling/python/init_project.py --name tdxd-nma<br>
         $ vi projects/tdxd-nma/TOPIC.txt<br>
         $ claude    <span style="color:#9fb3ff"># or codex, gemini …</span><br>
-        <span style="color:#ffd27a">&gt; Start project tdxd-nma</span>
+        <span style="color:#ffffff">&gt; Start project tdxd-nma</span>
       </div>
       <p style="font-size:24px;margin-top:22px">The agent reads <code>AGENTS.md</code>, runs the competitor scan and feasibility check, then works stage by stage, asking only for the decisions that belong to the researcher.</p>
     </div>
@@ -142,11 +142,11 @@
       <tr><td><b>File gates</b></td><td>required outputs exist</td><td><code>make check-stage</code></td></tr>
       <tr><td><b style="color:var(--g)">16 stage assertions</b></td><td>search audit, κ, every record decided, numbers possible, source located, RoB complete, PRISMA reconciles</td><td>stages 02–09</td></tr>
       <tr><td><b style="color:var(--v)">Methods gate</b></td><td>content vs protocol: MID, time-point rule, evidence profile, harms caveat, wording ≤ certainty</td><td>stages 01, 05–08</td></tr>
-      <tr><td><b style="color:#B35C00">Manuscript linters</b></td><td>claims, cross-refs, length, PDF layout</td><td>stages 07–09</td></tr>
+      <tr><td><b style="color:#555555">Manuscript linters</b></td><td>claims, cross-refs, length, PDF layout</td><td>stages 07–09</td></tr>
       <tr><td><b>Stage 10 gate</b></td><td>all of the above + hashes + dated reviews</td><td>submission</td></tr>
     </table>
     <div>
-      <div class="card" style="background:#FFF5F5;border:2px solid var(--r)">
+      <div class="card" style="background:#F5F5F5;border:2px solid var(--r)">
         <h3 style="color:var(--r)">The agent cannot skip a gate</h3>
         <p><b>Stop hook</b>: at the end of every agent turn the methods gate and progress check run; if the agent has moved past a failing stage, the turn is blocked with the rule and the fix.</p>
         <p style="margin-top:10px"><b>PreToolUse hook</b>: refuses any read of the API-key sheet.</p>
@@ -166,8 +166,8 @@
   <div class="kick">Quality review · Check modes</div>
   <h1>Review loops that compare against published work</h1>
   <div class="grid" style="grid-template-columns:repeat(2,1fr);gap:24px">
-    <div class="card"><h3><span class="tag" style="background:#E67700">LOOP</span>Figure review</h3><p>Rasterise → <code>figure_qc.py</code> (DPI, clipping, margins) → an independent reviewer agent compares with published BMJ/Lancet exemplars → fix → repeat until PASS.</p></div>
-    <div class="card"><h3><span class="tag" style="background:#E67700">LOOP</span>PDF layout audit</h3><p>Rendered PDF checked for overprinted or overflowing tables; flagged pages rasterised for review; re-render until no FAIL.</p></div>
+    <div class="card"><h3><span class="tag" style="background:#0B2E8A">LOOP</span>Figure review</h3><p>Rasterise → <code>figure_qc.py</code> (DPI, clipping, margins) → an independent reviewer agent compares with published BMJ/Lancet exemplars → fix → repeat until PASS.</p></div>
+    <div class="card"><h3><span class="tag" style="background:#0B2E8A">LOOP</span>PDF layout audit</h3><p>Rendered PDF checked for overprinted or overflowing tables; flagged pages rasterised for review; re-render until no FAIL.</p></div>
     <div class="card"><h3><span class="tag" style="background:var(--v)">LINT</span>Length &amp; claims</h3><p><code>length_lint.py</code>: section and paragraph lengths inside the range of published articles of the same type. <code>claim_audit.py</code>: 12 overclaim patterns; abstract numbers must appear in results.</p></div>
     <div class="card"><h3><span class="tag" style="background:var(--ink)">MODE</span>Draft vs strict</h3><p>Draft: single reviewer allowed, output watermarked "not for submission". Strict: every gate enforced. Stage 10 reports <b>PASS / INCOMPLETE / BLOCKED</b>.</p></div>
   </div>
@@ -207,11 +207,11 @@
     <div class="card" style="background:#fff;border:2px solid #e3e6ee">
       <h3>Figure review loop: FAIL verdicts per round (10 figures)</h3>
       <div style="display:flex;align-items:flex-end;gap:34px;height:230px;margin:26px 10px 0">
-        <div style="flex:1;text-align:center"><div style="height:120px;background:var(--r);border-radius:6px 6px 0 0"></div><b>3</b><br><span class="mut" style="font-size:18px">round 1</span></div>
-        <div style="flex:1;text-align:center"><div style="height:160px;background:var(--r);border-radius:6px 6px 0 0"></div><b>4</b><br><span class="mut" style="font-size:18px">round 2</span></div>
-        <div style="flex:1;text-align:center"><div style="height:40px;background:var(--r);border-radius:6px 6px 0 0"></div><b>1</b><br><span class="mut" style="font-size:18px">round 3</span></div>
-        <div style="flex:1;text-align:center"><div style="height:40px;background:var(--r);border-radius:6px 6px 0 0"></div><b>1</b><br><span class="mut" style="font-size:18px">round 4</span></div>
-        <div style="flex:1;text-align:center"><div style="height:4px;background:var(--g)"></div><b style="color:var(--g)">0</b><br><span class="mut" style="font-size:18px">round 5</span></div>
+        <div style="flex:1;text-align:center"><div style="height:120px;background:var(--b);border-radius:6px 6px 0 0"></div><b>3</b><br><span class="mut" style="font-size:18px">round 1</span></div>
+        <div style="flex:1;text-align:center"><div style="height:160px;background:var(--b);border-radius:6px 6px 0 0"></div><b>4</b><br><span class="mut" style="font-size:18px">round 2</span></div>
+        <div style="flex:1;text-align:center"><div style="height:40px;background:var(--b);border-radius:6px 6px 0 0"></div><b>1</b><br><span class="mut" style="font-size:18px">round 3</span></div>
+        <div style="flex:1;text-align:center"><div style="height:40px;background:var(--b);border-radius:6px 6px 0 0"></div><b>1</b><br><span class="mut" style="font-size:18px">round 4</span></div>
+        <div style="flex:1;text-align:center"><div style="height:4px;background:#999"></div><b style="color:var(--g)">0</b><br><span class="mut" style="font-size:18px">round 5</span></div>
       </div>
       <p class="mut" style="font-size:19px;margin-top:20px">Round 1 example: inconsistent node names across figures; missing PRISMA 2020 boxes; trial vs report counts not reconciling.</p>
     </div>

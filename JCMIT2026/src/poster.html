@@ -5,7 +5,7 @@
 <title>JCMIT 2026 #54 poster — meta-pipe</title>
 <style>
   @page { size: 841mm 1189mm; margin: 0; }
-  :root { --b:#1F4FD8; --nav:#0B2E8A; --h:#D9480F; --g:#2B8A3E; --v:#5F3DC4; --q:#B35C00; --r:#C92A2A;
+  :root { --b:#1F4FD8; --nav:#0B2E8A; --h:#444444; --g:#1F4FD8; --v:#0B2E8A; --q:#555555; --r:#111111;
           --ink:#111; --mut:#5f6368; --lt:#F2F4F8; --line:#d9dce3; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 841mm; height: 1189mm; }
@@ -45,7 +45,7 @@
   td.id { font-weight: 800; white-space: nowrap; }
   .term { background: #0B1F4D; color: #fff; border-radius: 3mm; padding: 4mm 6mm; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
           font-size: 15pt; line-height: 1.5; }
-  .term .c { color: #9fb3ff; } .term .y { color: #ffd27a; }
+  .term .c { color: #9fb3ff; } .term .y { color: #ffffff; }
   ol.steps { padding-left: 9mm; font-size: 17pt; line-height: 1.38; } ol.steps li { margin-bottom: 1.2mm; }
   .tree { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 14pt; line-height: 1.42; white-space: pre; background: #fff;
           border: .4mm solid var(--line); border-radius: 3mm; padding: 3mm 5mm; }
@@ -53,9 +53,9 @@
   .stat p { font-size: 17pt; margin-top: 1mm; }
   .bars { display: flex; align-items: flex-end; gap: 6mm; height: 38mm; margin-top: 4mm; }
   .bars div { flex: 1; text-align: center; font-size: 16pt; }
-  .bars i { display: block; background: var(--r); border-radius: 1.2mm 1.2mm 0 0; margin-bottom: 1mm; }
+  .bars i { display: block; background: var(--b); border-radius: 1.2mm 1.2mm 0 0; margin-bottom: 1mm; }
   img.fig { width: 100%; display: block; }
-  .hook { border: .6mm solid var(--r); background: #FFF5F5; }
+  .hook { border: .6mm solid var(--r); background: #F5F5F5; }
   .hook h4 { color: var(--r); }
   .tagp { display: inline-block; color: #fff; font-size: 14pt; font-weight: 800; border-radius: 1mm; padding: 0 2mm; margin-right: 2mm; vertical-align: .15em; }
   footer { position: absolute; left: 36mm; right: 30mm; bottom: 16mm; border-top: 1.1mm solid var(--ink); padding-top: 6mm;
@@ -72,8 +72,8 @@
     <div class="conf">2026 國際醫學資訊聯合研討會 · Joint Conference on Medical Informatics in Taiwan (JCMIT 2026) · Paper #54</div>
     <h1>meta-pipe: an agent harness for network meta-analysis, gated by executable assertions</h1>
     <div class="sub">An AI coding agent runs the review from topic to submission; scripted checks decide when each stage is done</div>
-    <div class="authors"><b>Hsieh-Ting Lin</b>¹ · Jiunn-Tyng Yeh</div>
-    <div class="aff">¹ Department of Medical Oncology, Koo Foundation Sun Yat-Sen Cancer Center, Taipei, Taiwan</div>
+    <div class="authors"><b>Hsieh-Ting Lin</b>¹ · Jiunn-Tyng Yeh²</div>
+    <div class="aff">¹ Department of Medical Oncology, Koo Foundation Sun Yat-Sen Cancer Center, Taipei, Taiwan · ² Duke Institute for Health Innovation, Duke University, Durham, NC, USA</div>
   </div>
   <img class="logo" src="assets/logo.png" alt="meta-pipe logo">
 </header>
@@ -81,7 +81,7 @@
 <div class="flowband">
   <h2><span class="n">1</span>Architecture: three lanes, eleven stages, one gate per stage</h2>
   <div class="flow" data-flow style="font-size:9mm;margin-top:5mm"></div>
-  <div class="cap"><span><b style="color:var(--b)">Blue</b> agent stages · <b style="color:var(--h)">Orange</b> human decision points · <b style="color:var(--g)">Green</b> stage assertions (A) · <b style="color:var(--v)">Purple</b> methods gate (M) · <b style="color:var(--q)">Amber</b> QA loops · <b>Black</b> submission gate</span><span>Stage 06 runs pairwise MA or NMA; the NMA path is highlighted</span></div>
+  <div class="cap"><span><b style="color:var(--b)">Solid blue</b> agent stages · <b style="color:#444">Grey</b> human decision points · <b style="color:var(--b)">Blue outline</b> stage assertions (A) · <b style="color:var(--nav)">Dashed</b> methods gate (M) · <b>Grey fill</b> QA loops · <b>Black</b> submission gate</span><span>Stage 06 runs pairwise MA or NMA; the NMA path is highlighted</span></div>
 </div>
 
 <main>
@@ -170,9 +170,9 @@
     <p>A gate is a script that states something that must be true of the project's data. A false assertion fails the stage and prints the rule and the fix. Five layers:</p>
     <div class="grid4" style="margin-bottom:4mm">
       <div class="card"><h4>File gates</h4><p>required outputs exist</p></div>
-      <div class="card" style="background:#EBF7EE"><h4 style="color:var(--g)">16 stage assertions</h4><p>data complete, consistent, traceable</p></div>
-      <div class="card" style="background:#F3F0FF"><h4 style="color:var(--v)">Methods gate</h4><p>content vs the protocol</p></div>
-      <div class="card" style="background:#FFF9DB"><h4 style="color:var(--q)">Linters &amp; Stage 10</h4><p>claims, layout, hashes, reviews</p></div>
+      <div class="card" style="background:#EEF2FC"><h4 style="color:var(--g)">16 stage assertions</h4><p>data complete, consistent, traceable</p></div>
+      <div class="card" style="background:#E6ECFB"><h4 style="color:var(--v)">Methods gate</h4><p>content vs the protocol</p></div>
+      <div class="card" style="background:#EDEDED"><h4 style="color:var(--q)">Linters &amp; Stage 10</h4><p>claims, layout, hashes, reviews</p></div>
     </div>
     <table>
       <tr><th>ID</th><th>Asserts (excerpt of the catalogue)</th></tr>
@@ -194,8 +194,8 @@
     <h2><span class="n">8</span>Review loops against published work</h2>
     <div class="grid2" style="grid-template-columns:1.1fr 1fr;align-items:start">
       <div>
-        <p class="sm"><span class="tagp" style="background:#E67700">LOOP</span><b>Figures:</b> rasterise → <code>figure_qc.py</code> (DPI, clipping, blank margins) → an independent reviewer agent compares each figure with published BMJ/Lancet exemplars → fix → repeat until PASS.</p>
-        <p class="sm"><span class="tagp" style="background:#E67700">LOOP</span><b>PDF layout:</b> <code>pdf_layout_audit.py</code> finds overprinted or overflowing tables; re-render until no FAIL.</p>
+        <p class="sm"><span class="tagp" style="background:#0B2E8A">LOOP</span><b>Figures:</b> rasterise → <code>figure_qc.py</code> (DPI, clipping, blank margins) → an independent reviewer agent compares each figure with published BMJ/Lancet exemplars → fix → repeat until PASS.</p>
+        <p class="sm"><span class="tagp" style="background:#0B2E8A">LOOP</span><b>PDF layout:</b> <code>pdf_layout_audit.py</code> finds overprinted or overflowing tables; re-render until no FAIL.</p>
         <p class="sm"><span class="tagp" style="background:var(--v)">LINT</span><b>Length:</b> sections and paragraphs within the range of published articles of the same type. <b>Claims:</b> 12 overclaim patterns; abstract numbers must appear in results.</p>
       </div>
       <div class="card" style="background:#fff;border:.4mm solid var(--line)">
@@ -205,7 +205,7 @@
           <div><i style="height:20mm"></i><b>4</b><br>R2</div>
           <div><i style="height:5mm"></i><b>1</b><br>R3</div>
           <div><i style="height:5mm"></i><b>1</b><br>R4</div>
-          <div><i style="height:1mm;background:var(--g)"></i><b style="color:var(--g)">0</b><br>R5</div>
+          <div><i style="height:1mm;background:#999"></i><b style="color:var(--g)">0</b><br>R5</div>
         </div>
         <p class="sm mut" style="margin-top:2mm">10 figures. R1 found inconsistent node names, missing PRISMA 2020 boxes, trial vs report counts not reconciling.</p>
       </div>
