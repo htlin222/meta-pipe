@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -331,8 +332,8 @@ def test_r_helper_records_what_the_assertion_checks(project):
                  'mp_record_inputs("../05_extraction/extraction.csv", run = "main")\n'
                  'mp_record_inputs(c("../05_extraction/extraction.csv", "../08_reviews/rob2.csv"), run = "sens")\n'
                  'mp_record_inputs("../05_extraction/extraction.csv", run = "sens")\n')
-    env = {"MP_RECORD_INPUTS": str(REPO / "tooling/r/mp_record_inputs.R"), "PATH": "/usr/bin:/bin"}
-    subprocess.run(["Rscript", script.name], cwd=script.parent, env=env, check=True, capture_output=True)
+    env = {**os.environ, "MP_RECORD_INPUTS": str(REPO / "tooling/r/mp_record_inputs.R")}
+    subprocess.run([shutil.which("Rscript"), script.name], cwd=script.parent, env=env, check=True, capture_output=True)
     with (project / "06_analysis/analysis_inputs.csv").open() as handle:
         rows = list(csv.DictReader(handle))
     assert [(r["run"], r["input"]) for r in rows] == [("fit.R:main", "05_extraction/extraction.csv"),
