@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JCMIT 2026 #54 poster — meta-pipe</title>
+<style>
+  @page { size: 841mm 1189mm; margin: 0; }
+  :root { --b:#1F4FD8; --nav:#0B2E8A; --h:#444444; --g:#1F4FD8; --v:#0B2E8A; --q:#555555; --r:#111111;
+          --ink:#111; --mut:#5f6368; --lt:#F2F4F8; --line:#d9dce3; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 841mm; height: 1189mm; }
+  body { font-family: "Inter", "Noto Sans CJK TC", sans-serif; color: var(--ink); font-size: 20pt; line-height: 1.36;
+         background: #fff; position: relative; overflow: hidden; }
+  .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 9mm; background: var(--b); }
+  .wrap { margin: 0 30mm 0 36mm; }
+  header { padding-top: 24mm; display: grid; grid-template-columns: 1fr 112mm; gap: 16mm; align-items: center;
+           border-bottom: 1.1mm solid var(--ink); padding-bottom: 12mm; }
+  .conf { color: var(--b); font-weight: 800; font-size: 26pt; letter-spacing: .02em; }
+  h1 { font-size: 68pt; line-height: 1.08; margin: 6mm 0 5mm; font-weight: 900; letter-spacing: -.015em; }
+  .sub { font-size: 27pt; color: var(--mut); line-height: 1.3; }
+  .authors { margin-top: 7mm; font-size: 30pt; } .aff { font-size: 22pt; color: var(--mut); }
+  .logo { width: 96mm; margin-top: 26mm; justify-self: center; }
+  .badge { position: absolute; top: 0; right: 30mm; width: 112mm; background: var(--b); color: #fff; text-align: center;
+           font-weight: 900; font-size: 96pt; line-height: 1; padding: 6mm 0 7mm; border-radius: 0 0 4mm 4mm; letter-spacing: -.02em; }
+  .badge span { display: block; font-size: 22pt; letter-spacing: .2em; text-transform: uppercase; font-weight: 800; opacity: .85; margin-bottom: 1mm; }
+  h2 { font-size: 33pt; font-weight: 900; margin-bottom: 4mm; display: flex; align-items: baseline; gap: 5mm; letter-spacing: -.01em; }
+  h2 .n { color: #fff; background: var(--b); font-size: 24pt; border-radius: 2mm; padding: 0 3mm; transform: translateY(-1mm); }
+  h3 { font-size: 25pt; font-weight: 800; margin: 3mm 0 1.5mm; }
+  section { margin-bottom: 8mm; }
+  p { margin-bottom: 2.5mm; }
+  b { font-weight: 800; }
+  .mut { color: var(--mut); } .sm { font-size: 16.5pt; line-height: 1.35; }
+  code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: .82em; background: #e7ebf3; padding: 0 1.4mm; border-radius: 1.2mm; }
+  .flowband { padding: 9mm 0 4mm; border-bottom: .6mm solid var(--line); }
+  .flowband .cap { display: flex; justify-content: space-between; font-size: 18pt; color: var(--mut); margin-top: 3mm; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 14mm; margin-top: 8mm; }
+  .card { background: var(--lt); border-radius: 3mm; padding: 3.5mm 5mm; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+  .card h4 { font-size: 19pt; font-weight: 800; margin-bottom: 1mm; line-height: 1.2; }
+  .card p, .card li { font-size: 16.5pt; line-height: 1.35; }
+  ul.d { list-style: none; } ul.d li { padding-left: 6mm; position: relative; margin-bottom: 1.3mm; }
+  ul.d li::before { content: ""; position: absolute; left: 0; top: .55em; width: 2.6mm; height: 2.6mm; background: var(--b); border-radius: .5mm; }
+  table { border-collapse: collapse; width: 100%; font-size: 16pt; line-height: 1.3; }
+  td, th { padding: 1.6mm 2.2mm; border-bottom: .35mm solid var(--line); text-align: left; vertical-align: top; }
+  th { font-size: 15pt; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); border-bottom: .7mm solid var(--ink); }
+  td.id { font-weight: 800; white-space: nowrap; }
+  .term { background: #0B1F4D; color: #fff; border-radius: 3mm; padding: 4mm 6mm; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+          font-size: 15pt; line-height: 1.5; }
+  .term .c { color: #9fb3ff; } .term .y { color: #ffffff; }
+  ol.steps { padding-left: 9mm; font-size: 17pt; line-height: 1.38; } ol.steps li { margin-bottom: 1.2mm; }
+  .tree { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: 14pt; line-height: 1.42; white-space: pre; background: #fff;
+          border: .4mm solid var(--line); border-radius: 3mm; padding: 3mm 5mm; }
+  .stat .n { font-size: 40pt; font-weight: 900; color: var(--b); line-height: 1; letter-spacing: -.02em; }
+  .stat p { font-size: 17pt; margin-top: 1mm; }
+  .bars { display: flex; align-items: flex-end; gap: 6mm; height: 38mm; margin-top: 4mm; }
+  .bars div { flex: 1; text-align: center; font-size: 16pt; }
+  .bars i { display: block; background: var(--b); border-radius: 1.2mm 1.2mm 0 0; margin-bottom: 1mm; }
+  img.fig { width: 100%; display: block; }
+  .hook { border: .6mm solid var(--r); background: #F5F5F5; }
+  .hook h4 { color: var(--r); }
+  .tagp { display: inline-block; color: #fff; font-size: 14pt; font-weight: 800; border-radius: 1mm; padding: 0 2mm; margin-right: 2mm; vertical-align: .15em; }
+  footer { position: absolute; left: 36mm; right: 30mm; bottom: 16mm; border-top: 1.1mm solid var(--ink); padding-top: 6mm;
+           display: grid; grid-template-columns: 1fr auto auto; gap: 10mm; align-items: center; }
+  .qr { text-align: center; font-size: 16pt; line-height: 1.25; } .qr img { width: 44mm; display: block; margin: 0 auto 1.5mm; }
+  .refs { font-size: 15pt; color: var(--mut); line-height: 1.4; }
+  .sess { display:inline-block; margin-top:5mm; border:.7mm solid var(--b); color:var(--b); font-weight:800; border-radius:2.5mm; padding:1.5mm 5mm; font-size:21pt; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .leg { display:flex; gap:8mm; font-size:15pt; color:var(--mut); margin-top:1mm; }
+  .errg { display:grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; }
+  .errg div { display:grid; grid-template-columns: 11mm 1fr; gap: 0 3mm; }
+  .errg .k { background: var(--nav); color:#fff; font-weight:900; font-size:19pt; border-radius:1.5mm; text-align:center; height:11mm; line-height:11mm; grid-row: span 2; }
+  .errg h4 { font-size:19pt; font-weight:800; } .errg p { font-size:15.5pt; line-height:1.32; color:#333; margin:0; }
+  .concl { background: var(--nav); color:#fff; border-radius:3mm; padding:5mm 7mm; font-size:20pt; line-height:1.4; }
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="badge"><span>Paper</span>#54</div>
+<div class="wrap">
+<header>
+  <div>
+    <div class="conf">2026 國際醫學資訊聯合研討會 · Joint Conference on Medical Informatics in Taiwan (JCMIT 2026) · Paper #54</div>
+    <h1 style="font-size:60pt">Reproducing Published Meta-Analyses with an AI Agent Pipeline: Recall and Effect-Size Evaluation of meta-pipe</h1>
+    <div class="sub" style="font-family:'Noto Sans CJK TC',sans-serif">以AI代理人重現已發表的統合分析：meta-pipe的評估</div>
+    <div class="authors"><b>Hsieh-Ting Lin, MD</b> · htlin222@kfsyscc.org</div>
+    <div class="aff">Department of Medical Oncology, Koo Foundation Sun Yat-Sen Cancer Center, Taipei, Taiwan</div>
+    <div class="sess">Oral · Session 1 「AI Agent 臨床應用」 · 09:50–10:50 · Lecture Hall 3 (第三演講廳)</div>
+  </div>
+  <img class="logo" src="assets/logo.png" alt="meta-pipe logo">
+</header>
+
+<div class="flowband">
+  <h2><span class="n">1</span>Architecture: three lanes, eleven stages, one gate per stage</h2>
+  <div class="flow" data-flow style="font-size:8.2mm;margin-top:4mm"></div>
+  <div class="cap"><span><b style="color:var(--b)">Solid blue</b> agent stages · <b style="color:#444">Grey</b> human decision points · <b style="color:var(--b)">Blue outline</b> stage assertions (A) · <b style="color:var(--nav)">Dashed</b> methods gate (M) · <b>Grey fill</b> QA loops · <b>Black</b> submission gate</span><span>Stage 06 runs pairwise MA or NMA; the NMA path is highlighted</span></div>
+</div>
+
+<main>
+<div class="col">
+
+  <section>
+    <h2><span class="n">2</span>Introduction &amp; related work</h2>
+    <p>A systematic review takes on average <b>67.3 weeks</b> from PROSPERO registration to publication [1]. LLMs screen titles and abstracts well (pooled sensitivity <b>0.92</b>, specificity <b>0.94</b> [2]; also [3,4]), but mostly one step at a time: <b>1 of 61</b> automation studies explored the full pipeline [5], and a recent multi-agent framework keeps extraction with humans [6]. Coding agents can chain every step but <b>fail quietly</b>: skipped records, invented counts, conclusions stronger than the evidence.</p>
+    <p><b>Objective:</b> describe meta-pipe [7], an open-source pipeline in which an agent runs the review while executable checks decide when each stage is done, and test whether it <b>reproduces the trials and pooled estimates of published meta-analyses</b>.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span>Design principles</h2>
+    <div class="grid2">
+      <div class="card"><h4>Files are the contract</h4><p>Every stage reads and writes plain CSV, BibTeX, YAML, R and Quarto in <code>projects/&lt;name&gt;/</code>. State is auditable, diffable and versioned; nothing lives only in a chat.</p></div>
+      <div class="card"><h4>The agent acts, code judges</h4><p>LLM output is never self-graded. Pass/fail is a script that names the rule and the fix. Numbers are computed only in R and Python.</p></div>
+      <div class="card"><h4>Humans own five decisions</h4><p>PICO and MID; screening conflicts; pairwise vs NMA (confirmed after screening); certainty; interpretation.</p></div>
+      <div class="card"><h4>Agent-neutral, vendor-neutral</h4><p>One <code>AGENTS.md</code> (<code>CLAUDE.md</code>, <code>GEMINI.md</code> are symlinks); gates are shell scripts any agent or person can run.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span>Technical design</h2>
+    <div class="grid2" style="grid-template-columns:1.05fr 1fr;align-items:start">
+<div class="tree">projects/&lt;name&gt;/
+├─ TOPIC.txt
+├─ 01_protocol/pico.yaml   <span class="mut"># methods contract</span>
+├─ 02_search/round-01, 02  <span class="mut"># queries, exports</span>
+├─ 03_screening/           <span class="mut"># A ∥ B decisions</span>
+├─ 04_fulltext/            <span class="mut"># node definitions</span>
+├─ 05_extraction/          <span class="mut"># arms + source</span>
+├─ 06_analysis/            <span class="mut"># R, renv.lock</span>
+├─ 07_manuscript/          <span class="mut"># Quarto</span>
+├─ 08_reviews/             <span class="mut"># GRADE, CINeMA</span>
+└─ 09_qa/                  <span class="mut"># gate reports</span></div>
+      <div>
+        <h3 style="margin-top:0">Modules (skills)</h3>
+        <p class="sm">14 <code>ma-*</code> modules, each a <code>SKILL.md</code> with commands, inputs, outputs and validation criteria, plus scripts and references. Skill-aware agents load them as slash commands; others read the file.</p>
+        <h3>LLM backend abstraction</h3>
+        <p class="sm">Scripted LLM steps (screening, RoB 2, arm extraction) call <code>llm_backend.py</code>: <code>MA_LLM_BACKEND</code> = claude · codex · gemini · openai-compatible (incl. local Ollama/vLLM) · any stdin→stdout command. Calls run in parallel (default 6) with output identical to a serial run.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">5</span>How to run an NMA</h2>
+    <div class="grid2" style="grid-template-columns:1fr 1.15fr;align-items:start">
+      <div class="term">$ bash setup.sh<br>$ uv run tooling/python/init_project.py \<br>&nbsp;&nbsp;&nbsp;&nbsp;--name tdxd-nma<br>$ vi projects/tdxd-nma/TOPIC.txt<br>$ claude <span class="c"># or codex, gemini…</span><br><span class="y">&gt; Start project tdxd-nma</span><br><span class="c"># any time:</span><br>$ make check-stage STAGE=05</div>
+      <ol class="steps">
+        <li><b>Competitor scan</b> (PROSPERO, INPLASY, OSF, PubMed); a failed search is UNKNOWN, never "none"</li>
+        <li><b>Methods contract</b>: estimand, reference node, MID, time-point rule, harms, software</li>
+        <li><b>Two search rounds</b>: index intervention, then comparator trials that connect the network</li>
+        <li><b>Dual screening</b>; human confirms NMA after a transitivity check (03b)</li>
+        <li><b>Node membership</b> fixed in <code>nma_eligibility.md</code> before extraction</li>
+        <li><b>Arm-level extraction</b> ×2, then exchangeability → Bayesian NMA → sensitivity set</li>
+        <li><b>Evidence profile, CINeMA</b> → manuscript → QA loops → Stage 10</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">6</span>NMA methods implemented (Stage 06)</h2>
+    <table>
+      <tr><th style="width:24%">Step</th><th>Default in the templates</th><th style="width:22%">Code</th></tr>
+      <tr><td class="id">Model</td><td>Bayesian random-effects NMA, primary; empirical Turner priors when the network is sparse or star-shaped (df ≤ 2); R̂ ≤ 1.05, ESS, traces</td><td><code>gemtc</code>, <code>nma_15</code></td></tr>
+      <tr><td class="id">Sensitivity</td><td>Frequentist REML; fixed effect; half-normal and Turner priors; one model per pre-specified exclusion</td><td><code>netmeta</code>, <code>nma_15</code>/<code>16</code></td></tr>
+      <tr><td class="id">Exchangeability</td><td>Arm outcome vs modifiers; contrast- vs arm-based estimates, flag &gt; 1.25-fold difference (Tu &amp; Hodges 2026)</td><td><code>nma_17</code></td></tr>
+      <tr><td class="id">Inconsistency</td><td>≥ 2 methods: node-splitting + UME / design-by-treatment; "not assessable" for single-trial nodes</td><td><code>gemtc</code>, <code>netmeta</code></td></tr>
+      <tr><td class="id">Interpretation</td><td>95% prediction intervals, P(effect &gt; MID), absolute effects per 1000, median rank with CrI, minimally contextualised GRADE (not SUCRA headlines)</td><td><code>nma_16</code></td></tr>
+      <tr><td class="id">Decision</td><td>Threshold analysis: how much evidence must change to alter the best treatment</td><td><code>nmathresh</code>, <code>nma_18</code></td></tr>
+      <tr><td class="id">Certainty</td><td>CINeMA pre-assessment + evidence profile (% direct, no-direct comparisons, restricted populations)</td><td><code>evidence_profile.py</code></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="n">7</span>Review loops against published work</h2>
+    <div class="grid2" style="grid-template-columns:1.1fr 1fr;align-items:start">
+      <div>
+        <p class="sm"><span class="tagp" style="background:#0B2E8A">LOOP</span><b>Figures:</b> rasterise → <code>figure_qc.py</code> (DPI, clipping, blank margins) → an independent reviewer agent compares each figure with published BMJ/Lancet exemplars → fix → repeat until PASS.</p>
+        <p class="sm"><span class="tagp" style="background:#0B2E8A">LOOP</span><b>PDF layout:</b> <code>pdf_layout_audit.py</code> finds overprinted or overflowing tables; re-render until no FAIL.</p>
+        <p class="sm"><span class="tagp" style="background:var(--v)">LINT</span><b>Length:</b> sections and paragraphs within the range of published articles of the same type. <b>Claims:</b> 12 overclaim patterns; abstract numbers must appear in results.</p>
+      </div>
+      <div class="card" style="background:#fff;border:.4mm solid var(--line)">
+        <h4>T-DXd project: failing figures per review round</h4>
+        <div class="bars">
+          <div><i style="height:15mm"></i><b>3</b><br>R1</div>
+          <div><i style="height:20mm"></i><b>4</b><br>R2</div>
+          <div><i style="height:5mm"></i><b>1</b><br>R3</div>
+          <div><i style="height:5mm"></i><b>1</b><br>R4</div>
+          <div><i style="height:1mm;background:#999"></i><b style="color:var(--g)">0</b><br>R5</div>
+        </div>
+        <p class="sm mut" style="margin-top:2mm">10 figures. R1 found inconsistent node names, missing PRISMA 2020 boxes, trial vs report counts not reconciling.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="col">
+
+  <section>
+    <h2><span class="n">8</span>Harness assertions</h2>
+    <p>A gate is a script that states something that must be true of the project's data. A false assertion fails the stage and prints the rule and the fix. Layers: file gates → 16 stage assertions → methods gate → linters → Stage 10 (PASS / INCOMPLETE / BLOCKED, SHA-256 sealed). Draft mode watermarks output; strict mode enforces every gate.</p>
+    <table>
+      <tr><th>ID</th><th>Asserts (excerpt of the catalogue)</th></tr>
+      <tr><td class="id" style="color:var(--g)">A02.1–2</td><td>Search audit valid; PubMed and Scopus complete and match archived exports; dedup never exceeds records returned</td></tr>
+      <tr><td class="id" style="color:var(--g)">A03.1–4</td><td>Every record has exactly one decision; two independent reviewers decided every record; κ ≥ 0.60; every conflict adjudicated</td></tr>
+      <tr><td class="id" style="color:var(--g)">A04.1–3</td><td>Every advanced record has a full-text decision; exclusions carry a reason code; manifest matches</td></tr>
+      <tr><td class="id" style="color:var(--g)">A05.1–3</td><td>Every included report extracted; numbers possible (events ≤ n, SD &gt; 0, estimate inside CI, P in 0–1); a source locator for every study</td></tr>
+      <tr><td class="id" style="color:var(--v)">M01–M08</td><td>MID with source; time points chosen by the protocol rule; evidence profile present and fresh; "effective" never used for low certainty; "not reported is not absent" for harms; indirect comparisons called indirect</td></tr>
+    </table>
+    <div class="grid2" style="margin-top:4mm">
+      <div class="card hook"><h4>Enforced by agent hooks</h4><p><b>Stop hook</b>: after every agent turn the methods gate and progress check run; an agent that moved past a failing stage is blocked with the rule and the fix. <b>PreToolUse hook</b>: refuses reads of the API-key sheet.</p></div>
+      <div class="card"><h4>A check cannot exist untested</h4><p>Each assertion has a seeded defect in the test suite, which fails until the check catches it. 182 Python tests.</p></div>
+    </div>
+  </section>
+
+
+  <section>
+    <h2><span class="n">9</span>Case 1 · Neoadjuvant T-DXd, HER2-positive early breast cancer</h2>
+    <div class="grid2" style="grid-template-columns:.8fr 1.2fr;align-items:center">
+      <img class="fig" src="assets/fig1_network.png" alt="Network graph of 11 neoadjuvant regimens">
+      <img class="fig" src="assets/bayes_forest_main.png" alt="Forest plot of pCR odds ratios versus anthracycline-THP">
+    </div>
+    <p class="sm" style="margin-top:3mm"><b>14 RCTs, 5471 patients, 11 regimen nodes, 11 sensitivity models.</b> T-DXd-THP vs anthracycline-THP: <b>OR 1.60 (95% CrI 0.72 to 3.52)</b>, P(benefit) 91%, low confidence; the contrast rests on DESTINY-Breast11 alone and inconsistency was not assessable, which the methods gate required the manuscript to state. QA: length lint 15/15 PASS against 4 BMJ NMAs; claim audit 0 issues; PRISMA-NMA 31/32; readiness score 96%. <span class="mut">Draft mode: screening and extraction by two LLM instances, not verified by a human.</span></p>
+  </section>
+
+  <section>
+    <h2><span class="n">10</span>Evaluation: reproducing three published meta-analyses</h2>
+    <p class="sm">Stages 02–06 run unattended (<code>claude -p</code>, commit 5c5c3f0, Opus main process, Haiku screeners) with each benchmark's PICO and search cutoff; <b>PubMed only</b>; web tools off; answer key opened after the analysis. <b>B1</b> Villacampa 2024 (ICI, TNBC pCR, 9 RCTs) [8] · <b>B2</b> Cunha 2024 (ICI, TNBC EFS, 4 RCTs) [9] · <b>B3</b> Cooper 2011 (G-CSF, febrile neutropenia, 23 refs) [10] · <b>B4</b> Cochrane 2026 and <b>BCG</b> (dat.bcg) effect size only.</p>
+    <div class="grid2" style="gap:8mm;margin-top:2mm">
+      <div><h3 style="margin-top:0">Recall (primary)</h3><div data-chart="recall" data-scale="1.45"></div>
+        <div class="leg"><span><b style="color:var(--nav)">●</b> all gold trials</span><span><b style="color:var(--b)">○</b> PubMed record before cutoff</span></div></div>
+      <div><h3 style="margin-top:0">Pooled estimate vs published</h3><div data-chart="effect" data-scale="1.45"></div>
+        <div class="leg"><span><b style="color:var(--b)">■</b> meta-pipe</span><span><b style="color:#555">◇</b> published</span></div></div>
+    </div>
+    <div class="grid3" style="margin-top:3mm">
+      <div class="card stat"><div class="n">31/36</div><p>recall 0.861 (0.713–0.939); <b>no PubMed-indexed gold trial lost</b> at search or screening</p></div>
+      <div class="card stat"><div class="n">49–76 min</div><p>per run, USD 6.08–9.46 API-equivalent (main process only)</p></div>
+      <div class="card stat"><div class="n">κ 0.61–1.00</div><p>AI vs AI reviewers, not vs humans</p></div>
+    </div>
+    <p class="sm" style="margin-top:3mm"><b>Misses:</b> 4 trials were conference abstracts only, 1 (I-SPY2) had no free full text. <b>Post-submission check (Reviewer B):</b> none of the 4 abstract-only trials was indexed in Scopus before the cutoff, so adding Scopus leaves recall at 31/36; Embase (meeting abstracts) is next. <b>Effect gaps</b> followed full-text access: B1 OR 1.661 vs 1.64; BCG RR 0.489 vs 0.49; B3 RR 0.403 vs 0.51 with 7 of 224 full texts free. <b>Six error types</b> (coverage, full text, extraction, reporting, protocol deviation, run environment) each now map to a check in §8 (A02, A04, A05, claim audit, methods gate, isolation); <span class="mut">added after the evaluated commit, not tested here.</span></p>
+  </section>
+
+  <section>
+    <h2><span class="n">11</span>Conclusions</h2>
+    <ul class="d">
+      <li>An agent can run the review end to end when <b>executable assertions</b>, not the model, decide when each stage is done.</li>
+      <li>Within PubMed, it lost <b>no indexed gold trial</b> in three published reviews, in about <b>1 hour</b> and <b>&lt; USD 10</b> per run; missing full text, not screening, moved the effect sizes.</li>
+      <li><b>Limitations:</b> possible contamination (scripts name ICI trials; the model may know these reviews); PubMed only; one run each; no blinded human validation yet.</li>
+    </ul>
+  </section>
+</div>
+</main>
+</div>
+
+<footer>
+  <div class="refs"><b style="color:var(--ink)">2026 國際醫學資訊聯合研討會 · JCMIT 2026 · 19 Dec 2026 · Tri-Service General Hospital, Taipei</b><br>
+    [1] Borah, BMJ Open 2017 · [2] Xie, J Evid Based Med 2026 · [3] Khraisha, Res Synth Methods 2024 · [4] Guo, J Med Internet Res 2024 · [5] Li, Res Synth Methods 2026 · [6] Yuan, Smart Med 2026 · [7] Lin, meta-pipe, github.com/htlin222/meta-pipe · [8] Villacampa, JAMA Oncol 2024 · [9] Cunha, Br J Cancer 2024 · [10] Cooper, BMC Cancer 2011 · Gao, Cochrane CD015072 2026 · Colditz, JAMA 1994 · Nikolakopoulou, PLoS Med 2020 (CINeMA) · Tu &amp; Hodges, Value Health 2026 · Phillippo, Ann Intern Med 2019</div>
+  <div class="qr"><img src="assets/qr_github.png" alt="QR code to GitHub">GitHub · code &amp; runs</div>
+</footer>
+<script src="flow.js"></script>
+<script src="charts.js"></script>
+</body>
+</html>
