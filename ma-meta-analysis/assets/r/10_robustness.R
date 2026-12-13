@@ -10,6 +10,8 @@
 #      Bayesian random-effects meta-analysis (bayesmeta) with weakly
 #      informative half-normal heterogeneity priors; posterior P(benefit),
 #      P(effect beyond the minimal important difference), P(harm)
+#   Estimator check: DerSimonian-Laird tau^2 with Wald CI and with Hartung-Knapp
+#      (the classic RevMan model), for reviewers and journals that ask for it
 #   3. Small-study effects / publication bias:
 #      PET-PEESE, 3-parameter selection model (metafor::selmodel),
 #      limit meta-analysis (metasens::limitmeta), trim-and-fill for comparison
@@ -72,6 +74,17 @@ qp <- tryCatch(confint(m)$random["tau", 2:3], error = function(e) c(NA, NA))   #
 add("Primary: REML + Hartung-Knapp", m$b[1], m$ci.lb, m$ci.ub,
     sprintf("I2 %.0f%%, tau %.2f (Q-profile 95%% CI %.2f to %.2f); 95%% PI %s to %s",
             m$I2, sqrt(m$tau2), qp[1], qp[2], fmt(pr$pi.lb), fmt(pr$pi.ub)))
+
+# --- estimator check: DerSimonian-Laird (with and without Hartung-Knapp) -------
+dl_note <- NULL
+if (k >= 2) {
+  for (hk in c(FALSE, TRUE)) {
+    mdl <- rma(yi, vi, data = es, method = "DL", test = if (hk) "knha" else "z")
+    add(if (hk) "DerSimonian-Laird + Hartung-Knapp" else "DerSimonian-Laird (Wald CI)",
+        mdl$b[1], mdl$ci.lb, mdl$ci.ub, sprintf("tau %.2f; I2 %.0f%%", sqrt(mdl$tau2), mdl$I2))
+  }
+  dl_note <- "We repeated the primary analysis with the DerSimonian-Laird estimator of between-trial variance, with Wald-type and with Hartung-Knapp confidence intervals. "
+}
 
 # --- Bayesian random effects --------------------------------------------------
 bayes <- NULL
@@ -164,6 +177,7 @@ tab <- c("| Analysis | Estimate (95% interval) | Note |", "|---|---|---|",
 writeLines(c(sprintf("# Robustness analyses (%s)", tag), "", tab), paste0("robustness_", tag, ".md"))
 
 methods <- paste0(
+  dl_note,
   "As sensitivity analyses we assessed the robustness of the pooled estimate in three ways. ",
   if (!is.null(bayes)) sprintf("First, we fitted Bayesian random-effects models with a vague normal prior on the pooled effect and half-normal priors on the between-trial standard deviation (scale 0.5 and 1.0), and report posterior probabilities of any benefit%s. ",
                                if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID) else "") else "",
