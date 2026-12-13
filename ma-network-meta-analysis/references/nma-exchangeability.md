@@ -4,7 +4,7 @@ NMA models do not differ only in their statistical technique. They differ in **w
 exchangeable across trials**. So different models can give very different answers from the same data, and a
 model that runs cleanly with plausible intervals has not shown that its assumption holds.
 
-Script: `assets/r/nma_17_exchangeability.R`. Run it **before** fixing the primary model (Step 3b of the NMA
+Script: `assets/r/nma_17_exchangeability.R`. Run it **before** fixing the primary model (Step 4b of the NMA
 workflow) and cite its figures in the transitivity section.
 
 ## What each family assumes
