@@ -51,6 +51,13 @@ Analyze extracted data comparing three or more treatments using network meta-ana
 3. Prepare data in contrast-based or arm-based format for gemtc.
    - Read from `05_extraction/extraction.csv` (columns: study_id, treat1, treat2, TE, seTE)
    - In `06_analysis/nma_02_prepare_data.R`
+3a. **Confirm node definitions before building the network.** Check that every treatment label in the
+    prepared data maps to a node in `04_fulltext/nma_eligibility.md`, and that each merge there was scored
+    against the lumping table (agent, dose, schedule, backbone, line, comparator). For each merge marked
+    uncertain, write a split copy of the input (`05_extraction/nma_input_sens_split_<node>.csv`); it runs in
+    the sensitivity set (`nma_15_run_sensitivity.sh`, or a `split_<node>` tag for contrast-level models).
+    A wrong merge hides its difference inside the node, and every later diagnostic inherits it. See
+    `references/node-definition.md`.
 4. Verify network connectivity with `netconnection()` and visualize geometry with `netgraph()`.
    - In `06_analysis/nma_03_network_graph.R` (use netmeta::netconnection(), netmeta::netgraph())
    - Write to `06_analysis/figures/network-graph.png` (png(..., res=300))
@@ -112,7 +119,7 @@ A search built around the index intervention finds its own trials, but an NMA al
 1. List the comparator nodes the index trials use, and the regimens that link them (e.g. the common standard of care).
 2. Run a second search round (`02_search/round-02/`) for RCTs among those nodes, in the same databases, and record the queries in `round-02/queries.txt`.
 3. Combine all rounds with `multi_db_dedupe.py` into one `dedupe_all.bib`, so records found in both rounds are screened once.
-4. Define node membership in `04_fulltext/nma_eligibility.md` before extraction: which regimens are lumped into each node, and which trial designs (adaptive, response-guided, single-arm) are excluded or mapped by initial regimen.
+4. Define node membership in `04_fulltext/nma_eligibility.md` before extraction: which regimens are lumped into each node, and which trial designs (adaptive, response-guided, single-arm) are excluded or mapped by initial regimen. Score each merge with the lumping table in `references/node-definition.md` and mark uncertain merges for a split sensitivity run.
 
 Report both rounds in the PRISMA flow diagram.
 
@@ -132,6 +139,7 @@ Report both rounds in the PRISMA flow diagram.
 - `references/nma-reporting-checklist.md` — PRISMA-NMA 32-item checklist.
 - `references/nma-package-comparison.md` — gemtc vs netmeta vs multinma.
 - `references/nma-assumptions.md` — transitivity, consistency, homogeneity assessment.
+- `references/node-definition.md` — lump vs split decision table for treatment nodes, class/component/dose-response alternatives, and the split sensitivity run (Step 3a).
 - `references/nma-oncology-tte.md` — oncology time-to-event NMA: PH testing, Guyot IPD reconstruction, multinma M-splines, RMST.
 - nmakit number style: `run_nma.R --number-style bmj` (or `number_style = "bmj"`) writes intervals as "1.60 (0.72 to 3.52)" with a full stop as the decimal mark, whatever the figure `--style`.
 - `assets/nmakit/` — nmakit engine (`nmakit.R` API, `run_nma.R` JSON CLI, `selftest.R` 33 regression tests, `install_deps.R`, `examples/`). See `assets/nmakit/README.md`.

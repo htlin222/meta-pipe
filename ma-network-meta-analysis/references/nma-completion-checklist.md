@@ -84,6 +84,11 @@
   - Reported in Methods + Results
   - **Reference**: `ma-network-meta-analysis/references/nma-assumptions.md`
 
+- [ ] **10b. Node definitions justified and tested**
+  - Node table in `04_fulltext/nma_eligibility.md` written before extraction, each merge scored (agent, dose, schedule, backbone, line)
+  - Each uncertain merge has a split sensitivity run; primary vs split compared in the supplement
+  - **Reference**: `ma-network-meta-analysis/references/node-definition.md`
+
 - [ ] **11. Consistency assessment reported**
   - **Method**: Node-splitting + design-by-treatment
   - **Results**: No significant inconsistency detected (or acknowledged)
