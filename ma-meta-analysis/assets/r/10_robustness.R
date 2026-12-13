@@ -176,15 +176,22 @@ tab <- c("| Analysis | Estimate (95% interval) | Note |", "|---|---|---|",
          sprintf("| %s | %.2f (%.2f to %.2f) | %s |", res$analysis, res$est, res$lo, res$hi, res$note))
 writeLines(c(sprintf("# Robustness analyses (%s)", tag), "", tab), paste0("robustness_", tag, ".md"))
 
-methods <- paste0(
-  dl_note,
-  "As sensitivity analyses we assessed the robustness of the pooled estimate in three ways. ",
-  if (!is.null(bayes)) sprintf("First, we fitted Bayesian random-effects models with a vague normal prior on the pooled effect and half-normal priors on the between-trial standard deviation (scale 0.5 and 1.0), and report posterior probabilities of any benefit%s. ",
-                               if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID) else "") else "",
-  if (!is.null(tsa)) sprintf("Second, as a supplementary analysis (Cochrane Handbook chapter 22 advises against sequential methods for the main conclusions), we performed trial sequential analysis with Lan-DeMets O'Brien-Fleming monitoring and non-binding futility boundaries (two-sided alpha 5%%, power 80%%), an anticipated relative risk reduction of %.0f%%, the observed control event proportion and a diversity-adjusted required information size; results were checked across a range of anticipated effects and heterogeneity corrections. ",
-                         100 * as.numeric(env("TSA_RRR", "0.20"))) else "",
-  "Third, we judged the risk of bias due to missing evidence with ROB-ME and examined small-study effects with contour-enhanced funnel plots and adjusted the estimate with PET-PEESE, a three-parameter selection model and limit meta-analysis, with trim-and-fill shown for comparison only",
-  if (few) "; with fewer than ten trials these methods have low power and were interpreted cautiously" else "", ".")
+parts <- c(
+  if (!is.null(bayes)) sprintf("we fitted Bayesian random-effects models with a vague normal prior on the pooled effect and half-normal priors on the between-trial standard deviation (scale 0.5 and 1.0), and report posterior probabilities of any benefit%s. ",
+                               if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID) else ""),
+  if (!is.null(tsa)) sprintf("as a supplementary analysis (Cochrane Handbook chapter 22 advises against sequential methods for the main conclusions), we performed trial sequential analysis with Lan-DeMets O'Brien-Fleming monitoring and non-binding futility boundaries (two-sided alpha 5%%, power 80%%), an anticipated relative risk reduction of %.0f%%, the observed control event proportion and a diversity-adjusted required information size; results were checked across a range of anticipated effects and heterogeneity corrections. ",
+                             100 * as.numeric(env("TSA_RRR", "0.20"))),
+  paste0("we judged the risk of bias due to missing evidence with ROB-ME and examined small-study effects with contour-enhanced funnel plots and adjusted the estimate with PET-PEESE, a three-parameter selection model and limit meta-analysis, with trim-and-fill shown for comparison only",
+         if (few) "; with fewer than ten trials these methods have low power and were interpreted cautiously" else "", "."))
+# number only the analyses that actually ran, so a skipped package never leaves "Third" without "First"
+ucfirst <- function(x) paste0(toupper(substr(x, 1, 1)), substring(x, 2))
+counts <- c("one way", "two ways", "three ways")
+ords <- c("First", "Second", "Third")
+methods <- paste0(dl_note,
+  if (length(parts) == 1) paste0("As a sensitivity analysis, ", parts)
+  else paste0(sprintf("As sensitivity analyses we assessed the robustness of the pooled estimate in %s. ", counts[length(parts)]),
+              paste0(ords[seq_along(parts)], ", ", parts, collapse = "")))
+methods <- trimws(methods)
 r1 <- res[1, ]
 results <- paste0(
   sprintf("The primary estimate was %s %.2f (95%% CI %.2f to %.2f). ", SM, r1$est, r1$lo, r1$hi),
