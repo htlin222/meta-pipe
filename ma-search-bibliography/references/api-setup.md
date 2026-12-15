@@ -164,7 +164,7 @@ curl -H "Zotero-API-Key: YOUR_KEY" \
 <details>
 <summary><strong>Cochrane</strong></summary>
 
-No public API. Use manual export (RIS/BibTeX) from Cochrane Library website.
+No public API for CENTRAL. Export by hand from the Cochrane Library website and load the file with `import_export.py`; read the AI-use terms first ([Manually Searched Databases](../SKILL.md#manually-searched-databases-cinahl-central)).
 
 </details>
 

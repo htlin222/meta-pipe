@@ -1,6 +1,6 @@
 ---
 name: api-keys
-description: Set up meta-pipe API keys (PubMed, Scopus/Embase, Zotero, LLM) in .env, including in a cloud session where the user cannot edit files on their own disk. Hands the user a CSV template to download and fill, shows them the KEY UPLOAD message to send with the upload, then runs import_keys_csv.py so the agent never reads a key. Use when the user asks how to add API keys, when a script fails for a missing key, when setup or a search step needs PUBMED_API_KEY or SCOPUS_API_KEY, or when a file named metapipe_api_keys.csv or metapipe_api_keys.zip appears.
+description: Set up meta-pipe API keys (PubMed, Scopus/Embase, Zotero, LLM) without the value ever entering the chat. First choice where the agent platform has one, a secure entry form that stores the key as a platform secret (Claude Code's request_credential / network secrets; Codex, Cursor and Copilot secret stores), with import_keys_csv.py proxy writing a placeholder so scripts run. Otherwise hands the user a CSV template to download and fill, shows them the KEY UPLOAD message to send with the upload, then runs import_keys_csv.py so the agent never reads a key. Use when the user asks how to add API keys, when a script fails for a missing key, when setup or a search step needs PUBMED_API_KEY or SCOPUS_API_KEY, or when a file named metapipe_api_keys.csv or metapipe_api_keys.zip appears.
 ---
 
 # API keys
@@ -34,16 +34,69 @@ uv run tooling/python/import_keys_csv.py status    # which keys are already set 
 
 | Situation | Route |
 |---|---|
+| **Your agent has a secure credential tool** (Claude Code cloud: `request_credential`) and the key travels in an **HTTP header** (Scopus, Embase, Zotero, LLM) | **[Route 0: secure entry form](#route-0-secure-entry-form-the-platform-holds-the-key)**, first choice: the value never enters the chat, the VM or `.env` |
 | Local machine, user has 1Password | `op://` references in `.env` (see `ma-search-bibliography/references/api-setup.md`) |
 | Local machine, no 1Password | `cp .env.example .env` and the user types the keys into it themselves |
 | **Cloud session** (Claude Code on the web, Codex cloud, Codespaces...) | **The CSV route below** |
-| Cloud, the key goes in an HTTP header (Elsevier `X-ELS-APIKey`) and the platform has a secrets setting | Suggest the platform's own secret store too: the value never enters the chat. PubMed's key goes in the URL, so it still needs the CSV route |
+| Cloud, the key goes in an HTTP header and the platform has a secrets **settings page** but no agent tool | Point the user to that page ([per-platform table](#secret-entry-across-agent-platforms)), then Route 0 step 3. PubMed's key goes in the URL, so it still needs the CSV route |
 | **Muse**, and the agent itself should query PubMed/Scopus (not the pipeline scripts) | The [Muse connector route](#muse-connector-route-agent-side-searches-only) below. It does **not** feed `.env`, so Stage 02 still needs one of the routes above |
 
 If you are unsure whether you are in a cloud session, ask: "Is this repo on your own computer?"
 
 Only ever **ask the user to put keys into the file themselves**, or into a platform's secure entry page.
 Never ask them to paste a key into the chat.
+
+## Route 0: secure entry form (the platform holds the key)
+
+The best route where it exists: the user types the key into a form the platform shows (or a settings
+page), the platform stores it outside the session, and its network proxy adds the header to requests
+for that host. The agent never sees, prints or writes the value; nothing reaches the context window.
+
+1. **See what can travel this way**:
+   `uv run tooling/python/import_keys_csv.py proxy --list`
+   prints each header key with the host and header to enter. `PUBMED_API_KEY` is listed as not
+   injectable (it is a URL parameter).
+2. **Ask for it through the platform**, never in chat. First say in one line which key, for which host
+   and why (the form may not show your reason). Then:
+   - **Claude Code (cloud)**: call `request_credential` with `host`, `header_name` and `prefix` from
+     step 1 (e.g. `host=api.elsevier.com`, `header_name=X-ELS-APIKey`, no prefix; `LLM_API_KEY` uses
+     the default `Authorization: Bearer`). The user fills a secure form. If the call is declined, do
+     not ask again: tell them the key can be added under the environment's **Network secrets**.
+   - **Other platforms**: send the user to the page in the [table below](#secret-entry-across-agent-platforms).
+3. **Let the scripts run**: they read the key from `.env` and stop when it is empty, so write a
+   placeholder the proxy overwrites:
+   `uv run tooling/python/import_keys_csv.py proxy SCOPUS_API_KEY`
+   Mark only keys that were actually saved: a placeholder for an unsaved key is sent as-is and fails
+   with 401/403. Leave optional extras (e.g. `SCOPUS_INST_TOKEN`) empty unless the user saved that
+   header too.
+4. **Verify with one read-only call** (e.g. the Scopus check in [Verification](#verification-read-only))
+   sending the placeholder; report the count, never the key. A 401/403 right after saving can be a
+   pickup delay: retry once after about a minute.
+
+Limits: one value per host and header, so Scopus and Embase keys (both `api.elsevier.com`,
+`X-ELS-APIKey`) cannot both be held unless they are the same key. Secrets usually live on the
+platform environment, so every session in that environment (others' too, if it is shared) can use them.
+
+### Secret entry across agent platforms
+
+How each agent lets the user enter a secret without typing it into the chat (checked 2026-12-12; the
+platforms change these often, so recheck the linked docs when a step does not match):
+
+| Agent | Where the user enters it | What the agent sees | Route in this skill |
+|---|---|---|---|
+| **Claude Code on the web** | Agent-initiated secure form (`request_credential`), or environment settings → **Network secrets** → Add secret (host, header, prefix) | Nothing: the proxy adds the header after the request leaves the VM; not in env vars | Route 0 |
+| **OpenAI Codex cloud** | Codex settings → Environments → **Secrets** | Secrets exist only while the **setup script** runs and are removed before the agent phase | Have the setup script write them to `.env`, or use the CSV route |
+| **Cursor Cloud Agents** | Cloud agent environment settings → Secrets (types: environment variable, **runtime secret**, build secret) | Runtime secrets are env vars whose values are redacted from the transcript and tool output | Save as a runtime secret with the `.env.example` name; `status` shows `set in the environment` |
+| **GitHub Copilot cloud agent** | Repository settings → Copilot cloud agent **Agents secrets and variables** (MCP servers only see names starting `COPILOT_MCP_`) | Env vars, masked in session logs | Save with the `.env.example` name; Actions, Codespaces and Dependabot secrets are not passed |
+| **Gemini CLI** (local) | The user's own `.gemini/.env` or `~/.gemini/.env`, or exported env vars | Whatever is in the environment | Local routes (`op://` or the user's own `.env`) |
+| Any local agent | 1Password (`op run --env-file=.env -- <agent>`) or the user's own `.env` | Env vars | Local routes |
+
+Sources: [Claude Code cloud environments](https://code.claude.com/docs/en/cloud-environments),
+[network secrets changelog](https://claude.com/changelog/network-secrets-for-claude-code),
+[Codex cloud environments](https://developers.openai.com/codex/cloud/environments),
+[Cursor secrets & network](https://cursor.com/docs/cloud-agent/security-network),
+[Copilot agent secrets](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/configure-secrets-and-variables),
+[Gemini CLI authentication](https://geminicli.com/docs/get-started/authentication).
 
 ## If the user pastes a key into the chat anyway
 
@@ -183,6 +236,8 @@ fails this check reports it and asks for the import; it never asks for a key in 
 ## Validation
 
 - `uv run tooling/python/import_keys_csv.py status` shows `PUBMED_API_KEY  set`
+- Route 0: `status` shows the marked keys as `proxy-injected (platform secret)`, and one read-only call
+  to the host returns data (not 401/403)
 - `uv run tooling/python/import_keys_csv.py template --check` passes (template in step with `.env.example`)
 - `git status` shows neither `.env` nor any `metapipe_api_keys.*` file
 - Muse route, in a fresh session: no key value appears anywhere in the chat, both connectors pass the

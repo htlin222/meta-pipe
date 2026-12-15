@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from env_utils import load_dotenv
+from search_audit import MANUAL_SOURCES
 
 
 def run(cmd: list[str]) -> None:
@@ -35,6 +36,8 @@ def required_keys(args: argparse.Namespace) -> list[str]:
         names.append("SCOPUS_API_KEY")
     if not args.skip_embase:
         names.append("EMBASE_API_KEY")
+    # Cochrane via ERM proxy needs COCHRANE_LIBRARY_URL, not an API key.
+    # That check is handled inside cochrane_erm_fetch.py itself.
     return names
 
 
@@ -56,12 +59,19 @@ def main() -> None:
     parser.add_argument("--skip-scopus", action="store_true")
     parser.add_argument("--skip-embase", action="store_true")
     parser.add_argument("--skip-cochrane", action="store_true")
+    parser.add_argument("--cochrane-erm", action="store_true",
+                        help="Use cochrane_erm_fetch.py (ego-browser, institutional proxy) "
+                             "instead of the public API. Requires COCHRANE_LIBRARY_URL in .env.")
+    parser.add_argument("--cochrane-abstracts", action="store_true",
+                        help="With --cochrane-erm: visit each review page to extract abstracts.")
     parser.add_argument("--skip-zotero", action="store_true")
     parser.add_argument("--zotero-collection-key", default=None)
     parser.add_argument("--zotero-library-type", default=None)
     parser.add_argument("--zotero-library-id", default=None)
     parser.add_argument("--allow-no-pubmed-key", action="store_true",
                         help="Search PubMed without PUBMED_API_KEY (lower NCBI rate limit)")
+    parser.add_argument("--manual-source", action="append", default=[], choices=MANUAL_SOURCES,
+                        help="Include a source already imported into this round with import_export.py (repeatable)")
     args = parser.parse_args()
     check_keys(args)
 
@@ -70,6 +80,10 @@ def main() -> None:
     existing = ("results.bib", "scopus.bib", "embase.bib", "cochrane.bib", "dedupe.bib", "search_audit.json")
     if any((round_dir / name).exists() for name in existing):
         raise SystemExit(f"Search outputs already exist for {args.round}; preserve the round and use a new round for updates")
+    for source in args.manual_source:
+        for name in (f"{source}.bib", f"{source}.log"):
+            if not (round_dir / name).is_file():
+                raise SystemExit(f"Missing {round_dir / name}: run import_export.py --source {source} first")
     round_dir.mkdir(parents=True, exist_ok=True)
 
     pico_path = Path(args.pico) if args.pico else root / "01_protocol" / "pico.yaml"
@@ -149,20 +163,22 @@ def main() -> None:
 
     if not args.skip_cochrane:
         cochrane_bib = round_dir / "cochrane.bib"
-        run(
-            [
-                sys.executable,
-                str(Path(__file__).resolve().parent / "cochrane_fetch.py"),
-                "--query",
-                read_query(queries_path, "cochrane"),
-                "--out-json",
-                str(round_dir / "cochrane.json"),
-                "--out-bib",
-                str(cochrane_bib),
-                "--out-log",
-                str(round_dir / "cochrane.log"),
-            ]
-        )
+        cochrane_script = "cochrane_erm_fetch.py" if args.cochrane_erm else "cochrane_fetch.py"
+        cmd = [
+            sys.executable,
+            str(Path(__file__).resolve().parent / cochrane_script),
+            "--query",
+            read_query(queries_path, "cochrane"),
+            "--out-json",
+            str(round_dir / "cochrane.json"),
+            "--out-bib",
+            str(cochrane_bib),
+            "--out-log",
+            str(round_dir / "cochrane.log"),
+        ]
+        if args.cochrane_erm:
+            cmd.extend(["--include-abstracts"] if args.cochrane_abstracts else [])
+        run(cmd)
         bibs.append(cochrane_bib)
         sources.append("cochrane")
 
@@ -191,6 +207,10 @@ def main() -> None:
             run(cmd)
             bibs.append(zotero_bib)
             sources.append("zotero")
+
+    for source in dict.fromkeys(args.manual_source):
+        bibs.append(round_dir / f"{source}.bib")
+        sources.append(source)
 
     audit_command = [
         sys.executable, str(Path(__file__).with_name("search_audit.py")),

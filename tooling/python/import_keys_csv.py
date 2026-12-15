@@ -15,13 +15,18 @@ Subcommands:
              whether this looks like a cloud session
   find       list uploaded metapipe_api_keys.csv / .zip files (paths only)
   import     merge a filled CSV (or a .zip holding one) into .env, then delete the upload
-  status     which keys .env sets (set / empty / 1Password reference), never values
+  status     which keys .env sets (set / empty / 1Password reference / proxy-injected), never values
+  proxy      for keys saved in the agent platform's secret store (e.g. Claude Code network secrets),
+             write a placeholder into .env so scripts run while the platform injects the real header;
+             --list shows which keys can travel that way, with the host and header to enter
 
 Usage (from the repo root):
   uv run tooling/python/import_keys_csv.py where
   uv run tooling/python/import_keys_csv.py import                  # finds the upload itself
   uv run tooling/python/import_keys_csv.py import path/to/api_keys.zip
   uv run tooling/python/import_keys_csv.py status
+  uv run tooling/python/import_keys_csv.py proxy --list
+  uv run tooling/python/import_keys_csv.py proxy SCOPUS_API_KEY
 
 Exit codes: 0 ok, 1 error, 2 needs a choice (no upload found, or more than one).
 """
@@ -53,6 +58,22 @@ LINE_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$")
 PLACEHOLDER_RE = re.compile(r"^(<.*>|your[_ -].*|paste.*|xxx+|todo|tbd|changeme|\.\.\.)$", re.I)
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "renv", "__pycache__", "projects", ".cache"}
 MAX_UPLOAD_BYTES = 1_000_000
+
+# Keys an agent platform can hold for the user and inject into requests as an HTTP header, so the value
+# never enters the VM, the chat or .env (Claude Code network secrets via a secure form; similar stores in
+# other platforms). Name -> (host, header, prefix). PUBMED_API_KEY travels in the URL (NCBI `api_key=`),
+# which a header-injecting proxy cannot fill, so it stays on the CSV / op:// / .env routes.
+PROXY_PLACEHOLDER = "proxy-injected"
+HEADER_KEYS: dict[str, tuple[str, str, str]] = {
+    "SCOPUS_API_KEY": ("api.elsevier.com", "X-ELS-APIKey", ""),
+    "SCOPUS_INST_TOKEN": ("api.elsevier.com", "X-ELS-Insttoken", ""),
+    "EMBASE_API_KEY": ("api.elsevier.com", "X-ELS-APIKey", ""),
+    "EMBASE_INST_TOKEN": ("api.elsevier.com", "X-ELS-Insttoken", ""),
+    "EMBASE_AUTH_TOKEN": ("api.elsevier.com", "X-ELS-Authtoken", ""),
+    "ZOTERO_API_KEY": ("api.zotero.org", "Zotero-API-Key", ""),
+    "LLM_API_KEY": ("<host of LLM_API_BASE>", "Authorization", "Bearer"),
+}
+URL_KEYS = {"PUBMED_API_KEY": "eutils.ncbi.nlm.nih.gov (sent as the api_key= URL parameter)"}
 
 # The message the user sends WITH the upload. Shown to them before they upload; same text everywhere
 # (README, api-setup.md, the api-keys skill). Keep in step with tests/test_import_keys_csv.py.
@@ -254,6 +275,8 @@ def _env_value_kind(value: str) -> str:
         return "empty"
     if v.startswith("op://"):
         return "1Password reference"
+    if v == PROXY_PLACEHOLDER:
+        return "proxy-injected (platform secret)"
     return "set"
 
 
@@ -530,6 +553,48 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _proxy_host(name: str, env_path: Path) -> str:
+    host, _, _ = HEADER_KEYS[name]
+    if name == "LLM_API_KEY":
+        base = clean_value(_env_lookup(env_path, "LLM_API_BASE")) or os.environ.get("LLM_API_BASE", "")
+        m = re.match(r"^[a-z]+://([^/:]+)", base)
+        if m:
+            host = m.group(1)
+    return host
+
+
+def cmd_proxy(args: argparse.Namespace) -> int:
+    """Mark keys as held by the platform's secret store; never takes or prints a value."""
+    env_path = Path(args.env) if args.env else REPO_ROOT / ".env"
+    if args.list or not args.names:
+        print("Keys an agent platform can inject as a header (enter host + header in its secure form):")
+        for name, (_, header, prefix) in HEADER_KEYS.items():
+            pre = f", prefix {prefix}" if prefix else ", no prefix"
+            print(f"  {name.ljust(18)}  host {_proxy_host(name, env_path)}  header {header}{pre}")
+        for name, where in URL_KEYS.items():
+            print(f"  {name.ljust(18)}  NOT injectable: {where}; use the CSV, op:// or .env route")
+        print("One header per host and key: Scopus and Embase share api.elsevier.com/X-ELS-APIKey, "
+              "so save the key you will use.")
+        return 0
+    bad = [n for n in args.names if n not in HEADER_KEYS]
+    if bad:
+        why = [f"{n}: {URL_KEYS[n]}" if n in URL_KEYS else f"{n}: not a header key" for n in bad]
+        print("ERROR: cannot mark as proxy-injected: " + "; ".join(why))
+        return 1
+    if not env_is_ignored(env_path):
+        print(f"ERROR: {env_path} is not git-ignored; refusing to write it.")
+        return 1
+    text = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
+    new, outcome = merge_env(text, {n: PROXY_PLACEHOLDER for n in args.names}, force=args.force)
+    write_private(env_path, new)
+    for name in args.names:
+        print(f"  {name.ljust(18)}  {outcome[name]} -> {PROXY_PLACEHOLDER} "
+              f"(the platform injects {HEADER_KEYS[name][1]} for {_proxy_host(name, env_path)})")
+    print("Only mark keys the user actually saved in the platform's secret store: a placeholder "
+          "for a key that is not saved is sent as-is and fails with 401/403.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -552,6 +617,13 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("--keep", action="store_true", help="do not delete the upload")
     i.add_argument("--dry-run", action="store_true", help="report only; write and delete nothing")
     i.set_defaults(func=cmd_import)
+
+    x = sub.add_parser("proxy", help="mark keys held by the platform's secret store (placeholder in .env)")
+    x.add_argument("names", nargs="*", help="keys to mark, e.g. SCOPUS_API_KEY")
+    x.add_argument("--list", action="store_true", help="which keys can be injected, with host and header")
+    x.add_argument("--env", help="target file (default: <repo>/.env)")
+    x.add_argument("--force", action="store_true", help="replace op:// references too")
+    x.set_defaults(func=cmd_proxy)
 
     s = sub.add_parser("status", help="which keys are set (never values)")
     s.add_argument("--env", help="file to inspect (default: <repo>/.env)")

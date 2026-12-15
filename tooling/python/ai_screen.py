@@ -381,6 +381,11 @@ Exclusion codes:
     return parsed
 
 
+def ai_restricted(record: dict) -> bool:
+    """The source's licence forbids sending this record to an LLM; people screen it."""
+    return (record.get("AIUse") or "").strip().lower() == "restricted"
+
+
 def _apply(
     record: dict, res: dict, decision_col: str, reason_col: str, reviewer: int
 ) -> None:
@@ -410,7 +415,7 @@ def _run_batched(
     individually, and only if that also fails is it recorded as 'maybe' with the
     error captured in the reason column.
     """
-    pending = [r for r in records if not r.get(decision_col, "").strip()]
+    pending = [r for r in records if not r.get(decision_col, "").strip() and not ai_restricted(r)]
     print(f"Batched screening: {len(pending)} records, batch size {batch_size}")
 
     chunks = [pending[i : i + batch_size] for i in range(0, len(pending), batch_size)]
@@ -445,7 +450,7 @@ def _run_batched(
             record[reason_col] = f"AI error: {exc}"
     print(f"   {len(pending)}/{len(pending)} screened (individual repairs: {len(missing)})")
 
-    undecided = [r for r in records if not r.get(decision_col, "").strip()]
+    undecided = [r for r in pending if not r.get(decision_col, "").strip()]
     if undecided:
         raise RuntimeError(
             f"{len(undecided)} records left undecided — refusing to write a partial "
@@ -528,7 +533,7 @@ def _write_and_summarise(
     llm_backend.record_use(
         Path(round_dir).parent.parent,
         f"title/abstract screening, reviewer {args.reviewer}",
-        len(records),
+        sum(not ai_restricted(r) for r in records),
         str(output_csv),
     )
 
@@ -586,6 +591,8 @@ def run_abstract_screening(args, project_path: Path) -> None:
             prev = existing.get(rec.get(key_col, ""))
             if prev:
                 records[i] = {**rec, **{k: v for k, v in prev.items() if v}}
+                if "AIUse" in rec:  # the database, not an earlier run, says what the licence allows
+                    records[i]["AIUse"] = rec["AIUse"]
                 merged += 1
         if merged:
             print(
@@ -605,6 +612,8 @@ def run_abstract_screening(args, project_path: Path) -> None:
 
     print(f"Loaded {len(records)} records from {screening_db.name}")
     print(f"Filling Reviewer{args.reviewer} columns (AI screening)")
+    if held := sum(ai_restricted(r) for r in records):
+        print(f"{held} AI-restricted records are NOT sent to the LLM: fill their reviewer columns by hand")
 
     decision_col = f"Reviewer{args.reviewer}_Decision"
     reason_col = f"Reviewer{args.reviewer}_Reason"
@@ -620,8 +629,8 @@ def run_abstract_screening(args, project_path: Path) -> None:
         )
         return
 
-    pending = [r for r in records if not r.get(decision_col, "").strip()]
-    skipped = len(records) - len(pending)
+    pending = [r for r in records if not r.get(decision_col, "").strip() and not ai_restricted(r)]
+    skipped = sum(bool(r.get(decision_col, "").strip()) for r in records)
     screened = 0
     # One independent LLM call per record, run concurrently; results are applied
     # in input order, so the output file is identical to a serial run's.
@@ -737,11 +746,14 @@ def run_fulltext_screening(args, project_path: Path) -> None:
     # Abstracts for records with no retrievable full text: without these the
     # reviewer has nothing to judge and returns "unable to determine".
     abstracts: Dict[str, str] = {}
+    restricted: set = set()
     sdb = project_path / "03_screening" / "screening-database.csv"
     if sdb.exists():
         with open(sdb, "r", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
                 abstracts[row.get("RecordID", "")] = (row.get("Abstract") or "").strip()
+                if ai_restricted(row):
+                    restricted.add(row.get("RecordID", ""))
 
     # Read manifest
     with open(manifest_csv, "r", encoding="utf-8") as f:
@@ -854,6 +866,9 @@ def run_fulltext_screening(args, project_path: Path) -> None:
             continue
 
         rid = record["record_id"]
+        if rid in restricted:
+            print(f"   {rid}: AI-restricted, fill {decision_col} by hand")
+            continue
         title = record.get("title", "")
         doi = record.get("doi", "")
         pmid = record.get("pmid", "")
@@ -931,7 +946,8 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         writer.writeheader()
         writer.writerows(out_rows)
     llm_backend.record_use(
-        project_path, f"full-text eligibility, reviewer {args.reviewer}", len(records), str(output_csv)
+        project_path, f"full-text eligibility, reviewer {args.reviewer}",
+        sum(r["record_id"] not in restricted for r in records), str(output_csv)
     )
 
     # Summary
