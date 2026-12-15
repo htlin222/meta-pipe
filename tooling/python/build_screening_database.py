@@ -43,6 +43,7 @@ COLUMNS = [
     "abstract_missing",
     "RecordTrack",
     "LinkedTo",
+    "AIUse",
     "Reviewer1_Decision",
     "Reviewer1_Reason",
     "Reviewer2_Decision",
@@ -87,6 +88,7 @@ def from_enriched(path: Path) -> List[Dict[str, str]]:
                 "Journal": clean(r.get("journal", "")),
                 "Abstract": clean(r.get("abstract", "")),
                 "AbstractSource": clean(r.get("abstract_source", "")),
+                "AIUse": clean(r.get("ai_use", "")),
                 "_id": clean(r.get("record_id", "")),
             }
         )
@@ -113,6 +115,7 @@ def from_bib(path: Path) -> List[Dict[str, str]]:
                 "Journal": clean(e.get("journal", "")),
                 "Abstract": clean(e.get("abstract", "")),
                 "AbstractSource": "bibtex" if e.get("abstract") else "",
+                "AIUse": clean(e.get("ai_use", "")),
                 "_id": clean(e.get("ID", "")),
             }
         )
@@ -170,6 +173,7 @@ def main() -> None:
     print(f"  unique RecordID : {len(seen)}")
     print(f"  with abstract   : {with_abs} ({with_abs / len(rows) * 100:.1f}%)")
     print(f"  without abstract: {len(rows) - with_abs}")
+    print(f"  AI-restricted   : {sum(r['AIUse'].lower() == 'restricted' for r in rows)} (screened by people only)")
     by_src: Dict[str, int] = {}
     for r in rows:
         by_src[r["Source"] or "unknown"] = by_src.get(r["Source"] or "unknown", 0) + 1

@@ -24,3 +24,7 @@ Cochrane Library (institutional proxy / ERM gateway):
   `COCHRANE_LIBRARY_URL=https://www.cochranelibrary.com`
 - The endpoint is **never** hardcoded in the open-source repo — each user
   configures their own institutional URL.
+
+CINAHL (EBSCOhost) and CENTRAL (Cochrane Library):
+- Institutional login in the browser; searched and exported by a person, then loaded with `import_export.py`.
+- Licence terms restrict AI use: see "Manually Searched Databases" in `../SKILL.md`.
