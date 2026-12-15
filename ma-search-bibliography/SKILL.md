@@ -117,7 +117,8 @@ face value. `--with 'bibtexparser<2' --with requests` also works but pins versio
 - `scripts/search_audit.py` generates a JSON audit with query hashes and parameters.
 - `scripts/scopus_fetch.py` fetches Scopus Search API results.
 - `scripts/embase_fetch.py` fetches Embase Search API results.
-- `scripts/cochrane_fetch.py` fetches Cochrane ReviewDB API results.
+- `scripts/cochrane_fetch.py` fetches Cochrane ReviewDB API results (public API; requires OAuth token or Basic auth).
+- `scripts/cochrane_erm_fetch.py` fetches Cochrane Library results via institutional proxy using ego-browser automation. Requires `COCHRANE_LIBRARY_URL` in `.env`. No API key needed — access is IP-authenticated through your institution's proxy. Produces the same JSON/BibTeX/log outputs as `cochrane_fetch.py`, so it's a drop-in replacement. Use `--include-abstracts` to visit each review page and extract abstracts for screening.
 - `scripts/ctgov_fetch.py` fetches ClinicalTrials.gov API v2 records (public, no API key; usable as a credential-free second source for the PRISMA ≥2-source requirement).
 - `scripts/bib_subset_by_ids.py` extracts a BibTeX subset from CSV record IDs.
 - `scripts/zotero_fetch.py` fetches records from a Zotero collection.
