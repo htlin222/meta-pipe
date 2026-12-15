@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -221,6 +222,9 @@ analysis_plan:
         put(evidence, f"01_protocol/{name}.md", f"Prespecified {name}\n")
     put(evidence, "06_analysis/renv.lock", '{"R":{"Version":"4.5.1"},"Packages":{"meta":{"Version":"8.2-1"}}}')
     table = put(evidence, "06_analysis/tables/effects.csv", "outcome,RR,lo,hi\nMortality,0.75,0.60,0.90\nOther,1.25,1.1,1.4\n")
+    extraction_md5 = hashlib.md5((evidence / "05_extraction/extraction.csv").read_bytes()).hexdigest()
+    put(evidence, "06_analysis/analysis_inputs.csv",  # what mp_record_inputs.R writes (stage assertion A06.1)
+        f"run,input,md5,recorded_at\nfit.R,05_extraction/extraction.csv,{extraction_md5},2025-01-03T10:00:00+0000\n")
     results = put(evidence, "07_manuscript/03_results.qmd", "<!-- claim:C01 -->\n\nMortality RR was 0.75 (95% CI 0.60 to 0.90).\n\nAnalyses used R 4.5.1 and the meta package version 8.2-1.\n")
     claim = put(evidence, "07_manuscript/result_claims.csv", "")
     row = dict(claim_id="C01", outcome="Mortality", effect_measure="RR", effect_estimate="0.75", ci="0.60 to 0.90",
