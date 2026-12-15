@@ -35,6 +35,8 @@ def required_keys(args: argparse.Namespace) -> list[str]:
         names.append("SCOPUS_API_KEY")
     if not args.skip_embase:
         names.append("EMBASE_API_KEY")
+    # Cochrane via ERM proxy needs COCHRANE_LIBRARY_URL, not an API key.
+    # That check is handled inside cochrane_erm_fetch.py itself.
     return names
 
 
@@ -56,6 +58,11 @@ def main() -> None:
     parser.add_argument("--skip-scopus", action="store_true")
     parser.add_argument("--skip-embase", action="store_true")
     parser.add_argument("--skip-cochrane", action="store_true")
+    parser.add_argument("--cochrane-erm", action="store_true",
+                        help="Use cochrane_erm_fetch.py (ego-browser, institutional proxy) "
+                             "instead of the public API. Requires COCHRANE_LIBRARY_URL in .env.")
+    parser.add_argument("--cochrane-abstracts", action="store_true",
+                        help="With --cochrane-erm: visit each review page to extract abstracts.")
     parser.add_argument("--skip-zotero", action="store_true")
     parser.add_argument("--zotero-collection-key", default=None)
     parser.add_argument("--zotero-library-type", default=None)
@@ -149,20 +156,22 @@ def main() -> None:
 
     if not args.skip_cochrane:
         cochrane_bib = round_dir / "cochrane.bib"
-        run(
-            [
-                sys.executable,
-                str(Path(__file__).resolve().parent / "cochrane_fetch.py"),
-                "--query",
-                read_query(queries_path, "cochrane"),
-                "--out-json",
-                str(round_dir / "cochrane.json"),
-                "--out-bib",
-                str(cochrane_bib),
-                "--out-log",
-                str(round_dir / "cochrane.log"),
-            ]
-        )
+        cochrane_script = "cochrane_erm_fetch.py" if args.cochrane_erm else "cochrane_fetch.py"
+        cmd = [
+            sys.executable,
+            str(Path(__file__).resolve().parent / cochrane_script),
+            "--query",
+            read_query(queries_path, "cochrane"),
+            "--out-json",
+            str(round_dir / "cochrane.json"),
+            "--out-bib",
+            str(cochrane_bib),
+            "--out-log",
+            str(round_dir / "cochrane.log"),
+        ]
+        if args.cochrane_erm:
+            cmd.extend(["--include-abstracts"] if args.cochrane_abstracts else [])
+        run(cmd)
         bibs.append(cochrane_bib)
         sources.append("cochrane")
 
