@@ -10,6 +10,11 @@ web access through your institution (university, hospital, research centre).
 If you have a Cochrane ReviewDB API token (OAuth or Basic auth), use
 `cochrane_fetch.py` instead — it's faster and doesn't need a browser.
 
+> **Permission needed.** Cochrane's [AI permissions](https://www.cochranelibrary.com/help/permissions#AI-permissions)
+> (read 2026-12-15) bar automated access and AI processing without its explicit permission. Institutional login
+> alone does not grant that; check with your library first. Without it, export by hand and use `import_export.py`
+> (see "Manually Searched Databases" in [SKILL.md](../SKILL.md)).
+
 ## Setup
 
 ### 1. Find your Cochrane Library URL

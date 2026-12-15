@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from env_utils import load_dotenv
+from search_audit import MANUAL_SOURCES
 
 
 def run(cmd: list[str]) -> None:
@@ -69,6 +70,8 @@ def main() -> None:
     parser.add_argument("--zotero-library-id", default=None)
     parser.add_argument("--allow-no-pubmed-key", action="store_true",
                         help="Search PubMed without PUBMED_API_KEY (lower NCBI rate limit)")
+    parser.add_argument("--manual-source", action="append", default=[], choices=MANUAL_SOURCES,
+                        help="Include a source already imported into this round with import_export.py (repeatable)")
     args = parser.parse_args()
     check_keys(args)
 
@@ -77,6 +80,10 @@ def main() -> None:
     existing = ("results.bib", "scopus.bib", "embase.bib", "cochrane.bib", "dedupe.bib", "search_audit.json")
     if any((round_dir / name).exists() for name in existing):
         raise SystemExit(f"Search outputs already exist for {args.round}; preserve the round and use a new round for updates")
+    for source in args.manual_source:
+        for name in (f"{source}.bib", f"{source}.log"):
+            if not (round_dir / name).is_file():
+                raise SystemExit(f"Missing {round_dir / name}: run import_export.py --source {source} first")
     round_dir.mkdir(parents=True, exist_ok=True)
 
     pico_path = Path(args.pico) if args.pico else root / "01_protocol" / "pico.yaml"
@@ -200,6 +207,10 @@ def main() -> None:
             run(cmd)
             bibs.append(zotero_bib)
             sources.append("zotero")
+
+    for source in dict.fromkeys(args.manual_source):
+        bibs.append(round_dir / f"{source}.bib")
+        sources.append(source)
 
     audit_command = [
         sys.executable, str(Path(__file__).with_name("search_audit.py")),

@@ -64,6 +64,50 @@ Run reproducible database searches, capture the search strategy, and produce ver
 - See `references/pubmed-eutils.md` for a compact tutorial and API notes.
 - Read API keys from `.env` in the project root.
 
+## Manually Searched Databases (CINAHL, CENTRAL)
+
+Optional sources a person searches in the browser. CENTRAL adds trial records from Embase, CINAHL and
+registries; CINAHL helps for nursing, symptom, quality-of-life and rehabilitation questions.
+`cochrane_fetch.py` returns Cochrane *reviews*, not CENTRAL trial records.
+
+**Check the licence before any AI step.** Read on 2026-12-15:
+[EBSCO](https://legal.ebsco.com/license-agreement) bars using AI tools "with any of the content", and the
+[Cochrane Library](https://www.cochranelibrary.com/help/permissions#AI-permissions) bars automated access
+and AI processing without Cochrane's explicit permission. Your institution's contract may differ: ask your
+library. Permission given to one institution does not cover other users of this pipeline. So:
+
+- By default a person runs the search and the export. `cochrane_erm_fetch.py` automates the Cochrane Library
+  site, so use it only if you have Cochrane's permission for automated access. Its records are not marked
+  `ai_use`, so the AI-processing permission must also be in place before screening them with an LLM.
+- Records are imported as `ai_use = restricted` unless you pass `--ai-use allowed --ai-permission "<who, when>"`.
+  `ai_screen.py` never sends restricted records to the LLM; people fill in their reviewer columns. An agent
+  must not read them either.
+- If PubMed or Scopus returned the same record, dedupe keeps that copy, which is not restricted.
+
+1. Write the exact query under `[cinahl]` or `[central]` in the round's `queries.txt` (run
+   `build_queries.py` first if the file does not exist).
+2. Search one database at a time. On EBSCOhost turn off "Apply equivalent subjects" and autocorrect, so the
+   search can be repeated. Note the hit count and the date.
+3. Export all hits as BibTeX (EBSCOhost) or RIS (Cochrane Library), then import:
+
+   ```bash
+   uv run --project tooling/python ma-search-bibliography/scripts/import_export.py \
+     --root projects/<name> --round round-01 --source cinahl \
+     --in-file cinahl_export.bib --search-date YYYY-MM-DD --expected <hit count>
+   ```
+
+4. Run `run_multi_db_search.py` with `--manual-source cinahl` (repeatable) to audit, merge and count it with
+   the API databases.
+
+The import is deterministic: no network, LLM or clock, and the same export gives byte-identical files
+whatever its record order. It stops if the record count differs from `--expected`, a record does not parse,
+has no title or is repeated, or the round already holds a different import.
+
+EBSCOhost BibTeX has no DOI or PMID and cuts abstracts at 999 characters. The importer drops the cut
+abstracts so `enrich_abstracts.py` can look for the full ones, and `multi_db_dedupe.py` matches these records
+by title (five words or more) and year (within one). Titles with several candidates are kept and listed in
+`dedupe.log` as `ambiguous_title_matches`; check those by hand.
+
 ## Abstract Enrichment (run this before Stage 03 screening)
 
 `dedupe.bib` carries **titles only** — `pubmed_fetch.py` does not write an `abstract`
@@ -117,8 +161,9 @@ face value. `--with 'bibtexparser<2' --with requests` also works but pins versio
 - `scripts/search_audit.py` generates a JSON audit with query hashes and parameters.
 - `scripts/scopus_fetch.py` fetches Scopus Search API results.
 - `scripts/embase_fetch.py` fetches Embase Search API results.
-- `scripts/cochrane_fetch.py` fetches Cochrane ReviewDB API results (public API; requires OAuth token or Basic auth).
+- `scripts/cochrane_fetch.py` fetches Cochrane ReviewDB API results (reviews, not CENTRAL; public API; requires OAuth token or Basic auth).
 - `scripts/cochrane_erm_fetch.py` fetches Cochrane Library results via institutional proxy using ego-browser automation. Requires `COCHRANE_LIBRARY_URL` in `.env`. No API key needed — access is IP-authenticated through your institution's proxy. Produces the same JSON/BibTeX/log outputs as `cochrane_fetch.py`, so it's a drop-in replacement. Use `--include-abstracts` to visit each review page and extract abstracts for screening.
+- `scripts/import_export.py` imports hand-exported CINAHL / CENTRAL files (`.bib`, `.ris`) into a round.
 - `scripts/ctgov_fetch.py` fetches ClinicalTrials.gov API v2 records (public, no API key; usable as a credential-free second source for the PRISMA ≥2-source requirement).
 - `scripts/bib_subset_by_ids.py` extracts a BibTeX subset from CSV record IDs.
 - `scripts/zotero_fetch.py` fetches records from a Zotero collection.

@@ -178,7 +178,9 @@ def main() -> None:
                 body = ""
             tier, src = "tier3_pdf_fulltext", str(pdff.relative_to(proj))
         else:
-            body, tier, src = (s.get("Abstract") or "")[:8000], "tier4_abstract", f"abstract ({m.get('source','')})"
+            # A licence-restricted database abstract never goes to the LLM (AIUse, ai_screen.py).
+            restricted = (s.get("AIUse") or "").strip().lower() == "restricted"
+            body, tier, src = "" if restricted else (s.get("Abstract") or "")[:8000], "tier4_abstract", f"abstract ({m.get('source','')})"
 
         base = {c: "" for c in COLS} | {
             "record_id": rid, "trial_name": (rec.get("title") or "")[:90],

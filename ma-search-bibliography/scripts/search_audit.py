@@ -60,7 +60,11 @@ SOURCES = {
     "cochrane": ("cochrane.log", "cochrane.bib", "https://api.cochrane.org/reviews"),
     "ctgov": ("ctgov_log.txt", "ctgov.bib", "https://clinicaltrials.gov/api/v2/studies"),
     "zotero": ("zotero.log", "zotero.bib", "https://api.zotero.org"),
+    "cinahl": ("cinahl.log", "cinahl.bib", "https://research.ebsco.com (manual export)"),
+    "central": ("central.log", "central.bib", "https://www.cochranelibrary.com/central (manual export)"),
 }
+# Searched by a person in the browser and brought in with import_export.py.
+MANUAL_SOURCES = ("cinahl", "central")
 
 
 def evidence_for_source(round_dir: Path, db: str, query: str) -> dict:

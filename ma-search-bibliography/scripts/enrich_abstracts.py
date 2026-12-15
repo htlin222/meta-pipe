@@ -368,6 +368,7 @@ def main() -> None:
             "keywords": clean_text(entry.get("keywords", "")),
             "abstract": abstract,
             "abstract_source": "bibtex" if abstract else "",
+            "ai_use": entry.get("ai_use", "").strip(),
         }
         if not abstract and record["pmid"]:
             pmids_to_fetch.append(record["pmid"])
@@ -471,6 +472,7 @@ def main() -> None:
         "keywords",
         "abstract",
         "abstract_source",
+        "ai_use",
     ]
     with open(out_csv, "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=fieldnames)

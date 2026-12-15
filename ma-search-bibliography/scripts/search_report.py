@@ -60,6 +60,8 @@ def main() -> None:
         "embase": round_dir / "embase.log",
         "cochrane": round_dir / "cochrane.log",
         "ctgov": round_dir / "ctgov_log.txt",
+        "cinahl": round_dir / "cinahl.log",
+        "central": round_dir / "central.log",
     }
 
     rows = []

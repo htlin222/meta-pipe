@@ -84,6 +84,12 @@ uv run tooling/python/merge_screening_shards.py --project <name> --round round-0
   is complete and covers the corpus exactly — a dropped record silently corrupts
   the PRISMA flow, so it is treated as a hard error.
 
+### AI-Restricted Records
+
+Records whose `AIUse` is `restricted` (licensed databases such as CINAHL or CENTRAL, see
+`/ma-search-bibliography`) are never sent to the LLM. `ai_screen.py` leaves their reviewer columns blank and
+prints how many there are; two people fill them in, in `decisions.csv`. The Stage 03 check fails until they do.
+
 ### Dual-Review Agreement
 
 ```bash
