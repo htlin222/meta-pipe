@@ -26,6 +26,8 @@ Z = 1.959963984540054
 TOL = math.log(1.10)  # primary agreement margin: pooled ratio within +/-10 % (protocol 6.2)
 TOL2 = math.log(1.20)
 BOOT = 5000
+MISS_REASONS = ("not_indexed_before_cutoff", "abstract_only", "search_strategy", "screening",
+                "fulltext_unavailable", "fulltext_exclusion", "extraction", "analysis", "unclassified")
 SEED = 20261218
 
 
@@ -103,6 +105,24 @@ def paired_diff_boot(a: dict[str, list[int]], b: dict[str, list[int]], reviews: 
     return point, vals[int(0.025 * BOOT)], vals[int(0.975 * BOOT) - 1]
 
 
+def indexed_recall(studies: list[dict], arm: str) -> dict:
+    """Sensitivity 6.6: reference studies with a PubMed/Scopus record before the cutoff."""
+    rows = [s for s in studies if s["arm"] == arm and s.get("indexed_before_cutoff", "") == "1"]
+    x, n = sum(int(s["included"]) for s in rows), len(rows)
+    return {"x": x, "n": n, "p": x / n if n else float("nan"), "wilson": wilson(x, n)}
+
+
+def precision(runs: list[dict], rec: dict[str, list[int]], arm: str) -> dict:
+    tp = tot = 0
+    for r in runs:
+        if r["arm"] == arm and r.get("n_included_total"):
+            tp += sum(rec[r["review_id"]])
+            tot += int(r["n_included_total"])
+    if tp > tot:
+        raise SystemExit(f"{arm}: n_included_total is smaller than the reference studies marked included")
+    return {"x": tp, "n": tot, "p": tp / tot if tot else float("nan"), "wilson": wilson(tp, tot)}
+
+
 def mcnemar_exact(b: int, c: int) -> float:
     n = b + c
     if n == 0:
@@ -133,13 +153,14 @@ def main() -> None:
 
     recall_by: dict[str, dict[str, list[int]]] = {arm: defaultdict(list) for arm in arms}
     found_by: dict[str, dict[str, list[int]]] = {arm: defaultdict(list) for arm in arms}
-    miss_reasons: dict[str, dict[str, int]] = {arm: defaultdict(int) for arm in arms}
+    miss_reasons: dict[str, dict[str, int]] = {arm: {k: 0 for k in MISS_REASONS} for arm in arms}
     for s in studies:
         arm = s["arm"]
         recall_by[arm][s["review_id"]].append(int(s["included"]))
         found_by[arm][s["review_id"]].append(int(s["retrieved"]))
         if s["included"] == "0":
-            miss_reasons[arm][s.get("miss_reason") or "unclassified"] += 1
+            reason = s.get("miss_reason") or "unclassified"
+            miss_reasons[arm][reason] = miss_reasons[arm].get(reason, 0) + 1
 
     agree: dict[str, dict[str, int]] = {}
     for arm in arms:
@@ -152,6 +173,8 @@ def main() -> None:
                        "cluster_boot": (lo_b, hi_b)},
             "retrieval": {"x": xr, "n": n, "p": xr / n if n else float("nan"), "wilson": wilson(xr, n)},
             "miss_reasons": dict(miss_reasons[arm]),
+            "recall_indexed": indexed_recall(studies, arm),
+            "precision": precision(runs, recall_by[arm], arm),
             "per_review": [],
         }
         ylog, selog = [], []
@@ -213,6 +236,10 @@ def main() -> None:
         rt = [float(e["runtime_min"]) for e in A["per_review"] if e.get("runtime_min")]
         cs = [float(e["cost_usd"]) for e in A["per_review"] if e.get("cost_usd")]
         A["runtime_min"] = {"median": sorted(rt)[len(rt) // 2] if rt else None, "min": min(rt, default=None), "max": max(rt, default=None)}
+        hi_ = [float(e["human_interventions"]) for e in A["per_review"] if e.get("human_interventions")]
+        A["human_interventions"] = {"median": sorted(hi_)[len(hi_) // 2] if hi_ else None, "total": sum(hi_)}
+        gf = [int(r["gate_failures"]) for r in runs if r["arm"] == arm and r.get("gate_failures")]
+        A["gate_failures"] = {"total": sum(gf), "reviews_with_any": sum(1 for g in gf if g > 0)}
         A["cost_usd"] = {"median": sorted(cs)[len(cs) // 2] if cs else None, "min": min(cs, default=None), "max": max(cs, default=None)}
         summary["arms"][arm] = A
 
@@ -223,6 +250,18 @@ def main() -> None:
         summary["comparison"] = {"recall_difference": {"est": pt, "lo": lo, "hi": hi},
                                  "within10_discordant": {"metapipe_only": b, "baseline_only": c,
                                                          "mcnemar_exact_p": mcnemar_exact(b, c)}}
+
+    draw = d / "draw.csv"
+    if draw.exists():
+        rows = read(draw)
+        checked = [r for r in rows if r.get("eligibility_confirmed") in ("0", "1")]
+        reasons: dict[str, int] = defaultdict(int)
+        for r in checked:
+            if r["eligibility_confirmed"] == "0":
+                reasons[r.get("replacement_reason") or "unstated"] += 1
+        summary["flow"] = {"checked": len(checked), "eligible": sum(r["eligibility_confirmed"] == "1" for r in checked),
+                           "ineligible": sum(r["eligibility_confirmed"] == "0" for r in checked),
+                           "reasons": dict(reasons)}
 
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
     L = ["| Review | Measure | Arm | Recall | Published (95% CI) | Pipeline (95% CI) | Ratio | ±10% | Same conclusion |",

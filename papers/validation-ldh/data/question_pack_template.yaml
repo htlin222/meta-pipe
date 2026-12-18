@@ -1,0 +1,18 @@
+# Review question pack (protocol 4.1). Built from the Cochrane protocol or previous version ONLY.
+review_id: R01                # draw order, zero-padded
+pmid_index_review: ""         # kept by the reference assessor; removed from the copy given to operators
+source_document: ""          # DOI of the Cochrane protocol or previous version used
+population: ""
+intervention: ""
+comparator: ""
+index_outcome:
+  name: ""
+  definition: ""
+  time_point_rule: ""         # e.g. "longest follow-up reported"
+  effect_measure: ""          # RR | OR | HR | RD | MD | SMD
+study_design: "randomised controlled trials"
+eligibility:
+  include: []
+  exclude: []
+search_cutoff: "YYYY-MM-DD"   # last search date of the index review
+databases: [PubMed, Scopus, CENTRAL]

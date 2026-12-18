@@ -1,0 +1,12 @@
+project:
+  type: default
+format:
+  docx: default
+  html:
+    embed-resources: true
+  pdf:
+    documentclass: article
+    geometry: margin=2.5cm
+    linestretch: 1.5
+bibliography: references.bib
+csl: vancouver.csl

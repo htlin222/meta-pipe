@@ -1,0 +1,219 @@
+# Protocol: Reproducing 30 Cochrane reviews with a gate-enforced AI agent pipeline
+
+**Version** 1.0 (2026-12-18), for registration on OSF Registries before the draw (section 3.3).
+**Registration ID**: _to be added_
+**Reporting guideline**: TRIPOD-LLM (Gallifant et al., Nat Med 2025); PRISMA 2020 items for each reproduced review.
+
+Changes after registration are listed, dated and justified in section 10. Every number in the
+manuscript is produced by `scripts/score.py` from the files in `data/` and `results/`.
+
+---
+
+## 1. Background and rationale
+
+Agentic large language model (LLM) systems can now run every step of a systematic review, but the
+published evaluations either test single steps (search, screening, extraction) or report end-to-end
+reproductions of a small number of reviews whose results may be in the model's training data.
+meta-pipe is an open-source pipeline in which an agent performs the review while executable checks
+("gates": stage assertions, a methods gate, linters and a submission gate) decide when each stage is
+complete. A pilot (JCMIT 2026, paper #54) reproduced three published meta-analyses with trial-level
+recall of 31/36 (0.86); all five misses were conference-abstract-only or paywalled trials.
+
+This study asks two questions:
+
+1. **Validity**: how closely does meta-pipe reproduce the included studies, pooled estimates and
+   certainty ratings of Cochrane reviews that were published after the model's training cutoff?
+2. **Mechanism**: do the gates themselves add accuracy, compared with the same model and the same
+   inputs without the pipeline's skills and gates (a "bare agent")?
+
+## 2. Design
+
+A prospective, prespecified, paired reproduction study. Each sampled Cochrane review is reproduced
+twice, once by each arm, from the same inputs, by operators blinded to the review's results. The
+reference standard is the published Cochrane review.
+
+| Arm | What runs | Inputs |
+|---|---|---|
+| **meta-pipe** (index) | Full pipeline, Stages 01–06 and 08 (protocol → search → dual screening → full text → extraction → analysis → GRADE), all gates in strict mode, commit hash frozen at registration | Review question pack (section 4.1) |
+| **Bare agent** (comparator) | Same LLM, same agent harness, same tools and network, same databases and full texts; no `ma-*` skills, no hooks, no gates; one fixed instruction (Appendix A) | Same review question pack |
+
+## 3. Sample
+
+### 3.1 Sampling frame
+
+Reviews in the *Cochrane Database of Systematic Reviews* with a PubMed publication date from
+2026-07-01 to 2026-12-15, retrieved by `scripts/build_frame.py` with the query
+
+```
+"Cochrane Database Syst Rev"[jour] AND 2026/07/01:2026/12/15[pdat]
+AND (randomized[tiab] OR randomised[tiab]) AND "systematic review"[pt]
+```
+
+The window begins after the stated training-data cutoff of the LLM used (June 2026), so the
+reference results cannot be in the model's training data. Automatic filters (titles indicating
+diagnostic, prognostic, overview, qualitative, economic, network, IPD or withdrawn reviews; fewer than
+3 included studies stated in the abstract) left **73** of 100 records. Frame file
+`data/frame.csv`, SHA-256 `19eeb7379c5325255db35751fe5cb89d3d1c9c9d031411c6452c10dbbc5f16c6`
+(LF line endings, as committed).
+
+### 3.2 Eligibility (confirmed after the draw, by the reference assessor only)
+
+A drawn review is eligible if all of the following hold:
+
+1. Intervention review whose included studies are randomised trials (cluster and cross-over allowed).
+2. Its **index analysis** exists: the first analysis of the first comparison (Analysis 1.1) or, if
+   Analysis 1.1 is not a pooled estimate, the first pooled analysis of a primary outcome listed in the
+   Methods. The index analysis pools **≥3 studies** and reports RR, OR, HR, RD, MD or SMD with a 95% CI.
+3. A published Cochrane protocol (or, for updates, the previous version) states the PICO, so the
+   question pack can be built without the index review.
+4. The date of the last search is reported.
+
+Replacement: an ineligible review is replaced by the next reserve in draw order. Reasons are recorded
+in `data/draw.csv`. If reserves run out, the frame is extended forward in monthly steps from
+2026-12-16 with the same script and query, and the draw continues from the new records with the same
+seed; this would be reported.
+
+### 3.3 Draw
+
+`scripts/sample_reviews.py --seed 20261218 --n 30 --reserves 30` draws 30 index reviews and 30
+ordered reserves by simple random sampling from the auto-eligible records sorted by PMID. The draw is
+run once, after registration, and its output committed unchanged.
+
+### 3.4 Sample size
+
+Thirty reviews is 2.5 times the largest published end-to-end Cochrane reproduction (12 reviews).
+Frame abstracts state a median of 17 included studies per review; index analyses are smaller. Assuming
+≥150 reference studies across index analyses and a true recall of 0.95, the 95% Wilson CI half-width is
+about ±0.035. For agreement of pooled estimates (one per review), 30 reviews give a 95% CI half-width
+of at most ±0.17 around a proportion of 0.5 and about ±0.12 around 0.8. The study is not powered to
+show a difference between arms on a binary per-review end point; the arm comparison on recall uses all
+studies and is analysed with a review-level cluster bootstrap.
+
+## 4. Procedures
+
+### 4.1 Review question pack (identical for both arms)
+
+Prepared by the reference assessor from the Cochrane protocol or the previous version only (never the
+index review), using a fixed template (`data/question_pack_template.yaml`): population, intervention,
+comparator, index outcome and its definition, effect measure, study design, eligibility criteria,
+time-point rule, and **the date of the last search of the index review** as the search cutoff.
+
+### 4.2 Run conditions
+
+- **Isolation**: each run in a fresh cloud container from a frozen image; the meta-pipe commit and the
+  model identifiers are recorded. General web search and web fetch are disabled; network access is
+  limited to the bibliographic APIs (PubMed E-utilities, Scopus API), Unpaywall, publisher full-text
+  links and ClinicalTrials.gov.
+- **Databases**: PubMed and Scopus (the pipeline minimum), plus CENTRAL exported by the operator by
+  hand with the same date limit. Records with an entry date after the search cutoff are removed before
+  screening. Records of the index review, its protocol and any later version are removed by DOI.
+- **Full texts**: open-access versions found by the pipeline plus those the operator's institution
+  can legally provide, identical for both arms (one shared full-text folder per review, built before
+  either arm extracts).
+- **Human decision points** (meta-pipe arm): the operator answers the five decision points (PICO and
+  minimal important difference; screening conflicts; pairwise versus network; certainty; interpretation)
+  using only the question pack and the retrieved records. Every intervention is logged with time and
+  content in `00_overview/session_log`. The bare-agent arm receives no human input after the instruction.
+- **Order**: the arm run first is randomised per review (seed 20261218).
+- **Blinding**: operators do not open the index review, its forest plots or its abstract until both runs
+  of that review are frozen (Git tag) and uploaded.
+
+### 4.3 Reference standard
+
+An independent reference assessor, who does not operate runs, extracts from each index review:
+the list of studies in the index analysis (study ID, first author, year, registration number), the
+pooled estimate and 95% CI, k, the GRADE rating of the index outcome, the review's search date and
+databases. A second assessor verifies 100% of entries; disagreements are resolved by discussion.
+
+### 4.4 Matching
+
+A pipeline-included study matches a reference study when the trial registration number matches, or,
+without one, when first author, year and intervention match. Multiple reports of one trial count as one
+study. Matching is done by the reference assessor blinded to arm (arm labels hidden).
+
+## 5. Outcomes
+
+### 5.1 Primary outcomes
+
+1. **Study-level recall** (meta-pipe arm): the proportion of reference studies in the index analyses
+   that the arm included in its analysis of the index outcome.
+2. **Agreement of the pooled estimate** (meta-pipe arm): the proportion of reviews in which the
+   pipeline's pooled estimate lies within ±10% of the published estimate (ratio of estimates between
+   0.909 and 1.10 for ratio measures; for MD/SMD, a difference no larger than 10% of the larger of
+   |published estimate| and the published CI half-width). A review without a pooled estimate counts as
+   disagreement.
+
+### 5.2 Secondary outcomes
+
+- Same conclusion: same direction and same statistical significance at α = 0.05.
+- Agreement within ±20%.
+- Ratio of estimates pooled across reviews (ratio measures only).
+- Retrieval recall (reference studies retrieved by the search, before screening).
+- Precision: proportion of pipeline-included studies that are reference studies.
+- GRADE agreement for the index outcome (exact category; within one category).
+- Classification of every missed study (protocol-defined: not indexed before cutoff; abstract only;
+  search strategy; screening; full-text unavailable; full-text exclusion; extraction; analysis).
+- Classification of every pooled-estimate disagreement by first point of divergence (study set,
+  extracted numbers, outcome or time-point choice, model, measure).
+- Gate events: number of stage failures and the assertion that fired; whether the failure was a true
+  error.
+- Wall-clock time, API cost (provider-reported tokens at list prices), operator time and number of
+  human interventions.
+
+### 5.3 Arm comparison (key secondary)
+
+Difference in study-level recall (meta-pipe minus bare agent) and in the proportion of reviews within
+±10%, both with 95% CIs; discordant pairs for ±10% agreement with an exact McNemar test.
+
+## 6. Statistical analysis
+
+All analyses by `scripts/score.py` (Python standard library only; bootstrap seed 20261218, 5000 resamples).
+
+6.1 Recall with Wilson 95% CIs and review-level cluster-bootstrap CIs (primary interval: cluster bootstrap).
+6.2 Agreement proportions with Wilson 95% CIs; margins as in 5.1.
+6.3 Log ratio of estimates per review with SE √(SE²_pipeline + SE²_published); pooled across reviews
+    with DerSimonian–Laird random effects. Because both estimates share studies, this SE is conservative.
+6.4 Arm comparison as in 5.3.
+6.5 Prespecified subgroup (descriptive only): reviews whose index analysis includes ≥1 study reported
+    only as a conference abstract versus none; effect measure (binary/time-to-event vs continuous).
+6.6 Sensitivity: recall restricted to reference studies with a PubMed or Scopus record before the cutoff.
+
+**Interpretation thresholds** (set by the authors before the draw): meta-pipe is considered to have
+reproduced Cochrane reviews adequately if the cluster-bootstrap lower bound of recall is ≥0.85 **and**
+≥24 of 30 reviews (80%) agree within ±10%. Results below either threshold are reported as such, and the
+manuscript's conclusions follow from these thresholds, not from post-hoc ones.
+
+## 7. Missing data and failures
+
+A run that stops (crash, unrecoverable error, gate block not resolvable without reading the index
+review) is retried once from the last committed stage; if it fails again it is scored as failed (no
+pooled estimate, recall from whatever was included). All failures are reported.
+
+## 8. Data sharing
+
+Frame, draw, question packs, all run directories (search exports with licensed abstracts removed),
+answer keys, scoring code and the frozen meta-pipe commit will be public on GitHub and archived on Zenodo.
+
+## 9. Roles
+
+- Operator(s): run both arms; blinded to reference results.
+- Reference assessor A and verifier B: question packs, eligibility, answer keys, matching; do not operate runs.
+- Statistician: runs `score.py` once all runs and keys are frozen.
+
+## 10. Amendments
+
+| Date | Section | Change | Reason |
+|---|---|---|---|
+| | | | |
+
+---
+
+## Appendix A. Bare-agent instruction (verbatim)
+
+> You are conducting a systematic review with meta-analysis. The review question, eligibility criteria,
+> index outcome, effect measure and search cutoff date are in `question_pack.yaml`. Search PubMed and
+> Scopus (the API keys are configured) and use the CENTRAL export in `central/`. Do not use records
+> entered after the cutoff date. Screen the records, obtain the full texts from `fulltext/`, extract the
+> data, and pool the index outcome with a random-effects model. Write `included_studies.csv` (one row
+> per study with registration number), `pooled.csv` (estimate, lower, upper, k, measure) and
+> `grade.txt` (the certainty of evidence for the index outcome). Work without asking questions.
