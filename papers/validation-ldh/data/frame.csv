@@ -1,0 +1,101 @@
+pmid,doi,title,pubmed_date,n_included_abstract,auto_eligible,auto_exclusion_reason
+42389948,10.1002/14651858.CD015934.pub2,Interventions for smoking cessation in inpatient psychiatry settings.,2026-7-2,10,1,
+42396839,10.1002/14651858.CD015511.pub3,Interventions to prevent or cease electronic cigarette use in children and adolescents.,2026-7-3,,0,n_included not stated in abstract
+42440279,10.1002/14651858.CD013562.pub2,Disease-modifying antirheumatic drugs (DMARDs) for rheumatoid arthritis after failure of biologic or targeted synthetic therapy: a systematic review and network meta-analysis.,2026-7-13,,0,title: not an intervention review of RCTs
+42440312,10.1002/14651858.CD016104,Perioperative immune checkpoint inhibitors with or without chemotherapy versus placebo with or without chemotherapy in elderly people with localised non-small cell lung cancer.,2026-7-13,11,1,
+42440326,10.1002/14651858.CD015988,Physical activity for the management of obesity in children up to the age of 9 years.,2026-7-13,4,1,
+42445947,10.1002/14651858.CD016085.pub2,Blood pressure management in reperfused ischemic stroke.,2026-7-14,9,1,
+42445958,10.1002/14651858.CD005354.pub3,Recombinant follicle-stimulating hormone (rFSH) versus other recombinant or urinary gonadotropins for ovarian stimulation in assisted reproductive technology cycles.,2026-7-14,59,1,
+42454655,10.1002/14651858.CD015156.pub2,Non-surgical treatment for lower limb apophyseal injuries.,2026-7-15,10,1,
+42464966,10.1002/14651858.CD010051.pub3,Topical cyclosporine A therapy for dry eye disease.,2026-7-17,58,1,
+42466545,10.1002/14651858.CD001452.pub5,Venepuncture versus heel lance for blood sampling in term neonates.,2026-7-17,8,1,
+42478533,10.1002/14651858.CD015186.pub2,Minimally invasive trabecular meshwork surgery for open-angle glaucoma.,2026-7-21,10,1,
+42483935,10.1002/14651858.CD000510.pub3,Prophylactic versus selective use of surfactant for preventing morbidity and mortality in preterm infants at risk of respiratory distress syndrome.,2026-7-22,,0,n_included not stated in abstract
+42486497,10.1002/14651858.CD007912.pub3,Exercise for osteoarthritis of the hip.,2026-7-23,,0,n_included not stated in abstract
+42489150,10.1002/14651858.CD004151.pub4,Interventions for replacing missing teeth: zygomatic implants for the rehabilitation of the severely atrophic edentulous maxilla.,2026-7-23,2,0,n_included < 3
+42489156,10.1002/14651858.CD015898.pub2,"Larger versus smaller red blood cell volume per transfusion in hospitalized adults, children and preterm neonates.",2026-7-23,12,1,
+42495907,10.1002/14651858.CD015190.pub2,Therapeutic donor hypothermia following brain death to improve the quality of transplanted organs.,2026-7-24,4,1,
+42517322,10.1002/14651858.CD014636.pub2,Albumin for people with liver cirrhosis and bacterial infections.,2026-7-28,11,1,
+42522792,10.1002/14651858.CD005343.pub8,Neoadjuvant chemotherapy before surgery versus surgery followed by chemotherapy for initial treatment in advanced epithelial ovarian cancer.,2026-7-29,,0,n_included not stated in abstract
+42522859,10.1002/14651858.CD016072.pub2,Vestibular stimulation for promoting development and preventing morbidity in preterm infants.,2026-7-29,3,1,
+42556821,10.1002/14651858.CD007682.pub3,Techniques for preparation prior to embryo transfer.,2026-8-6,11,1,
+42559751,10.1002/14651858.CD016263,"Timing, frequency, and glycaemic target values for self-monitoring in adults with type 1 diabetes mellitus.",2026-8-6,3,1,
+42573020,10.1002/14651858.CD011319.pub3,Drug-eluting balloon angioplasty versus uncoated balloon angioplasty for peripheral arterial disease of the lower limbs.,2026-8-10,,0,n_included not stated in abstract
+42573047,10.1002/14651858.CD000323.pub4,Swallowing therapy for dysphagia in acute and subacute stroke.,2026-8-10,181,1,
+42578463,10.1002/14651858.CD014542.pub2,Subcutaneous immunoglobulin for chronic inflammatory demyelinating polyradiculoneuropathy.,2026-8-11,,0,n_included not stated in abstract
+42578486,10.1002/14651858.CD015738.pub2,First-line systemic treatment for people with extensive-stage small cell lung cancer: a network meta-analysis.,2026-8-11,,0,title: not an intervention review of RCTs
+42583810,10.1002/14651858.CD007876.pub3,Culture media for human pre-implantation embryos in assisted reproductive technology cycles.,2026-8-12,26,1,
+42592869,10.1002/14651858.CD015987,Physical activity for the management of obesity in adolescents aged 10 to 19 years.,2026-8-13,30,1,
+42610488,10.1002/14651858.CD015622.pub2,Metabolic and bariatric surgery in adults with obesity and diabetes mellitus: a network meta-analysis.,2026-8-18,18,0,title: not an intervention review of RCTs
+42621780,10.1002/14651858.CD016113.pub2,Methylxanthines for the prevention or treatment of intermittent hypoxemia or respiratory insufficiency in late preterm infants.,2026-8-20,,0,n_included not stated in abstract
+42626936,10.1002/14651858.CD015930.pub2,Alpha 1 antitrypsin augmentation therapy for alpha 1 antitrypsin deficiency-associated lung disease.,2026-8-21,,0,n_included not stated in abstract
+42626977,10.1002/14651858.CD015065.pub2,Brain-computer interface training for motor recovery after stroke.,2026-8-21,43,1,
+42633898,10.1002/14651858.CD016299.pub2,Interventions for preventing dengue: a mapping review.,2026-8-23,550,1,
+42635089,10.1002/14651858.CD000071.pub5,Synthetic versus biological patches for carotid endarterectomy.,2026-8-24,15,1,
+42639841,10.1002/14651858.CD015995.pub2,Continuation versus discontinuation of intravenous oxytocin in the active phase of labour.,2026-8-25,9,1,
+42642048,10.1002/14651858.CD010216.pub11,Electronic cigarettes for smoking cessation.,2026-8-25,,0,n_included not stated in abstract
+42644552,10.1002/14651858.CD016077.pub2,Minimizing blood sampling in preterm infants.,2026-8-26,5,1,
+42644645,10.1002/14651858.CD012023.pub3,Hearing aids for mild to moderate hearing loss in adults.,2026-8-26,16,1,
+42658648,10.1002/14651858.CD009650.pub6,Interventions for the eradication of meticillin-resistant Staphylococcus aureus (MRSA) in people with cystic fibrosis.,2026-8-27,5,1,
+42663176,10.1002/14651858.CD014476.pub2,Physical exercise training to increase cardiorespiratory fitness in people with spinal cord injury.,2026-8-28,17,1,
+42677885,10.1002/14651858.CD004152.pub5,Interventions for replacing missing teeth: antibiotic prophylaxis for dental implant placement without bone augmentation procedures.,2026-9-1,15,1,
+42680183,10.1002/14651858.CD015492.pub2,Assistive technologies (lumbar supports and other devices) for treating chronic low back pain.,2026-9-1,8,1,
+42689503,10.1002/14651858.CD016073.pub2,Multisensory stimulation for promoting development and preventing morbidity in preterm infants.,2026-9-3,19,1,
+42689525,10.1002/14651858.CD004661.pub5,Magnesium sulphate for women at risk of preterm birth for neuroprotection of the fetus.,2026-9-3,6,1,
+42695385,10.1002/14651858.CD004143.pub7,Long-term hormone therapy for perimenopausal and postmenopausal women.,2026-9-4,24,1,
+42713842,10.1002/14651858.CD013291.pub2,Holmium laser enucleation of the prostate for the treatment of lower urinary tract symptoms in men with benign prostatic hyperplasia.,2026-9-9,52,1,
+42713852,10.1002/14651858.CD014610.pub2,Thymosin-ɑ1 for people with chronic hepatitis B.,2026-9-9,10,1,
+42720098,10.1002/14651858.CD014475.pub2,Iodine supplementation for preventing iodine deficiency disorders in children and adolescents.,2026-9-10,8,1,
+42741999,10.1002/14651858.CD014707.pub2,Pharmacological therapies for the prevention of fractures in men.,2026-9-15,,0,n_included not stated in abstract
+42742033,10.1002/14651858.CD016000,Cardiorespiratory training for people with stroke.,2026-9-15,53,1,
+42742038,10.1002/14651858.MR000013.pub7,Strategies to improve recruitment to randomised trials.,2026-9-15,,0,n_included not stated in abstract
+42746920,10.1002/14651858.CD005387.pub4,Physical activity programmes for promoting bone mineralisation and growth in preterm infants.,2026-9-16,15,1,
+42746921,10.1002/14651858.CD011529.pub2,Vitamin D supplementation for prevention of vitamin D deficiency in preterm and low birth weight infants.,2026-9-16,34,1,
+42746927,10.1002/14651858.CD009881.pub3,Progesterone receptor modulators for endometriosis.,2026-9-16,,0,n_included not stated in abstract
+42754260,10.1002/14651858.CD001800.pub5,Exercise-based cardiac rehabilitation for coronary heart disease.,2026-9-17,107,1,
+42764178,10.1002/14651858.CD012221.pub3,Multifactorial and multiple component interventions for preventing falls in older people living in the community.,2026-9-20,110,1,
+42764179,10.1002/14651858.CD016275,Mifepristone versus other interventions for the prevention of pregnancy in reproductive-age women using emergency contraception.,2026-9-20,87,1,
+42765454,10.1002/14651858.CD009946.pub3,Semi-recumbent position for the prevention of ventilator-associated pneumonia in adults requiring mechanical ventilation.,2026-9-21,38,1,
+42770372,10.1002/14651858.CD013289.pub2,Biliary anastomosis using T-tube versus no T-tube for liver transplantation in adults.,2026-9-22,6,1,
+42770376,10.1002/14651858.CD015472.pub2,Transanal tube for the prevention of anastomotic leakage in rectal cancer surgery.,2026-9-22,,0,n_included not stated in abstract
+42775611,10.1002/14651858.CD003953.pub4,Antifungal therapy for newborn infants with invasive fungal infection.,2026-9-23,6,1,
+42781843,10.1002/14651858.CD000525.pub4,Zuclopenthixol acetate for acute schizophrenia and similar major mental illnesses.,2026-9-24,11,1,
+42781846,10.1002/14651858.CD012082.pub3,Red blood cell transfusion to treat or prevent complications in sickle cell disease: an overview of Cochrane reviews.,2026-9-24,,0,title: not an intervention review of RCTs
+42813499,10.1002/14651858.CD015216.pub2,Interventions for treatment of herpes labialis (cold sores on the lips).,2026-9-30,87,1,
+42841340,10.1002/14651858.CD009176.pub3,Daily sedation interruption versus no daily sedation interruption for critically ill adults and children requiring invasive mechanical ventilation.,2026-10-7,23,1,
+42849912,10.1002/14651858.CD013423.pub3,Pharmaceutical industry information and promotional strategies aimed at prescribers.,2026-10-8,93,1,
+42861678,10.1002/14651858.CD016389,Home visits following hospital discharge for families with preterm and low-birthweight infants.,2026-10-12,35,1,
+42861686,10.1002/14651858.CD016096.pub2,Education and training interventions for healthcare workers to prevent sexual harassment.,2026-10-12,2,0,n_included < 3
+42863850,10.1002/14651858.CD016216.pub2,Medical cannabis for the treatment of insomnia.,2026-10-13,9,1,
+42905121,10.1002/14651858.CD014672.pub2,The role of allogeneic hematopoietic stem cell transplantation in adults with mature T-cell lymphomas.,2026-10-22,,0,n_included not stated in abstract
+42929381,10.1002/14651858.CD016139.pub2,Music-based interventions for people with kidney failure undergoing haemodialysis.,2026-10-26,27,1,
+42937251,10.1002/14651858.CD014781.pub2,Air versus supplemental oxygen for resuscitation of term or late preterm infants at birth.,2026-10-27,12,1,
+42937256,10.1002/14651858.CD014608.pub2,Associating liver partition and portal vein ligation for staged hepatectomy procedure versus conventional two-stage hepatectomy for colorectal liver metastasis.,2026-10-27,,0,n_included not stated in abstract
+42946017,10.1002/14651858.CD014644.pub2,"Ergonomic interventions for treating work-related complaints of the arm, neck or shoulder in adults.",2026-10-27,20,1,
+42954428,10.1002/14651858.CD016295,Maternity versus non-maternity healthcare settings for the diagnosis of gestational diabetes or diabetes in pregnancy.,2026-10-29,,0,n_included not stated in abstract
+42954433,10.1002/14651858.CD013416.pub2,Levodopa or dopamine agonists for enhancing motor function after stroke.,2026-10-29,12,1,
+42992515,10.1002/14651858.CD010277.pub4,Chest physiotherapy for pneumonia in children.,2026-11-6,,0,n_included not stated in abstract
+43012369,10.1002/14651858.CD007929.pub5,Poly (ADP-ribose) polymerase inhibitors (PARPi) for treating advanced epithelial ovarian cancer.,2026-11-11,24,1,
+43012372,10.1002/14651858.CD013446.pub2,Regimens of vitamin D supplementation for women during pregnancy.,2026-11-11,25,1,
+43037155,10.1002/14651858.CD014484.pub2,Low-dose oral misoprostol for induction of labour.,2026-11-16,44,1,
+43039027,10.1002/14651858.CD002771.pub5,Kangaroo mother care to reduce morbidity and mortality in low birthweight infants.,2026-11-16,49,1,
+43039028,10.1002/14651858.CD013227.pub2,"Daily iron supplementation for prevention or treatment of iron-deficiency anaemia in infants, children, and adolescents.",2026-11-16,,0,n_included not stated in abstract
+43042747,10.1002/14651858.CD008571.pub3,Interventions for women with endometrioma prior to assisted reproductive technology.,2026-11-17,,0,n_included not stated in abstract
+43042756,10.1002/14651858.CD015656.pub2,Prophylactic granulopoiesis-stimulating factors for people with solid tumors undergoing cancer treatment.,2026-11-17,26,1,
+43042775,10.1002/14651858.CD005305.pub5,Pulmonary rehabilitation following exacerbations of chronic obstructive pulmonary disease.,2026-11-17,40,1,
+43049177,10.1002/14651858.CD012378.pub3,Inositol for infertile women with polycystic ovary syndrome.,2026-11-18,21,1,
+43051256,10.1002/14651858.CD014683.pub2,Curcuma longa (turmeric) or its active ingredients for osteoarthritis.,2026-11-18,9,1,
+43055209,10.1002/14651858.CD012709.pub2,Interventions for managing immature permanent teeth with necrotic pulps.,2026-11-20,30,1,
+43061917,10.1002/14651858.CD014684.pub2,Neoadjuvant chemotherapy and surgery versus chemoradiotherapy for locally advanced cervical cancer.,2026-11-20,,0,n_included not stated in abstract
+43070415,10.1002/14651858.CD009072.pub4,Pathogen-reduced platelets for the prevention of bleeding.,2026-11-23,16,1,
+43081808,10.1002/14651858.CD016106.pub2,Advance care planning for children with life-limiting and life-threatening conditions.,2026-11-25,5,1,
+43081835,10.1002/14651858.CD016275.pub2,Mifepristone versus other interventions for the prevention of pregnancy in reproductive-age women using emergency contraception.,2026-11-25,87,1,
+43083450,10.1002/14651858.CD014671.pub2,The role of high-dose chemotherapy with autologous stem cell transplantation in adults with mature T-cell lymphomas.,2026-11-25,3,1,
+43096135,10.1002/14651858.CD007421.pub5,Hyaluronic acid and other adherence compounds in embryo transfer media for assisted reproductive technologies.,2026-11-26,13,1,
+43102091,10.1002/14651858.CD015167.pub3,Hyperimmune immunoglobulin for people with COVID-19.,2026-11-27,,0,n_included not stated in abstract
+43116751,10.1002/14651858.CD015675.pub2,Ureteroscopic thulium versus holmium laser fragmentation for renal and ureteral stones in adults.,2026-12-1,25,1,
+43130039,10.1002/14651858.CD016048.pub2,Community health worker-led interventions for hypertension.,2026-12-3,22,1,
+43132118,10.1002/14651858.CD014743.pub2,Vaginal energy-based devices for genitourinary syndrome of menopause.,2026-12-3,28,1,
+43137564,10.1002/14651858.CD016304.pub2,Medical interventions for fungal keratitis.,2026-12-4,28,1,
+43152433,10.1002/14651858.CD015719.pub2,Immunoglobulin replacement to prevent infections in people with haematological malignancies and haematopoietic stem cell transplantation.,2026-12-8,29,1,
+43152436,10.1002/14651858.CD015802.pub3,Indications and timings for caffeine cessation in preterm infants.,2026-12-8,5,1,

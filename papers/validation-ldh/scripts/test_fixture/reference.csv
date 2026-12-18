@@ -1,0 +1,4 @@
+review_id,pmid,outcome,measure,estimate,lo,hi,k_studies,grade
+R01,1,mortality,RR,0.80,0.70,0.92,3,moderate
+R02,2,response,OR,1.50,1.10,2.05,4,low
+R03,3,pain score,MD,-1.20,-2.00,-0.40,3,low
