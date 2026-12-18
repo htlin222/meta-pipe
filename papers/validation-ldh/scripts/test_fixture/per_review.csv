@@ -1,7 +1,10 @@
 review_id,arm,estimate,lo,hi,k,grade,runtime_min,cost_usd,human_interventions,n_included_total,gate_failures,divergence
 R01,metapipe,0.82,0.71,0.95,3,moderate,60,7.5,5,3,0,
-R01,baseline,0.75,0.60,0.94,2,high,20,2.0,0,2,0,
+R01,bare,0.75,0.60,0.94,2,high,20,2.0,0,2,0,
 R02,metapipe,1.48,1.08,2.03,4,low,70,8.1,5,4,0,
-R02,baseline,1.90,1.20,3.00,3,moderate,25,2.2,0,3,0,
+R02,bare,1.90,1.20,3.00,3,moderate,25,2.2,0,3,0,
 R03,metapipe,-1.15,-1.95,-0.35,3,low,55,6.0,5,3,0,
-R03,baseline,,,,,,15,1.5,0,2,0,
+R03,bare,,,,,,15,1.5,0,2,0,
+R01,unenforced,0.82,0.71,0.95,3,moderate,60,7.5,5,3,0,
+R02,unenforced,1.70,1.20,2.40,4,low,70,8.1,5,4,0,
+R03,unenforced,-1.15,-1.95,-0.35,3,low,55,6.0,5,2,0,

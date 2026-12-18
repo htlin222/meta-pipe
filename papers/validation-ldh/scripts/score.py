@@ -8,7 +8,8 @@ Inputs (schemas in ../data/SCHEMA.md):
   reference.csv   one row per index review: published pooled estimate of the index outcome
   per_study.csv   one row per (review, arm, reference study): found / included by the arm
   per_review.csv  one row per (review, arm): pooled estimate, GRADE, time, cost, human input
-Arms: "metapipe" (full pipeline with gates) and "baseline" (same model, no skills, no gates).
+  gate_metrics.csv, gate_episodes.csv   optional, from agent_events.py
+Arms: "metapipe" (gates enforced), "unenforced" (same pipeline, gates silent), "bare" (same model, no pipeline).
 
 Outputs: summary.json and tables.md in --out.
 """
@@ -243,13 +244,37 @@ def main() -> None:
         A["cost_usd"] = {"median": sorted(cs)[len(cs) // 2] if cs else None, "min": min(cs, default=None), "max": max(cs, default=None)}
         summary["arms"][arm] = A
 
-    if {"metapipe", "baseline"} <= set(arms):
-        pt, lo, hi = paired_diff_boot(recall_by["metapipe"], recall_by["baseline"], reviews)
-        b = sum(1 for r in reviews if agree["metapipe"][r] == 1 and agree["baseline"][r] == 0)
-        c = sum(1 for r in reviews if agree["metapipe"][r] == 0 and agree["baseline"][r] == 1)
-        summary["comparison"] = {"recall_difference": {"est": pt, "lo": lo, "hi": hi},
-                                 "within10_discordant": {"metapipe_only": b, "baseline_only": c,
-                                                         "mcnemar_exact_p": mcnemar_exact(b, c)}}
+    summary["comparison"] = {}
+    for other in [x for x in arms if x != "metapipe"]:
+        if "metapipe" not in arms:
+            break
+        pt, lo, hi = paired_diff_boot(recall_by["metapipe"], recall_by[other], reviews)
+        b = sum(1 for r in reviews if agree["metapipe"][r] == 1 and agree[other][r] == 0)
+        c = sum(1 for r in reviews if agree["metapipe"][r] == 0 and agree[other][r] == 1)
+        summary["comparison"][other] = {"recall_difference": {"est": pt, "lo": lo, "hi": hi},
+                                        "within10_discordant": {"metapipe_only": b, "other_only": c,
+                                                                "mcnemar_exact_p": mcnemar_exact(b, c)}}
+
+    # agent behaviour (protocol 5.3): gate_metrics.csv and gate_episodes.csv from agent_events.py
+    gm, ge = d / "gate_metrics.csv", d / "gate_episodes.csv"
+    if gm.exists():
+        for arm in arms:
+            rows = [r for r in read(gm) if r["arm"] == arm]
+            if not rows:
+                continue
+            G = {k: sum(int(r[k]) for r in rows) for k in ("gate_calls", "gate_failures", "gate_resolved", "gate_unresolved_end")}
+            G["reviews_with_failure"] = sum(1 for r in rows if int(r["gate_failures"]) > 0)
+            if ge.exists():
+                eps = [r for r in read(ge) if r["arm"] == arm]
+                lab = [r for r in eps if r["true_error"] in ("0", "1")]
+                G["episodes_labelled"] = {"x": len(lab), "n": len(eps)}
+                G["true_errors"] = sum(r["true_error"] == "1" for r in lab)
+                G["true_errors_resolved"] = sum(r["true_error"] == "1" and r["status"] == "resolved" for r in lab)
+                G["true_errors_unresolved"] = sum(r["true_error"] == "1" and r["status"] == "unresolved" for r in lab)
+                G["false_alarms"] = sum(r["true_error"] == "0" for r in lab)
+                ctp = sorted(int(r["calls_to_pass"]) for r in eps if r["calls_to_pass"])
+                G["calls_to_pass_median"] = ctp[len(ctp) // 2] if ctp else None
+            summary["arms"][arm]["gates"] = G
 
     draw = d / "draw.csv"
     if draw.exists():

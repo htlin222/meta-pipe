@@ -65,8 +65,8 @@ def conditions(s: dict) -> dict[str, bool]:
         c["recall_met"] = mp["recall"]["cluster_boot"][0] >= 0.85
         c["agreement_met"] = mp["within_10pct"]["x"] >= 0.8 * s["n_reviews"]
         c["primary_met"] = c["recall_met"] and c["agreement_met"]
-        cmp_ = s["comparison"]["recall_difference"]
-        c["gates_better_recall"] = cmp_["lo"] > 0
+        c["workflow_better_recall"] = s["comparison"]["bare"]["recall_difference"]["lo"] > 0
+        c["enforcement_better_recall"] = s["comparison"]["unenforced"]["recall_difference"]["lo"] > 0
     except (KeyError, TypeError):
         pass
     return c

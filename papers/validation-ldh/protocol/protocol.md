@@ -1,6 +1,6 @@
-# Protocol: Reproducing 30 Cochrane reviews with a gate-enforced AI agent pipeline
+# Protocol: An agentic workflow for systematic reviews — reproducing 30 Cochrane reviews with and without its harness
 
-**Version** 1.0 (2026-12-18), for registration on OSF Registries before the draw (section 3.3).
+**Version** 1.1 (2026-12-18; three arms, agent-behaviour outcomes; Embase not searched), for registration on OSF Registries before the draw (section 3.3).
 **Registration ID**: _to be added_
 **Reporting guideline**: TRIPOD-LLM (Gallifant et al., Nat Med 2025); PRISMA 2020 items for each reproduced review.
 
@@ -19,23 +19,33 @@ meta-pipe is an open-source pipeline in which an agent performs the review while
 complete. A pilot (JCMIT 2026, paper #54) reproduced three published meta-analyses with trial-level
 recall of 31/36 (0.86); all five misses were conference-abstract-only or paywalled trials.
 
-This study asks two questions:
+The object of study is the **agentic workflow**: an autonomous agent that performs each review
+stage, inside a harness of plain-file state, stage structure, executable gates, agent hooks and five
+human decision points. This study asks three questions:
 
-1. **Validity**: how closely does meta-pipe reproduce the included studies, pooled estimates and
-   certainty ratings of Cochrane reviews that were published after the model's training cutoff?
-2. **Mechanism**: do the gates themselves add accuracy, compared with the same model and the same
-   inputs without the pipeline's skills and gates (a "bare agent")?
+1. **Validity**: how closely does the agentic workflow reproduce the included studies, pooled
+   estimates and certainty ratings of Cochrane reviews published after the model's training cutoff?
+2. **Workflow**: how much of that performance comes from the workflow rather than the model, compared
+   with the same model given the same inputs and a single instruction ("bare agent")?
+3. **Enforcement**: how much comes from enforcing the gates, compared with the same workflow whose
+   gates run silently and never block ("unenforced")? How many errors do the gates catch, how many
+   does the agent then fix itself, and how many go through undetected when gates are not enforced?
 
 ## 2. Design
 
 A prospective, prespecified, paired reproduction study. Each sampled Cochrane review is reproduced
-twice, once by each arm, from the same inputs, by operators blinded to the review's results. The
+three times, once by each arm, from the same inputs, by operators blinded to the review's results. The
 reference standard is the published Cochrane review.
 
 | Arm | What runs | Inputs |
 |---|---|---|
-| **meta-pipe** (index) | Full pipeline, Stages 01–06 and 08 (protocol → search → dual screening → full text → extraction → analysis → GRADE), all gates in strict mode, commit hash frozen at registration | Review question pack (section 4.1) |
-| **Bare agent** (comparator) | Same LLM, same agent harness, same tools and network, same databases and full texts; no `ma-*` skills, no hooks, no gates; one fixed instruction (Appendix A) | Same review question pack |
+| **meta-pipe** (index) | Full agentic workflow, Stages 01–06 and 08 (protocol → search → dual screening → full text → extraction → analysis → GRADE); gates enforced in strict mode; human decision points; commit frozen at registration | Review question pack (section 4.1) |
+| **Unenforced** (ablation) | Identical workflow, skills, hooks and human decision points; every gate still runs and is logged, but exits 0 and prints nothing, so the agent receives no gate feedback and is never blocked. Files a gate writes are kept. | Same pack |
+| **Bare agent** (comparator) | Same LLM, agent harness, tools, network, databases and full texts; no meta-pipe files at all; one fixed instruction (Appendix A); no human input | Same pack |
+
+Run directories are built by `scripts/prepare_arm.py`, which also wraps every gate entry point
+(the gate scripts and the hook scripts) so that each call is logged to `gate_events.jsonl` with its
+arguments, exit code and output, in both pipeline arms.
 
 ## 3. Sample
 
@@ -86,12 +96,13 @@ Frame abstracts state a median of 17 included studies per review; index analyses
 ≥150 reference studies across index analyses and a true recall of 0.95, the 95% Wilson CI half-width is
 about ±0.035. For agreement of pooled estimates (one per review), 30 reviews give a 95% CI half-width
 of at most ±0.17 around a proportion of 0.5 and about ±0.12 around 0.8. The study is not powered to
-show a difference between arms on a binary per-review end point; the arm comparison on recall uses all
-studies and is analysed with a review-level cluster bootstrap.
+show a difference between arms on a binary per-review end point; arm comparisons on recall use all
+studies and a review-level cluster bootstrap. Three arms give 90 runs (estimated 1 hour and
+USD 6–10 each from the pilot).
 
 ## 4. Procedures
 
-### 4.1 Review question pack (identical for both arms)
+### 4.1 Review question pack (identical for all arms)
 
 Prepared by the reference assessor from the Cochrane protocol or the previous version only (never the
 index review), using a fixed template (`data/question_pack_template.yaml`): population, intervention,
@@ -105,17 +116,17 @@ time-point rule, and **the date of the last search of the index review** as the 
   limited to the bibliographic APIs (PubMed E-utilities, Scopus API), Unpaywall, publisher full-text
   links and ClinicalTrials.gov.
 - **Databases**: PubMed and Scopus (the pipeline minimum), plus CENTRAL exported by the operator by
-  hand with the same date limit. Records with an entry date after the search cutoff are removed before
+  hand with the same date limit. Embase is not searched. Records with an entry date after the search cutoff are removed before
   screening. Records of the index review, its protocol and any later version are removed by DOI.
 - **Full texts**: open-access versions found by the pipeline plus those the operator's institution
-  can legally provide, identical for both arms (one shared full-text folder per review, built before
-  either arm extracts).
-- **Human decision points** (meta-pipe arm): the operator answers the five decision points (PICO and
+  can legally provide, identical for all arms (one shared full-text folder per review, built before
+  any arm extracts).
+- **Human decision points** (meta-pipe and unenforced arms, identically): the operator answers the five decision points (PICO and
   minimal important difference; screening conflicts; pairwise versus network; certainty; interpretation)
   using only the question pack and the retrieved records. Every intervention is logged with time and
   content in `00_overview/session_log`. The bare-agent arm receives no human input after the instruction.
-- **Order**: the arm run first is randomised per review (seed 20261218).
-- **Blinding**: operators do not open the index review, its forest plots or its abstract until both runs
+- **Order**: the order of the three arms is randomised per review (seed 20261218).
+- **Blinding**: operators do not open the index review, its forest plots or its abstract until all three runs
   of that review are frozen (Git tag) and uploaded.
 
 ### 4.3 Reference standard
@@ -129,7 +140,9 @@ databases. A second assessor verifies 100% of entries; disagreements are resolve
 
 A pipeline-included study matches a reference study when the trial registration number matches, or,
 without one, when first author, year and intervention match. Multiple reports of one trial count as one
-study. Matching is done by the reference assessor blinded to arm (arm labels hidden).
+study. Matching is done by the reference assessor blinded to arm (arm labels hidden). The same assessor,
+also blinded to arm, labels every failing gate episode (section 5.3) as a true error or a false alarm
+by checking the project files the gate named.
 
 ## 5. Outcomes
 
@@ -155,15 +168,25 @@ study. Matching is done by the reference assessor blinded to arm (arm labels hid
   search strategy; screening; full-text unavailable; full-text exclusion; extraction; analysis).
 - Classification of every pooled-estimate disagreement by first point of divergence (study set,
   extracted numbers, outcome or time-point choice, model, measure).
-- Gate events: number of stage failures and the assertion that fired; whether the failure was a true
-  error.
 - Wall-clock time, API cost (provider-reported tokens at list prices), operator time and number of
   human interventions.
 
-### 5.3 Arm comparison (key secondary)
+### 5.3 Agent behaviour (key secondary; `scripts/agent_events.py`)
 
-Difference in study-level recall (meta-pipe minus bare agent) and in the proportion of reviews within
-±10%, both with 95% CIs; discordant pairs for ±10% agreement with an exact McNemar test.
+A gate episode is the sequence of calls to one gate with the same arguments in one run. For the two
+pipeline arms:
+
+- gate calls; failing episodes; episodes **resolved** by the agent (a later call passes) and calls
+  needed to pass; episodes **unresolved** at the end of the run;
+- true errors and false alarms among failing episodes (assessor label, section 4.4);
+- in the unenforced arm, **undetected errors**: true-error episodes still failing at the end of the run;
+- human interventions per run, and stages completed without any human input.
+
+### 5.4 Arm comparisons (key secondary)
+
+Meta-pipe versus bare agent (contribution of the workflow) and meta-pipe versus unenforced
+(contribution of enforcement): difference in study-level recall and in the proportion of reviews within
+±10%, with 95% CIs; discordant pairs for ±10% agreement with an exact McNemar test.
 
 ## 6. Statistical analysis
 
@@ -173,7 +196,7 @@ All analyses by `scripts/score.py` (Python standard library only; bootstrap seed
 6.2 Agreement proportions with Wilson 95% CIs; margins as in 5.1.
 6.3 Log ratio of estimates per review with SE √(SE²_pipeline + SE²_published); pooled across reviews
     with DerSimonian–Laird random effects. Because both estimates share studies, this SE is conservative.
-6.4 Arm comparison as in 5.3.
+6.4 Arm comparisons as in 5.4; agent-behaviour outcomes (5.3) descriptively, with Wilson CIs for proportions.
 6.5 Prespecified subgroup (descriptive only): reviews whose index analysis includes ≥1 study reported
     only as a conference abstract versus none; effect measure (binary/time-to-event vs continuous).
 6.6 Sensitivity: recall restricted to reference studies with a PubMed or Scopus record before the cutoff.
@@ -196,7 +219,7 @@ answer keys, scoring code and the frozen meta-pipe commit will be public on GitH
 
 ## 9. Roles
 
-- Operator(s): run both arms; blinded to reference results.
+- Operator(s): run all three arms; blinded to reference results.
 - Reference assessor A and verifier B: question packs, eligibility, answer keys, matching; do not operate runs.
 - Statistician: runs `score.py` once all runs and keys are frozen.
 
@@ -204,7 +227,7 @@ answer keys, scoring code and the frozen meta-pipe commit will be public on GitH
 
 | Date | Section | Change | Reason |
 |---|---|---|---|
-| | | | |
+| 2026-12-18 | 2, 5.3, 5.4 | Added the unenforced arm and agent-behaviour outcomes (before registration) | Isolate the contribution of the agentic workflow and of gate enforcement |
 
 ---
 

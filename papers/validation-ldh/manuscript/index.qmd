@@ -1,6 +1,6 @@
 ---
-title: "Executable quality gates for AI agents conducting systematic reviews: a prespecified, paired reproduction study of 30 Cochrane reviews"
-short-title: "Gate-enforced AI agents versus Cochrane reviews"
+title: "An agentic workflow for systematic reviews with meta-analysis: a prespecified reproduction study of 30 Cochrane reviews with and without its harness"
+short-title: "Agentic workflow versus Cochrane reviews"
 author:
   - name: Hsieh-Ting Lin
     affiliations: Department of Medical Oncology, Koo Foundation Sun Yat-Sen Cancer Center, Taipei, Taiwan
@@ -15,40 +15,39 @@ date: last-modified
 Target journal: The Lancet Digital Health (Article). Check current Information for Authors
 (word limit, summary length, reference limit) before submission.
 Numbers are tokens filled by scripts/fill_results.py from results/summary.json; never type a result by hand.
+Conditional passages (<<IF ...>>) are chosen by the prespecified thresholds, not by the authors.
 -->
 
 # Summary {.unnumbered}
 
-**Background** Large language model (LLM) agents can now run every step of a systematic review, but
-their output is rarely checked against independent reference reviews that the model cannot have seen,
-and it is unknown whether surrounding an agent with executable checks improves accuracy. We tested
-meta-pipe, an open-source pipeline in which an agent conducts the review while scripted gates decide
-when each stage is complete, against Cochrane reviews published after the model's training cutoff.
+**Background** Large language model (LLM) agents can carry out every step of a systematic review, but
+autonomy without verification produces silent errors. We built an agentic workflow in which the agent
+performs each stage while executable gates, not the model, decide when a stage is complete, and tested
+whether this workflow reproduces Cochrane reviews the model could not have seen.
 
-**Methods** In this prespecified, paired reproduction study, we randomly sampled 30 Cochrane
-intervention reviews published between July and December 2026. From each review's protocol and search
-date alone, blinded operators reproduced the review twice: with the full pipeline (gates in strict mode)
-and with the same model and inputs but no pipeline ("bare agent"). Primary outcomes were study-level
-recall of the reference review's index analysis and agreement of the pooled estimate within ±10%.
+**Methods** In this prespecified study, we randomly sampled 30 Cochrane intervention reviews published
+after the model's training cutoff (July–December 2026). From each review's protocol and search date,
+blinded operators reproduced every review three times with the same model and inputs: the full workflow
+with gates enforced (meta-pipe), the same workflow with gates silent (unenforced), and a single
+instruction without the workflow (bare agent). Primary outcomes were recall of the studies in the
+review's index analysis and agreement of the pooled estimate within ±10%.
 
-**Findings** Across {{n_reviews}} reviews and {{arms.metapipe.recall.n}} reference studies, meta-pipe
-included {{arms.metapipe.recall|frac}} studies (recall {{arms.metapipe.recall.p|pct1}}, 95% CI
-{{arms.metapipe.recall.cluster_boot|ci_pct1}}) versus {{arms.baseline.recall.p|pct1}} for the bare agent
-(difference {{comparison.recall_difference.est|pct1}}, {{comparison.recall_difference.lo|pct1}} to
-{{comparison.recall_difference.hi|pct1}}). Pooled estimates agreed within ±10% in
-{{arms.metapipe.within_10pct|frac}} reviews with meta-pipe and {{arms.baseline.within_10pct|frac}} with
-the bare agent; conclusions (direction and significance) matched in {{arms.metapipe.same_conclusion|frac}}
-and {{arms.baseline.same_conclusion|frac}}. Median run time was {{arms.metapipe.runtime_min.median|int}}
-minutes and median cost US${{arms.metapipe.cost_usd.median|f2}} per review.
+**Findings** meta-pipe included {{arms.metapipe.recall|frac}} reference studies (recall
+{{arms.metapipe.recall.p|pct1}}, 95% CI {{arms.metapipe.recall.cluster_boot|ci_pct1}}), the unenforced
+workflow {{arms.unenforced.recall.p|pct1}} and the bare agent {{arms.bare.recall.p|pct1}}. Pooled
+estimates agreed within ±10% in {{arms.metapipe.within_10pct|frac}}, {{arms.unenforced.within_10pct|frac}}
+and {{arms.bare.within_10pct|frac}} reviews. Gates stopped the agent in {{arms.metapipe.gates.gate_failures}}
+episodes, of which the agent resolved {{arms.metapipe.gates.gate_resolved}} itself; without enforcement,
+{{arms.unenforced.gates.true_errors_unresolved}} true errors went through undetected. Median run time was
+{{arms.metapipe.runtime_min.median|int}} minutes at US${{arms.metapipe.cost_usd.median|f2}} per review.
 
-**Interpretation** <<IF primary_met>>A gate-enforced agent reproduced the study sets and pooled
+**Interpretation** <<IF primary_met>>An agentic workflow reproduced the study sets and pooled
 estimates of most recent Cochrane reviews it could not have memorised, meeting both prespecified
-thresholds.<<ELSE>>A gate-enforced agent did not meet both prespecified thresholds for reproducing
-recent Cochrane reviews; its errors are concentrated in identifiable steps that require human checking.<<END>>
-<<IF gates_better_recall>>The same model without the gates was less accurate, which indicates that the
-checks, not the model alone, account for the difference.<<ELSE>>The gates did not measurably improve
-recall over the same model used without them.<<END>> Agent-produced reviews should be verified at the
-steps where errors occurred before they inform practice.
+thresholds.<<ELSE>>An agentic workflow did not meet both prespecified thresholds for reproducing recent
+Cochrane reviews.<<END>> <<IF enforcement_better_recall>>Its accuracy depended on enforcing the gates,
+not only on the model or the workflow's instructions.<<ELSE>>Enforcing the gates did not measurably
+change recall, but it prevented errors from passing silently.<<END>> Autonomous agents in evidence
+synthesis should be governed by executable checks.
 
 **Funding** [None / to be added.]
 
@@ -58,146 +57,169 @@ steps where errors occurred before they inform practice.
 <!-- Repeat and date this search immediately before submission. -->
 We searched PubMed, medRxiv and arXiv on 18 December 2026 for evaluations of LLM-based systems that
 automate systematic reviews, using terms for large language models, agents, systematic reviews,
-meta-analysis, automation and Cochrane. Most studies assessed single steps, such as title and abstract
-screening or data extraction, against human reviewers.[@khraisha2024; @gartlehner2024] TrialMind was
-evaluated on 100 published reviews for search, screening and extraction, but not for pooled estimates or
-certainty of evidence.[@wang2025trialmind] One preprint reproduced the primary analyses of 12 Cochrane
-reviews end to end and reported changes in statistical significance in three.[@cao2025ottosr] We found no
-study that sampled reference reviews published after the model's training cutoff, that compared an
-agent with and without structured checks, or that prespecified agreement thresholds.
+meta-analysis, automation and Cochrane. Most studies assessed single steps, such as screening or data
+extraction, against human reviewers.[@khraisha2024; @gartlehner2024] TrialMind was evaluated on 100
+published reviews for search, screening and extraction, but not for pooled estimates or certainty of
+evidence.[@wang2025trialmind] Several multi-agent systems have been described, and one preprint
+reproduced the primary analyses of 12 Cochrane reviews end to end.[@cao2025ottosr] No study sampled
+reference reviews published after the model's training cutoff, and none separated the contribution of
+the agent's workflow, or of verifying the agent's work, from that of the model.
 
 **Added value of this study**
-We reproduced 30 randomly sampled Cochrane reviews that the model could not have seen, under blinded,
-prespecified conditions, and scored every included study and pooled estimate against the published
-review. The paired design isolates the contribution of executable quality gates from that of the
-underlying model. Every missed study and every disagreement was traced to the step where it arose.
+We reproduced 30 randomly sampled Cochrane reviews that the model could not have seen, three times
+each with the same model: inside a gate-enforced agentic workflow, inside the same workflow with
+enforcement switched off, and with a single instruction. This design separates three things: what the
+model does alone, what the workflow adds, and what enforcing the gates adds. Logging every gate call
+showed which errors the gates caught, which the agent fixed itself, and which passed undetected when
+the gates were silent.
 
 **Implications of all the available evidence**
-Agent-conducted reviews can be checked against explicit, machine-verifiable rules at each stage. The
-step-level error profile identifies where human verification remains necessary, and the open protocol,
-code and data allow any group to repeat the evaluation for new models.
+Autonomy is not the limiting factor in agent-conducted reviews; verification is. A workflow that
+states, in executable form, what must be true of the data at each stage lets the agent correct its own
+errors and tells humans where to look. Such checks, rather than more capable models alone, should be a
+requirement for agent-produced evidence syntheses.
 
 # Introduction
 
 Systematic reviews with meta-analysis inform guidelines and regulatory decisions, but a median review
 takes more than a year from registration to publication,[@borah2017] and many are out of date within a
-few years.[@shojania2007] Living reviews and rapid updating have been proposed to close this gap,[@elliott2014]
-and automation of individual review tasks has been studied for over a decade.[@tsafnat2014; @marshall2019]
+few years.[@shojania2007] Living reviews have been proposed to close this gap,[@elliott2014] and the
+automation of individual review tasks has been studied for over a decade.[@tsafnat2014; @marshall2019]
 
-Large language models (LLMs) changed the scope of what can be automated. Single-step evaluations show
-that LLMs can screen records and extract data with accuracy approaching that of human
-reviewers.[@khraisha2024; @gartlehner2024; @wang2025trialmind] Agentic systems now chain these steps into a
-complete review.[@cao2025ottosr; @lin2026metapipe] Chaining introduces failure modes that single-step
-evaluations do not capture: records silently dropped between stages, counts that do not reconcile,
-numbers that are generated rather than computed, and conclusions stronger than the evidence. These are
-the same failures that make many human-produced meta-analyses unreliable.[@ioannidis2016]
+Large language models (LLMs) can screen records and extract data with accuracy approaching that of
+human reviewers.[@khraisha2024; @gartlehner2024; @wang2025trialmind] LLM agents go further: they plan,
+call tools, write and run code, and chain every step of a review without a human in between.[@cao2025ottosr;
+@lin2026metapipe] Autonomy introduces failures that single-step evaluations do not capture. Records are
+dropped between stages, counts stop reconciling, numbers are generated rather than computed, and
+conclusions become stronger than the evidence. Because the agent reports its own progress, these errors
+are silent. They are also the failures that make many human-produced meta-analyses unreliable.[@ioannidis2016]
 
-Two weaknesses limit the existing end-to-end evaluations. First, reference reviews published before the
-model's training cutoff may be partly memorised, so agreement can overstate performance. Second, no
-evaluation has separated the contribution of the model from that of the system around it, so it is
-unclear whether structured safeguards are needed or whether a capable model suffices.
+The question for agent-conducted reviews is therefore not whether an agent can complete a review, but
+how its work is verified. Two features of existing evaluations leave this unanswered. Reference reviews
+published before the model's training cutoff may be partly memorised, so agreement can overstate
+performance. And no evaluation has separated the model from the system around it, so it is unknown
+whether an agentic workflow, or its verification layer, adds anything a capable model lacks.
 
-meta-pipe is an open-source pipeline in which an agent performs each review stage while executable
-checks, rather than the model's own judgement, decide whether the stage is complete.[@lin2026metapipe]
-In a pilot of three published meta-analyses it recovered 31 of 36 reference trials; all five misses were
-trials reported only as conference abstracts or without accessible full text.[@lin2026jcmit] Here we
-report a prespecified study that reproduced 30 Cochrane reviews published after the model's training
-cutoff, and compared the full pipeline with the same model used without it.
+meta-pipe is an open-source agentic workflow for systematic reviews.[@lin2026metapipe] The agent
+performs each stage; state lives in plain files; and at every stage executable gates assert what must
+be true of the data (for example, that every record has exactly one screening decision, or that no
+extracted event count exceeds the number randomised). A failing gate stops the agent, names the rule
+and the fix, and the agent may continue only when the check passes. Humans decide five things the
+workflow cannot: the question, screening conflicts, the analysis type, certainty, and interpretation.
+In a pilot of three published meta-analyses the workflow recovered 31 of 36 reference trials.[@lin2026jcmit]
+
+Here we report a prespecified study that reproduced 30 Cochrane reviews published after the model's
+training cutoff, and compared the workflow with the same workflow without enforced gates and with the
+same model without the workflow.
 
 # Methods
 
 ## Study design
 
-This was a prospective, paired reproduction study with a protocol registered on OSF Registries before
-the sample was drawn ([registration ID]). Each sampled Cochrane review was reproduced twice from the
-same inputs: by the full pipeline (meta-pipe arm) and by the same model without the pipeline (bare-agent
-arm). The published Cochrane review was the reference standard. We report the study according to
-TRIPOD-LLM.[@gallifant2025] No patients were involved and ethics approval was not required.
+This was a prospective, paired, three-arm reproduction study with a protocol registered on OSF
+Registries before the sample was drawn ([registration ID]). Each sampled Cochrane review was reproduced
+three times from the same inputs with the same model, and the published review was the reference
+standard. We report the study according to TRIPOD-LLM.[@gallifant2025] No patients were involved and
+ethics approval was not required.
+
+## The agentic workflow
+
+meta-pipe (version frozen at commit [hash]) organises a review into stages, each with a module of
+instructions ("skills") that the agent reads and a set of executable checks. This study used Stages
+01–06 and 08: protocol, search, dual independent screening by two LLM instances with conflict
+adjudication, full-text eligibility, arm-level data extraction with a source locator for every number,
+risk of bias (RoB 2),[@sterne2019] meta-analysis and GRADE assessment of the index
+outcome.[@guyatt2008] Pooled estimates are computed in R with REML and the Hartung–Knapp–Sidik–Jonkman
+adjustment,[@inthout2014; @balduzzi2019; @viechtbauer2010] never by the model.
+
+The verification layer has three parts (panel 1). Stage gates check that each stage produced its
+required files and that its data satisfy stage assertions. A methods gate checks the analysis and its
+reporting against rules fixed in the protocol, such as the time-point rule and the wording allowed at
+each certainty level. Agent hooks run the methods gate and a progress check after every agent turn and
+block an agent that has moved past a failing stage. Every failure prints the rule that failed and how
+to fix it. The workflow is agent-neutral: instructions are plain files and gates are shell and Python
+scripts that any agent, or a person, can run.
+
+<!-- Panel 1: the harness — file state, stage gates with example assertions, methods gate, hooks,
+five human decision points. Adapt from the JCMIT poster sections 3, 4 and 8. -->
 
 ## Sampling frame and selection
 
 The frame comprised reviews in the *Cochrane Database of Systematic Reviews* with a PubMed publication
-date from 1 July to 15 December 2026, a window that begins after the stated training-data cutoff of the
-model used (June 2026). A scripted PubMed query retrieved 100 records; automatic filters removed
-diagnostic, prognostic, overview, qualitative, economic, network and individual-participant-data reviews
-and those stating fewer than three included studies, leaving 73 (frame file hash in the protocol).
-
-After registration, 30 index reviews and 30 ordered reserves were drawn by simple random sampling
-(seed 20261218). A reference assessor confirmed eligibility: an intervention review of randomised trials
-whose index analysis (Analysis 1.1, or the first pooled analysis of a primary outcome) pooled at least
-three studies as a risk ratio, odds ratio, hazard ratio, risk difference, mean difference or
-standardised mean difference with a 95% CI; a published protocol or previous version from which the
-question could be specified without the index review; and a reported search date. Ineligible reviews
-were replaced by the next reserve.
+date from 1 July to 15 December 2026, after the stated training-data cutoff of the model (June 2026). A
+scripted PubMed query retrieved 100 records; automatic filters removed diagnostic, prognostic, overview,
+qualitative, economic, network and individual-participant-data reviews and those stating fewer than three
+included studies, leaving 73. After registration, 30 index reviews and 30 ordered reserves were drawn by
+simple random sampling (seed 20261218). A reference assessor confirmed eligibility: an intervention review
+of randomised trials whose index analysis (Analysis 1.1, or the first pooled analysis of a primary
+outcome) pooled at least three studies with a ratio or difference measure and 95% CI; a protocol or
+previous version from which the question could be specified; and a reported search date. Ineligible
+reviews were replaced by the next reserve.
 
 ## Inputs and run conditions
 
 For each review the reference assessor prepared a question pack from the Cochrane protocol or previous
 version only: population, intervention, comparator, index outcome, effect measure, eligibility criteria,
-time-point rule and, as the search cutoff, the last search date of the index review. Both arms received
-the same pack.
+time-point rule and, as the search cutoff, the index review's last search date. All arms received the
+same pack, searched PubMed and Scopus through their APIs, used the same CENTRAL export (prepared by hand
+with the same date limit), and drew on the same folder of full texts (open access and institutional
+access). Records entered after the cutoff and records of the index review were removed before screening.
+Each run took place in a fresh container from a frozen image with general web search and web fetch
+disabled. Arm order was randomised for each review, and operators did not open the index review until
+all three runs were frozen.
 
-Runs took place in fresh cloud containers from a frozen image, with the meta-pipe version fixed at
-commit [hash] and the model identifiers recorded. General web search and web fetch were disabled;
-network access was limited to bibliographic and full-text services. Both arms searched PubMed and
-Scopus through their APIs and used the same CENTRAL export, prepared by hand with the same date limit.
-Records entered after the cutoff, and records of the index review and its protocol, were removed before
-screening. Full texts were collected once per review into a folder shared by both arms, from open-access
-sources and the operator's institutional access. The arm run first was randomised for each review.
-Operators did not open the index review until both runs were frozen.
+## The three arms
 
-## The two arms
+**meta-pipe** ran the workflow with gates enforced. An operator answered the five human decision points
+from the question pack and retrieved records only; every intervention was logged.
 
-**meta-pipe.** The pipeline ran Stages 01–06 and 08: protocol, search, dual independent screening by two
-LLM instances with conflict adjudication, full-text eligibility, arm-level data extraction with a source
-locator for every number, risk of bias (RoB 2),[@sterne2019] random-effects meta-analysis and GRADE
-assessment of the index outcome.[@guyatt2008] Pooled estimates were computed in R with REML and the
-Hartung–Knapp–Sidik–Jonkman adjustment,[@inthout2014; @balduzzi2019; @viechtbauer2010] never by the
-model. Gates ran in strict mode: stage assertions (for example, every record has exactly one screening
-decision; every advanced record has a full-text decision with a reason; extracted events do not exceed
-the number randomised and every estimate lies inside its CI), a methods gate that checks the analysis
-against the protocol's rules, and claim and reporting linters. A failed gate stopped the stage and
-printed the rule and the fix; the agent could proceed only when the check passed. The human operator
-answered the pipeline's five decision points (question and minimal important difference, screening
-conflicts, pairwise versus network analysis, certainty, interpretation) from the question pack and
-retrieved records only; every intervention was logged.
+**Unenforced** ran the identical workflow, with the same instructions, hooks and human decision points,
+but every gate was replaced by a wrapper that ran the original gate, logged its result, printed nothing
+and returned success. The agent therefore never saw a gate failure and was never blocked. Comparing this
+arm with meta-pipe isolates the effect of enforcing the checks.
 
-**Bare agent.** The same model in the same agent harness, with the same tools, network, databases and
-full texts, received one fixed instruction (protocol appendix A) to conduct the review and write the
-included studies, pooled estimate and certainty rating, with no pipeline skills, hooks or gates and no
-human input.
+**Bare agent** received the same model, tools, network, databases, full texts and question pack, but no
+workflow files: one fixed instruction to conduct the review and report the included studies, pooled
+estimate and certainty, with no human input. Comparing this arm with meta-pipe isolates the effect of the
+workflow as a whole.
+
+In both workflow arms, every gate call was logged with its arguments, exit code and output.
 
 ## Reference standard and matching
 
 An assessor who did not operate runs extracted from each index review the studies in the index analysis,
-the pooled estimate with its 95% CI and the GRADE rating; a second assessor verified every entry. Studies
-were matched on trial registration number or, failing that, first author, year and intervention, with
-arm labels hidden. Multiple reports of one trial counted as one study.
+the pooled estimate with its 95% CI and the GRADE rating; a second assessor verified every entry.
+Studies were matched on trial registration number or first author, year and intervention, with arm
+labels hidden. The same assessor, blinded to arm, labelled each failing gate episode as a true error or
+a false alarm by inspecting the files the gate named.
 
 ## Outcomes
 
-The primary outcomes, for the meta-pipe arm, were study-level recall (the proportion of reference
-studies in the index analysis that the arm included in its index analysis) and agreement of the pooled
-estimate within ±10% (a ratio of estimates between 0·909 and 1·10 for ratio measures; for mean
-differences, a difference no larger than 10% of the larger of the absolute published estimate and the
-published CI half-width). A review without a pooled estimate counted as disagreement.
+The primary outcomes, for meta-pipe, were study-level recall (the proportion of reference studies in the
+index analysis that the arm included in its index analysis) and agreement of the pooled estimate within
+±10% (a ratio of estimates between 0·909 and 1·10; for mean differences, a difference no larger than 10%
+of the larger of the absolute published estimate and the published CI half-width). A review without a
+pooled estimate counted as disagreement.
 
-Secondary outcomes were agreement in direction and statistical significance ("same conclusion");
-agreement within ±20%; the ratio of estimates pooled across reviews; retrieval recall before screening;
-precision; agreement of GRADE ratings; the reason for every missed study and the first point of
-divergence for every disagreement; gate failures; run time, cost and human interventions. The key
-secondary outcome was the difference between arms in recall and in ±10% agreement.
+Key secondary outcomes were the differences between meta-pipe and each comparison arm in recall and in
+±10% agreement, and agent behaviour: gate episodes (consecutive calls to one gate with the same
+arguments) that failed, that the agent resolved itself (a later call passed) and that remained failing
+at the end of the run; true errors and false alarms among them; and, in the unenforced arm, true errors
+that passed undetected. Other secondary outcomes were agreement in direction and significance, agreement
+within ±20%, the ratio of estimates pooled across reviews, retrieval recall, precision, GRADE agreement,
+the reason for every missed study, the first point of divergence for every disagreement, run time, cost
+and human interventions.
 
 ## Statistical analysis
 
 Recall was reported with Wilson 95% CIs[@wilson1927] and, as the primary interval, a review-level cluster
 bootstrap (5000 resamples). Per-review log ratios of estimates were pooled with DerSimonian–Laird random
-effects;[@dersimonian1986] because both estimates draw on the same trials, their CIs are conservative.
-Arms were compared by the paired cluster-bootstrap difference in recall and by an exact McNemar test on
+effects;[@dersimonian1986] because both estimates draw on the same trials, these CIs are conservative.
+Arms were compared by paired cluster-bootstrap differences in recall and exact McNemar tests on
 discordant ±10% agreement. Before the draw we set two interpretation thresholds: a lower 95% bound of
 recall of at least 0·85, and agreement within ±10% in at least 24 of 30 reviews. A prespecified
 sensitivity analysis restricted recall to reference studies with a PubMed or Scopus record before the
-cutoff. All analyses were run by one script (`score.py`) on frozen data; every number in this report is
+cutoff. All analyses were run by one script on frozen data, and every number in this report is
 generated from its output.
 
 ## Role of the funding source
@@ -206,35 +228,45 @@ generated from its output.
 
 # Results
 
-Of the {{flow.checked}} reviews checked for eligibility, {{flow.eligible}} were eligible and {{flow.ineligible}}
-were replaced (figure 1); {{n_reviews}} reviews were reproduced by both arms. Their index analyses
-contained {{arms.metapipe.recall.n}} reference studies (table 1).
+Of the {{flow.checked}} drawn reviews checked for eligibility, {{flow.eligible}} were eligible and
+{{flow.ineligible}} were replaced (figure 1). Their index analyses contained {{arms.metapipe.recall.n}}
+reference studies (table 1).
 
-**Recall.** meta-pipe included {{arms.metapipe.recall|frac}} reference studies (recall
+**Reproduction.** meta-pipe included {{arms.metapipe.recall|frac}} reference studies (recall
 {{arms.metapipe.recall.p|pct1}}, 95% CI {{arms.metapipe.recall.cluster_boot|ci_pct1}}); its searches
-retrieved {{arms.metapipe.retrieval|frac}} ({{arms.metapipe.retrieval.p|pct1}}). The bare agent included
-{{arms.baseline.recall|frac}} ({{arms.baseline.recall.p|pct1}}, {{arms.baseline.recall.cluster_boot|ci_pct1}}),
-a difference of {{comparison.recall_difference.est|pct1}} ({{comparison.recall_difference.lo|pct1}} to
-{{comparison.recall_difference.hi|pct1}}) in favour of <<IF gates_better_recall>>meta-pipe<<ELSE>>neither
-arm conclusively<<END>> (figure 2). Restricted to studies with a PubMed or Scopus record before the
-cutoff, meta-pipe recall was {{arms.metapipe.recall_indexed.p|pct1}}
-({{arms.metapipe.recall_indexed|frac}}). Precision was {{arms.metapipe.precision.p|pct1}} for meta-pipe and
-{{arms.baseline.precision.p|pct1}} for the bare agent.
+retrieved {{arms.metapipe.retrieval|frac}}. Restricted to studies with a PubMed or Scopus record before the
+cutoff, recall was {{arms.metapipe.recall_indexed.p|pct1}} ({{arms.metapipe.recall_indexed|frac}}).
+Precision was {{arms.metapipe.precision.p|pct1}}. meta-pipe produced a pooled estimate in
+{{arms.metapipe.completed|frac}} reviews; estimates agreed with the Cochrane review within ±10% in
+{{arms.metapipe.within_10pct|frac}} ({{arms.metapipe.within_10pct.wilson|ci_pct1}}) and within ±20% in
+{{arms.metapipe.within_20pct|frac}}. The pooled ratio of estimates was
+{{arms.metapipe.pooled_ratio_of_estimates.est|f2}} ({{arms.metapipe.pooled_ratio_of_estimates.lo|f2}}–{{arms.metapipe.pooled_ratio_of_estimates.hi|f2}};
+I² {{arms.metapipe.pooled_ratio_of_estimates.I2|int}}%). The conclusion (direction and significance)
+matched in {{arms.metapipe.same_conclusion|frac}} reviews and the GRADE rating in
+{{arms.metapipe.grade_agreement|frac}} (figure 3).
 
-**Pooled estimates.** meta-pipe produced a pooled estimate in {{arms.metapipe.completed|frac}} reviews and
-the bare agent in {{arms.baseline.completed|frac}}. Estimates agreed within ±10% in
-{{arms.metapipe.within_10pct|frac}} reviews ({{arms.metapipe.within_10pct.wilson|ci_pct1}}) with meta-pipe
-and {{arms.baseline.within_10pct|frac}} with the bare agent (discordant pairs
-{{comparison.within10_discordant.metapipe_only}} *vs* {{comparison.within10_discordant.baseline_only}};
-exact McNemar p={{comparison.within10_discordant.mcnemar_exact_p|f3}}); within ±20% in
-{{arms.metapipe.within_20pct|frac}} and {{arms.baseline.within_20pct|frac}}. The pooled ratio of estimates
-for ratio measures was {{arms.metapipe.pooled_ratio_of_estimates.est|f2}}
-({{arms.metapipe.pooled_ratio_of_estimates.lo|f2}}–{{arms.metapipe.pooled_ratio_of_estimates.hi|f2}};
-I² {{arms.metapipe.pooled_ratio_of_estimates.I2|int}}%) for meta-pipe and
-{{arms.baseline.pooled_ratio_of_estimates.est|f2}} for the bare agent (figure 3). The conclusion matched
-the Cochrane review in {{arms.metapipe.same_conclusion|frac}} and {{arms.baseline.same_conclusion|frac}}
-reviews, and the GRADE rating in {{arms.metapipe.grade_agreement|frac}} and
-{{arms.baseline.grade_agreement|frac}}.
+**Workflow and enforcement.** Recall was {{arms.unenforced.recall.p|pct1}} in the unenforced arm and
+{{arms.bare.recall.p|pct1}} for the bare agent (figure 2). Compared with meta-pipe, recall was lower by
+{{comparison.unenforced.recall_difference.est|pct1}} (95% CI {{comparison.unenforced.recall_difference.lo|pct1}}
+to {{comparison.unenforced.recall_difference.hi|pct1}}) without enforcement and by
+{{comparison.bare.recall_difference.est|pct1}} ({{comparison.bare.recall_difference.lo|pct1}} to
+{{comparison.bare.recall_difference.hi|pct1}}) without the workflow. Agreement within ±10% was
+{{arms.unenforced.within_10pct|frac}} and {{arms.bare.within_10pct|frac}} (McNemar p
+{{comparison.unenforced.within10_discordant.mcnemar_exact_p|f3}} and
+{{comparison.bare.within10_discordant.mcnemar_exact_p|f3}} *vs* meta-pipe), and the conclusion matched in
+{{arms.unenforced.same_conclusion|frac}} and {{arms.bare.same_conclusion|frac}} reviews. The bare agent
+produced a pooled estimate in {{arms.bare.completed|frac}} reviews.
+
+**Agent behaviour.** In the meta-pipe arm the agent called gates {{arms.metapipe.gates.gate_calls}} times.
+{{arms.metapipe.gates.gate_failures}} episodes failed in {{arms.metapipe.gates.reviews_with_failure}}
+reviews; {{arms.metapipe.gates.true_errors}} were true errors and {{arms.metapipe.gates.false_alarms}} false
+alarms. The agent resolved {{arms.metapipe.gates.gate_resolved}} failing episodes without human help,
+needing a median of {{arms.metapipe.gates.calls_to_pass_median}} calls to pass, and
+{{arms.metapipe.gates.gate_unresolved_end}} remained failing at the end of a run (table 2). In the
+unenforced arm the same gates failed in {{arms.unenforced.gates.gate_failures}} episodes that the agent never
+saw; {{arms.unenforced.gates.true_errors_unresolved}} were true errors still present when the run ended.
+[Describe the most frequent assertions that fired, from `gate_episodes.csv`.] The operator intervened a
+median of {{arms.metapipe.human_interventions.median|int}} times per review.
 
 **Where errors arose.** Of the studies meta-pipe missed, {{arms.metapipe.miss_reasons.abstract_only}} were
 reported only as conference abstracts, {{arms.metapipe.miss_reasons.not_indexed_before_cutoff}} had no
@@ -242,133 +274,134 @@ record in the searched databases before the cutoff, {{arms.metapipe.miss_reasons
 lacked an accessible full text, {{arms.metapipe.miss_reasons.search_strategy}} were missed by the search
 strategy, {{arms.metapipe.miss_reasons.screening}} at screening,
 {{arms.metapipe.miss_reasons.fulltext_exclusion}} at full-text eligibility and
-{{arms.metapipe.miss_reasons.extraction}} at extraction (table 2). [Describe the first point of divergence
-for each review outside ±10%, from `per_review.csv` column `divergence`.]
+{{arms.metapipe.miss_reasons.extraction}} at extraction (table 3). [Describe the first point of divergence
+for each review outside ±10%.]
 
-**Gates, time and cost.** Gates stopped a stage {{arms.metapipe.gate_failures.total}} times in
-{{arms.metapipe.gate_failures.reviews_with_any}} reviews; [n] of these stops corresponded to a true error
-that was then corrected (table 3). Median run time was {{arms.metapipe.runtime_min.median|int}} minutes
-(range {{arms.metapipe.runtime_min.min|int}}–{{arms.metapipe.runtime_min.max|int}}) for meta-pipe and
-{{arms.baseline.runtime_min.median|int}} minutes for the bare agent; median API cost was
-US${{arms.metapipe.cost_usd.median|f2}} and US${{arms.baseline.cost_usd.median|f2}}. The operator
-intervened a median of {{arms.metapipe.human_interventions.median|int}} times per review.
+**Time and cost.** Median run time was {{arms.metapipe.runtime_min.median|int}} minutes (range
+{{arms.metapipe.runtime_min.min|int}}–{{arms.metapipe.runtime_min.max|int}}) for meta-pipe,
+{{arms.unenforced.runtime_min.median|int}} for the unenforced workflow and {{arms.bare.runtime_min.median|int}}
+for the bare agent; median API cost was US${{arms.metapipe.cost_usd.median|f2}},
+US${{arms.unenforced.cost_usd.median|f2}} and US${{arms.bare.cost_usd.median|f2}}.
 
 # Discussion
 
 <<IF primary_met>>
-In 30 Cochrane reviews published after the model's training cutoff, a gate-enforced agent pipeline
-included {{arms.metapipe.recall.p|pct1}} of the reference studies and reproduced the pooled estimate within
-±10% in {{arms.metapipe.within_10pct|frac}} reviews, meeting both thresholds set before the sample was
+In 30 Cochrane reviews published after the model's training cutoff, an agentic workflow included
+{{arms.metapipe.recall.p|pct1}} of the reference studies and reproduced the pooled estimate within ±10% in
+{{arms.metapipe.within_10pct|frac}} reviews, meeting both thresholds set before the sample was drawn.
+<<ELSE>>
+In 30 Cochrane reviews published after the model's training cutoff, an agentic workflow included
+{{arms.metapipe.recall.p|pct1}} of the reference studies and reproduced the pooled estimate within ±10% in
+{{arms.metapipe.within_10pct|frac}} reviews, which did not meet both thresholds set before the sample was
 drawn.
-<<ELSE>>
-In 30 Cochrane reviews published after the model's training cutoff, a gate-enforced agent pipeline
-included {{arms.metapipe.recall.p|pct1}} of the reference studies and reproduced the pooled estimate within
-±10% in {{arms.metapipe.within_10pct|frac}} reviews, which did not meet both thresholds set before the
-sample was drawn.
 <<END>>
-<<IF gates_better_recall>>
-Used without the pipeline, the same model and inputs recovered fewer studies and reproduced fewer
-estimates. Because model, tools, databases and full texts were identical, this difference reflects the
-pipeline (its stage structure, executable checks and human decision points) rather than the model.
+<<IF workflow_better_recall>>
+Given a single instruction, the same model recovered fewer studies and reproduced fewer estimates, so the
+performance belongs to the workflow, not to the model alone.
 <<ELSE>>
-Used without the pipeline, the same model and inputs performed similarly on recall, so in this sample
-the gates did not measurably change which studies were found; their value, if any, lies in the
-analysis and reporting steps examined below.
+Given a single instruction, the same model recovered a similar proportion of studies, so in this sample
+the workflow did not measurably change which studies were found.
+<<END>>
+<<IF enforcement_better_recall>>
+The workflow with silent gates also performed worse, which shows that writing down the rules is not
+enough: the agent must be stopped when they fail.
+<<ELSE>>
+The workflow with silent gates found a similar proportion of studies, so enforcement did not measurably
+change recall; its effect was on errors that would otherwise have passed undetected.
 <<END>>
 
-This study differs from previous evaluations in three ways. First, every reference review was published
-after the model's training cutoff, so agreement cannot reflect memorised results; earlier end-to-end
-reproductions used reviews that could have been in training data.[@cao2025ottosr] Second, the paired
-comparison with a bare agent addresses a question that matters for practice: whether a capable model can
-simply be asked to do a review, or whether the review must be done inside a system that checks it.
-Third, all thresholds, the frame, the seed and the scoring code were fixed in advance, and every reported
-number is generated by that code.
+The logs show how the workflow works. The gates did not make the agent infallible; they made its errors
+visible at the stage where they occurred and stated the fix, and the agent then corrected most of them
+without human help. Without enforcement the same checks, run silently on the same kind of work, recorded
+true errors that stayed in the final output. This is the main argument for governing autonomous agents
+with executable checks: an agent that reports its own progress cannot be trusted to report its own
+errors, but it can reliably fix an error once a check names it. It also changes the human role, from
+re-doing the agent's work to answering a small number of decisions and inspecting the places a gate flagged.
 
-The error profile shows where human attention is still required. In the pilot, all misses were trials
-available only as conference abstracts or without accessible full text,[@lin2026jcmit] and the pattern
-here [confirm or revise from table 2]. These are limits of the evidence an automated search can reach,
-not of the model's judgement, and they apply equally to human reviewers who rely on the same databases.
-Cochrane reviews search more sources, including trial registries and conference proceedings, than the
-pipeline's minimum of PubMed, Scopus and CENTRAL; adding Embase and registry searches is the most direct
-way to close this gap.
+The study differs from previous evaluations in three ways. Every reference review was published after the
+model's training cutoff, so agreement cannot reflect memorised results; earlier end-to-end reproductions
+used reviews that may have been in training data.[@cao2025ottosr] The three-arm design separates the model,
+the workflow and enforcement, which earlier evaluations could not. And all thresholds, the frame, the seed
+and the scoring code were fixed in advance, with every reported number generated by that code.
 
-Disagreements in pooled estimates had identifiable first points of divergence [summarise: study set,
-extracted numbers, outcome or time-point choice, model]. Most published guidance on LLMs in evidence
-synthesis recommends that humans verify each automated step.[@gartlehner2024] Our findings make that
-advice specific: the steps that failed are the ones to verify, and a pipeline can direct reviewers to
-them, because each gate states which rule failed and on which record.
+The missed studies show where human attention is still required. In the pilot all misses were trials
+available only as conference abstracts or without accessible full text,[@lin2026jcmit] and the pattern here
+[confirm or revise from table 3]. These are limits of the evidence an automated search can reach, not of the
+agent's judgement. Cochrane reviews also search Embase, trial registries and conference proceedings, which
+this study did not; adding them is the most direct way to close this gap.
 
-The study has limitations. Thirty reviews give reasonable precision for recall, which is estimated over
-all reference studies, but limited precision for per-review agreement, and the study was not powered to
-detect differences between arms on per-review outcomes. Cochrane reviews are themselves imperfect
-reference standards; some disagreements may reflect reasonable alternative choices rather than errors,
-which we addressed by classifying each divergence. The sample was restricted to Cochrane intervention
-reviews of randomised trials with at least three studies in the index analysis, so results may not apply
-to reviews of observational studies, diagnostic accuracy or network meta-analysis, all of which the
-pipeline supports but this study did not test. One operator ran both arms; although blinded to the
-reference results, the operator knew the arm. Results apply to the model and pipeline version tested;
-the protocol and code are public so the evaluation can be repeated as both change. Finally, the
-meta-pipe arm included a small amount of human input at prespecified decision points, which the bare
-agent did not receive; this is how the pipeline is designed to be used, and the number of interventions
-is reported.
+The study has limitations. Thirty reviews give reasonable precision for recall, estimated over all reference
+studies, but limited precision for per-review agreement, and the study was not powered to detect
+differences between arms on per-review outcomes. Cochrane reviews are imperfect reference standards, and
+some disagreements may reflect reasonable alternative choices; we classified each divergence to show this.
+The sample was restricted to intervention reviews of randomised trials with at least three studies in the
+index analysis, so the results may not apply to observational, diagnostic or network reviews, which the
+workflow supports but this study did not test. One operator ran all arms and, although blinded to the
+reference results, knew the arm. The meta-pipe and unenforced arms received a small, logged amount of human
+input at prespecified decision points that the bare agent did not; this is how the workflow is designed to
+be used. Silencing the gates removed their messages but not files that a gate writes, so the unenforced arm
+may underestimate the effect of removing verification entirely. Results apply to the model and workflow
+version tested; the protocol and code are public so that the evaluation can be repeated as both change.
 
 <<IF primary_met>>
-An AI agent working inside executable quality gates can reproduce most of the included studies and
-pooled estimates of recent Cochrane reviews it could not have memorised, at a fraction of the time and
-cost. Agent-produced reviews should still be checked at the steps where errors occurred (abstract-only
-trials, full-text access and outcome choice) before they inform practice.
+An autonomous agent working inside an enforced, executable workflow reproduced most of the included studies
+and pooled estimates of recent Cochrane reviews it could not have memorised, at a fraction of the usual time
+and cost. Its remaining errors were concentrated in steps that humans can check, and the gates showed where.
 <<ELSE>>
-An AI agent working inside executable quality gates did not reproduce recent Cochrane reviews closely
-enough to replace human reviewers. Its errors concentrate in identifiable steps, which tells reviewers
-where to check and developers what to fix.
+An autonomous agent working inside an enforced, executable workflow did not reproduce recent Cochrane reviews
+closely enough to replace human reviewers. Its errors were concentrated in identifiable steps, which tells
+reviewers where to check and developers what to fix.
 <<END>>
 
 # Contributors {.unnumbered}
 
 HTL conceived the study, developed meta-pipe, operated the runs and wrote the first draft. [Assessor A]
-prepared question packs and reference answer keys; [Verifier B] verified them. [Statistician] ran the
-scoring. All authors had full access to all data, and [names] accessed and verified the underlying data.
-All authors approved the final version and accept responsibility for submission.
+prepared question packs, reference answer keys and gate-episode labels; [Verifier B] verified them.
+[Statistician] ran the scoring. All authors had full access to all data, and [names] accessed and verified
+the underlying data. All authors approved the final version and accept responsibility for submission.
 
 # Declaration of interests {.unnumbered}
 
-HTL is the developer of meta-pipe, an open-source (MIT-licensed) project from which no income is
-received. [Other authors: to be added.]
+HTL is the developer of meta-pipe, an open-source (MIT-licensed) project from which no income is received.
+[Other authors: to be added.]
 
 # Data sharing {.unnumbered}
 
-The protocol, sampling frame, draw, question packs, all run directories (with licensed abstracts
-removed), reference answer keys, scoring code and the frozen pipeline version are available at
-https://github.com/htlin222/meta-pipe and archived at Zenodo ([DOI]).
+The protocol, sampling frame, draw, question packs, all run directories with gate logs (licensed abstracts
+removed), reference answer keys, gate-episode labels, scoring code and the frozen workflow version are
+available at https://github.com/htlin222/meta-pipe and archived at Zenodo ([DOI]).
 
 # Declaration of generative AI use {.unnumbered}
 
-LLMs were the object of this study and performed the review steps described in Methods. In preparing
-this manuscript, an LLM coding assistant was used to write the scoring and sampling scripts and to
-draft text, which the authors reviewed and edited; all results were computed by code, and the authors
-take responsibility for the content.
+LLM agents were the object of this study and performed the review steps described in Methods. In preparing
+this manuscript, an LLM coding assistant was used to write the sampling, run-preparation and scoring scripts
+and to draft text, which the authors reviewed and edited; all results were computed by code, and the
+authors take responsibility for the content.
 
 # Acknowledgments {.unnumbered}
 
 [To be added.]
 
-# Tables and figures {.unnumbered}
+# Panel, tables and figures {.unnumbered}
 
-**Figure 1.** Selection of Cochrane reviews (frame → draw → eligibility → reproduced by both arms).
+**Panel 1.** The agentic workflow and its harness: file state, stages and their gates (with example
+assertions), methods gate, agent hooks, and the five human decision points.
 
-**Figure 2.** Study-level recall per review, meta-pipe *vs* bare agent, with pooled recall and 95% CIs.
+**Figure 1.** Selection of Cochrane reviews (frame → draw → eligibility → reproduced by all three arms).
 
-**Figure 3.** Ratio of pipeline to published pooled estimate per review (log scale), with ±10% and
-±20% bands, by arm.
+**Figure 2.** Study-level recall per review in the three arms, with pooled recall and 95% CIs.
 
-**Table 1.** Characteristics of the 30 reproduced reviews (clinical area, index outcome, effect measure,
-studies in index analysis, search date, Cochrane GRADE rating).
+**Figure 3.** Ratio of reproduced to published pooled estimate per review (log scale), with ±10% and ±20%
+bands, by arm.
 
-**Table 2.** Missed studies by reason and arm; first point of divergence for each review outside ±10%.
+**Table 1.** Characteristics of the 30 reproduced reviews.
 
-**Table 3.** Gate events: assertion that fired, number of events, number that corresponded to a true error.
+**Table 2.** Gate episodes by gate and arm: failures, true errors, false alarms, resolved by the agent,
+unresolved at end of run (undetected in the unenforced arm).
 
-**Appendix.** Per-review results (generated `results/tables.md`), question packs, bare-agent instruction.
+**Table 3.** Missed studies by reason and arm; first point of divergence for each review outside ±10%.
+
+**Appendix.** Per-review results (`results/tables.md`), question packs, bare-agent instruction, gate list.
 
 # References {.unnumbered}
 

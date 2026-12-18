@@ -16,7 +16,7 @@ Fill these from frozen runs and the verified answer keys (protocol 4.3–4.4). D
 ## per_study.csv — one row per (review, arm, reference study)
 | column | meaning |
 |---|---|
-| review_id, arm | arm is `metapipe` or `baseline` |
+| review_id, arm | arm is `metapipe`, `unenforced` or `bare` |
 | study_id | reference study identifier (registration number preferred) |
 | retrieved | 1 if any record of the study reached screening |
 | included | 1 if the arm included the study in its index analysis |
@@ -32,3 +32,8 @@ Fill these from frozen runs and the verified answer keys (protocol 4.3–4.4). D
 | grade | the arm's certainty rating |
 | runtime_min, cost_usd, human_interventions, gate_failures | run metrics |
 | divergence | first point of divergence when outside ±10% (protocol 5.2) |
+
+## gate_metrics.csv, gate_episodes.csv — from `scripts/agent_events.py`
+Generated from `runs/<review_id>/<arm>/gate_events.jsonl`. The reference assessor fills
+`gate_episodes.csv` column `true_error` (1 = the gate found a real error in the project files,
+0 = false alarm), blinded to arm; re-running `agent_events.py` keeps existing labels.
