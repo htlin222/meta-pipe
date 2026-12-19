@@ -49,6 +49,14 @@
 | `scripts/fill_results.py` | 把數字填進稿件；結論段依預設門檻自動選版本；`--strict` 有缺數字就擋下 | ✅ |
 | `manuscript/index.qmd` | 全文：Summary、Research in context、IMRaD、聲明 | ✅ 初稿（數字待實驗） |
 | `manuscript/references.bib` | 22 筆參考文獻，PubMed 已核對 | ✅（meta‑pipe arXiv 的作者名單要再核對） |
+| `data/decisions_template.yaml` | 五個人工決策點的事先答案（執行中不得有人介入） | ✅ |
+| `scripts/run_review.py` | 無人值守執行一篇 review 的三組，順序依 seed 隨機；記錄時間、費用、token | ✅ 用假 agent 測過 |
+| `scripts/collect_runs.py` | 把 90 次執行的輸出整理成計分用的 `per_review.csv` 和 `included/` | ✅ 用假輸出測過 |
+| `scripts/make_figures.py`、`make_tables.py` | 圖 1–3（300 dpi，figure_qc 通過）、表 1–3、逐篇附錄、補充材料的 prompt 和 gate 清單 | ✅ |
+| `scripts/make_synthetic.py` | 合成資料（`--scenario good/poor`），只用來測試建置和兩種結論版本 | ✅ |
+| `manuscript/supplement.qmd` | 補充材料 S1–S7（含 TRIPOD‑LLM 對照表） | ✅ |
+| `manuscript/cover_letter.qmd` | 給 Lancet Digital Health 的投稿信，數字同樣由計分結果填入 | ✅ |
+| `build.sh` | 一個指令：計分 → 圖表 → 填稿 → Word/HTML，最後列出還缺的數字和 `[ ]` 待填處 | ✅ |
 
 `scripts/test_fixture/` 是合成資料，只用來測試程式。**不是結果，不可放進稿件。**
 
@@ -61,21 +69,27 @@
    `uv run papers/validation-ldh/scripts/sample_reviews.py --frame papers/validation-ldh/data/frame.csv --seed 20261218 --out papers/validation-ldh/data/draw.csv`，然後 commit，之後不再修改。
 5. 👤 A 確認資格，填 `draw.csv` 的 `eligibility_confirmed` 和替補理由，直到湊滿 30 篇；再依 Cochrane protocol 填 30 份問題包。
 6. 👤 CENTRAL 依各篇的截止日手動匯出（repo 已支援匯入，#131）；每篇建一個共用全文資料夾。
-7. 跑 90 次：30 篇 × 3 組，三組的順序依 seed 隨機決定。每次先用 `prepare_arm.py` 建立資料夾，用全新 container、關閉 web 工具。Bare agent 的指令在 protocol 附錄 A，一字不改。資料庫只用 PubMed + Scopus + CENTRAL，不用 Embase。
-   估計：每次約 1 小時、USD 6–10，合計約 USD 600–900。
-8. 👤 A 和 B 從各篇 Analysis 1.1 建立答案鍵（`reference.csv`），在看不到組別的情況下比對研究（`per_study.csv`）。
-   跑 `agent_events.py` 產生 `gate_episodes.csv`，由 A 在看不到組別的情況下標註每個失敗是真錯誤還是誤報。
-9. 計分並填稿：
+7. 👤 填 `decisions.yaml`（從 `data/decisions_template.yaml` 複製），事先回答五個人工決策點。
+8. 跑 90 次（30 篇 × 3 組，無人值守，關閉 web 工具；資料庫只用 PubMed + Scopus + CENTRAL，不用 Embase）：
    ```bash
-   uv run papers/validation-ldh/scripts/score.py --data papers/validation-ldh/data --out papers/validation-ldh/results
-   uv run papers/validation-ldh/scripts/fill_results.py --summary papers/validation-ldh/results/summary.json \
-       --src papers/validation-ldh/manuscript/index.qmd --out papers/validation-ldh/manuscript/build/index.qmd --strict
-   quarto render papers/validation-ldh/manuscript/build/index.qmd --to docx
+   uv run papers/validation-ldh/scripts/run_review.py --review R01 --pack <問題包資料夾> --runs papers/validation-ldh/runs --model <凍結的模型>
    ```
-10. 補上稿件中 `[ ]` 標示的段落：錯誤歸因的敘述、表 1–3、圖 1–3、TRIPOD‑LLM checklist。
+   用 `--dry-run` 可先檢查資料夾而不呼叫 agent。執行中途當機只能重啟，重啟次數會被記錄。
+   估計：每次約 1 小時、USD 6–10，合計約 USD 600–900。
+9. 👤 A 和 B 從各篇 Analysis 1.1 建立答案鍵（`reference.csv`），在看不到組別的情況下比對研究（`per_study.csv`）；
+   A 在看不到組別的情況下，把 `gate_episodes.csv` 每個失敗標成真錯誤或誤報。
+10. 一個指令產生全部結果和稿件：
+    ```bash
+    bash papers/validation-ldh/build.sh --runs papers/validation-ldh/runs   # 整理執行輸出並建稿
+    bash papers/validation-ldh/build.sh --strict                             # 投稿前：有缺數字或 [ ] 待填就失敗
+    bash papers/validation-ldh/build.sh --demo [--scenario poor]             # 只看排版：合成資料，會有浮水印
+    ```
+    輸出在 `manuscript/build/`：`index.docx`、`supplement.docx`、`cover_letter.docx`。
+11. 👤 補上稿件中 `[ ]` 標示的地方（共同作者、註冊 ID、commit hash、資金、錯誤歸因敘述等）；
+    TRIPOD‑LLM 對照表要對照官方 checklist 補上條號。
 
 ## 現在還沒有的東西
 
-- **沒有任何實驗結果。** 稿件裡的數字都是 `{{token}}`，跑完才會出現。結論段寫了「達標」和「未達標」兩個版本，由預設門檻自動選擇，不能事後挑。
-- 圖表和 TRIPOD‑LLM checklist 要等資料出來才做。
-- 批次執行器（開 container、關閉 web、記錄 token 用量和時間）還要寫；`prepare_arm.py` 已經處理好每組的資料夾和 gate 記錄。
+- **沒有任何實驗結果。** 稿件和投稿信裡的數字都是 `{{token}}`，跑完才會出現。結論段寫了「達標」和「未達標」兩個版本，由事先設定的門檻自動選擇，不能事後挑。
+- Lancet Digital Health 的最新投稿規定（字數、摘要、參考文獻上限）還沒有從官網核對。目前正文約 2,650 字、摘要約 290 字。
+- `build-demo/` 是合成資料的示範輸出，不進 git。

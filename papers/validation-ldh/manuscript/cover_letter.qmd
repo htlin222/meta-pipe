@@ -1,0 +1,53 @@
+---
+title: "Cover letter"
+---
+
+[Date]
+
+The Editor
+*The Lancet Digital Health*
+
+Dear Editor,
+
+We submit our Article, "An agentic workflow for systematic reviews with meta-analysis: a prespecified
+reproduction study of 30 Cochrane reviews with and without its harness", for consideration in
+*The Lancet Digital Health*.
+
+Several systems now let a large language model agent run a systematic review from search to pooled
+estimate. Their evaluations share two limits. First, most test the agent on reviews published before
+the model's training cutoff, so the model may have seen the answer. Second, none separates what the
+model contributes from what the surrounding workflow contributes. Editors, guideline developers and
+review authors therefore cannot tell whether an agent's output can be trusted, or why.
+
+Our study addresses both limits. We sampled 30 Cochrane intervention reviews at random from those
+published after the model's training cutoff, and registered the protocol, sampling frame and
+thresholds on OSF ([registration ID]) before the draw. Each review was reproduced three times with the
+same model, inputs and conditions: with the workflow's executable gates enforced, with the same gates
+running silently, and with a single instruction and no workflow. Runs were headless, with no human
+input. Reference standards were built from each review's own index analysis by assessors blinded to arm.
+
+With gates enforced, the agent included {{arms.metapipe.recall|frac}} reference studies (recall
+{{arms.metapipe.recall.p|pct1}}, 95% CI {{arms.metapipe.recall.cluster_boot|ci_pct1}}), compared with
+{{arms.unenforced.recall.p|pct1}} with silent gates and {{arms.bare.recall.p|pct1}} for the bare agent.
+Pooled estimates agreed within ±10% in {{arms.metapipe.within_10pct|frac}} reviews.
+<<IF primary_met>>Both prespecified thresholds were met.<<ELSE>>The prespecified thresholds were not
+both met, and we report this as the primary finding.<<END>> <<IF gates_caught_errors>>Without
+enforcement, {{arms.unenforced.gates.true_errors_unresolved}} true errors that the gates detect reached
+the final output.<<ELSE>>Silent gates did not leave more true errors in the final output than enforced
+gates.<<END>>
+
+We believe the work suits the journal's readers because it is about how autonomous AI systems in
+health research should be governed, not only how accurate one model is. The workflow, every prompt,
+the gate code, the run logs and the scoring scripts are openly available, so the study can be repeated
+with other models or agents.
+
+The manuscript has not been published and is not under consideration elsewhere. A preprint describing
+the workflow's architecture (arXiv 2606.28363) did not report any validation results. All authors
+approved the submission. [Declarations of interest.] We used generative AI as described in the
+manuscript's declaration.
+
+[Suggested reviewers, if requested.]
+
+Yours sincerely,
+
+[Corresponding author, on behalf of all authors]

@@ -47,13 +47,14 @@ uvr "$S/make_tables.py" --data "$DATA" --summary "$RES/summary.json" --out "$RES
 flag=""; [ $strict = 1 ] && flag="--strict"
 uvr "$S/fill_results.py" --summary "$RES/summary.json" --src "$HERE/manuscript/index.qmd" --out "$MS/index.qmd" $flag
 uvr "$S/fill_results.py" --summary "$RES/summary.json" --src "$HERE/manuscript/supplement.qmd" --out "$MS/supplement.qmd" $flag
+uvr "$S/fill_results.py" --summary "$RES/summary.json" --src "$HERE/manuscript/cover_letter.qmd" --out "$MS/cover_letter.qmd" $flag
 
 # Quarto-style author objects -> plain strings for pandoc; demo builds get a watermark line
 python3 - "$MS" "$demo" <<'PY'
 import re, sys
 from pathlib import Path
 ms, demo = Path(sys.argv[1]), sys.argv[2] == "1"
-for name in ("index.qmd", "supplement.qmd"):
+for name in ("index.qmd", "supplement.qmd", "cover_letter.qmd"):
     f = ms / name
     t = f.read_text()
     head, body = t.split("\n---\n", 1) if t.startswith("---") else ("", t)
@@ -68,7 +69,7 @@ for name in ("index.qmd", "supplement.qmd"):
 PY
 
 cd "$MS"
-for name in index supplement; do
+for name in index supplement cover_letter; do
   for fmt in docx html; do
     extra=""; [ $fmt = html ] && extra="--embed-resources --standalone"
     pandoc "$name.qmd" -f markdown -o "$name.$fmt" --citeproc --bibliography references.bib --csl vancouver.csl \
@@ -82,7 +83,7 @@ import re, sys
 from pathlib import Path
 ms, strict = Path(sys.argv[1]), sys.argv[2] == "1"
 pending, editor = [], []
-for name in ("index.qmd", "supplement.qmd"):
+for name in ("index.qmd", "supplement.qmd", "cover_letter.qmd"):
     t = re.sub(r"<!--.*?-->", "", (ms / name).read_text(), flags=re.S)
     t = re.sub(r"```.*?```", "", t, flags=re.S)
     pending += [f"{name}: {m}" for m in re.findall(r"\[\[pending: [^\]]+\]\]", t)]
@@ -94,4 +95,4 @@ for x, n in Counter(editor).items():
 if strict and (pending or editor):
     sys.exit("strict: the manuscript still has missing numbers or placeholders")
 PY
-echo "built: $MS/index.docx, index.html, supplement.docx, supplement.html"
+echo "built: $MS/index.docx, index.html, supplement.docx, supplement.html, cover_letter.docx"
