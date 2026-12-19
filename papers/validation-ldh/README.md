@@ -48,7 +48,7 @@
 | `scripts/score.py` | 所有結果數字的唯一來源（三組比較） | ✅ 只用合成資料測過 |
 | `scripts/fill_results.py` | 把數字填進稿件；結論段依預設門檻自動選版本；`--strict` 有缺數字就擋下 | ✅ |
 | `manuscript/index.qmd` | 全文：Summary、Research in context、IMRaD、聲明 | ✅ 初稿（數字待實驗） |
-| `manuscript/references.bib` | 22 筆參考文獻，PubMed 已核對 | ✅（meta‑pipe arXiv 的作者名單要再核對） |
+| `manuscript/references.bib` | 22 筆參考文獻，PubMed 已核對 | ✅（meta‑pipe arXiv 作者已核對：Lin、Yeh） |
 | `data/decisions_template.yaml` | 五個人工決策點的事先答案（執行中不得有人介入） | ✅ |
 | `scripts/run_review.py` | 無人值守執行一篇 review 的三組，順序依 seed 隨機；記錄時間、費用、token | ✅ 用假 agent 測過 |
 | `scripts/collect_runs.py` | 把 90 次執行的輸出整理成計分用的 `per_review.csv` 和 `included/` | ✅ 用假輸出測過 |
@@ -86,7 +86,7 @@
     ```
     輸出在 `manuscript/build/`：`index.docx`、`supplement.docx`、`cover_letter.docx`。
 11. 👤 補上稿件中 `[ ]` 標示的地方（共同作者、註冊 ID、commit hash、資金、錯誤歸因敘述等）；
-    TRIPOD‑LLM 對照表要對照官方 checklist 補上條號。
+    TRIPOD‑LLM 對照表（補充材料 S7）已對照官方 checklist 的條號，投稿前只需補頁碼。
 
 ## 現在還沒有的東西
 

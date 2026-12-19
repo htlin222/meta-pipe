@@ -74,25 +74,57 @@ ClinicalTrials.gov; timeout 240 minutes per run; one restart after a crash, coun
 
 # S7. Reporting checklist (TRIPOD-LLM) {.unnumbered}
 
-<!-- Transfer to the official TRIPOD-LLM checklist (Gallifant et al., Nat Med 2025) and add item numbers
-and page numbers from the final PDF before submission. -->
+Items and numbering follow the TRIPOD-LLM checklist (Gallifant et al., Nat Med 2025, table 2). The research
+design is *LLM evaluation* (E); the LLM tasks are information retrieval, classification (screening, risk of
+bias, certainty) and long-form generation (data extraction and manuscript text). Items marked "H only" apply
+to evaluations in healthcare settings; we report them where they are relevant. Page numbers are added from
+the final PDF.
 
-| Topic | Where reported |
-|---|---|
-| Title identifies the study as evaluating an LLM-based system | Title |
-| Structured summary | Summary |
-| Background, rationale and objectives | Introduction; Research in context |
-| Data source, sampling, eligibility and dates | Methods (sampling frame and selection); S1–S2; figure 1 |
-| LLM: name, version, provider, training-data cutoff, access date | Methods; S6 |
-| Prompts and agent configuration | S3–S5; protocol appendices A–B |
-| Human involvement and decision points | Methods (inputs and run conditions); Panel 1; S3 |
-| Reference standard and how it was established | Methods (reference standard and matching) |
-| Outcomes and their prespecified definitions | Methods (outcomes); protocol section 5 |
-| Sample size | Protocol section 3.4 |
-| Statistical analysis, thresholds and sensitivity analyses | Methods (statistical analysis) |
-| Results for every arm, including failures | Results; tables 1–3; figures 2–3; appendix |
-| Error analysis | Results (where errors arose); table 3 |
-| Limitations, generalisability | Discussion |
-| Registration and protocol | Methods (study design) |
-| Code, data and model-output availability | Data sharing |
-| Funding and conflicts of interest | Funding; declaration of interests |
+| Item | Topic | Where reported |
+|---|---|---|
+| 1 | Title: evaluation of an LLM, task | Title |
+| 2 | Abstract (TRIPOD-LLM for Abstracts 2a–2l) | Summary |
+| 3a | Healthcare context, use case, rationale | Introduction; Research in context |
+| 3b | Target population and intended use in the care pathway | Introduction (review authors, guideline developers); Discussion |
+| 4 | Objectives: evaluation, comparators | Introduction, final paragraph |
+| 5a | Data sources and rationale | Methods (sampling frame and selection); S1 |
+| 5b | Data points and their distribution | Table 1; appendix |
+| 5c | Dates of oldest and newest items | Methods (sampling frame: publication dates; search dates of each review); table 1 |
+| 5d | Pre-processing and quality checks | Methods (inputs and run conditions); S2–S3 |
+| 5e | Missing and omitted data, reasons | Figure 1 (replacements and reasons); S2 |
+| 6a | LLM name, version, last date of training | Methods (inputs and run conditions); S6 |
+| 6b | LLM development, fine-tuning, alignment | Not applicable (no development or fine-tuning) |
+| 6c | How text was generated, prompts, settings | Methods (the three arms); S4; S6 |
+| 6d | Initial and post-processed LLM output | Methods (the agentic workflow: computed outputs); S3 |
+| 6e | Classification and probability rationale | Methods (the agentic workflow): screening, risk of bias and GRADE use fixed categories; no probabilities |
+| 7a | Metrics of output quality | Methods (outcomes) |
+| 7b | Relevance of metrics to the downstream task | Methods (outcomes): recall and estimate agreement determine the review's conclusion |
+| 7c | Outcome definition and calculation code | Methods (outcomes, statistical analysis); Data sharing (scoring code) |
+| 7d | Subjective assessment: assessors, blinding, agreement | Methods (reference standard and matching) |
+| 7e | Comparison with other LLMs, humans, benchmarks | Methods (the three arms); Cochrane review as reference |
+| 8a | Annotation guidelines | Methods (reference standard and matching); protocol section 5 |
+| 8b | Number of annotators, overlap, agreement | Methods (reference standard and matching) |
+| 8c | Annotator background | Contributors |
+| 9a | Prompt design and curation | Methods (the three arms); S4; protocol appendices A–B |
+| 9b | Data used to develop prompts | Methods (the three arms): fixed before the draw; none of the sampled reviews were used |
+| 10 | Pre-processing before summarisation | Not applicable (no summarisation task scored) |
+| 11 | Instruction tuning or alignment | Not applicable |
+| 12 | Compute, time and cost | Results (time and cost); S6 |
+| 13 | Ethics approval | Methods (study design) |
+| 14a | Funding and role of funders | Funding; Methods (role of the funding source) |
+| 14b | Conflicts of interest | Declaration of interests |
+| 14c | Protocol access (H only) | Methods (study design); Data sharing |
+| 14d | Registration (H only) | Methods (study design) |
+| 14e | Data availability | Data sharing |
+| 14f | Code availability | Data sharing |
+| 15 | Patient and public involvement (H only) | Methods (study design): none |
+| 16a–16d | Flow and characteristics of patient or EHR data | Not applicable (no patient data); flow of reviews in figure 1 |
+| 17 | Performance on prespecified metrics | Results; tables 2–3; figures 2–3 |
+| 18 | LLM updating | Not applicable (one frozen model and workflow version) |
+| 19a | Overall interpretation | Discussion, first paragraphs |
+| 19b | Limitations | Discussion (limitations) |
+| 19c | Known data challenges for the task | Discussion (missed studies: conference abstracts, inaccessible full text) |
+| 19d | Intended use, input, end-user, autonomy | Discussion (human role); Panel 1 |
+| 19e | Handling poor-quality or unavailable input | Discussion (missed studies); Methods (decision points answered in advance) |
+| 19f | User interaction with input or output | Methods (inputs and run conditions); Discussion (human role) |
+| 19g | Next steps, applicability, generalisability | Discussion, final paragraphs |

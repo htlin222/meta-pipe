@@ -120,8 +120,9 @@ same model without the workflow.
 This was a prospective, paired, three-arm reproduction study with a protocol registered on OSF
 Registries before the sample was drawn ([registration ID]). Each sampled Cochrane review was reproduced
 three times from the same inputs with the same model, and the published review was the reference
-standard. We report the study according to TRIPOD-LLM.[@gallifant2025] No patients were involved and
-ethics approval was not required.
+standard. We report the study according to TRIPOD-LLM, for an LLM evaluation study (appendix S7).[@gallifant2025]
+The study used only published reviews and trial reports; no patient data were used, ethics approval was not
+required, and there was no patient or public involvement.
 
 ## The agentic workflow
 
@@ -203,7 +204,8 @@ question pack only: the question and minimal important difference, the rule for 
 and interpretation were left to the agent. No arm received human input during a run. Each run took
 place headless in a fresh container from a frozen image, with general web search and web fetch
 disabled, started by one script with a fixed prompt per arm that recorded time, turns, tokens and
-cost. Arm order was randomised for each review, and operators did not open the index review until all
+cost. All arms used [model name and version] (training data to [cutoff date], per the provider), run through
+[agent harness and version] between [first and last run dates]. Arm order was randomised for each review, and operators did not open the index review until all
 three runs were frozen.
 
 ## The three arms
