@@ -205,6 +205,12 @@ All analyses by `scripts/score.py` (Python standard library only; bootstrap seed
     only as a conference abstract versus none; effect measure (binary/time-to-event vs continuous).
 6.6 Sensitivity: recall restricted to reference studies with a PubMed or Scopus record before the cutoff.
 
+6.7 Wording rules for descriptive statements (applied by `scripts/fill_results.py`, not by the authors):
+    the manuscript says that gates kept errors from passing silently only if the unenforced arm has more
+    unresolved true-error episodes than the meta-pipe arm, and that the agent corrected its own errors
+    only if it resolved at least half of its failing episodes; otherwise the alternative wording is used.
+    "Better" for an arm comparison means the lower 95% bound of the recall difference is above 0.
+
 **Interpretation thresholds** (set by the authors before the draw): meta-pipe is considered to have
 reproduced Cochrane reviews adequately if the cluster-bootstrap lower bound of recall is ≥0.85 **and**
 ≥24 of 30 reviews (80%) agree within ±10%. Results below either threshold are reported as such, and the
@@ -231,6 +237,7 @@ answer keys, scoring code and the frozen meta-pipe commit will be public on GitH
 
 | Date | Section | Change | Reason |
 |---|---|---|---|
+| 2026-12-19 | 6.7 | Wording rules for descriptive statements about gates and self-correction (before registration) | Conclusions follow the data by rule, not by the authors' choice |
 | 2026-12-19 | 4.2, 5.2, App. B | Human decision points answered in advance in `decisions.yaml`; no human input during any run; headless runner and fixed pipeline prompt (before registration) | Reproducibility and equal conditions across arms; headless runs cannot pause for a person |
 | 2026-12-18 | 2, 5.3, 5.4 | Added the unenforced arm and agent-behaviour outcomes (before registration) | Isolate the contribution of the agentic workflow and of gate enforcement |
 

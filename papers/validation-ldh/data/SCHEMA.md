@@ -12,6 +12,8 @@ Fill these from frozen runs and the verified answer keys (protocol 4.3–4.4). D
 | estimate, lo, hi | published pooled estimate and 95% CI of the index analysis |
 | k_studies | studies in the index analysis |
 | grade | high / moderate / low / very low (blank if not rated) |
+| clinical_area | Cochrane review group or clinical area (Table 1) |
+| search_date | date of the review's last search, YYYY-MM-DD (Table 1; also the run's search cutoff) |
 
 ## per_study.csv — one row per (review, arm, reference study)
 | column | meaning |

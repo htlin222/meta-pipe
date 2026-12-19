@@ -46,8 +46,9 @@ estimates of most recent Cochrane reviews it could not have memorised, meeting b
 thresholds.<<ELSE>>An agentic workflow did not meet both prespecified thresholds for reproducing recent
 Cochrane reviews.<<END>> <<IF enforcement_better_recall>>Its accuracy depended on enforcing the gates,
 not only on the model or the workflow's instructions.<<ELSE>>Enforcing the gates did not measurably
-change recall, but it prevented errors from passing silently.<<END>> Autonomous agents in evidence
-synthesis should be governed by executable checks.
+change recall.<<END>> <<IF gates_caught_errors>>Without enforcement, errors that the gates detect passed
+silently into the final output; autonomous agents in evidence synthesis should be governed by executable
+checks.<<ELSE>>Whether enforced checks reduce errors in agent-conducted reviews remains to be shown.<<END>>
 
 **Funding** [None / to be added.]
 
@@ -129,7 +130,8 @@ instructions ("skills") that the agent reads and a set of executable checks. Thi
 01–06 and 08: protocol, search, dual independent screening by two LLM instances with conflict
 adjudication, full-text eligibility, arm-level data extraction with a source locator for every number,
 risk of bias (RoB 2),[@sterne2019] meta-analysis and GRADE assessment of the index
-outcome.[@guyatt2008] Pooled estimates are computed in R with REML and the Hartung–Knapp–Sidik–Jonkman
+outcome.[@guyatt2008] The stages follow the Cochrane Handbook,[@cochranehandbook] and the workflow
+reports its search and selection as a PRISMA 2020 flow diagram.[@page2021] Pooled estimates are computed in R with REML and the Hartung–Knapp–Sidik–Jonkman
 adjustment,[@inthout2014; @balduzzi2019; @viechtbauer2010] never by the model.
 
 The verification layer has three parts (panel 1). Stage gates check that each stage produced its
@@ -140,8 +142,39 @@ block an agent that has moved past a failing stage. Every failure prints the rul
 to fix it. The workflow is agent-neutral: instructions are plain files and gates are shell and Python
 scripts that any agent, or a person, can run.
 
-<!-- Panel 1: the harness — file state, stage gates with example assertions, methods gate, hooks,
-five human decision points. Adapt from the JCMIT poster sections 3, 4 and 8. -->
+::: {.panel}
+**Panel 1. The agentic workflow and its harness**
+
+*State in files.* Every stage reads and writes plain files (CSV, BibTeX, YAML, R and Quarto) in one
+project folder, so the review's state can be inspected, compared and versioned; nothing exists only in
+the agent's conversation.
+
+*The agent acts; code judges.* Numbers are computed by R and Python scripts, never written by the
+model, and no stage is marked complete on the model's say-so.
+
+*Stage gates.* Each stage has a file gate (required outputs exist) and stage assertions on the data,
+each with a fix. Examples: A02.2, the deduplicated library has no more records than the databases
+returned; A03.1, every record has exactly one resolved screening decision; A03.3, agreement between
+the two independent screeners is kappa ≥0·60; A04.2, every full-text exclusion carries a reason code;
+A05.2, extracted numbers are possible (events do not exceed arm size, SDs are positive, estimates lie
+inside their CIs); A05.3, every extracted study names the page, table or figure its numbers came
+from; A08.2, risk of bias is judged for every included study.
+
+*Methods gate.* Checks content against rules fixed in the protocol before data are seen: the
+time-point selection rule was applied, each outcome has a minimal important difference with its
+source, certainty ratings address indirectness, and the manuscript's wording matches certainty (no
+"effective" for low-certainty evidence; harms carry a "not reported is not absent" caveat).
+
+*Hooks.* After every agent turn, a hook runs the methods gate and a progress check; an agent that has
+moved past a failing stage is blocked and told the rule and the fix. A second hook prevents the agent
+from reading files that hold API keys.
+
+*Five human decisions.* The question and minimal important difference; screening conflicts; pairwise
+versus network analysis; certainty; interpretation. In this study they were answered in advance.
+
+*Agent-neutral.* Instructions are plain Markdown files; gates are shell and Python scripts that any
+agent, or a person, can run.
+:::
 
 ## Sampling frame and selection
 
@@ -313,16 +346,31 @@ The workflow with silent gates also performed worse, which shows that writing do
 enough: the agent must be stopped when they fail.
 <<ELSE>>
 The workflow with silent gates found a similar proportion of studies, so enforcement did not measurably
-change recall; its effect was on errors that would otherwise have passed undetected.
+change recall; any effect was on errors that would otherwise have passed undetected, examined below.
 <<END>>
 
+<<IF agent_self_corrects>>
 The logs show how the workflow works. The gates did not make the agent infallible; they made its errors
-visible at the stage where they occurred and stated the fix, and the agent then corrected most of them
-without human help. Without enforcement the same checks, run silently on the same kind of work, recorded
-true errors that stayed in the final output. This is the main argument for governing autonomous agents
-with executable checks: an agent that reports its own progress cannot be trusted to report its own
-errors, but it can reliably fix an error once a check names it. It also changes the human role, from
+visible at the stage where they occurred and stated the fix, and the agent then resolved
+{{arms.metapipe.gates.gate_resolved}} of {{arms.metapipe.gates.gate_failures}} failing episodes without
+human help.
+<<ELSE>>
+The logs show the limits of self-correction. The gates made errors visible at the stage where they
+occurred, but the agent resolved only {{arms.metapipe.gates.gate_resolved}} of
+{{arms.metapipe.gates.gate_failures}} failing episodes by itself, so a stopped run still needs a person.
+<<END>>
+<<IF gates_caught_errors>>
+Without enforcement the same checks, run silently on the same kind of work, recorded
+{{arms.unenforced.gates.true_errors_unresolved}} true errors that stayed in the final output, against
+{{arms.metapipe.gates.true_errors_unresolved}} with enforcement. An agent that reports its own progress
+cannot be relied on to report its own errors, but it can fix an error once a check names it; this is the
+case for governing autonomous agents with executable checks. It also changes the human role, from
 re-doing the agent's work to answering a few decisions in advance and inspecting the places a gate flagged.
+<<ELSE>>
+Without enforcement, the silent gates recorded {{arms.unenforced.gates.true_errors_unresolved}} true
+errors left in the final output, against {{arms.metapipe.gates.true_errors_unresolved}} with enforcement,
+so in this sample enforcement did not reduce the errors the gates can detect.
+<<END>>
 
 The study differs from previous evaluations in three ways. Every reference review was published after the
 model's training cutoff, so agreement cannot reflect memorised results; earlier end-to-end reproductions
@@ -352,8 +400,7 @@ version tested; the protocol and code are public so that the evaluation can be r
 
 <<IF primary_met>>
 An autonomous agent working inside an enforced, executable workflow reproduced most of the included studies
-and pooled estimates of recent Cochrane reviews it could not have memorised, at a fraction of the usual time
-and cost. Its remaining errors were concentrated in steps that humans can check, and the gates showed where.
+and pooled estimates of recent Cochrane reviews it could not have memorised, in a median of {{arms.metapipe.runtime_min.median|int}} minutes per review. Its remaining errors were concentrated in steps that humans can check, and the gates showed where.
 <<ELSE>>
 An autonomous agent working inside an enforced, executable workflow did not reproduce recent Cochrane reviews
 closely enough to replace human reviewers. Its errors were concentrated in identifiable steps, which tells
@@ -389,26 +436,31 @@ authors take responsibility for the content.
 
 [To be added.]
 
-# Panel, tables and figures {.unnumbered}
+# Tables {.unnumbered}
 
-**Panel 1.** The agentic workflow and its harness: file state, stages and their gates (with example
-assertions), methods gate, agent hooks, and the five human decision points.
+**Table 1. Characteristics of the reproduced Cochrane reviews**
 
-**Figure 1.** Selection of Cochrane reviews (frame → draw → eligibility → reproduced by all three arms).
+{{include:table1.md}}
 
-**Figure 2.** Study-level recall per review in the three arms, with pooled recall and 95% CIs.
+**Table 2. Gate episodes by gate and arm**
 
-**Figure 3.** Ratio of reproduced to published pooled estimate per review (log scale), with ±10% and ±20%
-bands, by arm.
+{{include:table2.md}}
 
-**Table 1.** Characteristics of the 30 reproduced reviews.
+**Table 3. Missed reference studies by reason, and first point of divergence for reviews outside ±10%**
 
-**Table 2.** Gate episodes by gate and arm: failures, true errors, false alarms, resolved by the agent,
-unresolved at end of run (undetected in the unenforced arm).
+{{include:table3.md}}
 
-**Table 3.** Missed studies by reason and arm; first point of divergence for each review outside ±10%.
+# Figures {.unnumbered}
 
-**Appendix.** Per-review results (`results/tables.md`), question packs, bare-agent instruction, gate list.
+![**Figure 1. Selection of Cochrane reviews.** Reviews with a PubMed publication date after the model's training cutoff were filtered automatically, drawn at random and checked for eligibility; each eligible review was reproduced by all three arms.](figures/figure1_flow.png){width=90%}
+
+![**Figure 2. Study-level recall by review and arm.** Each point is the proportion of the studies in the review's index analysis that the arm included in its own index analysis. Pooled recall with 95% CIs from a review-level cluster bootstrap.](figures/figure2_recall.png){width=100%}
+
+![**Figure 3. Reproduced versus published pooled estimates.** Ratio of the reproduced to the published estimate for reviews with a ratio measure (log scale). Shaded bands mark ±10% (primary margin) and ±20%. Reviews with a mean difference are reported in the appendix.](figures/figure3_estimates.png){width=100%}
+
+# Appendix: results per review and arm {.unnumbered}
+
+{{include:appendix_per_review.md}}
 
 # References {.unnumbered}
 
