@@ -27,7 +27,7 @@ whether this workflow reproduces Cochrane reviews the model could not have seen.
 
 **Methods** In this prespecified study, we randomly sampled 30 Cochrane intervention reviews published
 after the model's training cutoff (July–December 2026). From each review's protocol and search date,
-blinded operators reproduced every review three times with the same model and inputs: the full workflow
+blinded operators reproduced every review three times, headless and without human input during runs, with the same model and inputs: the full workflow
 with gates enforced (meta-pipe), the same workflow with gates silent (unenforced), and a single
 instruction without the workflow (bare agent). Primary outcomes were recall of the studies in the
 review's index analysis and agreement of the pooled estimate within ±10%.
@@ -164,23 +164,27 @@ time-point rule and, as the search cutoff, the index review's last search date. 
 same pack, searched PubMed and Scopus through their APIs, used the same CENTRAL export (prepared by hand
 with the same date limit), and drew on the same folder of full texts (open access and institutional
 access). Records entered after the cutoff and records of the index review were removed before screening.
-Each run took place in a fresh container from a frozen image with general web search and web fetch
-disabled. Arm order was randomised for each review, and operators did not open the index review until
-all three runs were frozen.
+Before any run, the operator answered the workflow's five human decision points in a file, from the
+question pack only: the question and minimal important difference, the rule for screening conflicts
+(adjudication by a third, independent LLM instance), the analysis type (pairwise), and that certainty
+and interpretation were left to the agent. No arm received human input during a run. Each run took
+place headless in a fresh container from a frozen image, with general web search and web fetch
+disabled, started by one script with a fixed prompt per arm that recorded time, turns, tokens and
+cost. Arm order was randomised for each review, and operators did not open the index review until all
+three runs were frozen.
 
 ## The three arms
 
-**meta-pipe** ran the workflow with gates enforced. An operator answered the five human decision points
-from the question pack and retrieved records only; every intervention was logged.
+**meta-pipe** ran the workflow with gates enforced and the decision file in place.
 
-**Unenforced** ran the identical workflow, with the same instructions, hooks and human decision points,
+**Unenforced** ran the identical workflow, with the same instructions, hooks and decision file,
 but every gate was replaced by a wrapper that ran the original gate, logged its result, printed nothing
 and returned success. The agent therefore never saw a gate failure and was never blocked. Comparing this
 arm with meta-pipe isolates the effect of enforcing the checks.
 
 **Bare agent** received the same model, tools, network, databases, full texts and question pack, but no
 workflow files: one fixed instruction to conduct the review and report the included studies, pooled
-estimate and certainty, with no human input. Comparing this arm with meta-pipe isolates the effect of the
+estimate and certainty. Comparing this arm with meta-pipe isolates the effect of the
 workflow as a whole.
 
 In both workflow arms, every gate call was logged with its arguments, exit code and output.
@@ -208,7 +212,7 @@ at the end of the run; true errors and false alarms among them; and, in the unen
 that passed undetected. Other secondary outcomes were agreement in direction and significance, agreement
 within ±20%, the ratio of estimates pooled across reviews, retrieval recall, precision, GRADE agreement,
 the reason for every missed study, the first point of divergence for every disagreement, run time, cost
-and human interventions.
+and restarts after a crash.
 
 ## Statistical analysis
 
@@ -265,8 +269,10 @@ needing a median of {{arms.metapipe.gates.calls_to_pass_median}} calls to pass, 
 {{arms.metapipe.gates.gate_unresolved_end}} remained failing at the end of a run (table 2). In the
 unenforced arm the same gates failed in {{arms.unenforced.gates.gate_failures}} episodes that the agent never
 saw; {{arms.unenforced.gates.true_errors_unresolved}} were true errors still present when the run ended.
-[Describe the most frequent assertions that fired, from `gate_episodes.csv`.] The operator intervened a
-median of {{arms.metapipe.human_interventions.median|int}} times per review.
+[Describe the most frequent assertions that fired, from `gate_episodes.csv`.] Runs needed
+{{arms.metapipe.human_interventions.total|int}} restarts after a crash in the meta-pipe arm,
+{{arms.unenforced.human_interventions.total|int}} in the unenforced arm and
+{{arms.bare.human_interventions.total|int}} for the bare agent.
 
 **Where errors arose.** Of the studies meta-pipe missed, {{arms.metapipe.miss_reasons.abstract_only}} were
 reported only as conference abstracts, {{arms.metapipe.miss_reasons.not_indexed_before_cutoff}} had no
@@ -316,7 +322,7 @@ without human help. Without enforcement the same checks, run silently on the sam
 true errors that stayed in the final output. This is the main argument for governing autonomous agents
 with executable checks: an agent that reports its own progress cannot be trusted to report its own
 errors, but it can reliably fix an error once a check names it. It also changes the human role, from
-re-doing the agent's work to answering a small number of decisions and inspecting the places a gate flagged.
+re-doing the agent's work to answering a few decisions in advance and inspecting the places a gate flagged.
 
 The study differs from previous evaluations in three ways. Every reference review was published after the
 model's training cutoff, so agreement cannot reflect memorised results; earlier end-to-end reproductions
@@ -336,10 +342,11 @@ differences between arms on per-review outcomes. Cochrane reviews are imperfect 
 some disagreements may reflect reasonable alternative choices; we classified each divergence to show this.
 The sample was restricted to intervention reviews of randomised trials with at least three studies in the
 index analysis, so the results may not apply to observational, diagnostic or network reviews, which the
-workflow supports but this study did not test. One operator ran all arms and, although blinded to the
-reference results, knew the arm. The meta-pipe and unenforced arms received a small, logged amount of human
-input at prespecified decision points that the bare agent did not; this is how the workflow is designed to
-be used. Silencing the gates removed their messages but not files that a gate writes, so the unenforced arm
+workflow supports but this study did not test. One operator prepared all runs and, although blinded to the
+reference results, knew the arm; runs were started by one script with fixed prompts, which limits what
+the operator could influence. The workflow's human decision points were answered in advance rather than
+during the run, so the study tests the workflow at its most autonomous; in routine use a person would
+review screening conflicts and certainty ratings, which could improve on the results reported here. Silencing the gates removed their messages but not files that a gate writes, so the unenforced arm
 may underestimate the effect of removing verification entirely. Results apply to the model and workflow
 version tested; the protocol and code are public so that the evaluation can be repeated as both change.
 

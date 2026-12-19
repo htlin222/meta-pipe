@@ -1,0 +1,10 @@
+# Answers to the pipeline's human decision points, prepared by the operator BEFORE the run from the
+# question pack only (protocol 4.2). Given to the metapipe and unenforced arms; no human input during runs.
+review_id: R01
+question:            # decision 1: PICO is taken verbatim from question_pack.yaml
+  confirmed_from_question_pack: true
+  minimal_important_difference: ""   # from the Cochrane protocol if stated, else "not prespecified"
+screening_conflicts: "adjudicate with a third, independent LLM instance; include when in doubt at title/abstract"  # decision 2
+analysis_type: pairwise              # decision 3: the index analysis is a pairwise comparison
+certainty: "assess with GRADE for the index outcome; no human override"           # decision 4
+interpretation: "report as the evidence supports; no human override"               # decision 5

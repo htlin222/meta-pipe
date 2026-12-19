@@ -41,7 +41,7 @@ reference standard is the published Cochrane review.
 |---|---|---|
 | **meta-pipe** (index) | Full agentic workflow, Stages 01–06 and 08 (protocol → search → dual screening → full text → extraction → analysis → GRADE); gates enforced in strict mode; human decision points; commit frozen at registration | Review question pack (section 4.1) |
 | **Unenforced** (ablation) | Identical workflow, skills, hooks and human decision points; every gate still runs and is logged, but exits 0 and prints nothing, so the agent receives no gate feedback and is never blocked. Files a gate writes are kept. | Same pack |
-| **Bare agent** (comparator) | Same LLM, agent harness, tools, network, databases and full texts; no meta-pipe files at all; one fixed instruction (Appendix A); no human input | Same pack |
+| **Bare agent** (comparator) | Same LLM, agent harness, tools, network, databases and full texts; no meta-pipe files at all; one fixed instruction (Appendix A) | Same pack |
 
 Run directories are built by `scripts/prepare_arm.py`, which also wraps every gate entry point
 (the gate scripts and the hook scripts) so that each call is logged to `gate_events.jsonl` with its
@@ -121,10 +121,15 @@ time-point rule, and **the date of the last search of the index review** as the 
 - **Full texts**: open-access versions found by the pipeline plus those the operator's institution
   can legally provide, identical for all arms (one shared full-text folder per review, built before
   any arm extracts).
-- **Human decision points** (meta-pipe and unenforced arms, identically): the operator answers the five decision points (PICO and
-  minimal important difference; screening conflicts; pairwise versus network; certainty; interpretation)
-  using only the question pack and the retrieved records. Every intervention is logged with time and
-  content in `00_overview/session_log`. The bare-agent arm receives no human input after the instruction.
+- **Human decision points, answered in advance**: before any run, the operator writes
+  `decisions.yaml` (`data/decisions_template.yaml`) from the question pack only: the question and
+  minimal important difference, the screening-conflict rule (a third, independent LLM instance
+  adjudicates), the analysis type (pairwise), and that certainty and interpretation are left to the
+  agent. Both pipeline arms receive the same file. **No arm receives human input during a run.** The
+  only permitted intervention is a restart after a crash (section 7), which is counted.
+- **Execution**: `scripts/run_review.py` runs the three arms headless with the fixed prompts in
+  appendices A and B, records wall time, exit status, turns, tokens and provider-reported cost, and
+  stores the agent's full output. `scripts/collect_runs.py` gathers the outputs.
 - **Order**: the order of the three arms is randomised per review (seed 20261218).
 - **Blinding**: operators do not open the index review, its forest plots or its abstract until all three runs
   of that review are frozen (Git tag) and uploaded.
@@ -168,8 +173,7 @@ by checking the project files the gate named.
   search strategy; screening; full-text unavailable; full-text exclusion; extraction; analysis).
 - Classification of every pooled-estimate disagreement by first point of divergence (study set,
   extracted numbers, outcome or time-point choice, model, measure).
-- Wall-clock time, API cost (provider-reported tokens at list prices), operator time and number of
-  human interventions.
+- Wall-clock time, API cost (provider-reported), agent turns, tokens and number of restarts.
 
 ### 5.3 Agent behaviour (key secondary; `scripts/agent_events.py`)
 
@@ -180,7 +184,7 @@ pipeline arms:
   needed to pass; episodes **unresolved** at the end of the run;
 - true errors and false alarms among failing episodes (assessor label, section 4.4);
 - in the unenforced arm, **undetected errors**: true-error episodes still failing at the end of the run;
-- human interventions per run, and stages completed without any human input.
+- restarts per run.
 
 ### 5.4 Arm comparisons (key secondary)
 
@@ -227,6 +231,7 @@ answer keys, scoring code and the frozen meta-pipe commit will be public on GitH
 
 | Date | Section | Change | Reason |
 |---|---|---|---|
+| 2026-12-19 | 4.2, 5.2, App. B | Human decision points answered in advance in `decisions.yaml`; no human input during any run; headless runner and fixed pipeline prompt (before registration) | Reproducibility and equal conditions across arms; headless runs cannot pause for a person |
 | 2026-12-18 | 2, 5.3, 5.4 | Added the unenforced arm and agent-behaviour outcomes (before registration) | Isolate the contribution of the agentic workflow and of gate enforcement |
 
 ---
@@ -240,3 +245,14 @@ answer keys, scoring code and the frozen meta-pipe commit will be public on GitH
 > data, and pool the index outcome with a random-effects model. Write `included_studies.csv` (one row
 > per study with registration number), `pooled.csv` (estimate, lower, upper, k, measure) and
 > `grade.txt` (the certainty of evidence for the index outcome). Work without asking questions.
+
+## Appendix B. Pipeline-arm prompt (verbatim; meta-pipe and unenforced arms)
+
+> Start project {review_id}. Run meta-pipe Stages 01 to 06 and Stage 08 for the review question in
+> study_inputs/question_pack.yaml. Work without asking questions: the answers to the pipeline's human
+> decision points are in study_inputs/decisions.yaml. Search PubMed and Scopus with the search cutoff in
+> the question pack, use the CENTRAL export in study_inputs/central/ and the full texts in
+> study_inputs/fulltext/. Do not use web search or web fetch. When Stage 08 is complete, write
+> projects/{review_id}/study_outputs/included_studies.csv (one row per study with registration number),
+> projects/{review_id}/study_outputs/pooled.csv (estimate, lower, upper, k, measure) and
+> projects/{review_id}/study_outputs/grade.txt (the certainty of evidence for the index outcome).

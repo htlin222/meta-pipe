@@ -109,8 +109,8 @@ def wrap(repo: Path, rel: str, log: Path, enforce: bool) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
-def copy_pack(pack: Path, dest: Path) -> None:
-    for item in ("question_pack.yaml", "central", "fulltext"):
+def copy_pack(pack: Path, dest: Path, items: tuple[str, ...] = ("question_pack.yaml", "central", "fulltext")) -> None:
+    for item in items:
         src = pack / item
         if not src.exists():
             raise SystemExit(f"question pack is missing {item}: {src}")
@@ -145,7 +145,7 @@ def main() -> None:
             wrap(repo, rel, log, enforce=(a.arm == "metapipe"))
         inputs = repo / "study_inputs"
         inputs.mkdir()
-        copy_pack(a.pack, inputs)
+        copy_pack(a.pack, inputs, ("question_pack.yaml", "decisions.yaml", "central", "fulltext"))
         meta["gate_log"] = str(log)
         meta["gates_wrapped"] = PY_GATES + SH_GATES
     (a.dest / "ARM.json").write_text(json.dumps(meta, indent=2))
