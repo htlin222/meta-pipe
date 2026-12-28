@@ -28,6 +28,7 @@ Analyze extracted data using standard meta-analysis methods and produce validate
 - `06_analysis/07_export_tables.R`
 - `06_analysis/10_robustness.R` → `tables/robustness_<tag>.csv`, `figures/robustness_<tag>.png`, `figures/tsa_<tag>.png`
 - `06_analysis/11_dose_response.R` → `tables/dose_response_<tag>.csv`, `figures/dose_response_<tag>.png` (dose-response questions only)
+- `06_analysis/12_meta_regression.R` → `tables/meta_regression_<tag>.csv`, `figures/meta_regression_<tag>_<covariate>.png`
 - `06_analysis/manuscript_snippets/*_{methods,results}.md` (collected into the manuscript by `ma-manuscript-quarto`)
 - `06_analysis/figures/` PNG files at 300 dpi
 - `06_analysis/tables/` PNG + HTML + DOCX + CSV tables (via `gt` + `flextable`)
@@ -57,8 +58,11 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
    - In `06_analysis/02_effect_sizes.R` (use `metafor::escalc()` function)
 4. Fit primary models using `meta` and/or `metafor` with REML + Hartung-Knapp defaults.
    - In `06_analysis/03_models.R` (L10-30: metagen(..., method.tau = "REML", hakn = TRUE))
-5. Assess heterogeneity (I2, Q, tau2), subgroup analyses, and meta-regression when applicable.
-   - In `06_analysis/04_subgroups_meta_regression.R`
+5. Assess heterogeneity (I2, Q, tau2) and subgroups in `06_analysis/04_subgroups_meta_regression.R`.
+   **Meta-regression** (always, for the covariates in `analysis_plan.meta_regression`):
+   `Rscript 12_meta_regression.R [infile] [tag] [covariate_csv]`. It writes a row for every planned covariate,
+   fitted or not estimable (default: at least 10 trials per coefficient); the Stage 06 gate fails if one is missing.
+   Guide: `references/meta-regression.md`.
 6. Conduct sensitivity analyses and publication bias diagnostics.
    - In `06_analysis/07_sensitivity.R`
    - In `06_analysis/08_bias.R`
@@ -88,6 +92,7 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 - `assets/r/` provides a scaffolded R workflow that maps to the standard steps.
 - `references/r-meta-roadmap.md` summarizes the expected analysis tasks.
 - `references/robustness-analyses.md` — Bayesian / TSA / publication-bias set and how to read disagreement.
+- `references/meta-regression.md` — planning, running and reading meta-regression (pairwise and NMA).
 - `references/dose-response.md` — dose-response best practice and input format.
 - `../ma-end-to-end/references/methods-best-practices.md` — current methodology defaults (estimand, Core GRADE, ROB-ME, zero events, RVE, E-values).
 - Diagnostic accuracy questions use `/ma-diagnostic-accuracy` instead of this module.

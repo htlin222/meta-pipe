@@ -174,47 +174,30 @@ if (length(categorical_modifiers) > 0) {
 # =============================================================================
 
 cat("\n=== Meta-Regression Transitivity Proxy ===\n")
-cat("If adding a covariate substantially changes NMA results,\n")
-cat("that covariate may violate transitivity.\n\n")
+cat("Reads the network meta-regressions fitted by nma_12_meta_regression.R (run it first).\n")
+cat("A covariate that lowers the between-trial SD, or a slope whose interval excludes no change,\n")
+cat("may modify the effect and threaten transitivity.\n\n")
 
-all_modifiers <- c(continuous_modifiers, categorical_modifiers)
 regression_proxy_results <- list()
-
-for (modifier in all_modifiers) {
-  if (!modifier %in% available_cols) next
-  if (sum(!is.na(nma_data[[modifier]])) < 5) next
-
-  cat("Testing:", modifier, "\n")
-
-  # Fit NMA with and without the covariate
-  reg_adjusted <- tryCatch({
-    if (modifier %in% continuous_modifiers) {
-      netmetareg(net_re, formula = as.formula(paste("~", modifier)))
-    } else {
-      netmetareg(net_re, formula = as.formula(paste("~ factor(", modifier, ")")))
+metareg_files <- setdiff(list.files(TBL_DIR, "^meta_regression_.*[.]csv$", full.names = TRUE),
+                         list.files(TBL_DIR, "_effects[.]csv$", full.names = TRUE))
+if (!length(metareg_files)) {
+  cat("NOT ASSESSED: no", file.path(TBL_DIR, "meta_regression_<tag>.csv"), "- run nma_12_meta_regression.R\n")
+}
+for (f in metareg_files) {
+  mr <- read.csv(f)
+  for (i in seq_len(nrow(mr))) {
+    r <- mr[i, ]
+    if (r$status != "fitted") {
+      cat(r$covariate, ": NOT ASSESSED (", r$reason, ")\n", sep = "")
+      next
     }
-  }, error = function(e) NULL)
-
-  if (!is.null(reg_adjusted)) {
-    tau2_change <- (reg_adjusted$tau2 - net_re$tau2) / net_re$tau2 * 100
-
-    cat("  tau² unadjusted:", round(net_re$tau2, 4), "\n")
-    cat("  tau² adjusted:", round(reg_adjusted$tau2, 4), "\n")
-    cat("  Change:", round(tau2_change, 1), "%\n")
-
-    # Large tau² reduction suggests the covariate explains heterogeneity
-    # which may indicate it's an effect modifier violating transitivity
-    if (abs(tau2_change) > 20) {
-      cat("  → NOTABLE: >20% change in tau² — potential transitivity concern\n")
-    }
-    cat("\n")
-
-    regression_proxy_results[[modifier]] <- list(
-      modifier      = modifier,
-      tau2_before   = net_re$tau2,
-      tau2_after    = reg_adjusted$tau2,
-      tau2_change_pct = tau2_change
-    )
+    change <- (r$sd_residual - r$sd_unadjusted) / r$sd_unadjusted * 100
+    null <- if (NMA_SM %in% c("OR", "RR", "HR")) 1 else 0
+    notable <- change < -20 || r$lo > null || r$hi < null
+    cat(sprintf("%s (%s): %.2f (95%% CrI %.2f to %.2f); between-trial SD %.3f -> %.3f (%.0f%%)%s\n", r$covariate, r$term,
+                r$estimate, r$lo, r$hi, r$sd_unadjusted, r$sd_residual, change, if (notable) "  NOTABLE" else ""))
+    regression_proxy_results[[paste(basename(f), r$covariate)]] <- list(modifier = r$covariate, sd_change_pct = change, notable = notable)
   }
 }
 
@@ -391,7 +374,7 @@ if (nrow(traffic_light) > 0) {
 if (length(regression_proxy_results) > 0) {
   cat("\n--- Meta-Regression Proxy ---\n")
   for (res in regression_proxy_results) {
-    cat(res$modifier, ": tau² change =", round(res$tau2_change_pct, 1), "%\n")
+    cat(res$modifier, ": between-trial SD change =", round(res$sd_change_pct, 1), "%", if (res$notable) "NOTABLE", "\n")
   }
 }
 

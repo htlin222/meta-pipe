@@ -23,7 +23,7 @@ install.packages(c(
 
   # Sensitivity: Frequentist NMA
   "netmeta",       # Frequentist NMA (sensitivity analysis / supplement)
-                   # discomb() for CNMA, netmetareg() for meta-regression (>= 2.5)
+                   # discomb() for CNMA (meta-regression: gemtc, nma_12)
 
   # Advanced: Bayesian CNMA (multinma)
   "multinma",      # Bayesian NMA with component regression (requires Stan)

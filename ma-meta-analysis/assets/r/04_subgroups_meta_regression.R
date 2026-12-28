@@ -1,18 +1,13 @@
 library(meta)
-library(metafor)
 
-# Example: subgroup by study design
-# cont_es must include a moderator column named design
-# Note: subgroup model inherits method.tau and hakn from cont_model (03_models.R)
+# Subgroup analysis by a categorical study-level column of the effect-size data.
+# Meta-regression is in 12_meta_regression.R (standalone; reads the covariates planned in the protocol).
+# The subgroup models inherit REML and Hartung-Knapp from 03_models.R.
+subgroup_column <- "design"   # adapt: a column of cont_es / bin_es
 
-if (exists("cont_es") && "design" %in% names(cont_es)) {
-  cont_subgroup <- update.meta(cont_model, byvar = cont_es$design, comb.random = TRUE)
+if (exists("cont_es") && subgroup_column %in% names(cont_es)) {
+  cont_subgroup <- update(cont_model, subgroup = cont_es[[subgroup_column]], subgroup.name = subgroup_column)
 }
-
-# Example meta-regression using metafor
-# Replace moderator with a numeric variable
-# test = "knha" applies Hartung-Knapp adjustment (Cochrane 2025 default)
-if (exists("cont_es") && "moderator" %in% names(cont_es)) {
-  cont_reg <- rma(yi = cont_es$yi, vi = cont_es$vi,
-                  mods = ~ moderator, method = "REML", test = "knha")
+if (exists("bin_es") && subgroup_column %in% names(bin_es)) {
+  bin_subgroup <- update(bin_model, subgroup = bin_es[[subgroup_column]], subgroup.name = subgroup_column)
 }

@@ -313,3 +313,64 @@ def test_evidence_profile_covariates(tmp_path):
     assert r.returncode == 0, r.stderr
     row = next(csv.DictReader((tmp_path / "nk/tables/evidence_profile.csv").open()))
     assert row["restricted_populations"] == "diabetes_only: 1/2" and "1 of 2 trials diabetes_only" in row["flags"]
+
+
+# ----------------------------------------------------------------- meta-regression
+METAREG = """  meta_regression:
+    covariates:
+      - {name: year, type: continuous, per: 5, rationale: "era"}
+"""
+
+
+def add_metareg(root: Path, block: str = METAREG) -> None:
+    pico = root / "01_protocol/pico.yaml"
+    pico.write_text(pico.read_text() + block)
+
+
+def metareg_result(root: Path, status: str, name: str = "year") -> None:
+    put(root, "06_analysis/tables/meta_regression_main.csv", f"covariate,status,reason\n{name},{status},why\n")
+
+
+def test_metareg_plan_required_for_new_projects_only(project):
+    assert not failures(project, "01")
+    put(project, ".ma_meta.json", '{"gate_version": 3}')
+    assert any("meta_regression" in i for i in failures(project, "01"))
+    add_metareg(project)
+    assert not failures(project, "01")
+
+
+@pytest.mark.parametrize("block,needle", [
+    ("  meta_regression: {applicable: false}\n", "no reason"),
+    ("  meta_regression: {applicable: true, covariates: []}\n", "at least one covariate"),
+    ("  meta_regression: {covariates: [{name: year, type: number, rationale: era}]}\n", "type must be"),
+    ("  meta_regression: {covariates: [{name: year, type: continuous}]}\n", "rationale missing"),
+    ("  meta_regression: {covariates: [year]}\n", "each entry needs"),
+])
+def test_metareg_plan_defects(project, block, needle):
+    add_metareg(project, block)
+    assert any(needle in i for i in failures(project, "01"))
+
+
+def test_planned_metareg_must_be_run(project):
+    add_metareg(project)
+    assert any("was not run" in i for i in failures(project, "06"))
+    # the effects table is not a result table
+    put(project, "06_analysis/tables/meta_regression_main_effects.csv", "covariate,status\nyear,fitted\n")
+    metareg_result(project, "fitted", name="other")
+    assert any("was not run" in i for i in failures(project, "06"))
+
+
+@pytest.mark.parametrize("status,passes", [("fitted", True), ("too_few_studies", True), ("no_variation", True),
+                                           ("disconnected", True), ("missing_column", False), ("failed", False)])
+def test_metareg_status(project, status, passes):
+    add_metareg(project)
+    metareg_result(project, status)
+    assert (failures(project, "06") == []) is passes
+
+
+def test_planned_metareg_is_reported(project):
+    add_metareg(project)
+    assert any("never reports it" in i for i in failures(project, "07"))
+    ms = project / "07_manuscript/02_main.qmd"
+    ms.write_text(ms.read_text() + "\nMeta-regression on year was planned but not possible.\n")
+    assert failures(project, "07") == []

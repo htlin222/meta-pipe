@@ -378,25 +378,18 @@ def check_cnma_outputs(project_root: Path) -> Tuple[bool, List[str]]:
 
 
 def check_meta_regression_outputs(project_root: Path) -> Tuple[bool, List[str]]:
-    """Check NMA meta-regression outputs (optional)."""
+    """Check NMA meta-regression outputs (the methods gate enforces the planned covariates)."""
+    tables = project_root / "06_analysis" / "tables"
+    results = [p for p in sorted(tables.glob("meta_regression_*.csv")) if not p.name.endswith("_effects.csv")]
+    if not results:
+        return True, ["⚠️ NMA meta-regression not run: nma_12_meta_regression.R, or state in the protocol why it does not apply"]
     issues = []
-
-    metareg_report = project_root / "06_analysis" / "nma_metareg_report.txt"
-
-    if not metareg_report.exists():
-        return True, ["ℹ️ NMA meta-regression not run (no covariates or not applicable)"]
-
-    # Check regression results
-    metareg_csv = (
-        project_root / "06_analysis" / "tables" / "nma_metareg_results.csv"
-    )
-    if not metareg_csv.exists():
-        issues.append("⚠️ Meta-regression results CSV not found")
-
-    if not issues:
-        issues.append("✅ NMA meta-regression outputs present")
-
-    return True, issues
+    for path in results:
+        with path.open(newline="", encoding="utf-8-sig") as f:
+            for row in csv.DictReader(f):
+                if row.get("status") in {"missing_column", "failed"}:
+                    issues.append(f"⚠️ Meta-regression on {row.get('covariate')} did not run: {row.get('reason')}")
+    return True, issues or ["✅ NMA meta-regression outputs present"]
 
 
 def check_transitivity_tests(project_root: Path) -> Tuple[bool, List[str]]:

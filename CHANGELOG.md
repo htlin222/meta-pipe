@@ -4,6 +4,11 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+- **Meta-regression now runs, and cannot be skipped silently.**
+  - Fixed: `nma_12` and `nma_13` called `netmetareg()` with a formula interface netmeta does not have. It only warned and returned the unadjusted network, so every covariate looked like it had no effect. Results from the old scripts should be rerun. The old `04` template called `update.meta()`, which `meta` no longer exports.
+  - New `ma-meta-analysis/assets/r/12_meta_regression.R` (metafor, REML + Hartung-Knapp, permutation and Holm P values) and a rewritten, standalone `nma_12_meta_regression.R` (gemtc, shared interaction). Both read the covariates from the protocol and write a row for each: fitted, or why it could not be.
+  - `analysis_plan.meta_regression:` in `pico.yaml`; the methods gate checks the plan (01), the results (06) and the manuscript (07). Required for new projects (`gate_version: 3`); older projects are checked only if they add the block.
+  - Guide: `ma-meta-analysis/references/meta-regression.md`.
 - **Manual database exports (CINAHL, CENTRAL)**: `ma-search-bibliography/scripts/import_export.py` loads a hand-exported `.bib` or `.ris` into a search round. Deterministic (no network, LLM or clock; output does not depend on export order) and fail-closed on count mismatches, unparsable, untitled or repeated records. `run_multi_db_search.py --manual-source` audits, merges and counts it with the API databases.
   - **AI-use restriction**: these records default to `ai_use = restricted`, carried through dedupe, enrichment and the screening database (`AIUse`). `ai_screen.py` and the abstract fallback of `extract_arms_llm.py` never send them to an LLM.
   - `multi_db_dedupe.py` now folds a record without DOI and PMID into its one identified copy with the same title and a year within one. Before, such records were always counted as unique. Merged counts can drop in rounds that hold records without identifiers.

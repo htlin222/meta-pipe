@@ -17,7 +17,8 @@ DRAFT_MODE = "draft"
 VALID_MODES = (DEFAULT_MODE, DRAFT_MODE)
 # Projects at gate_version >= 2 have their stage assertions enforced (check-stage, Stop hook).
 # Older projects predate the file layout those assertions read and get warnings instead.
-GATE_VERSION = 2
+# >= 3: the protocol must also plan meta-regression (methods_gate.py).
+GATE_VERSION = 3
 
 
 def load_project_meta(project_path: Path) -> dict:
