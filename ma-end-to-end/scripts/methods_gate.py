@@ -11,20 +11,22 @@ which passed every item):
                    (NMA), each outcome's effect measure and MID with its source, the
                    time-point plan (windows + selection rule, or why one fixed
                    assessment makes it unnecessary), harms outcomes, restricted
-                   populations to track, software.
+                   populations to track, software, meta-regression covariates (or why
+                   none; required from gate_version 3).
     05 extraction  time points chosen by the protocol rule (select_timepoints.py):
                    report present and newer than the extraction, no unread times,
                    no trial whose arms were read at different times unless justified.
     06 analysis    NMA: evidence profile (evidence_profile.py) present and newer than
-                   the estimates it reads; a harms result table.
+                   the estimates it reads; a harms result table. Every planned
+                   meta-regression covariate fitted, or reported as not estimable.
     08 certainty   each GRADE/CINeMA row rates indirectness; a treatment the evidence
                    profile flags as having no direct trial, or a mostly indirect
                    estimate, is not rated "no concerns" for indirectness without a
                    stated reason.
     07 manuscript  wording matches certainty (no "effective" for low or very low
                    certainty); harms claims carry the "not reported is not absent"
-                   caveat; time-point rule, MIDs, software versions and a data/code
-                   statement are reported; treatments with no direct trial are
+                   caveat; time-point rule, MIDs, planned meta-regression, software
+                   versions and a data/code statement are reported; treatments with no direct trial are
                    described as such; flagged restricted populations get an
                    applicability statement.
 
@@ -152,6 +154,74 @@ def plan_outcomes(protocol: dict) -> list[dict]:
     return [o for o in outs if isinstance(o, dict)] if isinstance(outs, list) else []
 
 
+def gate_version(root: Path) -> int:
+    try:
+        return int(json.loads((root / ".ma_meta.json").read_text(encoding="utf-8")).get("gate_version", 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+
+
+def metareg_covariates(protocol: dict) -> list[str]:
+    """Names of the covariates planned for meta-regression ([] when none or not applicable)."""
+    mr = plan(protocol).get("meta_regression")
+    if not isinstance(mr, dict) or mr.get("applicable", True) is False:
+        return []
+    covs = mr.get("covariates")
+    names = [c.get("name") if isinstance(c, dict) else c for c in covs] if isinstance(covs, list) else []
+    return [str(n).strip() for n in names if str(n or "").strip()]
+
+
+def check_metareg_plan(root: Path, protocol: dict) -> list[str]:
+    ap = plan(protocol)
+    if "meta_regression" not in ap:
+        # projects created before gate_version 3 predate this field
+        if gate_version(root) < 3:
+            return []
+        return ["analysis_plan.meta_regression: list the covariates, or `applicable: false` with a reason"]
+    mr = ap["meta_regression"]
+    if not isinstance(mr, dict):
+        return ["analysis_plan.meta_regression: give covariates, or `applicable: false` with a reason"]
+    if mr.get("applicable", True) is False:
+        return [] if str(mr.get("reason") or "").strip() else ["analysis_plan.meta_regression.applicable is false but no reason is given"]
+    if not metareg_covariates(protocol):
+        return ["analysis_plan.meta_regression.covariates: list at least one covariate, or set `applicable: false` with a reason"]
+    issues = []
+    for c in mr["covariates"]:
+        if not isinstance(c, dict) or not str(c.get("name") or "").strip():
+            issues.append("analysis_plan.meta_regression.covariates: each entry needs name, type and rationale")
+            continue
+        if c.get("type") not in {"continuous", "categorical"}:
+            issues.append(f"meta-regression covariate '{c['name']}': type must be continuous or categorical")
+        if not str(c.get("rationale") or "").strip():
+            issues.append(f"meta-regression covariate '{c['name']}': rationale missing")
+    return issues
+
+
+# the covariate could not be analysed for a reason in the data itself, so reporting that is enough
+METAREG_DONE = {"fitted", "too_few_studies", "no_variation", "disconnected"}
+
+
+def check_metareg_results(root: Path, protocol: dict) -> list[str]:
+    planned = metareg_covariates(protocol)
+    if not planned:
+        return []
+    script = ("ma-network-meta-analysis/assets/r/nma_12_meta_regression.R" if analysis_kind(protocol) == "nma"
+              else "ma-meta-analysis/assets/r/12_meta_regression.R")
+    rows: dict[str, list[dict]] = {}
+    for p in (root / "06_analysis").rglob("meta_regression_*.csv"):
+        if not p.name.endswith("_effects.csv"):
+            for r in read_csv(p):
+                rows.setdefault((r.get("covariate") or "").strip(), []).append(r)
+    issues = []
+    for name in planned:
+        found = rows.get(name)
+        if not found:
+            issues.append(f"meta-regression on '{name}' is planned but was not run: {script}")
+        elif not any(r.get("status") in METAREG_DONE for r in found):
+            issues.append(f"meta-regression on '{name}' did not run ({found[0].get('status')}: {found[0].get('reason')}); fix it and rerun {script}")
+    return issues
+
+
 # ----------------------------------------------------------------------- stage 01
 def check_protocol(root: Path, protocol: dict) -> list[str]:
     if not protocol:
@@ -206,7 +276,7 @@ def check_protocol(root: Path, protocol: dict) -> list[str]:
         issues.append("analysis_plan.restrictions: list study-level population restrictions to track ([] if none)")
     if not str(ap.get("software") or "").strip():
         issues.append("analysis_plan.software: name the main packages (versions are checked in the manuscript)")
-    return issues
+    return issues + check_metareg_plan(root, protocol)
 
 
 # ----------------------------------------------------------------------- stage 05
@@ -287,7 +357,7 @@ def check_analysis(root: Path, protocol: dict) -> list[str]:
         tables = root / "06_analysis"
         if not any(re.search(r"(safety|adverse|harm|toxicit)", p.name, re.I) for p in tables.rglob("*") if p.is_file()):
             issues.append("no harms result in 06_analysis (a file named *safety*, *adverse*, *harm* or *toxicity*)")
-    return issues
+    return issues + check_metareg_results(root, protocol)
 
 
 # ----------------------------------------------------------------------- stage 08
@@ -406,6 +476,10 @@ def check_manuscript(root: Path, protocol: dict) -> list[str]:
         if not (re.search(r"important difference", text, re.I) or re.search(r"\bMIDs?\b", text)):
             issues.append("protocol MIDs are not reported in the manuscript")
 
+    # planned meta-regression is reported, including when it was not possible
+    if metareg_covariates(protocol) and not re.search(r"meta-?\s?regression", low):
+        issues.append("meta-regression is planned in the protocol but the manuscript never reports it (or why it was not possible)")
+
     # clinical importance needs a threshold
     if outs and all(str(o.get("mid", "")).strip().lower() in {"", "none"} for o in outs):
         for par in paragraphs(text):
@@ -442,7 +516,7 @@ def check_manuscript(root: Path, protocol: dict) -> list[str]:
 CHECKS = {
     "01": ("Protocol methods contract", check_protocol, lambda r: (r / "01_protocol/pico.yaml").is_file()),
     "05": ("Time points", check_extraction, lambda r: (r / "05_extraction").is_dir() and any((r / "05_extraction").rglob("*.csv"))),
-    "06": ("Evidence profile and harms", check_analysis, lambda r: (r / "06_analysis").is_dir() and any((r / "06_analysis").rglob("*.csv"))),
+    "06": ("Evidence profile, harms and meta-regression", check_analysis, lambda r: (r / "06_analysis").is_dir() and any((r / "06_analysis").rglob("*.csv"))),
     "08": ("Certainty ratings", check_certainty, lambda r: (r / "08_reviews/grade_summary.csv").is_file()),
     "07": ("Manuscript claims and reporting", check_manuscript, lambda r: bool(manuscript_files(r))),
 }

@@ -30,3 +30,9 @@ analysis_plan:                 # methods contract read by ma-end-to-end/scripts/
   harms_outcomes: ["grade >=3 adverse events", "serious adverse events", "left ventricular dysfunction", "interstitial lung disease", "treatment related deaths"]
   restrictions: ["China-only trial"]      # column in 05_extraction/exchangeability_modifiers.csv
   software: "R 4.3.3, gemtc 1.1.2, JAGS 4.3.2, netmeta (nmakit, evidence profile)"
+  meta_regression:             # added 2026-12-28, post hoc and exploratory; stated as such in the Methods
+    applicable: true
+    covariates:                # columns of 05_extraction/study_covariates.csv
+      - {name: hr_positive_pct, type: continuous, per: 10, rationale: "hormone receptor status is the most plausible modifier of pCR in HER2 positive disease"}
+      - {name: year, type: continuous, per: 5, rationale: "supportive care, dual blockade and pathology practice changed between 2012 and 2026"}
+      - {name: china_only, type: categorical, rationale: "regimens and populations may differ in trials conducted in China alone"}

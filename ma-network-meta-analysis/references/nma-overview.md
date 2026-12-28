@@ -156,7 +156,7 @@ See [CNMA Guide](cnma-guide.md) for detailed decision criteria, data requirement
 | Extension | Script | When to Use |
 |---|---|---|
 | Component NMA (CNMA) | `nma_11_cnma.R` | Combination treatments in network |
-| NMA Meta-Regression | `nma_12_meta_regression.R` | Study-level covariates available |
+| NMA Meta-Regression | `nma_12_meta_regression.R` | Always, for the covariates planned in the protocol |
 | Transitivity Testing | `nma_13_transitivity_tests.R` | Always (supplements clinical assessment) |
 
 ---

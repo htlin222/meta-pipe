@@ -29,7 +29,7 @@ Check `analysis_type.confirmed` in pico.yaml to determine which skill to follow:
 1. Set up R environment with renv
 2. Run scripts 01-12 from ma-meta-analysis/SKILL.md
 3. Generate forest plots, funnel plots, sensitivity analyses
-4. Create summary tables
+4. Run 12_meta_regression.R for every covariate in analysis_plan.meta_regression, then create summary tables
 5. Run validation checks
 
 ### Key Steps (NMA)
@@ -39,7 +39,7 @@ Check `analysis_type.confirmed` in pico.yaml to determine which skill to follow:
 4. Run inconsistency diagnostics
 5. Create CINeMA GRADE assessment
 6. If combination treatments exist: run nma_11_cnma.R (CNMA extension)
-7. If covariates available: run nma_12_meta_regression.R
+7. Run nma_12_meta_regression.R for every covariate in analysis_plan.meta_regression (before nma_13)
 8. Run nma_13_transitivity_tests.R for quantitative transitivity assessment
 
 ### Key Commands

@@ -77,3 +77,8 @@ analysis_plan:
   harms_outcomes: ["grade >=3 adverse events", "treatment-related mortality"]
   restrictions: ["subtype_restricted"]   # column in 05_extraction/study_covariates.csv (PHOENIX non-GCB, ROBUST ABC only)
   software: "R, gemtc 1.0-2, netmeta (frequentist sensitivity and evidence profile)"
+  meta_regression:             # added 2026-12-28, post hoc
+    applicable: true
+    covariates:                # columns of 05_extraction/study_covariates.csv
+      - {name: median_fu_months, type: continuous, per: 12, rationale: "hazard ratios may change with follow-up when hazards are not proportional"}
+      - {name: subtype_restricted, type: categorical, rationale: "cell of origin is a plausible modifier; PHOENIX and ROBUST enrolled non-GCB or ABC disease only"}

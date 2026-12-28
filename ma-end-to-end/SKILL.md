@@ -86,11 +86,11 @@ tooling/python/   # uv project
    - Write to `05_extraction/extraction.sqlite`, `05_extraction/extraction.csv`, `05_extraction/data-dictionary.md`
 6. Run meta-analysis in R with `renv`, generate figures and tables in `06_analysis/`.
    - Route by `analysis_type.confirmed`: `pairwise` | `nma` | `pooled_proportion` | `narrative`
-   - Use `/ma-meta-analysis` skill for pairwise
+   - Use `/ma-meta-analysis` skill for pairwise (always run `12_meta_regression.R` for the planned covariates)
    - Use `/ma-network-meta-analysis` skill for NMA
    - **NMA extensions** (run after nma_01-10 if applicable):
      - If combination treatments exist → `nma_11_cnma.R` (Component NMA)
-     - If study-level covariates available → `nma_12_meta_regression.R`
+     - Always for NMA → `nma_12_meta_regression.R` (covariates planned in `analysis_plan.meta_regression`; records why when one cannot be fitted)
      - Always for NMA → `nma_13_transitivity_tests.R` (statistical transitivity assessment)
    - Write to `06_analysis/*.R`, `06_analysis/figures/*.png`, `06_analysis/tables/*.csv`, `06_analysis/renv.lock`
 7. Draft and render Quarto manuscript in `07_manuscript/`.
@@ -175,10 +175,10 @@ See `ma-agent-teams/SKILL.md` for complete orchestration details.
 
 | Stage | Fails when |
 |---|---|
-| 01 | no reference (NMA), outcome without effect measure or MID + source (or `mid: none` + reason), no time-point plan, no harms outcomes, no restrictions list, no software |
+| 01 | no reference (NMA), outcome without effect measure or MID + source (or `mid: none` + reason), no time-point plan, no harms outcomes, no restrictions list, no software, no meta-regression plan (`meta_regression:` covariates, or `applicable: false` + reason; projects with `gate_version` 3+) |
 | 05 | time points not chosen by the protocol rule (`select_timepoints.py`), unread times, arms of a trial read at different times without justification, extraction newer than the selection |
-| 06 | NMA without an evidence profile (`evidence_profile.py`) or with a stale one; no harms result table |
-| 07 | wording stronger than certainty ("effective" for low/very low), "clinically meaningful" with no MID, safety claims without the "not reported is not absent" caveat, time-point rule / MIDs / software versions / data statement missing, a treatment with no direct trial not called indirect, restricted populations without an applicability statement |
+| 06 | NMA without an evidence profile (`evidence_profile.py`) or with a stale one; no harms result table; a planned meta-regression covariate that was not run, not extracted or failed |
+| 07 | wording stronger than certainty ("effective" for low/very low), "clinically meaningful" with no MID, safety claims without the "not reported is not absent" caveat, time-point rule / MIDs / software versions / data statement / planned meta-regression missing, a treatment with no direct trial not called indirect, restricted populations without an applicability statement |
 | 08 | a certainty row without an indirectness rating; a no-direct or mostly indirect estimate rated "no concerns" with no transitivity reason |
 
 It runs inside `make check-stage` (Stage 01 always; later stages once the contract exists), in the Stage 10
@@ -204,7 +204,7 @@ a rule and a fix; the full list is the [assertion catalogue](references/assertio
 | 08 | an incomplete GRADE row; a study without a valid risk-of-bias judgement |
 | 09 | PRISMA checklist incomplete; PRISMA flow counts do not reconcile |
 
-New projects (`gate_version: 2` in `.ma_meta.json`, written by `init_project.py`) are enforced by
+New projects (`gate_version: 3` in `.ma_meta.json`, written by `init_project.py`) are enforced by
 `make check-stage` and the Stop hook; older projects get warnings. The Stage 10 report runs them for every project.
 
 ```bash

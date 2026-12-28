@@ -63,6 +63,10 @@ analysis_plan:
     reason: ""
   harms_outcomes: []         # adverse-event outcomes to report (or `none` with harms_reason)
   restrictions: []           # study-level columns marking restricted populations, e.g. [diabetes_only]
+  meta_regression:           # fitted at Stage 06 by 12_meta_regression.R / nma_12_meta_regression.R
+    applicable: true         # false (with reason) when no covariate is worth testing
+    covariates: []           # {name: <column in 05_extraction>, type: continuous|categorical, per: <units, optional>, rationale: ""}
+    reason: ""               # too few trials is NOT a reason here: plan it, and Stage 06 records it as not estimable
   software: ""               # main packages; exact versions go in the Methods
 # --- Evidence-certainty framework ---
 certainty:

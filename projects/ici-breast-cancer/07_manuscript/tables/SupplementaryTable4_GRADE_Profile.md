@@ -14,7 +14,7 @@
 |                                                                           |                             | **Risk with chemotherapy alone** | **Risk difference with ICI + chemo**               |                               |                                                                 |                                                                                             |
 | **Pathologic Complete Response** Follow-up: at time of definitive surgery | 2402 (5 RCTs)               | 466 per 1000                     | **138 more per 1000** (75 more to 172 more)        | RR 1.26 (1.16 to 1.37)        | ⊕⊕⊕⊕ **HIGH**                                                   | Robust evidence of benefit. NNT=7.                                                          |
 | **Event-Free Survival (5-year)** Follow-up: median 36-75 months           | 1681 (3 RCTs)               | 722 per 1000                     | **92 more per 1000** (37 more to 124 more)         | HR 0.66 (0.51 to 0.86)        | ⊕⊕⊕◯ **MODERATE**<br/>Due to imprecision¹                       | Consistent benefit across trials. NNT=11.                                                   |
-| **Overall Survival (5-year)** Follow-up: median 36-75 months              | 1348 (2 RCTs)               | 817 per 1000                     | **93 more per 1000** (estimated)                   | HR 0.48† (0.00 to 128.74)     | ⊕⊕◯◯ **LOW**<br/>Due to serious imprecision² and inconsistency³ | Both individual trials showed significant benefit (p<0.01). Pooled estimate limited by k=2. |
+| **Overall Survival (5-year)** Follow-up: median 36-75 months              | 1348 (2 RCTs)               | 817 per 1000                     | **49 more per 1000** (KEYNOTE-522)                 | HR 0.48† (0.00 to 128.74)     | ⊕⊕◯◯ **LOW**<br/>Due to serious imprecision² and inconsistency³ | Both individual trials showed significant benefit (p<0.01). Pooled estimate limited by k=2. |
 | **Serious Adverse Events** During neoadjuvant treatment                   | 774 (2 RCTs)                | 196 per 1000                     | **99 more per 1000** (25 more to 192 more)         | RR 1.50 (1.13 to 1.98)        | ⊕⊕◯◯ **LOW**<br/>Due to indirectness⁴ and imprecision⁵          | NNH=10. Most events reversible with management.                                             |
 | **Grade 3+ Immune-Related Adverse Events** During neoadjuvant treatment   | 1174 (1 RCT)                | 15 per 1000                      | **115 more per 1000** (estimated from KEYNOTE-522) | RR ~8.5 (estimated)           | ⊕⊕◯◯ **LOW**<br/>Due to indirectness⁴ and imprecision⁵          | NNH=9. Real-world data corroborate similar rates (12-13.6%).                                |
 | **Fatal Adverse Events** During neoadjuvant and adjuvant treatment        | 1615 (2 RCTs)               | 0 per 1000                       | **4 more per 1000** (0 to 7 more)                  | Not estimable                 | ⊕⊕◯◯ **LOW**<br/>Due to very serious imprecision⁶               | NNH=250. Rare events (4 deaths in ICI arms, 0 in control).                                  |
@@ -78,9 +78,9 @@
 | **Indirectness**                     | No serious indirectness   | Direct measurement of death from any cause in target population.                                                                                                                    |
 | **Imprecision**                      | Very serious imprecision² | Extremely wide 95% CI (0.00-128.74) due to Hartung-Knapp adjustment with k=2, df=1. Only 2 trials with mature OS data. Downgrade 2 levels.                                          |
 | **Publication Bias**                 | Unassessable              | Cannot assess with k=2 trials. Funnel plot not interpretable.                                                                                                                       |
-| **Overall Certainty**                | ⊕⊕◯◯ **LOW**              | Downgraded 3 levels total (1 for inconsistency, 2 for imprecision). However, both individual trials highly significant (p<0.01) and absolute benefit (9.3%) aligns with EFS (9.2%). |
+| **Overall Certainty**                | ⊕⊕◯◯ **LOW**              | Downgraded 3 levels total (1 for inconsistency, 2 for imprecision). However, both individual trials highly significant (p<0.01). |
 
-**Clinical Impact**: For every 11 patients treated with ICI + chemotherapy, 1 additional patient is alive at 5 years. Despite low certainty rating, concordance with pCR and EFS supports biological plausibility of OS benefit.
+**Clinical Impact**: In KEYNOTE-522, 1 additional patient was alive at 5 years for every 20 treated. The pooled estimate is too imprecise to interpret.
 
 **Note**: GRADE certainty will likely increase to MODERATE or HIGH when 3 additional trials (IMpassion031, NeoTRIPaPDL1, CamRelief) report mature OS data, enabling pooled analysis with k=5 and reduced imprecision.
 
@@ -137,7 +137,7 @@
 
 - **pCR**: HIGH certainty, NNT=7 (1 in 7 achieve additional pCR)
 - **EFS**: MODERATE certainty, NNT=11 (1 in 11 avoid recurrence/death at 5 years)
-- **OS**: LOW certainty, NNT=11 (1 in 11 additional alive at 5 years), both individual trials significant
+- **OS**: LOW certainty, NNT=20 in KEYNOTE-522 (1 in 20 additional alive at 5 years), both individual trials significant
 
 ### Magnitude of Harms
 

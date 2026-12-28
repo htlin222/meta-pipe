@@ -1,3 +1,6 @@
+[Superseded 2026-12-08] The project became a network meta-analysis of HER2 positive disease at Stage 03b; see 01_protocol/pico.yaml.
+The original topic is kept below as the record of the starting question.
+
 Neoadjuvant trastuzumab deruxtecan (T-DXd, Enhertu) in early / locally advanced breast cancer:
 a systematic review and single-arm proportion meta-analysis of pathologic complete response (pCR),
 stratified by HER2 status (HER2-positive vs HER2-low/ultralow), with safety (grade >=3 AEs, ILD) as secondary outcomes.

@@ -1,5 +1,9 @@
 # OS Meta-Analysis Report
 
+> **Corrected 2026-12-28.** The absolute benefits in this report (EFS +9.2%, OS +9.3%) are modelled by applying the pooled HR to an
+> average of 5-year (KEYNOTE-522) and 3-year (GeparNuevo) control rates; they are not observed, and their similarity does not validate
+> pCR as a surrogate. The manuscript reports the KEYNOTE-522 5-year rates instead. See [`09_qa/source_check.md`](../09_qa/source_check.md).
+
 ## Neoadjuvant Immunotherapy + Chemotherapy vs Chemotherapy Alone in TNBC
 
 **Generated**: 2026-02-07

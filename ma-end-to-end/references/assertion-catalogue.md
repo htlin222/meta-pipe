@@ -37,7 +37,7 @@ the message names the rule and the fix.
 
 ## Enforcement
 
-- **New projects** (`gate_version: 2` in `.ma_meta.json`, written by `init_project.py`): a failing
+- **New projects** (`gate_version: 3` in `.ma_meta.json`; 2 or higher enforces the assertions, written by `init_project.py`): a failing
   assertion fails `make check-stage` for its stage, and the Stop hook stops an agent that has moved
   past a failing stage.
 - **Older projects** (no `gate_version`): `check-stage` prints the failures as warnings, because

@@ -294,7 +294,7 @@
 
 ## 💾 檔案資訊
 
-- **檔案路徑**: `05_extraction/round-01/extraction.csv`
+- **檔案路徑**: `05_extraction/round-01_extraction.csv`
 - **檔案大小**: ~2.1 KB
 - **行數**: 7 (包含標題)
 - **欄位數**: 59

@@ -1,0 +1,4 @@
+"covariate","type","status","reason","term","per","k","k_missing","estimate","lo","hi","p","p_model","p_perm","tau2_unadjusted","tau2_residual","r2_pct","i2_residual","p_holm"
+"pdl1_positive_pct","continuous","too_few_studies","3 trials with data; 10 needed (10 per coefficient)","",10,3,2,,,,,,,,,,,
+"platinum_backbone","categorical","too_few_studies","5 trials with data; 10 needed (10 per coefficient)","",1,5,0,,,,,,,,,,,
+"publication_year","continuous","too_few_studies","5 trials with data; 10 needed (10 per coefficient)","",1,5,0,,,,,,,,,,,

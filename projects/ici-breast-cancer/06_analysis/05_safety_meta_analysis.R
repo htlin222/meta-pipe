@@ -20,7 +20,7 @@ library(ggplot2)
 # 1. Load safety data
 # ============================================================================
 
-safety_data <- read_csv("../05_extraction/round-01/safety_data.csv")
+safety_data <- read_csv("../05_extraction/round-01_safety_data.csv")
 
 # Convert "NR" to NA and ensure numeric types for all safety columns
 safety_data <- safety_data %>%

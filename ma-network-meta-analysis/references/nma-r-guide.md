@@ -328,23 +328,20 @@ p_interaction <- pchisq(q_diff, df = df_diff, lower.tail = FALSE)
 
 ---
 
-## Step 12: NMA Meta-Regression (If Covariates Available)
+## Step 12: NMA Meta-Regression
 
-Explore heterogeneity sources with study-level covariates:
+Run it for every covariate in `analysis_plan.meta_regression` of the protocol:
 
-```r
-# Continuous covariate
-reg <- netmetareg(net_re, ~ mean_age)
-bubble(reg)  # Bubble plot
-
-# Categorical covariate
-reg_cat <- netmetareg(net_re, ~ factor(risk_of_bias))
-
-# Compare tau² reduction
-cat("Baseline tau²:", net_re$tau2, "→ Adjusted:", reg$tau2)
+```bash
+NMA_REF_TREAT=Placebo Rscript nma_12_meta_regression.R ../05_extraction/nma_input.csv main ../05_extraction/study_covariates.csv
 ```
 
-**Full template**: `nma_12_meta_regression.R`
+Copy `nma_parallel_chains.R` next to it. The model is a gemtc regression with one shared interaction versus the
+reference, so only trials with a reference arm inform the slope (column `k_informative`). Planning and
+interpretation: [meta-regression guide](../../ma-meta-analysis/references/meta-regression.md).
+
+Do not call `netmetareg(net, formula = ...)`: netmeta has no formula interface, and that call only warns and returns
+the unadjusted network, which looks like a covariate with no effect.
 
 ---
 
@@ -356,9 +353,7 @@ Supplement clinical transitivity assessment with quantitative tests:
 # Compare effect modifier distributions across comparisons
 kruskal.test(mean_age ~ comparison, data = nma_data)
 
-# Meta-regression as transitivity proxy
-# Large tau² changes when adjusting suggest modifier violates transitivity
-reg <- netmetareg(net_re, ~ modifier)
+# Meta-regression as transitivity proxy: nma_13 reads tables/meta_regression_<tag>.csv from Step 12
 
 # Direct vs full NMA comparison (Salanti 2012)
 ns <- netsplit(net_re)  # Already run in nma_05

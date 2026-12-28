@@ -1,3 +1,0 @@
-# Search
-
-Literature search results

@@ -41,6 +41,7 @@ ANALYSES = [
      ["exchangeability_*.png"], ["exchangeability_*.csv"]),
     ("robustness", "Robustness and small-study effects",
      ["robustness_*.png", "tsa_*.png"], ["robustness_*.csv", "tsa_sensitivity_*.csv"]),
+    ("meta_regression", "Meta-regression", ["meta_regression_*.png"], ["meta_regression_*.csv"]),
     ("dose_response", "Dose-response analysis", ["dose_response_*.png"], ["dose_response_*.csv"]),
     ("dta_nma", "Network meta-analysis of test accuracy", ["dta_nma_*.png"], ["dta_nma_*.csv"]),
     ("dta", "Diagnostic accuracy", ["dta_sroc_*.png", "dta_forest_*.png"], ["dta_pooled_*.csv", "dta_per1000_*.csv"]),

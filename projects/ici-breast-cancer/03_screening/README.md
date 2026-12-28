@@ -1,3 +1,0 @@
-# Screening
-
-Title/abstract screening

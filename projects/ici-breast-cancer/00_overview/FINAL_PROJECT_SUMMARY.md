@@ -22,8 +22,8 @@
 | Outcome          | Effect    | 95% CI      | p-value    | Absolute Benefit | NNT    | Quality        |
 | ---------------- | --------- | ----------- | ---------- | ---------------- | ------ | -------------- |
 | **pCR**          | RR 1.26   | 1.16-1.37   | **0.0015** | +13.8%           | **7**  | ⊕⊕⊕⊕ HIGH      |
-| **EFS (5-year)** | HR 0.66   | 0.51-0.86   | **0.021**  | +9.2%            | **11** | ⊕⊕⊕◯ MODERATE  |
-| **OS (5-year)**  | HR 0.48\* | 0.00-128.74 | 0.346      | +9.3%            | **11** | ⊕⊕◯◯ LOW (k=2) |
+| **EFS (5-year)** | HR 0.66   | 0.51-0.86   | **0.021**  | +9.0% (KEYNOTE-522) | **11** | ⊕⊕⊕◯ MODERATE  |
+| **OS (5-year)**  | HR 0.48\* | 0.00-128.74 | 0.346      | +4.9% (KEYNOTE-522) | **20** | ⊕⊕◯◯ LOW (k=2) |
 
 \*Both individual trials highly significant (KEYNOTE-522 p=0.0015, GeparNuevo p=0.0076)
 
@@ -42,7 +42,7 @@
 
 - **For every 10 patients treated**:
   - ✅ ~1.5 additional pCRs (curative)
-  - ✅ ~1 life saved at 5 years
+  - ✅ ~1 fewer EFS event at 5 years
   - ❌ ~1 serious adverse event (manageable)
   - ❌ ~1 Grade 3+ irAE (reversible)
   - ❌ 0.04 deaths (1 in 250, rare)
@@ -53,11 +53,10 @@
 
 ## 🔬 Critical Scientific Contributions
 
-### 1. pCR Validated as Surrogate Endpoint
+### 1. pCR, EFS and OS Point the Same Way (Surrogacy Not Shown)
 
 - pCR improvement (RR 1.26) → EFS benefit (HR 0.66) → OS benefit (HR 0.48)
-- **Remarkably consistent**: EFS +9.2% ≈ OS +9.3% (both NNT=11)
-- Supports FDA accelerated approval pathway
+- Two or three trials with survival data cannot validate a surrogate; see `09_qa/source_check.md`
 
 ### 2. PD-L1 is Prognostic, NOT Predictive
 
@@ -82,7 +81,7 @@
 - **5 trials extracted**: KEYNOTE-522, IMpassion031, GeparNuevo, NeoTRIPaPDL1, CamRelief
 - **N=2402 patients** total
 - **Data sources**: Web search (validated against primary publications)
-- **Key file**: `05_extraction/round-01/extraction.csv`
+- **Key file**: `05_extraction/round-01_extraction.csv`
 
 ### Phase 6: Meta-Analysis ✅ (100% Complete)
 
@@ -133,7 +132,7 @@
 - **Outputs**:
   - Forest plot: `figures/forest_plot_safety_sae.png`
   - Table: `tables/safety_meta_analysis_summary.csv`
-  - Safety data: `05_extraction/round-01/safety_data.csv`
+  - Safety data: `05_extraction/round-01_safety_data.csv`
   - Report: `SAFETY_META_ANALYSIS_REPORT.md`
 
 ### Phase 7: Manuscript Writing ✅ (90% Complete)

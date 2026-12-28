@@ -14,7 +14,7 @@
 - Median follow-up (months)
 - Outcomes reported (pCR, EFS, OS)
 
-**Source**: `05_extraction/round-01/extraction.csv`
+**Source**: `05_extraction/round-01_extraction.csv`
 
 **Status**: ✅ Data available, needs formatting
 
@@ -25,9 +25,9 @@
 **Content**:
 | Outcome | Trials (N) | ICI Group | Control Group | Effect Estimate | 95% CI | p-value | I² | Absolute Benefit | NNT |
 |---------|-----------|-----------|---------------|-----------------|--------|---------|-----|------------------|-----|
-| pCR | 5 (2402) | 60.1% | 47.8% | RR 1.26 | 1.16-1.37 | 0.0015 | 0% | +13.8% | 7 |
-| EFS (5-year) | 3 (1681) | — | — | HR 0.66 | 0.51-0.86 | 0.021 | 0% | +9.2% | 11 |
-| OS (5-year) | 2 (1348) | — | — | HR 0.48\* | 0.00-128.74 | 0.346 | 62.3% | +9.3% | 11 |
+| pCR | 5 (2402) | 60.3% | 46.6% | RR 1.26 | 1.16-1.37 | 0.0015 | 0% | +13.8% | 7 |
+| EFS (5-year) | 3 (1681) | — | — | HR 0.66 | 0.51-0.86 | 0.021 | 0% | +9.0% (KEYNOTE-522) | 11 |
+| OS (5-year) | 2 (1348) | — | — | HR 0.48\* | 0.00-128.74 | 0.346 | 62.3% | +4.9% (KEYNOTE-522) | 20 |
 
 \*Both individual trials significant (KEYNOTE-522 p=0.0015, GeparNuevo p=0.0076)
 

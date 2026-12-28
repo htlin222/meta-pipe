@@ -228,10 +228,10 @@
 
 ## 📈 **Advanced Extensions (Optional)**
 
-- [ ] **29. NMA meta-regression (if covariates available)**
-  - Continuous and/or categorical covariates tested via `netmetareg()`
-  - tau² reduction quantified
-  - Bubble plots: `figures/nma_metareg_*.png`
+- [ ] **29. NMA meta-regression (every covariate planned in the protocol)**
+  - `tables/meta_regression_<tag>.csv` has a row for each: fitted, or why not estimable
+  - Between-trial SD and DIC compared with the unadjusted model on the same trials
+  - Effect-versus-covariate plots: `figures/meta_regression_*.png`
   - **Missing?** Run `nma_12_meta_regression.R`
 
 - [ ] **30. Statistical transitivity assessment**
