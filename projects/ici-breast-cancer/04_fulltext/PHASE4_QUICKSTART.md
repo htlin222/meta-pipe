@@ -13,7 +13,7 @@
 ### 已完成
 
 - ✅ 標題/摘要 AI 篩選：122 → 90 篇
-- ✅ BibTeX 子集創建：`04_fulltext/round-01/fulltext_subset.bib`
+- ✅ BibTeX 子集創建：`04_fulltext/round-01_fulltext_subset.bib`
 - ✅ 準備 PDF 下載目錄
 
 ### 待完成
@@ -78,7 +78,7 @@ Unpaywall 可以找到 40-60% 的 Open Access PDF。
 
    ```bash
    # 查看需要下載的文獻清單
-   grep ",include," 03_screening/round-01/decisions_screened.csv | cut -d',' -f5,8
+   grep ",include," 03_screening/round-01_decisions_screened.csv | cut -d',' -f5,8
    ```
 
 3. **優先下載關鍵試驗**：
@@ -341,7 +341,7 @@ Chen2025,Camrelizumab vs Placebo...,yes,include,,CamRelief JAMA
 
 ### 往前（Phase 3 篩選）
 
-- 輸入：`03_screening/round-01/decisions_screened.csv`
+- 輸入：`03_screening/round-01_decisions_screened.csv`
 - 90 篇需要全文（include + maybe）
 
 ### 往後（Phase 5 萃取）
@@ -374,7 +374,7 @@ Chen2025,Camrelizumab vs Placebo...,yes,include,,CamRelief JAMA
 1. **查看納入的 27 篇清單**
 
    ```bash
-   grep ",include," 03_screening/round-01/decisions_screened.csv | cut -d',' -f5,8 | head -10
+   grep ",include," 03_screening/round-01_decisions_screened.csv | cut -d',' -f5,8 | head -10
    ```
 
 2. **開始下載關鍵試驗 PDF**

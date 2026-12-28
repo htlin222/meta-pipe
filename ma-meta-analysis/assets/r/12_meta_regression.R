@@ -49,7 +49,7 @@ planned_covariates <- function() {
   } else {
     f <- env("MR_PROTOCOL", "../01_protocol/pico.yaml")
     if (!file.exists(f)) stop("No covariates: set MR_COVARIATES or plan them in ", f)
-    mr <- yaml::read_yaml(f)$analysis_plan$meta_regression
+    mr <- yaml::yaml.load(paste(readLines(f, warn = FALSE), collapse = "\n"))$analysis_plan$meta_regression
     if (identical(mr$applicable, FALSE)) {
       cat("Protocol: meta-regression not applicable (", mr$reason, ")\n", sep = ""); quit(status = 0)
     }

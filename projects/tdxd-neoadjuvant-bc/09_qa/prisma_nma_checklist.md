@@ -22,7 +22,7 @@ Locations refer to the manuscript sections (index.qmd) and the supplementary mat
 | 14 | Planned methods of analysis (model, priors, heterogeneity, multi-arm handling) | ✅ | Methods: data synthesis (arm level binomial model, priors, MCMC settings, convergence) |
 | S2 | Assessment of inconsistency | ✅ | Methods: data synthesis (node splitting, UME, design-by-treatment) |
 | 15 | Risk of bias across studies | ✅ | Methods: data synthesis (comparison adjusted funnel plot); CINeMA rules |
-| 16 | Additional analyses | ✅ | Methods: sensitivity analyses (planned and post hoc); exchangeability check |
+| 16 | Additional analyses | ✅ | Methods: sensitivity analyses (planned and post hoc); exchangeability check; network meta-regression (post hoc) |
 | 17 | Study selection results | ✅ | Results: study selection; figure 1; supplementary table S2 |
 | 18 | Study characteristics | ✅ | Results; table 1; supplementary table S3 |
 | S3 | Presentation of network structure | ✅ | Figure 2 |
@@ -32,7 +32,7 @@ Locations refer to the manuscript sections (index.qmd) and the supplementary mat
 | 21 | Synthesis of results (estimates, uncertainty, rankings, heterogeneity) | ✅ | Results: network meta-analysis; table 2; figure 3; supplementary tables S7, S8, S10; supplementary figures S1, S2 |
 | S5 | Exploration for inconsistency | ✅ | Results: inconsistency; supplementary figure S3 |
 | 22 | Risk of bias across studies (results) | ✅ | Results: small study effects; supplementary figure S4 |
-| 23 | Results of additional analyses | ✅ | Results: sensitivity analyses; table 3; figure 4; exchangeability; supplementary figures S6-S9 |
+| 23 | Results of additional analyses | ✅ | Results: sensitivity analyses; table 3; figure 4; exchangeability; supplementary figures S6-S9; network meta-regression, supplementary table S12 |
 | 24 | Summary of evidence, incl. confidence | ✅ | Discussion: principal findings; table 2 (CINeMA) |
 | 25 | Limitations | ✅ | Discussion: strengths and limitations |
 | 26 | Conclusions | ✅ | Discussion: conclusions; implications |

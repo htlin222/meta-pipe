@@ -88,7 +88,7 @@ t2 = pd.DataFrame({'Regimen (vs anthracycline-THP)': fx.treatment.map(LAB),
                    'Frequentist OR (95% CI)': [fq.loc[fq.node == n, 'effect'].iloc[0].replace('–', ' to ').replace(' - ', ' to ') for n in fx.treatment],
                    'Direct trials': [str(int(fq.loc[fq.node == n, 'k_direct'].iloc[0])) for n in fx.treatment],
                    'Category (minimally contextualised)': [SHORT[cat.loc[OLD(n), 'category']] for n in fx.treatment],
-                   'Confidence (CINeMA, 4/6 domains)': [cin(n, 'confidence') for n in fx.treatment]})
+                   'Confidence (CINeMA, 5/6 domains)': [cin(n, 'confidence') for n in fx.treatment]})
 ref = {c: '' for c in t2.columns}
 ref.update({'Regimen (vs anthracycline-THP)': 'Anthracycline-THP (reference)', 'Bayesian OR (95% CrI)': '1 (reference)',
             'SUCRA, %': f"{100 * su.loc['A_HP', 'SUCRA']:.0f}",
@@ -120,7 +120,7 @@ Events are total pCR (ypT0/is ypN0) over the number randomised. Where a trial re
 
 **Table 2 | Network estimates of pathological complete response for each regimen compared with anthracycline based chemotherapy followed by THP**
 
-Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. P(OR>1) is the posterior probability that the regimen gives more pCRs than anthracycline-THP. Categories follow the GRADE minimally contextualised approach with the null effect as the threshold. Confidence was rated from the Bayesian estimates on four of the six CINeMA domains (within-study bias, imprecision, heterogeneity, incoherence) with the rules in supplementary table S10; indirectness and reporting bias were not rated. CI=confidence interval; CrI=credible interval; PrI=prediction interval (expected effect in a new trial); SUCRA=surface under the cumulative ranking curve; rank 1=highest pCR. HP (chemotherapy-free start)=trastuzumab and pertuzumab without chemotherapy as the randomised initial treatment, including arms in which non-responders later received chemotherapy.
+Bayesian random effects model (primary analysis) and frequentist random effects model (restricted maximum likelihood; sensitivity analysis). An odds ratio (OR) above 1 favours the listed regimen. P(OR>1) is the posterior probability that the regimen gives more pCRs than anthracycline-THP. Categories follow the GRADE minimally contextualised approach with the null effect as the threshold. Confidence was rated from the Bayesian estimates on five of the six CINeMA domains (within-study bias, imprecision, heterogeneity, incoherence, indirectness) with the rules in supplementary table S10; reporting bias was not rated. CI=confidence interval; CrI=credible interval; PrI=prediction interval (expected effect in a new trial); SUCRA=surface under the cumulative ranking curve; rank 1=highest pCR. HP (chemotherapy-free start)=trastuzumab and pertuzumab without chemotherapy as the randomised initial treatment, including arms in which non-responders later received chemotherapy.
 
 {md(t2, [13, 12, 9, 5, 5, 9, 12, 4, 12, 9])}
 

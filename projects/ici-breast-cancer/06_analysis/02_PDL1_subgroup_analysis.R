@@ -25,7 +25,7 @@ dir.create("06_analysis/tables", showWarnings = FALSE, recursive = TRUE)
 cat("\n=== PD-L1 Subgroup Analysis ===\n")
 cat("Loading extraction data...\n")
 
-data <- read_csv("05_extraction/round-01/extraction.csv",
+data <- read_csv("05_extraction/round-01_extraction.csv",
                  show_col_types = FALSE)
 
 # ============================================================================

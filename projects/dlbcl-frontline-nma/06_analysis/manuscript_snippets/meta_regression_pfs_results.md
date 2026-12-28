@@ -1,0 +1,1 @@
+Network meta-regression on median_fu_months was planned but not possible (7 trials with data; 10 needed). Network meta-regression on subtype_restricted was planned but not possible (7 trials with data; 10 needed).

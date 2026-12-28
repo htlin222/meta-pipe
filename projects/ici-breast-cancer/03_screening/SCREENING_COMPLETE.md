@@ -193,7 +193,7 @@
 1. **檢視納入清單** (27 篇)
 
    ```bash
-   grep ",include," 03_screening/round-01/decisions_screened.csv | cut -d',' -f5
+   grep ",include," 03_screening/round-01_decisions_screened.csv | cut -d',' -f5
    ```
 
 2. **快速分流 Maybe 清單** (63 篇)
@@ -293,7 +293,7 @@
    # 使用 Unpaywall API
    cd "$(git rev-parse --show-toplevel)"/tooling/python
    uv run ../../ma-fulltext-management/scripts/unpaywall_fetch.py \
-     --in-bib ../../02_search/round-01/dedupe.bib \
+     --in-bib ../../02_search/round-01_dedupe.bib \
      --out-csv ../../04_fulltext/round-01/unpaywall_results.csv \
      --email "your@email.com"
    ```

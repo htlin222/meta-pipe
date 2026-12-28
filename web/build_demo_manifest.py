@@ -82,7 +82,7 @@ def extract_screen_prompt(repo: Path) -> str:
 
 
 def screening_decision_counts(proj: Path) -> dict:
-    f = proj / "03_screening" / "round-01_decisions_ai_screened.csv"
+    f = proj / "03_screening" / "round-01_decisions_screened.csv"
     out = {"columns": ["decision_r1", "decision_r2", "final_decision"], "counts": {}, "total": 0}
     if not f.exists():
         return out
@@ -286,8 +286,8 @@ def build_stages(proj: Path, repo: Path) -> list[dict]:
                   "ma-end-to-end/SKILL.md §Quality Gates"),
             ],
             "artifacts": [
-                {"name": "tables_pCR_meta_analysis_results.csv", "kind": "table", "preview": read_text(proj / "06_analysis/tables_pCR_meta_analysis_results.csv", 1200)},
-                {"name": "tables_safety_meta_analysis_summary.csv", "kind": "table", "preview": read_text(proj / "06_analysis/tables_safety_meta_analysis_summary.csv", 800)},
+                {"name": "pCR_meta_analysis_results.csv", "kind": "table", "preview": read_text(proj / "06_analysis/tables/pCR_meta_analysis_results.csv", 1200)},
+                {"name": "safety_meta_analysis_summary.csv", "kind": "table", "preview": read_text(proj / "06_analysis/tables/safety_meta_analysis_summary.csv", 800)},
             ],
             "metrics": [{"label": "pCR RR", "value": "1.26 (1.16–1.37)"}, {"label": "EFS HR", "value": "0.66 (0.51–0.86)"}, {"label": "I²", "value": "0%"}],
         },

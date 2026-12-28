@@ -24,7 +24,7 @@
 
 - **PubMed records**: 122
 - **After deduplication**: 122 (no duplicates within PubMed)
-- **Ready for screening**: ✅ Yes (`03_screening/round-01/decisions.csv`)
+- **Ready for screening**: ✅ Yes (`03_screening/round-01_decisions.csv`)
 
 ---
 
@@ -41,11 +41,11 @@
 
 **Files created**:
 
-- `02_search/round-01/pubmed.bib` (79 KB, 122 entries)
-- `02_search/round-01/pubmed_log.md` (search documentation)
-- `02_search/round-01/dedupe.bib` (deduplicated version)
+- `02_search/round-01_pubmed.bib` (79 KB, 122 entries)
+- `02_search/round-01_pubmed_log.md` (search documentation)
+- `02_search/round-01_dedupe.bib` (deduplicated version)
 - `02_search/round-01/dedupe.log` (deduplication report)
-- `03_screening/round-01/decisions.csv` (screening-ready format)
+- `03_screening/round-01_decisions.csv` (screening-ready format)
 
 ---
 
@@ -65,16 +65,16 @@ uv run ../../ma-search-bibliography/scripts/embase_fetch.py \
 
 # Then merge and deduplicate
 uv run ../../ma-search-bibliography/scripts/multi_db_dedupe.py \
-  --in-bib ../../02_search/round-01/pubmed.bib \
+  --in-bib ../../02_search/round-01_pubmed.bib \
   --in-bib ../../02_search/round-01/embase.bib \
   --out-merged ../../02_search/round-01/merged.bib \
-  --out-bib ../../02_search/round-01/dedupe.bib \
+  --out-bib ../../02_search/round-01_dedupe.bib \
   --out-log ../../02_search/round-01/dedupe_multi.log
 
 # Regenerate screening CSV
 uv run bib_to_csv.py \
-  --in-bib ../../02_search/round-01/dedupe.bib \
-  --out-csv ../../03_screening/round-01/decisions.csv
+  --in-bib ../../02_search/round-01_dedupe.bib \
+  --out-csv ../../03_screening/round-01_decisions.csv
 ```
 
 **2. Manual Searches** (recommended):
@@ -103,7 +103,7 @@ Once satisfied with search completeness:
 **1. Set up Rayyan** (30 minutes)
 
 - Follow `ma-screening-quality/references/rayyan-setup.md`
-- Import `03_screening/round-01/decisions.csv` (or BibTeX)
+- Import `03_screening/round-01_decisions.csv` (or BibTeX)
 - Invite co-reviewer
 
 **2. Pilot screening** (1 hour)
@@ -143,7 +143,7 @@ Check if these are in `pubmed.bib`:
 **Verification command**:
 
 ```bash
-grep -E "PMID.*(32101663|32966830|39207778|39671272)" <repo-root>/02_search/round-01/pubmed.bib
+grep -E "PMID.*(32101663|32966830|39207778|39671272)" <repo-root>/02_search/round-01_pubmed.bib
 ```
 
 If any missing → revise search strategy and re-run.

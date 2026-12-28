@@ -8,6 +8,7 @@
 - [x] 06_analysis complete (Bayesian+frequentist NMA, 8 figures, 8 tables)
 - [x] 07_manuscript complete (IMRaD ~4,800 words)
 - [x] 08_reviews complete (PRISMA, peer review notes)
+- [x] Meta-regression run and recorded as not estimable (7 trials; `06_analysis/tables/meta_regression_pfs.csv`)
 - [ ] Scopus/Embase search (for full PRISMA compliance)
 - [ ] CINeMA/GRADE assessment (template generated)
 - [ ] PROSPERO registration

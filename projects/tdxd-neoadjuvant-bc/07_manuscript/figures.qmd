@@ -89,6 +89,7 @@ The supplementary files are built by `build_supplement.py` from the analysis out
 - table S9: all sensitivity analyses for the key contrasts
 - table S10: confidence ratings (CINeMA domains) and posterior probabilities for all 55 pairwise comparisons, with the rating rules (table_s10_confidence_rules.md)
 - table S11: estimates from the exchangeability check
+- table S12: network meta-regression on hormone receptor status, year and conduct in China only
 - the completed PRISMA-NMA checklist
 - the use of artificial intelligence, reported following RAISE (below)
 

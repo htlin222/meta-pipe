@@ -21,7 +21,7 @@ library(ggplot2)
 # ============================================================================
 
 # Read extraction data
-data <- read_csv("../05_extraction/round-01/extraction.csv")
+data <- read_csv("../05_extraction/round-01_extraction.csv")
 
 # Filter studies with EFS data
 # KEYNOTE-522, IMpassion031, GeparNuevo have complete HR data

@@ -98,3 +98,13 @@ def test_network_slope_and_statuses(tmp_path):
         at0 = {r["treatment"]: float(r["estimate"]) for r in csv.DictReader(f) if r["covariate"] == "x" and float(r["value"]) == 0}
     assert at0["Drug A"] == pytest.approx(math.exp(0.2), rel=0.12)
     assert at0["Drug-B"] == pytest.approx(math.exp(-0.3), rel=0.12)
+
+
+def test_protocol_with_non_ascii_text_loads_in_the_c_locale(tmp_path):
+    need("metafor", "yaml")
+    rows = [{"study": f"S{i}", "yi": 0.1, "sei": 0.1, "x": i} for i in range(3)]
+    (tmp_path / "pico.yaml").write_text(
+        'title: "Grade ≥3 events — 計畫書"\nanalysis_plan:\n  meta_regression:\n    covariates:\n'
+        "      - {name: x, type: continuous, rationale: r}\n", encoding="utf-8")
+    out = fit(PAIRWISE, write(tmp_path / "d.csv", rows), tmp_path, MR_PROTOCOL=str(tmp_path / "pico.yaml"), LC_ALL="C")
+    assert out["x"]["status"] == "too_few_studies"

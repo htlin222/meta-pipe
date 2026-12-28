@@ -1,0 +1,15 @@
+study,year,china_only,hr_positive_pct,hr_positive_source
+DESTINY-Breast11 2026,2026,no,73,"registry NCT05113251: 208/286, 236/321, 235/320"
+HELEN-006 2025,2025,yes,NA,not reported in the sources read
+KRISTINE 2018,2018,no,NA,not reported in the sources read
+Li 2025 (SHR-A1811),2025,yes,45,"abstract: approximately 45%"
+Neo-peaks 2020,2020,no,59,"full text, ER positive: 58.8% and 58.4%"
+NeoSphere 2012,2012,no,47,"arm values 46.7% to 47.9%"
+PEONY 2020,2020,no,NA,not reported in the sources read
+PHERGain 2021,2021,no,66,"HER2DX companion paper: 236/356"
+PREDIX HER2 2021,2021,no,63,"full text: 125/197 evaluable"
+TRAIN-2 2018,2018,no,58,"58.2% overall"
+TRYPHAENA 2013,2013,no,50,"approximately 50%"
+WSG-ADAPT HER2+/HR- 2017,2017,no,0,eligibility criterion
+WSG-TP-II 2023,2023,no,100,eligibility criterion
+neoCARHP 2026,2026,yes,63,"full text, modified intention-to-treat: 480/766"

@@ -287,7 +287,7 @@ in practice.
 
 \newpage{}
 
-\begin{tcolorbox}[enhanced jigsaw, left=2mm, rightrule=.15mm, arc=.35mm, breakable, leftrule=.75mm, bottomrule=.15mm, colback=white, toprule=.15mm, opacityback=0, colframe=quarto-callout-note-color-frame]
+\begin{tcolorbox}[enhanced jigsaw, toprule=.15mm, rightrule=.15mm, bottomrule=.15mm, left=2mm, arc=.35mm, opacityback=0, leftrule=.75mm, breakable, colback=white, colframe=quarto-callout-note-color-frame]
 
 \vspace{-3mm}\textbf{What is already known on this topic}\vspace{3mm}
 
@@ -477,15 +477,22 @@ assessed separately for its two T-DXd comparisons, because the
 T-DXd-alone arm closed early and part of its control arm was enrolled
 after closure.
 
-We rated confidence in each Bayesian network estimate on four of the six
+We rated confidence in each Bayesian network estimate on five of the six
 domains of the Confidence in Network Meta-Analysis (CINeMA) framework
-(within-study bias, imprecision, heterogeneity and incoherence),
-applying fixed rules, set after a first draft, to every comparison
-(supplementary table S10).\textsuperscript{18} Indirectness and
-reporting bias were not rated. Confidence started at high and was
-lowered one level for each domain with some concerns and two for each
-with major concerns. For imprecision we chose post hoc a range of no
-clinically important difference of odds ratio 0.80 to 1.25 (about 55
+(within-study bias, imprecision, heterogeneity, incoherence and
+indirectness), applying fixed rules, set after a first draft, to every
+comparison (supplementary table S10).\textsuperscript{18} Reporting bias
+was not rated. Indirectness, added after the main analysis, was weighted
+by each trial's contribution to the estimate in the same way as
+within-study bias: the two response adapted trials (PHERGain and
+Neo-peaks) had some concerns, because treatment changed with early
+response so their arms did not deliver the fixed regimen that defines
+the node, and all other trials had low concerns. For comparisons
+informed only by indirect evidence we judged transitivity from the
+exchangeability check described below. Confidence started at high and
+was lowered one level for each domain with some concerns and two for
+each with major concerns. For imprecision we chose post hoc a range of
+no clinically important difference of odds ratio 0.80 to 1.25 (about 55
 fewer to 53 more pCRs per 1000 patients).
 
 \subsection{Data synthesis}\label{data-synthesis}
@@ -562,6 +569,16 @@ across trials (pcnetmeta)\textsuperscript{26} and naive pooling of arms;
 a ratio of odds ratios outside 0.80 to 1.25 was taken to show dependence
 on the exchangeability assumption.
 
+We also explored three trial level covariates by univariable Bayesian
+network meta-regression, added after the main analysis: the proportion
+of hormone receptor positive patients, year of publication and conduct
+in China only. The model assumed one interaction coefficient shared by
+all regimens against the reference, so only trials with a reference arm
+inform it. We fitted it with anthracycline-THP as the reference and
+again with TCbHP, the hub of the network, which more trials inform. We
+required 10 trials with data and three with the reference arm. Results
+are ratios of odds ratios.
+
 \subsection{Patient and public
 involvement}\label{patient-and-public-involvement}
 
@@ -578,12 +595,12 @@ Scopus), of which 492 remained after removal of 198 duplicates
 (fig~\ref{fig-prisma}). Agreement between the two screening reviewers
 was 97.4\% (κ=0.906 across three categories and 0.948 for advance versus
 exclude). We assessed 77 reports on 45 trials or analyses in full, and
-14 randomised trials (35 reports) met the criteria for the network. We
-excluded 31 trials or analyses (supplementary table S2): eight trials of
+14 randomised trials (35 reports) met the criteria for the network. Of
+the other 31 (supplementary table S2), I-SPY2.2 (HER2 negative disease)
+was summarised narratively and 30 were excluded: eight trials of
 biosimilars or administration route, five with all arms in one node,
 eight with only one mappable arm, four with no mappable arm, I-SPY2
-(model based pCR estimates only), I-SPY2.2 (HER2 negative disease,
-summarised below) and four pooled or secondary analyses.
+(model based pCR estimates only) and four pooled or secondary analyses.
 
 The 14 trials randomised 5471 patients to the 31 arms included in the
 network (table 1; fig~\ref{fig-network}). Six were phase 3 and eight
@@ -714,6 +731,19 @@ interval 0.13 to 6.16). Because the trials enrolled populations with
 different baseline pCR rates (supplementary figures S6 to S9),
 exchangeable relative effects are the more plausible assumption, and we
 kept the contrast-based model as primary.
+
+Network meta-regression identified no effect modifier, but it was too
+imprecise to exclude one (supplementary table S12). Eleven trials
+reported the proportion of hormone receptor positive patients. With
+TCbHP as the reference (six informative trials), the ratio of odds
+ratios per 10 percentage points was 1.22 (95\% credible interval 0.36 to
+4.84); with anthracycline-THP (three informative trials) it was 0.85
+(0.17 to 2.80). The corresponding ratios per five years of publication
+were 1.11 (0.46 to 2.74) (eight trials) and 0.73 (0.24 to 2.22) (three
+trials). For trials conducted only in China the ratio was 0.85 (0.23 to
+2.96) against TCbHP; it could not be estimated against
+anthracycline-THP, because no such trial had that arm. No covariate
+reduced the between-trial standard deviation.
 
 \subsection{Safety in
 DESTINY-Breast11}\label{safety-in-destiny-breast11}
@@ -852,26 +882,35 @@ taxanes, concurrent and sequential anthracyclines, anthracyclines with
 or without carboplatin, and HP with or without endocrine treatment or
 later chemotherapy), which may reduce the plausibility of transitivity.
 Hormone receptor status, the most plausible effect modifier of pCR in
-HER2 positive disease, could not be examined because arm level counts by
-hormone receptor status were not reported consistently.
+HER2 positive disease, could be examined only through the proportion of
+hormone receptor positive patients in each trial, because arm level
+counts by hormone receptor status were not reported consistently. That
+network meta-regression was very imprecise and open to ecological bias,
+so it neither shows nor excludes effect modification.
 
 Several counts came from regulatory labels, registry results or
 companion papers, or were derived from percentages, and for TRYPHAENA
 the label and the primary publication disagree; excluding or replacing
 these counts changed the indirect contrasts but not the conclusions.
-Confidence ratings covered four of the six CINeMA domains, with a range
+Confidence ratings covered five of the six CINeMA domains, with a range
 of no clinically important difference and rules that we set after a
-first draft. We searched two databases without Embase, CENTRAL or
-conference proceedings, and the SHR-A1811 trial was found through the
-comparator search rather than a targeted one, so trials reported only at
-meetings may have been missed. The protocol was not registered, and four
-sensitivity analyses and the exchangeability check were added after the
-main analysis. Finally, screening, extraction and risk of bias
-assessment were performed by independent instances of a large language
-model working to criteria designed by people. Agreement between
-instances was high and each number can be traced to its source, but no
-human reviewer verified the extracted counts, and errors shared by both
-instances would not have been detected.
+first draft; indirectness was added after the main analysis. Three of
+the eight trials informing TCbHP, and the only SHR-A1811 trial, were
+conducted in China alone. Excluding China-only trials left the TCbHP
+estimate unchanged (odds ratio 1.14 in both analyses), but the
+applicability of the SHR-A1811 estimate outside China is untested. We
+searched two databases without Embase, CENTRAL or conference
+proceedings, and the SHR-A1811 trial was found through the comparator
+search rather than a targeted one, so trials reported only at meetings
+may have been missed. The protocol was not registered, and four
+sensitivity analyses, the exchangeability check and the network
+meta-regression were added after the main analysis. Finally, screening,
+extraction and risk of bias assessment were performed by independent
+instances of a large language model working to criteria designed by
+people. Agreement between instances was high and each number can be
+traced to its source, but no human reviewer verified the extracted
+counts, and errors shared by both instances would not have been
+detected.
 
 \subsection{Implications for clinicians and
 policymakers}\label{implications-for-clinicians-and-policymakers}
@@ -939,8 +978,9 @@ completed the ICMJE uniform disclosure form.{]}
 aggregate data.
 
 \textbf{Data sharing} The extraction files, prompts, language model
-outputs, analysis scripts and model outputs are available in the project
-repository {[}archived copy with a persistent identifier to be added{]}.
+outputs, analysis scripts and model outputs are available at
+https://github.com/htlin222/meta-pipe/tree/main/projects/tdxd-neoadjuvant-bc
+{[}archived copy with a persistent identifier to be added{]}.
 
 \textbf{Use of artificial intelligence} A large language model ({[}model
 name and version to be completed{]}) performed screening, data
@@ -1079,15 +1119,15 @@ odds ratio (OR) above 1 favours the listed regimen. P(OR\textgreater1)
 is the posterior probability that the regimen gives more pCRs than
 anthracycline-THP. Categories follow the GRADE minimally contextualised
 approach with the null effect as the threshold. Confidence was rated
-from the Bayesian estimates on four of the six CINeMA domains
-(within-study bias, imprecision, heterogeneity, incoherence) with the
-rules in supplementary table S10; indirectness and reporting bias were
-not rated. CI=confidence interval; CrI=credible interval; PrI=prediction
-interval (expected effect in a new trial); SUCRA=surface under the
-cumulative ranking curve; rank 1=highest pCR. HP (chemotherapy-free
-start)=trastuzumab and pertuzumab without chemotherapy as the randomised
-initial treatment, including arms in which non-responders later received
-chemotherapy.
+from the Bayesian estimates on five of the six CINeMA domains
+(within-study bias, imprecision, heterogeneity, incoherence,
+indirectness) with the rules in supplementary table S10; reporting bias
+was not rated. CI=confidence interval; CrI=credible interval;
+PrI=prediction interval (expected effect in a new trial); SUCRA=surface
+under the cumulative ranking curve; rank 1=highest pCR. HP
+(chemotherapy-free start)=trastuzumab and pertuzumab without
+chemotherapy as the randomised initial treatment, including arms in
+which non-responders later received chemotherapy.
 
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1304}}
@@ -1120,7 +1160,7 @@ Direct trials
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
 Category (minimally contextualised)
 \end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Confidence (CINeMA, 4/6 domains)
+Confidence (CINeMA, 5/6 domains)
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -1463,8 +1503,8 @@ the analysis outputs:
 \item
   table S1: full PubMed and Scopus search strategies for both rounds
 \item
-  table S2: the 31 trials or analyses excluded at full text, with
-  reasons
+  table S2: the 31 trials or analyses not in the network (30 excluded at
+  full text, with reasons, and I-SPY2.2, summarised narratively)
 \item
   table S3: design, population and regimen details
 \item
@@ -1482,9 +1522,13 @@ the analysis outputs:
   table S9: all sensitivity analyses for the key contrasts
 \item
   table S10: confidence ratings (CINeMA domains) and posterior
-  probabilities for all 55 pairwise comparisons
+  probabilities for all 55 pairwise comparisons, with the rating rules
+  (table\_s10\_confidence\_rules.md)
 \item
   table S11: estimates from the exchangeability check
+\item
+  table S12: network meta-regression on hormone receptor status, year
+  and conduct in China only
 \item
   the completed PRISMA-NMA checklist
 \item

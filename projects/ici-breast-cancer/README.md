@@ -1,9 +1,11 @@
 # ICI in Neoadjuvant TNBC: Meta-Analysis Project
 
 **Project Name**: Immune Checkpoint Inhibitors in Neoadjuvant Triple-Negative Breast Cancer
-**Branch**: `projects/ici-breast-cancer`
 **Status**: 99% Complete
-**Last Updated**: 2026-02-07
+**Last Updated**: 2026-12-28
+
+> ⚠️ **Known data issue**: the secondary outcomes use superseded GeparNuevo results and omit the IMpassion031 OS hazard ratio.
+> The primary outcome (pCR) is not affected. Details and re-computed values: [`09_qa/source_check.md`](09_qa/source_check.md).
 
 ---
 
@@ -44,7 +46,7 @@
 **Result**: RR 1.26 (95% CI 1.16-1.37), p=0.0015, I²=0%
 
 - **Quality**: ⊕⊕⊕⊕ HIGH (GRADE)
-- **Absolute benefit**: +13.8% (53% vs 39%)
+- **Absolute benefit**: +13.8% (60.3% vs 46.6%)
 - **NNT**: 7 patients
 - **Clinical significance**: For every 7 patients treated, 1 additional pCR
 
@@ -52,8 +54,8 @@
 
 | Outcome      | Effect (95% CI)         | p-value | I²  | Quality       | Absolute Benefit | NNT |
 | ------------ | ----------------------- | ------- | --- | ------------- | ---------------- | --- |
-| **EFS (5y)** | HR 0.66 (0.51-0.86)     | 0.021   | 0%  | ⊕⊕⊕◯ MODERATE | +9.2%            | 11  |
-| **OS (5y)**  | HR 0.48\* (0.00-128.74) | 0.346   | -   | ⊕⊕◯◯ LOW      | +9.3%            | 11  |
+| **EFS (5y)** | HR 0.66 (0.51-0.86)     | 0.021   | 0%  | ⊕⊕⊕◯ MODERATE | +9.0% (KEYNOTE-522) | 11  |
+| **OS (5y)**  | HR 0.48\* (0.00-128.74) | 0.346   | -   | ⊕⊕◯◯ LOW      | +4.9% (KEYNOTE-522) | 20  |
 
 \*k=2 trials, both individually significant (p<0.01)
 
@@ -72,7 +74,7 @@
 
 - For every 10 patients treated:
   - ✅ ~1.5 additional pCRs (curative)
-  - ✅ ~1 life saved at 5 years
+  - ✅ ~1 fewer EFS event at 5 years
   - ❌ ~1 serious adverse event (manageable)
   - ❌ ~1 Grade 3+ irAE (reversible)
 
@@ -84,68 +86,32 @@
 
 ```
 projects/ici-breast-cancer/
-├── INDEX.md                  # Complete file listing (6.2 KB)
-├── README.md                 # This file
-│
-├── 00_overview/              # 12 files (summaries, feasibility)
-│   ├── FINAL_PROJECT_SUMMARY.md         # ⭐ Start here
-│   └── FEASIBILITY_REPORT.md            # 4-hour assessment
-│
-├── 01_protocol/              # 5 files (PICO, eligibility)
-│   ├── pico.yaml                        # Research question
-│   ├── eligibility.md                   # Inclusion/exclusion
-│   ├── search_strategy.md               # PubMed strategy
-│   └── prospero_registration.md         # PROSPERO draft
-│
-├── 02_search/                # 4 files (122 records)
-│   ├── round-01_dedupe.bib              # Deduplicated results
-│   └── SEARCH_COMPLETION_REPORT.md      # Search summary
-│
-├── 03_screening/             # 6 files (5 RCTs identified)
-│   ├── round-01_decisions_screened.csv  # Final decisions
-│   ├── SCREENING_COMPLETE.md            # Screening report
-│   └── AI_SCREENING_REPORT.md           # AI-assisted results
-│
-├── 04_fulltext/              # 4 files (retrieval docs)
-│   ├── round-01_fulltext_subset.bib     # 5 included studies
-│   └── PHASE4_SUMMARY.md                # Retrieval summary
-│
-├── 05_extraction/            # 5 files (N=2402 patients)
-│   ├── round-01_extraction.csv          # ⭐ Main data
-│   ├── round-01_safety_data.csv         # Safety outcomes
-│   ├── data-dictionary.md               # Variable definitions
-│   └── round-01_EXTRACTION_SUMMARY.md   # Extraction report
-│
-├── 06_analysis/              # 16 files (R scripts + results)
-│   ├── 01_pCR_meta_analysis.R           # Primary outcome
-│   ├── 02_PDL1_subgroup_analysis.R      # PD-L1 interaction
-│   ├── 03_EFS_meta_analysis.R           # Survival outcome
-│   ├── 04_OS_meta_analysis.R            # Overall survival
-│   ├── 05_safety_meta_analysis.R        # Safety analysis
-│   ├── META_ANALYSIS_SUMMARY.md         # ⭐ Results summary
-│   └── tables/                          # 5 result CSVs
-│
-├── 07_manuscript/            # 21 files (4,921 words)
-│   ├── 00_abstract.md                   # 396 words
-│   ├── 01_introduction.md               # 689 words
-│   ├── 02_methods.md                    # 1,141 words
-│   ├── 03_results.md                    # 1,247 words
-│   ├── 04_discussion.md                 # 1,448 words
-│   ├── references.bib                   # 31 citations
-│   ├── COMPLETION_SUMMARY.md            # Progress tracking
-│   └── tables/                          # 7 tables (3 main + 4 supp)
-│
-│   ├── CLAUDE.md                        # Main agent instructions
-│   ├── MANUSCRIPT_ASSEMBLY.md           # Stage 07 workflow
-│   ├── TIME_GUIDANCE.md                 # 22-32h timeline
-│   └── JOURNAL_FORMATTING.md            # Lancet/JAMA/Nature
-│
-└── 09_scripts/               # 2 files (Python utilities)
-    ├── python_ai_screen_titles.py       # AI screening
-    └── python_assemble_figures.py       # Figure assembly
+├── README.md
+├── prisma_flow_data.csv, generate_prisma_flow.R, figures/   # PRISMA flow diagram
+├── 00_overview/      # FINAL_PROJECT_SUMMARY.md (start here), feasibility assessment
+├── 01_protocol/      # pico.yaml, eligibility.md, search_strategy.md, prospero_registration.md
+├── 02_search/        # 122 records: round-01_pubmed.bib, round-01_dedupe.bib, report
+├── 03_screening/     # round-01_decisions.csv (blank form), round-01_decisions_screened.csv (decisions)
+├── 04_fulltext/      # round-01_fulltext_subset.bib, round-01_include_list.txt
+├── 05_extraction/    # round-01_extraction.csv (main data), round-01_safety_data.csv,
+│                     # pairwise_input.csv + study_covariates.csv (derived, for meta-regression)
+├── 06_analysis/      # 01-05 R scripts, run_meta_regression.sh, reports, tables/
+├── 07_manuscript/    # five sections, references.bib, tables/ (3 main + 4 supplementary)
+└── 09_qa/            # doi_verification_report.md, source_check.md (open data questions)
 ```
 
-**Total**: 86 files organized
+### Re-run the analysis
+
+```bash
+cd projects/ici-breast-cancer
+Rscript 06_analysis/01_pCR_meta_analysis.R        # 01 and 02 run from the project root
+Rscript 06_analysis/02_PDL1_subgroup_analysis.R
+cd 06_analysis                                    # 03 to 05 run from 06_analysis/
+Rscript 03_EFS_meta_analysis.R; Rscript 04_OS_meta_analysis.R; Rscript 05_safety_meta_analysis.R
+bash run_meta_regression.sh                       # 5 trials: recorded as not estimable
+```
+
+Figures are written to `06_analysis/figures/` and are not tracked by git.
 
 ---
 
@@ -154,8 +120,8 @@ projects/ici-breast-cancer/
 ### Efficacy Evidence
 
 1. `06_analysis/META_ANALYSIS_SUMMARY.md` - All results in one place
-2. `06_analysis/tables_pCR_meta_analysis_results.csv` - Primary outcome
-3. `06_analysis/tables_EFS_meta_analysis_results.csv` - Survival benefit
+2. `06_analysis/tables/pCR_meta_analysis_results.csv` - Primary outcome
+3. `06_analysis/tables/EFS_meta_analysis_results.csv` - Survival benefit
 
 ### Safety Evidence
 
@@ -174,10 +140,9 @@ projects/ici-breast-cancer/
 
 ### For Quick Review (30 minutes)
 
-1. `INDEX.md` - File listings and key findings (5 min)
-2. `00_overview/FINAL_PROJECT_SUMMARY.md` - Complete overview (15 min)
-3. `07_manuscript/00_abstract.md` - Manuscript abstract (5 min)
-4. `06_analysis/META_ANALYSIS_SUMMARY.md` - All results (5 min)
+1. `00_overview/FINAL_PROJECT_SUMMARY.md` - Complete overview (15 min)
+2. `07_manuscript/00_abstract.md` - Manuscript abstract (5 min)
+3. `06_analysis/META_ANALYSIS_SUMMARY.md` - All results (5 min)
 
 ### For Detailed Review (2 hours)
 
@@ -216,10 +181,6 @@ projects/ici-breast-cancer/
 ---
 
 ## 📞 Contact & Collaboration
-
-**Main Repository**: `<repo-root>/`
-**Git Branch**: `projects/ici-breast-cancer`
-**Skills Created**: `~/.claude/skills/meta-manuscript-assembly/`
 
 **Key Contributors**:
 
@@ -260,8 +221,3 @@ This project created 2 reusable Claude Code skills:
    - Time savings: 1-2 hours vs PowerPoint
 
 The generalised versions live in the framework modules (`ma-*/SKILL.md`).
-
----
-
-**Generated by**: `tooling/python/consolidate_project_outputs.py`
-**Last Updated**: 2026-02-07 16:34:23

@@ -17,7 +17,7 @@
 2. **Table 2: Efficacy Outcomes Summary**
    - File: `tables/Table2_Efficacy_Summary.md`
    - Content: pCR, EFS, OS with effect estimates, CIs, p-values, I², NNT
-   - Includes GRADE ratings and surrogate endpoint validation
+   - Includes GRADE ratings
 
 3. **Table 3: Safety Outcomes Summary**
    - File: `tables/Table3_Safety_Summary.md`
@@ -122,8 +122,8 @@
 ### Efficacy
 
 - **pCR**: RR 1.26 (1.16–1.37), p=0.0015, I²=0%, +13.8%, NNT=7 (HIGH certainty ⊕⊕⊕⊕)
-- **EFS**: HR 0.66 (0.51–0.86), p=0.021, I²=0%, +9.2%, NNT=11 (MODERATE certainty ⊕⊕⊕◯)
-- **OS**: HR 0.48, both trials p<0.01, +9.3%, NNT=11 (LOW certainty ⊕⊕◯◯)
+- **EFS**: HR 0.66 (0.51–0.86), p=0.021, I²=0%, +9.0% in KEYNOTE-522, NNT=11 (MODERATE certainty ⊕⊕⊕◯)
+- **OS**: HR 0.48, both trials p<0.01, +4.9% in KEYNOTE-522, NNT=20 (LOW certainty ⊕⊕◯◯)
 
 ### Safety
 
@@ -134,7 +134,7 @@
 ### Clinical Implications
 
 - **Benefit-Risk**: Strongly favorable (NNT 7-11 vs NNH 9-10, fatal 0.4%)
-- **pCR Validation**: Concordant survival benefits (EFS 9.2% ≈ OS 9.3%)
+- **pCR and survival**: same direction; surrogacy not shown
 - **PD-L1 Role**: Prognostic not predictive, don't exclude PD-L1− patients
 - **Standard of Care**: NCCN/ASCO/ESMO guidelines recommend ICI + chemo
 

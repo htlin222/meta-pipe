@@ -39,7 +39,7 @@
 - [x] Inconsistency: node-splitting, design-by-treatment
 - [x] Ranking: SUCRA, P(best)
 - [x] Sensitivity analyses (7)
-- [x] Certainty: CINeMA automated pre-assessment (4/6 domains)
+- [x] Certainty: CINeMA automated pre-assessment (5/6 domains)
 
 ## 5. Results Plan
 
