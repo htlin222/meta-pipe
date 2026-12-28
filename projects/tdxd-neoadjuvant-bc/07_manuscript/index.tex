@@ -287,7 +287,7 @@ in practice.
 
 \newpage{}
 
-\begin{tcolorbox}[enhanced jigsaw, toprule=.15mm, rightrule=.15mm, bottomrule=.15mm, left=2mm, arc=.35mm, opacityback=0, leftrule=.75mm, breakable, colback=white, colframe=quarto-callout-note-color-frame]
+\begin{tcolorbox}[enhanced jigsaw, breakable, arc=.35mm, colframe=quarto-callout-note-color-frame, bottomrule=.15mm, colback=white, rightrule=.15mm, left=2mm, toprule=.15mm, leftrule=.75mm, opacityback=0]
 
 \vspace{-3mm}\textbf{What is already known on this topic}\vspace{3mm}
 
@@ -569,15 +569,11 @@ across trials (pcnetmeta)\textsuperscript{26} and naive pooling of arms;
 a ratio of odds ratios outside 0.80 to 1.25 was taken to show dependence
 on the exchangeability assumption.
 
-We also explored three trial level covariates by univariable Bayesian
-network meta-regression, added after the main analysis: the proportion
-of hormone receptor positive patients, year of publication and conduct
-in China only. The model assumed one interaction coefficient shared by
-all regimens against the reference, so only trials with a reference arm
-inform it. We fitted it with anthracycline-THP as the reference and
-again with TCbHP, the hub of the network, which more trials inform. We
-required 10 trials with data and three with the reference arm. Results
-are ratios of odds ratios.
+In a post hoc network meta-regression we explored the proportion of
+hormone receptor positive patients, publication year and conduct in
+China only, one at a time. One interaction coefficient was shared by all
+regimens, with anthracycline-THP and then TCbHP (the network hub) as the
+reference.
 
 \subsection{Patient and public
 involvement}\label{patient-and-public-involvement}
