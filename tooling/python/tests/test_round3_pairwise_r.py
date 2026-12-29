@@ -210,3 +210,24 @@ def test_study_summary_table_is_written_and_counts_studies_and_participants(tmp_
     (tmp_path / "05_extraction" / "extraction.csv").write_text(HEADER + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
     res = _r(f'source("{PAIRWISE}/06_tables.R")', work)
     assert res.returncode != 0 and "No arm size" in res.stderr and "A / dth" in res.stderr
+
+
+@BASE
+def test_prediction_interval_file_is_this_runs_models_and_names_its_scale(tmp_path):
+    """A rerun appended to the old file (stale rows), and log risk ratios were written with no scale."""
+    work = _project(tmp_path, _binary("B", 5, 100, 10, 100) + _binary("C", 8, 120, 15, 118) + _binary("D", 12, 300, 20, 290))
+    run = MODELS + f'; source("{PUBQ}/10_hakn_prediction.R")'
+    assert _r(run, work).returncode == 0
+    # the data change (one more study), then the script runs again
+    with (tmp_path / "05_extraction" / "extraction.csv").open("a", encoding="utf-8") as fh:
+        fh.write("\n".join(_binary("E", 30, 200, 31, 200)) + "\n")
+    res = _r(run + '''
+      p <- read.csv("tables/prediction_intervals.csv")
+      ref <- rma(ai = c(5, 8, 12, 30), n1i = c(100, 120, 300, 200), ci = c(10, 15, 20, 31), n2i = c(100, 118, 290, 200),
+                 measure = "RR", method = "REML", test = "knha")
+      stopifnot(nrow(p) == 1, p$k == 4, p$measure == "RR", p$scale == "log RR",
+                abs(p$estimate - as.numeric(ref$b)) < 1e-6, abs(p$effect - exp(as.numeric(ref$b))) < 1e-6,
+                abs(p$effect_ci_high - exp(ref$ci.ub)) < 1e-6, abs(p$effect_pi_low - exp(p$pi_low)) < 1e-12,
+                p$effect_pi_low < p$effect, p$effect < p$effect_pi_high)
+    ''', work)
+    assert res.returncode == 0, res.stderr[-2500:]
