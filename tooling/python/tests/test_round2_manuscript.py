@@ -144,3 +144,28 @@ def test_build_fails_when_qmd_lint_reports_errors(build):
     put(build.manuscript, "notes.txt", "no .qmd or .md file left for the linter")
     result = build.run()
     assert result.returncode != 0 and "ALL CHECKS PASSED" not in result.stdout, result.stdout
+
+
+def test_citation_with_locator_is_checked_by_its_key(build):
+    """#82: "[@Page2021, p. 3]" was read as the key "Page2021p.3" and rejected as missing."""
+    sys.path.insert(0, str(MANUSCRIPT))
+    from citation_keys import citation_keys
+
+    assert citation_keys("[@Page2021, p. 3]") == {"Page2021"}
+    assert citation_keys("As @Moher2009 [chap. 2] said [see @Page2021, pp. 3-4; -@{Cochrane 2019}, sec. 1].") == {
+        "Moher2009", "Page2021", "Cochrane 2019"}
+    assert citation_keys("@fig-forest and [@tbl-sof; @doi:10.1136/bmj.n71.] by a@b.org `@code`") == {
+        "doi:10.1136/bmj.n71"}
+
+    index = build.manuscript / "index.qmd"
+    index.write_text(INDEX.replace("[@Page2021]", "[@Page2021, p. 3]"))
+    result = build.run()
+    assert result.returncode == 0, result.stdout
+    assert "Page2021p.3" not in result.stdout
+    assert "QMD files use 1 unique citation keys" in result.stdout
+
+    # The check still blocks a key that is not in the bibliography, locator or not.
+    index.write_text(INDEX.replace("[@Page2021]", "[@Page2021, p. 3; see @Page2020, chap. 2]"))
+    result = build.run()
+    assert result.returncode != 0 and "- @Page2020" in result.stdout, result.stdout
+    assert "Page2020chap" not in result.stdout

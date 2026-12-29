@@ -618,6 +618,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 - `references/quarto-syntax-guide.md` — Quarto syntax reference for meta-analysis manuscripts.
 - `scripts/verify_doi.py` verifies DOI existence via Crossref API and finds missing DOIs by title search. Outputs markdown report + optional CSV. Supports auto-patching.
 - `scripts/lint_qmd.py` validates and auto-fixes QMD/MD files against Quarto best practices.
+- `scripts/citation_keys.py` lists the citation keys in QMD files the way Pandoc reads them (locators and suffixes are not part of the key; cross-references are left out); `build_manuscript.sh` uses it for the citation coverage check.
 - `scripts/length_lint.py` checks section totals and paragraph shape against published articles; `scripts/build_length_benchmark.py` builds a benchmark from PMC open-access articles; benchmarks live in `references/length-benchmarks/`.
 - `scripts/prisma_flow.py` generates a PRISMA flow diagram summary and optional SVG.
 - `scripts/insert_search_report.py` injects search report content into Methods.

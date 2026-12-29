@@ -219,10 +219,27 @@ echo ""
 # -------------------------------------------------------------------
 info "Step 3: Citation coverage"
 
-# Extract all [@key] from QMD files (macOS-compatible)
-# Grab full [...] citation blocks, then extract individual @keys
-cite_keys_in_qmd=$(grep -oh '\[@[^]]*\]' "$MS_DIR"/*.qmd 2>/dev/null \
-  | tr ';' '\n' | sed 's/.*@//' | sed 's/[]\[,; ]//g' | grep -v '^$' | sort -u || true)
+# Citation keys in the QMD files, read the way Pandoc reads them: the key only, without a
+# locator or suffix ("[@Page2021, p. 3]" cites Page2021; the old text pipeline glued the locator
+# onto the key and rejected the citation, #82). Cross-references (@fig-x, @tbl-x) are not keys.
+shopt -s nullglob
+qmd_files=("$MS_DIR"/*.qmd)
+shopt -u nullglob
+cite_keys_in_qmd=""
+if [ "${#qmd_files[@]}" -gt 0 ]; then
+  set +e
+  cite_keys_in_qmd=$(uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
+    "$REPO_ROOT/ma-manuscript-quarto/scripts/citation_keys.py" "${qmd_files[@]}" 2>&1)
+  cite_rc=$?
+  set -e
+  cite_keys_in_qmd=$(echo "$cite_keys_in_qmd" | grep -v UV_NATIVE_TLS || true)
+  if [ "$cite_rc" -ne 0 ]; then
+    fail "citation_keys.py could not read the QMD files (exit $cite_rc); citations were not checked"
+    echo "$cite_keys_in_qmd" | sed 's/^/    /' | tail -5
+    cite_keys_in_qmd=""
+    ERRORS=$((ERRORS+1))
+  fi
+fi
 cite_count_qmd=$(echo "$cite_keys_in_qmd" | grep -c . || true)
 
 # Extract all bib entry keys (macOS-compatible)
@@ -240,7 +257,7 @@ echo ""
 missing_in_bib=""
 if [ -n "$cite_keys_in_qmd" ]; then
   for key in $cite_keys_in_qmd; do
-    if ! echo "$bib_keys" | grep -qw "$key"; then
+    if ! echo "$bib_keys" | grep -qxF -- "$key"; then
       missing_in_bib="$missing_in_bib $key"
     fi
   done
@@ -260,7 +277,7 @@ fi
 unused_bib=""
 if [ -n "$bib_keys" ]; then
   for key in $bib_keys; do
-    if [ -z "$cite_keys_in_qmd" ] || ! echo "$cite_keys_in_qmd" | grep -qw "$key"; then
+    if [ -z "$cite_keys_in_qmd" ] || ! echo "$cite_keys_in_qmd" | grep -qxF -- "$key"; then
       unused_bib="$unused_bib $key"
     fi
   done
