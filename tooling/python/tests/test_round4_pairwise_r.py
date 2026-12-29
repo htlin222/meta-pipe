@@ -199,3 +199,62 @@ def test_a_sensitivity_model_that_cannot_be_fitted_is_a_row_not_a_gap(tmp_path):
     assert len(rows) == 3
     mh = rows[1]
     assert mh["status"] == "not fitted" and mh["note"] and mh["estimate"] in ("NA", "")
+
+
+# --------------------------------------------------------------------------------------
+# 3. Dose-response: a fit that did not converge was reported as the primary result
+# --------------------------------------------------------------------------------------
+DOSE = pytest.mark.skipif(not _has_r_pkgs("dosresmeta", "ggplot2"), reason="dosresmeta not available")
+ALCOHOL = """
+  suppressMessages(library(dosresmeta)); data(alcohol_cvd)
+  write.csv(alcohol_cvd[c("id", "author", "type", "dose", "cases", "n", "logrr", "se")], "in.csv", row.names = FALSE)
+"""
+
+
+@DOSE
+def test_dose_response_primary_model_is_a_converged_fit(tmp_path):
+    assert _r(ALCOHOL, tmp_path).returncode == 0
+    run = _rscript(PAIRWISE / "11_dose_response.R", ["in.csv", "t"], tmp_path, {"DR_DOSES": "30,60", "DR_REF": "0"})
+    assert run.returncode == 0, run.stderr
+    # Independent fit: the same spline basis, iterated until dosresmeta reports convergence.
+    code = """
+      suppressMessages(library(dosresmeta)); d <- read.csv("in.csv"); d <- d[order(d$id, d$dose), ]
+      kn <- unname(quantile(d$dose, c(0.10, 0.50, 0.90)))
+      pp <- function(u) pmax(u, 0)^3
+      sp <- function(x) cbind(x, (pp(x - kn[1]) - pp(x - kn[2]) * (kn[3] - kn[1]) / (kn[3] - kn[2]) +
+                                    pp(x - kn[3]) * (kn[2] - kn[1]) / (kn[3] - kn[2])) / (kn[3] - kn[1])^2)
+      fit <- function(maxiter) suppressWarnings(dosresmeta(logrr ~ sp(dose), id = id, type = type, se = se, cases = cases,
+                                                           n = n, data = d, proc = "1stage", method = "reml",
+                                                           control = list(maxiter = maxiter)))
+      good <- fit(5000); stopifnot(isTRUE(good$converged))
+      # the package default (100 iterations) does not converge here: the case the script hid
+      stopifnot(!isTRUE(fit(100)$converged))
+      X <- sp(c(30, 60)) - sp(c(0, 0))
+      se <- sqrt(rowSums((X %*% vcov(good)) * X))
+      cat(sprintf("%.6f %.6f %.6f", exp(X %*% coef(good)), exp(X %*% coef(good) - 1.96 * se), exp(X %*% coef(good) + 1.96 * se)), sep = "\\n")
+    """
+    ref = _r(code, tmp_path)
+    assert ref.returncode == 0, ref.stderr
+    expected = [[float(x) for x in line.split()] for line in ref.stdout.strip().splitlines()]
+    spline = [r for r in _rows(tmp_path / "tables" / "dose_response_t.csv") if r["model"] == "Spline (one-stage)"]
+    assert len(spline) == 2
+    for row, exp in zip(spline, expected):
+        got = [float(row["rr"]), float(row["lo"]), float(row["hi"])]
+        assert all(abs(g - e) < 5e-5 * e for g, e in zip(got, exp)), (got, exp)
+    assert "NOT FITTED" not in (tmp_path / "dose_response_t.md").read_text(encoding="utf-8")
+
+
+@DOSE
+def test_dose_response_names_a_fit_that_did_not_converge_and_labels_each_model(tmp_path):
+    assert _r(ALCOHOL, tmp_path).returncode == 0
+    run = _rscript(PAIRWISE / "11_dose_response.R", ["in.csv", "t"], tmp_path, {"DR_MAXITER": "100"})
+    assert run.returncode == 0, run.stderr
+    assert "did not converge" in run.stderr
+    models = {r["model"] for r in _rows(tmp_path / "tables" / "dose_response_t.csv")}
+    assert models == {"Spline (two-stage)", "Linear (one-stage)"}
+    report = (tmp_path / "dose_response_t.md").read_text(encoding="utf-8")
+    assert "NOT FITTED: spline, one-stage model did not converge in 100 iterations" in report
+    assert "spline model: two-stage, linear model: one-stage" in report
+    methods = (tmp_path / "manuscript_snippets" / "dose_response_t_methods.md").read_text(encoding="utf-8")
+    assert "The primary model was a one-stage" not in methods
+    assert "the linear trend is from a one-stage and the spline from a two-stage" in methods
