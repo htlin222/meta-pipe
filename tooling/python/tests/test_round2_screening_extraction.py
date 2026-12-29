@@ -259,3 +259,57 @@ def test_gate_rejects_votes_on_a_replaced_full_text(fulltext):
     put(fulltext.root / "04_fulltext/pdf/r1.pdf", AMENDED)      # replaced, screening not re-run
     _, issues = load_fulltext_decisions(fulltext.root / FT_DECISIONS)
     assert len(issues) == 2 and all("r1: full text changed" in issue for issue in issues)
+
+
+# --- #105: Stage 05 and strict PRISMA apply one report-to-study contract -----------
+
+END = REPO / "ma-end-to-end/scripts"
+sys.path.insert(0, str(REPO / "ma-manuscript-quarto/scripts"))
+
+
+def mapped_project(root: Path, study_map: str) -> set:
+    """Two extracted studies (r1 -> S01, r2 -> S02) plus a secondary included report r3."""
+    put(root / "04_fulltext/fulltext_decisions.csv",
+        "record_id,FT_Final_Decision,FT_Exclusion_Code\n"
+        "r1,include,NONE\nr2,include,NONE\nr3,include,NONE\n")
+    put(root / "05_extraction/extraction.csv",
+        "record_id,study_id,source_locator\nr1,S01,Table 1\nr2,S02,Table 2\n")
+    put(root / "05_extraction/study_map.csv", "record_id,study_id\n" + study_map)
+    return {"r1", "r2", "r3"}
+
+
+def stage05_gate(root: Path):
+    return run(END / "validate_stage_transition.py", "--root", root, "--from-stage", "04b", "--to-stage", "05",
+               "--out", root / "09_qa/transition.md", "--out-json", root / "09_qa/transition.json")
+
+
+def test_single_secondary_report_link_passes_both(tmp_path):
+    import prisma_flow
+
+    included = mapped_project(tmp_path, "r3,S01\n")
+    assert stage05_gate(tmp_path).returncode == 0
+    assert prisma_flow.study_ids_for_reports(tmp_path, included) == {"S01", "S02"}
+
+
+def test_conflicting_report_links_fail_stage05_as_they_fail_prisma(tmp_path):
+    import prisma_flow
+    import stage_assertions as sa
+    from validate_stage_transition import extraction_coverage
+
+    included = mapped_project(tmp_path, "r3,S01\nr3,S02\n")
+    assert prisma_flow.study_ids_for_reports(tmp_path, included) is None      # strict PRISMA rejects it
+    assert "r3" in prisma_flow.mapping_problems(tmp_path, included)
+
+    issues = extraction_coverage(tmp_path, included)[1]
+    assert len(issues) == 1 and "Report r3" in issues[0] and "S01, S02" in issues[0]
+    done = stage05_gate(tmp_path)
+    assert done.returncode != 0
+    assert "Report r3 is linked to more than one study" in (tmp_path / "09_qa/transition.md").read_text()
+    assert any(code == "A05.1" and "r3" in text for code, text in sa.check_extraction(tmp_path, {}))
+
+
+def test_report_extracted_under_one_study_and_mapped_to_another_fails(tmp_path):
+    from validate_stage_transition import extraction_coverage
+
+    included = mapped_project(tmp_path, "r3,S01\nr2,S01\n")      # r2 is S02 in extraction.csv
+    assert any("Report r2" in issue for issue in extraction_coverage(tmp_path, included)[1])

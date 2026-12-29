@@ -77,19 +77,13 @@ def read_other_sources(root: Path) -> tuple[dict[str, str], list[str]]:
 
 
 def report_study_map(root: Path, included: set[str]) -> dict[str, set[str]]:
-    """record_id -> study IDs from 05_extraction/extraction.csv and study_map.csv."""
-    mapping: dict[str, set[str]] = {}
-    for filename in ("extraction.csv", "study_map.csv"):
-        path = root / "05_extraction" / filename
-        if not path.is_file():
-            continue
-        with path.open(newline="", encoding="utf-8") as handle:
-            for row in csv.DictReader(handle):
-                record_id = (row.get("record_id") or "").strip()
-                study_id = (row.get("study_id") or row.get("trial_id") or "").strip()
-                if record_id in included and study_id:
-                    mapping.setdefault(record_id, set()).add(study_id)
-    return mapping
+    """record_id -> study IDs: the mapping contract the Stage 05 gate applies."""
+    scripts = str(Path(__file__).resolve().parents[2] / "ma-end-to-end/scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from validate_stage_transition import report_study_map as shared
+
+    return shared(root, included)
 
 
 def study_ids_for_reports(root: Path, included: set[str]) -> set[str] | None:

@@ -169,6 +169,34 @@ def load_fulltext_decisions(path: Path) -> tuple[dict[str, str], list[str]]:
     return decisions, issues
 
 
+def report_study_map(root: Path, included: set[str]) -> dict[str, set[str]]:
+    """record_id -> study IDs it is linked to in 05_extraction/extraction.csv and
+    study_map.csv. The one report-to-study contract, shared by the Stage 05 gate and
+    the PRISMA flow: each included report belongs to exactly one study."""
+    mapping: dict[str, set[str]] = {}
+    for filename in ("extraction.csv", "study_map.csv"):
+        path = root / "05_extraction" / filename
+        if not path.is_file():
+            continue
+        with path.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                record_id = (row.get("record_id") or "").strip()
+                study_id = (row.get("study_id") or row.get("trial_id") or "").strip()
+                if record_id in included and study_id:
+                    mapping.setdefault(record_id, set()).add(study_id)
+    return mapping
+
+
+def ambiguous_report_links(root: Path, included: set[str]) -> list[str]:
+    """One message per included report that is linked to more than one study."""
+    return [
+        f"Report {rid} is linked to more than one study ({', '.join(sorted(studies))}); "
+        "keep one record_id,study_id link in 05_extraction/study_map.csv or extraction.csv"
+        for rid, studies in sorted(report_study_map(root, included).items())
+        if len(studies) > 1
+    ]
+
+
 def extraction_coverage(root: Path, included: set[str]) -> tuple[set[str], list[str]]:
     """Reconcile materialized extraction rows and explicit secondary-report links."""
     directory = root / "05_extraction"
@@ -186,7 +214,7 @@ def extraction_coverage(root: Path, included: set[str]) -> tuple[set[str], list[
                 if sid and rid in included:
                     mapping.setdefault(sid, set()).add(rid)
     reports: set[str] = set()
-    issues = []
+    issues = ambiguous_report_links(root, included)
     with extraction.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         if not set(reader.fieldnames or []) & {"record_id", "study_id", "trial_id"}:
