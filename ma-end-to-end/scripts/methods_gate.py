@@ -57,6 +57,8 @@ import yaml
 STAGES = ("01", "05", "06", "07", "08")
 CERTAINTY = {"high", "moderate", "low", "very low"}
 TIME_RULES = {"closest", "earliest", "latest"}
+# placeholders in the indirectness column, incl. the "Not assessed" auto_grade_suggestion.py writes
+NOT_RATED = {"", "not rated", "na", "n/a", "not assessed", "not assessable", "tbd", "todo", "pending", "?", "-"}
 NO_CONCERN = {"no concerns", "not serious", "no", "none", "low", ""}
 HEDGES = re.compile(
     r"\b(may|might|could|possibly|probably|likely|uncertain|unclear|suggest\w*|appear\w*|"
@@ -372,7 +374,10 @@ def check_certainty(root: Path, protocol: dict) -> list[str]:
     path = root / "08_reviews/grade_summary.csv"
     if not path.is_file():
         return ["08_reviews/grade_summary.csv missing"]
-    rows = read_csv(path)
+    rows = [r for r in read_csv(path) if any(str(v or "").strip() for v in r.values())]
+    if not rows:
+        # A header with no rows had nothing to check, so the stage passed.
+        return ["08_reviews/grade_summary.csv has no rows: no certainty rating was made"]
     issues = []
     flags = profile_flags(root)
     reference = str(plan(protocol).get("reference") or "").strip()
@@ -381,7 +386,7 @@ def check_certainty(root: Path, protocol: dict) -> list[str]:
         label = r.get("comparison") or r.get("outcome") or f"row {i}"
         ind = (r.get("indirectness") or "").strip().lower()
         if "indirectness" in r:
-            rated = ind not in {"", "not rated", "na", "n/a"}
+            rated = ind not in NOT_RATED
         else:
             rated = "indirectness" in text and "indirectness and reporting bias not rated" not in text and "indirectness not rated" not in text
         if not rated:

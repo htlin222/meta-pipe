@@ -116,3 +116,34 @@ def test_grade_egger_p_value_is_not_read_when_the_study_count_is_unknown():
     assert grade._suggest_publication_bias({"egger_p": 0.01, "k_studies": 12}).downgrade == -1
     assert grade._suggest_publication_bias({"egger_p": 0.71, "k_studies": 12}).label == "Not serious"
     assert grade._suggest_publication_bias({"egger_p": 0.01, "k_studies": 5}).downgrade == 0
+
+
+# ------------------------------------------------------------------ 4. methods gate, Stage 08
+
+METHODS_GATE = REPO / "ma-end-to-end" / "scripts" / "methods_gate.py"
+
+
+@pytest.mark.parametrize("table, expected", [
+    ("outcome,comparison,certainty,indirectness\n", "has no rows"),
+    ("outcome,comparison,certainty,indirectness\n,,,\n", "has no rows"),
+    ("outcome,comparison,certainty,indirectness\nOS,A vs B,High,Not assessed\n", "indirectness not rated"),
+    ("outcome,comparison,certainty,indirectness\nOS,A vs B,High,TBD\n", "indirectness not rated"),
+])
+def test_methods_gate_fails_a_grade_table_with_nothing_rated(tmp_path, table, expected):
+    """A header-only grade_summary.csv passed Stage 08: there was no row to find fault with.
+
+    'Not assessed' (what auto_grade_suggestion.py writes for indirectness) counted as a rating.
+    """
+    _put(tmp_path, "01_protocol/pico.yaml", "pico:\n  population: adults\n")
+    _put(tmp_path, "08_reviews/grade_summary.csv", table)
+    done = _run(METHODS_GATE, "--root", tmp_path, "--stage", "08")
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "Certainty ratings — FAIL" in done.stdout and expected in done.stdout
+
+
+def test_methods_gate_still_passes_a_rated_grade_table(tmp_path):
+    _put(tmp_path, "01_protocol/pico.yaml", "pico:\n  population: adults\n")
+    _put(tmp_path, "08_reviews/grade_summary.csv",
+         "outcome,comparison,certainty,indirectness\nOS,A vs B,High,Not serious\n")
+    done = _run(METHODS_GATE, "--root", tmp_path, "--stage", "08")
+    assert done.returncode == 0 and "Certainty ratings — PASS" in done.stdout
