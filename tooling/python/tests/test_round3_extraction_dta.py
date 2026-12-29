@@ -262,3 +262,17 @@ def test_dta_nma_single_study_test_is_not_decided_by_the_sd_prior(tmp_path):
 
     r = _dta(tmp_path, "dta_02_nma_bayes.R", NETWORK, {"DTA_ITER": "500", "DTA_TAU": "by_test"})
     assert r.returncode != 0 and "one study only: C" in r.stderr
+
+
+@pytest.mark.skipif(not _has_r_pkgs("rjags", "coda", "ggplot2"), reason="R packages not available")
+def test_dta_nma_unconverged_run_fails_and_writes_no_results_paragraph(tmp_path):
+    """300 iterations: Rhat 1.5, effective sample size 25, exit 0 and a clean Results paragraph."""
+    r = _dta(tmp_path, "dta_02_nma_bayes.R", NETWORK, {"DTA_ITER": "300"})
+    results = (tmp_path / "manuscript_snippets" / "dta_nma_t_results.md").read_text(encoding="utf-8")
+    assert r.returncode != 0 and "did not converge" in r.stderr
+    assert results.startswith("[NOT CONVERGED") and "sensitivity of" not in results
+    assert (tmp_path / "tables" / "bayes_diagnostics_t.csv").exists()   # kept for diagnosis
+
+    r = _dta(tmp_path, "dta_02_nma_bayes.R", NETWORK, {"DTA_ITER": "20000"})
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "sensitivity of" in (tmp_path / "manuscript_snippets" / "dta_nma_t_results.md").read_text(encoding="utf-8")

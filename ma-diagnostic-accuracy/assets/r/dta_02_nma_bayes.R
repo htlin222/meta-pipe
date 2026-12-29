@@ -27,6 +27,8 @@
 #   DTA_PREV      comma-separated prevalences for PPV / NPV (default 0.05,0.10,0.20)
 #   DTA_TARGET    target condition label (default "the target condition")
 #   DTA_ITER      iterations per chain after burn-in (default 20000); DTA_SEED (default 2026)
+#                 The script stops (after writing tables and report) when max Rhat >= 1.05
+#                 or the smallest effective sample size is below 400.
 #   DTA_TAU       "common" (default): the SD of the test-within-study effect is shared by all
 #                 tests (one for sensitivity, one for specificity). "by_test": one SD per test;
 #                 refused when a test has a single study, because that SD is then not
@@ -211,6 +213,17 @@ writeLines(paste0(
   "as secondary to the accuracy estimates and their consequences per 1,000 tested."),
   file.path("manuscript_snippets", paste0("dta_nma_", tag, "_methods.md")))
 top <- res$test[which.max(res$youden)]
+# A run that has not converged must not leave a clean Results paragraph behind: the tables
+# and the report stay for diagnosis, the paragraph says why it is empty, and the script fails.
+# Rhat < 1.05 and effective sample size >= 400 are this pipeline's settings.
+conv_text <- sprintf("max Rhat %.3f, min effective sample size %.0f", max(rhat, na.rm = TRUE), min(neff))
+if (!conv_ok) {
+  writeLines(sprintf("[NOT CONVERGED: %s. No results are reported from this run; rerun with a larger DTA_ITER.]", conv_text),
+             file.path("manuscript_snippets", paste0("dta_nma_", tag, "_results.md")))
+  cat(paste(md, collapse = "\n"), "\n")
+  stop("MCMC did not converge (", conv_text, "; needed: Rhat < 1.05 and effective sample size >= 400). ",
+       "Tables and dta_nma_", tag, ".md were written for diagnosis; rerun with a larger DTA_ITER.", call. = FALSE)
+}
 writeLines(paste0(
   sprintf("The network included %d studies of %d tests for %s; %d studies evaluated more than one test. ", NS, K, TARGET, paired),
   paste(sprintf("%s had a sensitivity of %s and a specificity of %s", tests,
