@@ -77,12 +77,15 @@ def _is_transient(msg: str) -> bool:
 AI_USE_LOG = Path("00_overview") / "ai_use_log.jsonl"
 
 
-def record_use(project_path: Path | str, step: str, n_records: int, output: str = "", note: str = "") -> Path:
+def record_use(project_path: Path | str, step: str, n_records: int, output: str = "", note: str = "",
+               n_failed: int = 0) -> Path:
     """Append one line to <project>/00_overview/ai_use_log.jsonl.
 
     The log feeds the RAISE-style AI-use disclosure (ai_disclosure.py): which
     step used which backend and model, on how many records, when. It never
-    holds prompts, answers or secrets. Failures to write are reported, not
+    holds prompts, answers or secrets. ``n_records`` counts the records (reports, trials) the
+    model returned a usable answer for; ``n_failed`` the ones it was asked about and did not
+    (written as ``n_failed`` only when not zero), so a failed run is not disclosed as done. Failures to write are reported, not
     raised, so a full disk never loses a finished screening run.
     """
     import datetime as _dt
@@ -97,6 +100,8 @@ def record_use(project_path: Path | str, step: str, n_records: int, output: str 
         "output": str(output),
         "note": note,
     }
+    if n_failed:
+        entry["n_failed"] = int(n_failed)
     path = Path(project_path) / AI_USE_LOG
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

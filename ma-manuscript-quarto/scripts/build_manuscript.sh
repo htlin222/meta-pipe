@@ -259,6 +259,8 @@ info "Step 3: Citation coverage"
 # Citation keys in the QMD files, read the way Pandoc reads them: the key only, without a
 # locator or suffix ("[@Page2021, p. 3]" cites Page2021; the old text pipeline glued the locator
 # onto the key and rejected the citation, #82). Cross-references (@fig-x, @tbl-x) are not keys.
+# --follow-includes: the _generated/*.md paragraphs written by the analysis scripts are part of the
+# rendered text, so a key cited only there is checked against references.bib as well.
 shopt -s nullglob
 qmd_files=("$MS_DIR"/*.qmd)
 shopt -u nullglob
@@ -266,7 +268,7 @@ cite_keys_in_qmd=""
 if [ "${#qmd_files[@]}" -gt 0 ]; then
   set +e
   cite_keys_in_qmd=$(uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
-    "$REPO_ROOT/ma-manuscript-quarto/scripts/citation_keys.py" "${qmd_files[@]}" 2>&1)
+    "$REPO_ROOT/ma-manuscript-quarto/scripts/citation_keys.py" --follow-includes "${qmd_files[@]}" 2>&1)
   cite_rc=$?
   set -e
   cite_keys_in_qmd=$(echo "$cite_keys_in_qmd" | grep -v UV_NATIVE_TLS || true)

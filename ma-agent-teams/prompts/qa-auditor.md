@@ -37,14 +37,23 @@ Follow `/ma-peer-review` skill (ma-peer-review/SKILL.md) for Stage 08 and `/ma-p
 
 ### Key Commands
 ```bash
-# Run publication readiness score
-uv run tooling/python/publication_readiness_score.py --project {{project-name}}
+# Run from the repository root. Publication readiness score
+uv run --project tooling/python ma-end-to-end/scripts/publication_readiness_score.py \
+  --root projects/{{project-name}} --out projects/{{project-name}}/09_qa/readiness_score.md
 
-# Run claim audit
-uv run tooling/python/claim_audit.py --project {{project-name}}
+# Claim audit (exit 1 on any CRITICAL or HIGH issue)
+uv run --project tooling/python ma-publication-quality/scripts/claim_audit.py \
+  --abstract projects/{{project-name}}/07_manuscript/00_abstract.qmd \
+  --results projects/{{project-name}}/07_manuscript/03_results.qmd \
+  --discussion projects/{{project-name}}/07_manuscript/04_discussion.qmd \
+  --out projects/{{project-name}}/09_qa/claim_audit.md
 
-# Validate pipeline
-uv run tooling/python/validate_pipeline.py --project {{project-name}}
+# Content and data-integrity gates (no FAIL allowed)
+uv run --project tooling/python ma-end-to-end/scripts/methods_gate.py --root projects/{{project-name}} --all --out projects/{{project-name}}/09_qa/methods_gate.md
+uv run --project tooling/python ma-end-to-end/scripts/stage_assertions.py --root projects/{{project-name}} --all --out projects/{{project-name}}/09_qa/stage_assertions.md
+
+# Checklist completion
+uv run --project tooling/python ma-end-to-end/scripts/validate_pipeline.py --root projects/{{project-name}}
 ```
 
 ## Outputs Required

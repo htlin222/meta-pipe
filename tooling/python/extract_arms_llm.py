@@ -311,13 +311,17 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
-    llm_backend.record_use(proj, "arm-level data extraction", len(rows), str(out_csv))
     cut = sorted({r["record_id"] for r in rows if r["extraction_notes"].startswith(source_text.CUT_PREFIX)})
     if cut:
         print(f"WARNING: {len(cut)} report(s) were extracted from part of their source (see extraction_notes): "
               f"{', '.join(cut[:10])}. A blank cell may be a value further on in the report.")
     failed = sorted({r["record_id"] for r in rows
                      if r["extraction_notes"].startswith(("extraction error", "model returned no parsable arms"))})
+    # The AI-use log counts reports with extracted arms: not arm rows, and not the reports that failed.
+    no_source = {r["record_id"] for r in rows if r["extraction_notes"] == "no source text available"}  # no model call
+    llm_backend.record_use(proj, "arm-level data extraction",
+                           len({r["record_id"] for r in rows} - set(failed) - no_source),
+                           str(out_csv), n_failed=len(failed))
     if failed:
         raise SystemExit(f"ERROR: {len(failed)} report(s) were not extracted (see extraction_notes): "
                          f"{', '.join(failed[:10])}. Rerun or extract them by hand.")

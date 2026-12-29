@@ -239,12 +239,14 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
-    llm_backend.record_use(proj, "risk-of-bias assessment (RoB 2)", len(rows), str(out_csv))
     cut = [r["record_id"] for r in rows if r["source_note"]]
     if cut:
         print(f"WARNING: {len(cut)} trial(s) were assessed on part of their source (see source_note): "
               f"{', '.join(cut[:10])}. A domain judged 'not reported' may be reported further on.")
     failed = [r["record_id"] for r in rows if r["overall"] == "error"]
+    # The AI-use log counts the trials the model assessed, not the ones it failed on.
+    assessed = sum(r["overall"] not in ("error", "not_assessable") for r in rows)  # not_assessable: no model call
+    llm_backend.record_use(proj, "risk-of-bias assessment (RoB 2)", assessed, str(out_csv), n_failed=len(failed))
     if failed:
         raise SystemExit(f"ERROR: {len(failed)} of {len(rows)} trial(s) have no RoB 2 assessment "
                          f"(overall = error): {', '.join(failed[:10])}. Rerun or assess them by hand.")

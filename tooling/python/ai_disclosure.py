@@ -38,28 +38,36 @@ def _root() -> Path:
 
 
 def read_log(proj: Path) -> list[dict]:
+    """The log's entries. A line that is not a JSON object is an AI run that cannot be disclosed:
+    stop rather than leave it out of the table."""
     path = proj / "00_overview" / "ai_use_log.jsonl"
     if not path.exists():
         return []
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
         if line:
             try:
-                rows.append(json.loads(line))
+                row = json.loads(line)
             except json.JSONDecodeError:
-                continue
+                row = None
+            if not isinstance(row, dict):
+                raise SystemExit(f"{path}: line {number} is not a JSON object. Each line is one AI run; "
+                                 "repair or remove the line by hand so that no run is left out of the disclosure.")
+            rows.append(row)
     return rows
 
 
 def summarise_log(rows: list[dict]) -> list[dict]:
-    """One row per (step, backend, model): runs, records, first and last date."""
-    groups: dict[tuple, dict] = defaultdict(lambda: {"runs": 0, "records": 0, "dates": []})
+    """One row per (step, backend, model): runs, records with a usable answer, records the
+    model failed on (``n_failed``, written by llm_backend.record_use), first and last date."""
+    groups: dict[tuple, dict] = defaultdict(lambda: {"runs": 0, "records": 0, "failed": 0, "dates": []})
     for r in rows:
         key = (r.get("step", "?"), r.get("backend", "?"), r.get("model", "?"))
         g = groups[key]
         g["runs"] += 1
         g["records"] += int(r.get("n_records") or 0)
+        g["failed"] += int(r.get("n_failed") or 0)
         g["dates"].append((r.get("timestamp") or "")[:10])
     out = []
     for (step, backend, model), g in groups.items():
@@ -71,6 +79,7 @@ def summarise_log(rows: list[dict]) -> list[dict]:
                 "model": model,
                 "runs": g["runs"],
                 "records": g["records"],
+                "failed": g["failed"],
                 "period": f"{dates[0]} to {dates[-1]}" if dates else "unknown",
             }
         )
@@ -119,6 +128,24 @@ def agreement(path: Path, a: str, b: str, final: str) -> dict | None:
     return res
 
 
+# Stage label of the agreement table -> how llm_backend.record_use() names the step.
+STAGE_STEPS = {"title/abstract": "title/abstract screening", "full text": "full-text eligibility"}
+
+
+def both_reviewers_ai(log: list[dict], stage_label: str) -> bool:
+    """True when the AI-use log shows the model filling reviewer 1 and reviewer 2 at this stage.
+
+    Cohen's kappa between the two columns is then agreement between two runs of a model, which
+    says how repeatable the model is, not how well it agrees with a person.
+    """
+    prefix = next((step for key, step in STAGE_STEPS.items() if stage_label.lower().startswith(key)), None)
+    if prefix is None:
+        return False
+    reviewers = {x["step"].rsplit("reviewer", 1)[-1].strip() for x in log
+                 if x["step"].startswith(prefix) and "reviewer" in x["step"] and x["records"] > 0}
+    return {"1", "2"} <= reviewers
+
+
 def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
     """oversight: 'human' (a person made or verified every final decision) or 'none' (AI-only review; say so)."""
     log = summarise_log(read_log(proj))
@@ -158,13 +185,17 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
     ]
     if log:
         md += [
-            "| Task | Interface | Model | Runs | Records | Period |",
-            "|---|---|---|---|---|---|",
+            "| Task | Interface | Model | Runs | Records | Records with no usable AI output | Period |",
+            "|---|---|---|---|---|---|---|",
         ]
         md += [
-            f"| {x['step']} | {x['backend']} | {x['model']} | {x['runs']} | {x['records']} | {x['period']} |"
+            f"| {x['step']} | {x['backend']} | {x['model']} | {x['runs']} | {x['records']} | {x['failed']} | "
+            f"{x['period']} |"
             for x in log
         ]
+        md += ["", "Records = records for which the model returned a usable answer, summed over runs (a record "
+                   "processed in two runs is counted twice). A task with 0 records was attempted and produced "
+                   "nothing: it is listed for completeness and is not a use of AI in this review."]
     else:
         md.append(
             "No AI-use log was found (`00_overview/ai_use_log.jsonl`). Fill this table by hand: task, "
@@ -181,6 +212,11 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
             f"{pct(r.get('b_vs_final'))} | {pct(r.get('a_vs_final_sens'))} | {pct(r.get('b_vs_final_sens'))} |"
             for lab, r in agr
         ]
+        ai_pairs = [lab for lab, _ in agr if both_reviewers_ai(log, lab)]
+        if ai_pairs:
+            md += ["", "Both reviewer columns were filled by the AI at: " + ", ".join(ai_pairs) + " (AI-use log). "
+                       "Agreement and kappa on those rows compare two AI runs with each other, not the AI with a "
+                       "human reviewer; they do not validate the AI against a person."]
         md += [
             "",
             "Decisions are compared as keep (include, maybe, unclear, advance) versus exclude, because uncertain "
@@ -209,9 +245,13 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
         "(edit if not true).",
     ]
 
-    tasks = ", ".join(sorted({x["step"].split(",")[0] for x in log})) or "[tasks]"
-    models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in log})) or "[model and interface]"
+    used = [x for x in log if x["records"] > 0]  # a step that produced nothing was not a use of AI
+    tasks = ", ".join(sorted({x["step"].split(",")[0] for x in used})) or "[tasks]"
+    models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in used})) or "[model and interface]"
     kap = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr)
+    kap_human = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr
+                          if not both_reviewers_ai(log, lab))
+    kap_ai = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr if both_reviewers_ai(log, lab))
     if oversight == "none":
         methods = (
             f"All reviewer roles ({tasks}) were performed by separate, independently prompted instances of a large "
@@ -226,7 +266,9 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
             f"We used a large language model ({models}) for {tasks}. In each task the model acted as one of two "
             "independent reviewers or as a first extractor; a human reviewer made or verified every final decision, "
             "and disagreements were resolved by discussion. "
-            + (f"Agreement between the AI and human reviewers was measured ({kap}). " if kap else "")
+            + (f"Agreement between the AI and human reviewers was measured ({kap_human}). " if kap_human else "")
+            + (f"Where both independent reviewers were instances of the model, agreement was measured between the "
+               f"two AI reviewers ({kap_ai}); it is not a comparison with a human reviewer. " if kap_ai else "")
             + "Prompts and code are publicly available. AI use is reported following RAISE (Supplementary AI-use disclosure)."
         )
     return "\n".join(md) + "\n", methods + "\n"
