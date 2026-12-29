@@ -347,3 +347,89 @@ def test_an_assessment_outside_every_window_is_counted_and_listed(tmp_path):
     assert "4 row(s) have a time that was read and lies in no window" in report
     assert "line 4: T1 / Steroid / pain: `27 weeks` (week 27)" in report and "`12 months` (week 52)" in report
     assert "4 row(s) with a time outside every window" in r.stdout
+
+
+# --------------------------------------------------------------------------- embase_fetch.py: end of the search
+
+class _Json:
+    def __init__(self, payload):
+        self._payload = payload
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self._payload
+
+
+def _embase(tmp_path: Path, monkeypatch, pages, *extra: str):
+    """Run embase_fetch.py against a replayed API: `pages(start, count)` returns the JSON payload. Returns
+    (error message or "", the log as a dict, the Stage 02 audit entry for the source)."""
+    sys.path.insert(0, str(SEARCH))
+    mod = _load(SEARCH / "embase_fetch.py", "embase_fetch_r5")
+    audit = _load(SEARCH / "search_audit.py", "search_audit_r5")
+    calls = []
+
+    def get(url, headers=None, params=None, timeout=None):
+        calls.append(params["start"])
+        assert len(calls) < 50, "endless paging"
+        return _Json(pages(params["start"], params["count"]))
+
+    monkeypatch.setattr(mod.requests, "get", get)
+    monkeypatch.setattr(mod, "load_dotenv", lambda: None)
+    monkeypatch.setenv("EMBASE_API_KEY", "stub")
+    rd = tmp_path / "02_search/round-01"
+    rd.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setattr(sys, "argv", ["embase_fetch.py", "--query", "'asthma'/exp", "--out-json", str(rd / "embase.json"),
+                                      "--out-bib", str(rd / "embase.bib"), "--out-log", str(rd / "embase.log"), *extra])
+    try:
+        mod.main()
+        message = ""
+    except SystemExit as e:
+        message = str(e.code)
+    log = audit.parse_kv(rd / "embase.log")
+    return message, log, audit.evidence_for_source(rd, "embase", "'asthma'/exp")
+
+
+def _records(first: int, n: int) -> list[dict]:
+    return [{"dc:title": f"Report {i}", "dc:creator": f"Author{i}", "prism:coverDate": "2024-01-01",
+             "prism:doi": f"10.1000/x{i}"} for i in range(first, first + n)]
+
+
+def test_embase_search_is_complete_only_when_the_reported_total_was_retrieved(tmp_path, monkeypatch):
+    """The API reports 60 hits and returns at most 25 a page; with --count 100 the first page is "short", which
+    was read as the end: log `complete: True`, retrieved 25, and the Stage 02 audit said complete."""
+    def capped(start, count):
+        n = max(0, min(25, count, 60 - (start - 1)))
+        return {"search-results": {"opensearch:totalResults": "60", "entry": _records(start, n)}}
+
+    message, log, entry = _embase(tmp_path, monkeypatch, capped, "--count", "100")
+    assert message == "" and log["total_available"] == "60" and log["retrieved"] == "60" and log["complete"] == "True"
+    assert entry["status"] == "complete"
+
+    # stopped by --max-records: the log and the audit say incomplete
+    message, log, entry = _embase(tmp_path, monkeypatch, capped, "--count", "100", "--max-records", "25")
+    assert log["retrieved"] == "25" and log["complete"] == "False" and entry["status"] == "partial"
+
+    # no hits at all is a complete search of zero records
+    message, log, entry = _embase(tmp_path, monkeypatch,
+                                  lambda s, c: {"search-results": {"opensearch:totalResults": "0"}})
+    assert message == "" and log["retrieved"] == "0" and log["complete"] == "True"
+
+
+def test_embase_response_without_a_result_list_is_an_error_not_an_empty_search(tmp_path, monkeypatch):
+    """An error object (or a changed response format) on the first or a later page held no known result list and
+    was read as "no more records": `complete: True` with what had been fetched so far, exit 0."""
+    def breaks(start, count):
+        if start == 1:
+            return {"entries": _records(1, 25)}
+        return {"service-error": {"status": {"statusCode": "RATE_LIMIT_EXCEEDED"}}}
+
+    message, log, entry = _embase(tmp_path, monkeypatch, breaks)
+    assert "held no result list" in message and "service-error" in message
+    assert log["retrieved"] == "25" and log["complete"] == "False" and "start=26" in log["error"]
+    assert entry["status"] != "complete"
+
+    message, log, entry = _embase(tmp_path, monkeypatch, lambda s, c: {"message": "Invalid query"})
+    assert "held no result list" in message and log["retrieved"] == "0" and log["complete"] == "False"
+    assert entry["status"] != "complete"

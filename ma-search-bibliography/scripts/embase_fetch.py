@@ -38,15 +38,39 @@ def extract_year(value: str) -> str:
     return match.group(0) if match else ""
 
 
-def extract_entries(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
-    for key in ("search-results", "embase-articles", "entries", "records"):
+RESULT_KEYS = ("search-results", "embase-articles", "entries", "records")
+
+
+def extract_entries(payload: Dict[str, Any]) -> Optional[List[Dict[str, Any]]]:
+    """The page's records, or None when the payload holds none of the known result lists.
+
+    None is not an empty page: an error object or a changed response format used to
+    be read as "no more records", which ended the search as complete.
+    """
+    if not isinstance(payload, dict):
+        return None
+    for key in RESULT_KEYS:
         if key in payload:
             value = payload.get(key)
-            if isinstance(value, dict) and "entry" in value:
-                return value.get("entry", [])
+            if isinstance(value, dict) and ("entry" in value or reported_total(payload) is not None):
+                entries = value.get("entry", [])
+                return entries if isinstance(entries, list) else None
             if isinstance(value, list):
                 return value
-    return []
+    return None
+
+
+def reported_total(payload: Dict[str, Any]) -> Optional[int]:
+    """The hit total the response states (Elsevier: search-results.opensearch:totalResults), or None."""
+    if not isinstance(payload, dict):
+        return None
+    places = [payload] + [v for v in payload.values() if isinstance(v, dict)]
+    for place in places:
+        for key in ("opensearch:totalResults", "totalResults", "total_results", "totalCount"):
+            value = str(place.get(key, "")).strip()
+            if value.isdecimal():
+                return int(value)
+    return None
 
 
 def build_bib_entry(entry: Dict[str, Any], note: str, index: int) -> Optional[str]:
@@ -135,24 +159,40 @@ def main() -> None:
 
     start = args.start
     total_fetched = 0
+    total_available: Optional[int] = None
     entries: List[Dict[str, Any]] = []
     ended = False
+    error = ""
 
     while True:
         data = fetch_page(api_key, inst_token, auth_token, args.query, start, args.count)
         page_entries = extract_entries(data)
+        if page_entries is None:
+            keys = ", ".join(sorted(map(str, data))[:8]) if isinstance(data, dict) else type(data).__name__
+            error = f"response at start={start} held no result list (got: {keys})"
+            break
+        if total_available is None:
+            total_available = reported_total(data)
         if not page_entries:
             ended = True
+            break
+        if entries and page_entries == entries[-len(page_entries):]:
+            error = f"the page at start={start} repeats the page before it (the start index was ignored?)"
             break
         entries.extend(page_entries)
         total_fetched += len(page_entries)
 
         if args.max_records and total_fetched >= args.max_records:
             break
-        if len(page_entries) < args.count:
+        # With a stated total, a short page is not the end (a server may cap the page
+        # size below --count): keep asking until the total is reached.
+        if total_available is not None and total_fetched >= total_available:
             ended = True
             break
-        start += args.count
+        if total_available is None and len(page_entries) < args.count:
+            ended = True
+            break
+        start += len(page_entries) if total_available is not None else args.count
 
     out_json = Path(args.out_json)
     out_json.parent.mkdir(parents=True, exist_ok=True)
@@ -178,18 +218,31 @@ def main() -> None:
     out_bib.parent.mkdir(parents=True, exist_ok=True)
     out_bib.write_text("\n".join(bib_entries))
 
+    complete = (not error and args.start == 1 and ended and len(bib_entries) == total_fetched
+                and (total_available is None or len(bib_entries) == total_available))
     out_log = Path(args.out_log)
     out_log.parent.mkdir(parents=True, exist_ok=True)
     log_lines = [
         f"date: {dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "")}Z",
         f"query: {args.query}",
+        f"total_available: {'' if total_available is None else total_available}",
         f"retrieved: {total_fetched}",
         f"start: {args.start}",
         f"count: {args.count}",
         f"max_records: {args.max_records or ''}",
-        f"complete: {args.start == 1 and ended and len(bib_entries) == total_fetched}",
+        # Complete only when the search ran from the first record to its end without an
+        # error and, where the response states a hit total, the export holds that many.
+        f"complete: {complete}",
     ]
+    if error:
+        log_lines.append(f"error: {error}")
     out_log.write_text("\n".join(log_lines) + "\n")
+    if error:
+        raise SystemExit(f"Embase retrieval stopped after {total_fetched} records: {error}. "
+                         "The partial export and the log (complete: False) were written.")
+    if not complete:
+        print(f"WARNING: Embase search is not complete: {len(bib_entries)} exported"
+              + (f" of {total_available} reported" if total_available is not None else "") + ".")
 
 
 if __name__ == "__main__":
