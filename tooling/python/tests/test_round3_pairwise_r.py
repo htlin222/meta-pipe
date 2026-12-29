@@ -296,3 +296,22 @@ def test_validation_script_fails_a_sheet_the_models_would_refuse(tmp_path):
     res = _r(f'source("{PAIRWISE}/09_validation.R")', work)
     assert res.returncode != 0 and "sd is negative (rows 2)" in res.stderr and "integer n >= 2 (rows 2)" in res.stderr
     assert "without numeric n, mean and sd (rows 3)" in res.stderr
+
+
+@pytest.mark.skipif(not _has_r_pkgs("readr", "dplyr"), reason="R packages not available")
+def test_sof_table_stops_without_a_grade_file_and_the_text_fallback_is_complete(tmp_path):
+    """No grade_summary.csv: the script finished with no output. Without gt: the text table lost columns."""
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    res = _r(f'source("{PUBQ}/12_sof_table.R")', work)
+    assert res.returncode != 0 and "No summary of findings table written" in res.stderr
+    (tmp_path / "08_reviews").mkdir()
+    columns = ["outcome", "studies", "effect", "risk_of_bias", "inconsistency", "indirectness", "imprecision",
+               "publication_bias", "certainty", "reasons_for_the_rating_in_full_sentences"]
+    rows = [",".join(columns)] + [",".join([f"outcome{i}"] + [f"value {i} of column {c}" for c in columns[1:]]) for i in range(14)]
+    (tmp_path / "08_reviews" / "grade_summary.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    res = _r(f'requireNamespace <- function(...) FALSE; source("{PUBQ}/12_sof_table.R")', work)      # as if gt were missing
+    assert res.returncode == 0, res.stderr[-2500:]
+    text = (work / "tables" / "grade_summary.txt").read_text()
+    assert "value 13 of column certainty" in text and "value 13 of column reasons_for_the_rating_in_full_sentences" in text
+    assert len((work / "tables" / "grade_summary.csv").read_text().splitlines()) == 15
