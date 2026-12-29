@@ -1,9 +1,9 @@
 # Methods audit: full-text retrieval (Stage 04)
 
-Every methods choice below cites a key in [`methods.bib`](methods.bib), in this folder. Entries are fetched from
-PubMed by PMID with `uv run tooling/python/methods_bib.py add`, never typed, and
-`uv run tooling/python/methods_bib.py check` compares each one with PubMed again. Rows whose source is "—" are
-software faults with no methods choice behind them; the bib is empty until a row needs a source.
+This module has no `methods.bib` yet: every row below is a software fault with no methods choice behind it
+(source "—"). When a row needs a source, create `methods.bib` here with
+`uv run tooling/python/methods_bib.py add ma-fulltext-management/references/methods.bib key=PMID` (entries are
+fetched from PubMed, never typed) and cite it as in the other modules' audits.
 
 Audit of 2026-12-29 (round 4): each row was a script that ran without an error while the result was wrong, was
 never computed, or a check passed on input it should have refused. Tests:
