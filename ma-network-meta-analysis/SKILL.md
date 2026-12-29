@@ -101,7 +101,7 @@ Analyze extracted data comparing three or more treatments using network meta-ana
     - Figures are always drawn from saved fits/tables; never refit an MCMC model only to redraw (draws drift between runs)
     - **Figure loop**: each figure is rendered as a preview, pixel-checked for clipping and white space and self-resized, then exported. Then inspect `nmakit/figures/contact_sheet.png` against `references/nma-figure-styles.md`, adjust options (`scale`, `base_size`, `labels`, `style`) and re-run, at most 3 rounds
     - Read `nmakit/report.md` before writing results. Every quality flag other than "no concerns" (heterogeneity, global/local inconsistency, small-study effects, sparse nodes, leave-one-study-out ranking stability) must be reported. Inconsistency is "not assessable" in star networks
-    - `cinema_preassessment.csv` is an automated pre-assessment (4/6 domains). It seeds, and does not replace, the CINeMA assessment in step 12
+    - `cinema_preassessment.csv` is an automated pre-assessment of at most 4 of 6 domains: unassessed domains read "not assessed" and `confidence` reads "not rated". It seeds, and does not replace, the CINeMA assessment in step 12
 
 ## Key Priorities (Reviewer Rejection Prevention)
 

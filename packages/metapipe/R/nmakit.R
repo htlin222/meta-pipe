@@ -658,7 +658,9 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
     imp <- if (is.null(mid)) { if (crosses_null) "some" else "ok" } else {
       if (lo < -mid && hi > mid) "major" else if (crosses_null || (lo < -mid & hi > -mid & te < 0) || (hi > mid & lo < mid & te > 0)) "some" else "ok" }
     # heterogeneity: does the prediction interval change the conclusion vs the CI?
-    het <- if (!rnd || is.na(plo)) "ok" else {
+    # Without a prediction interval (common-effect model, or too few studies for netmeta to
+    # give one) the comparison of the two intervals was not made: not assessed, never "ok".
+    het <- if (!rnd || is.na(plo) || is.na(phi)) "not assessed" else {
       pi_null <- plo < null & phi > null
       if (!crosses_null && pi_null) "some" else if (!is.null(mid) && plo < -mid && phi > mid && !(lo < -mid && hi > mid)) "some" else "ok" }
     # incoherence
@@ -690,16 +692,32 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
         }
       }
     }
-    doms <- c(imp, het, inc, wsb)
-    down <- sum(doms == "some") + 2 * sum(doms == "major")
-    conf <- c("High", "Moderate", "Low", "Very low")[min(down, 3) + 1]
+    # Reporting bias and indirectness are judgements about the review and the trials' populations:
+    # nothing here assesses them, and the table says so [nikolakopoulou2020].
+    doms <- c(within_study_bias = wsb, reporting_bias = "not assessed", indirectness = "not assessed",
+              imprecision = imp, heterogeneity = het, incoherence = inc)
     data.frame(comparison = paste(a, "vs", b), estimate = .fmt_ci(te, lo, hi, sm, cfg$digits),
                prediction = if (rnd) .fmt_ci(te, plo, phi, sm, cfg$digits) else "",
-               within_study_bias = .verdict2(wsb), imprecision = .verdict2(imp),
+               within_study_bias = .verdict2(wsb), reporting_bias = .verdict2(doms[["reporting_bias"]]),
+               indirectness = .verdict2(doms[["indirectness"]]), imprecision = .verdict2(imp),
                heterogeneity = .verdict2(het), incoherence = .verdict2(inc),
-               confidence = conf, stringsAsFactors = FALSE)
+               domains_assessed = sprintf("%d of %d", sum(doms %in% c("ok", "some", "major")), length(doms)),
+               confidence = .cinema_confidence(doms), stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)
+}
+# Confidence in one network estimate from the levels of concern in the six CINeMA domains
+# (within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence).
+# CINeMA's output is the table of concerns; a reviewer "may" then summarise it by starting at
+# High and dropping one level per domain with some concerns and two per domain with major
+# concerns, judging related domains jointly [nikolakopoulou2020]. That summary needs a judgement
+# in every domain: a domain that was not assessed is not a domain without concerns, so with any
+# such domain there is no rating. (This function used to start at High over four domains and
+# count "not assessed" / "not assessable" as no downgrade.)
+.cinema_confidence <- function(doms) {
+  if (!all(doms %in% c("ok", "some", "major"))) return("not rated")
+  down <- sum(doms == "some") + 2 * sum(doms == "major")
+  c("High", "Moderate", "Low", "Very low")[min(down, 3) + 1]
 }
 .verdict2 <- function(x) ifelse(x %in% c("ok", "some", "major"), .verdict(x), x)
 
@@ -1080,13 +1098,25 @@ fig_forest <- function(vr, net, cfg, font, scale = 1, q = NULL) {
   better <- if (sv == "desirable") df$upper < 0 else df$lower > 0
   worse  <- if (sv == "desirable") df$lower > 0 else df$upper < 0
   # marker class
+  # Colour by certainty only when every plotted comparison has a rating. The automated table
+  # rates none (reporting bias and indirectness are not assessed), and a marker in the colour of
+  # "High" would be read as an assessment that was not made: such a forest is coloured by
+  # significance, and the run says so.
+  conf <- NULL
   if (st$colour_by == "certainty" && !is.null(q$cinema)) {
     key <- paste(df$treatment, "vs", net$reference.group); key2 <- paste(net$reference.group, "vs", df$treatment)
     conf <- q$cinema$confidence[match(key, q$cinema$comparison)]
     conf[is.na(conf)] <- q$cinema$confidence[match(key2, q$cinema$comparison)][is.na(conf)]
+    if (!all(conf[!df$is_ref] %in% names(st$certainty))) {
+      message("forest: confidence in the estimates is not rated (CINeMA domains not assessed); ",
+              "markers are coloured by statistical significance, not by certainty.")
+      conf <- NULL
+    }
+  }
+  if (!is.null(conf)) {
     df$cls <- factor(conf, levels = names(st$certainty)); pal <- st$certainty
     leg_title <- "Confidence in evidence (automated pre-assessment)"
-  } else if (st$colour_by == "significance") {
+  } else if (st$colour_by %in% c("significance", "certainty")) {
     lv <- c(sprintf("Significantly favours treatment"), "Non-significant", sprintf("Significantly favours %s", refl))
     df$cls <- factor(ifelse(better, lv[1], ifelse(worse, lv[3], lv[2])), levels = lv)
     pal <- stats::setNames(c(st$good, st$ns, st$bad), lv); leg_title <- NULL
@@ -1418,6 +1448,12 @@ nma_report <- function(fit, figs, cfg) {
   vr <- fit$vs_ref[!fit$vs_ref$is_ref, ]
   sig <- vr[(vr$lower > 0 | vr$upper < 0), ]
   ver <- function(p) as.character(utils::packageVersion(p))
+  # CINeMA domains: assessed for at least one comparison / for every comparison
+  cin_dom <- c(within_study_bias = "within-study bias (risk of bias weighted by percentage contribution)", reporting_bias = "reporting bias",
+               indirectness = "indirectness", imprecision = "imprecision", heterogeneity = "heterogeneity", incoherence = "incoherence")
+  cin_ok <- vapply(names(cin_dom), function(d) q$cinema[[d]] %in% .verdict(c("ok", "some", "major")), logical(nrow(q$cinema)))
+  cin_ok <- matrix(cin_ok, ncol = length(cin_dom))
+  cin_any <- colSums(cin_ok) > 0; cin_all <- colSums(!cin_ok) == 0
   methods <- sprintf(paste0(
     "We performed a frequentist network meta-analysis based on graph theory using the R package netmeta (version %s; meta %s; R %s). ",
     "A %s-effects model was fitted with a common between-study heterogeneity variance (tau^2) across comparisons, estimated by %s; ",
@@ -1426,13 +1462,15 @@ nma_report <- function(fit, figs, cfg) {
     "Global inconsistency was assessed with the design-by-treatment interaction model (Q between designs, random-effects with full design-by-treatment variance) and local inconsistency by separating indirect from direct evidence (back-calculation). ",
     "Small-study effects were explored with a comparison-adjusted funnel plot ordered by ranking when at least 10 studies were available. ",
     "Ranking stability was examined by leave-one-study-out re-estimation of P-scores with tau^2 fixed at its full-network value. ",
-    "Confidence in each estimate was pre-assessed with CINeMA-style rules (imprecision, heterogeneity, incoherence%s) and requires reviewer confirmation."),
+    "Concerns about %s were pre-assessed for each estimate with CINeMA-style rules and require reviewer confirmation; %s not assessed, so no overall confidence rating is given."),
     ver("netmeta"), ver("meta"), paste(R.version$major, R.version$minor, sep = "."), cfg$model,
     if (net$method.tau == "REML") "restricted maximum likelihood" else net$method.tau,
     switch(sm, OR = "odds ratios", RR = "risk ratios", HR = "hazard ratios", MD = "mean differences",
            SMD = "standardised mean differences", RD = "risk differences", IRR = "incidence rate ratios", sm),
     if (cfg$model == "random") " and 95% prediction intervals" else "", cfg$nsim,
-    if (!is.null(fit$prep$rob)) ", within-study bias weighted by percentage contribution" else "")
+    paste(cin_dom[cin_any], collapse = ", "),
+    if (all(cin_all)) "no domain was" else paste(paste(cin_dom[!cin_all], collapse = ", "),
+      if (any(cin_any & !cin_all)) "were not assessed for every comparison (see the table), and the rest were" else "were"))
   results <- sprintf(paste0(
     "The network included %d studies%s comparing %d treatments (%d designs, %d multi-arm). ",
     "Direct evidence was available for %d of %d possible pairwise comparisons. ",
@@ -1478,7 +1516,9 @@ nma_report <- function(fit, figs, cfg) {
           "## Methods (draft)", "", methods, "", "## Results (draft)", "", results, "",
           "## Ranking", "", fl(rank_tab), "",
           "## Confidence in estimates (CINeMA-style pre-assessment)", "",
-          "_Automated rules; reviewer must confirm, and add indirectness and reporting-bias judgements._", "", fl(q$cinema), "",
+          paste0("_Automated rules for the domains shown as assessed; the reviewer must confirm them. Reporting bias and indirectness are ",
+                 "never assessed here, and a domain shown as \"not assessed\" or \"not assessable\" is not a domain without concerns: ",
+                 "no overall confidence is given until every domain has been judged._"), "", fl(q$cinema), "",
           "## Figure legends", "", paste0("**", names(figs$figures), "** \u2014 ", legends[vapply(names(figs$figures), function(n) grep(n, names(legends), value = TRUE)[1] %||% "", "")], "\n"),
           "## Figure QC", "", fl(figs$qc[, c("figure", "pass", "clipped_edges", "fill_w", "fill_h", "width_in", "height_in", "iteration")]))
   # map legend keys properly
