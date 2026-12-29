@@ -119,3 +119,28 @@ def test_leave_one_out_uses_the_random_effects_hartung_knapp_model(tmp_path):
       stopifnot(bin_inf$pooled == "random", same_as_primary_model(bin_inf))
     ''', work)
     assert res.returncode == 0, res.stderr[-2500:]
+
+
+@BASE
+def test_influence_diagnostics_draw_the_plot_and_use_the_primary_model(tmp_path):
+    """plot() has no method for a metainf object: the error was swallowed and no figure was written."""
+    work = _project(tmp_path, SPARSE)
+    res = _r(MODELS + f'; source("{PUBQ}/11_influence_diagnostics.R")', work)
+    assert res.returncode == 0, res.stderr[-2500:]
+    assert (work / "figures" / "influence_binary.png").stat().st_size > 5000
+    assert (work / "figures" / "baujat_binary.png").stat().st_size > 5000
+    text = (work / "tables" / "influence_summary.txt").read_text()
+    assert "Random effects model (HK)" in text and "Common effect model" not in text and "FAILED" not in text
+
+
+@BASE
+def test_influence_diagnostics_record_a_failed_step_and_stop(tmp_path):
+    work = _project(tmp_path, SPARSE)
+    res = _r(MODELS + f'; baujat <- function(...) stop("boom"); source("{PUBQ}/11_influence_diagnostics.R")', work)
+    assert res.returncode != 0 and "Influence diagnostics incomplete" in res.stderr
+    text = (work / "tables" / "influence_summary.txt").read_text()
+    assert "## FAILED" in text and "Baujat plot, binary outcomes: boom" in text
+    assert not (work / "figures" / "baujat_binary.png").exists()          # no empty figure left behind
+    assert (work / "figures" / "influence_binary.png").exists()
+    res = _r(f'source("{PUBQ}/11_influence_diagnostics.R")', work)            # no model at all
+    assert res.returncode != 0 and "03_models.R" in res.stderr
