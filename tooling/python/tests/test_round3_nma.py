@@ -63,7 +63,7 @@ full <- data.frame(study = paste0("S", p$studlab), treat1 = as.character(p$treat
 def test_nma18_threshold_analysis_counts_a_multiarm_trial_once(tmp_path):
     """Given all three contrasts of a three-arm trial (the format nma_02 writes), the threshold
     analysis used 28 data points for 26 independent contrasts: its standard errors were smaller
-    than netmeta's at the same tau^2 (B vs A 0.311 for 0.340 with reference C)."""
+    than netmeta's at the same tau^2 (B vs C 0.311 for 0.340)."""
     code = SMOKING + f'''
       write.csv(full, "full.csv", row.names = FALSE)
       third <- ave(seq_along(full$study), full$study, FUN = seq_along) == 3
@@ -92,3 +92,54 @@ def test_nma18_threshold_analysis_counts_a_multiarm_trial_once(tmp_path):
     res = _r(code, tmp_path, env={"NMA_SKIP_FIG": "yes", "NMA_SMALL_VALUES": "undesirable", "NMA_REF_TREAT": "A"})
     assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
     assert "3-arm trial entered as 2 contrasts vs A (exact shared-arm covariance)" in res.stdout
+
+
+# --------------------------------------------------------------------------------------
+# nmakit quality checks
+# --------------------------------------------------------------------------------------
+
+needs_nmakit = pytest.mark.skipif(not _has_r_pkgs("meta", "netmeta", "ggplot2"), reason="R with meta/netmeta/ggplot2 needed")
+
+QUALITY = f'''
+suppressMessages(source("{NMAKIT}"))
+data(Senn2013, package = "netmeta")
+senn <- Senn2013[, c("studlab", "treat1", "treat2", "TE", "seTE")]
+# a triangle of six two-arm trials (mean differences)
+tri <- data.frame(studlab = paste0("T", 1:6), treat1 = c("B", "B", "C", "C", "C", "C"), treat2 = c("A", "A", "A", "A", "B", "B"),
+                  TE = c(-0.2, -0.3, -0.4, -0.5, -0.1, -0.3), seTE = c(0.2, 0.25, 0.2, 0.3, 0.25, 0.2), stringsAsFactors = FALSE)
+cfg <- utils::modifyList(nma_defaults(), list(small_values = "desirable", sm = "MD", loo = FALSE, nsim = 5000))
+quality <- function(d) {{
+  prep <- nma_prepare(d, cfg); net <- nma_fit(prep, cfg); rk <- nma_rank(net, cfg)
+  nma_quality(net, rk, prep, cfg)
+}}
+'''
+
+
+@needs_nmakit
+def test_nmakit_reads_rob2_labels_and_refuses_unknown_ones(tmp_path):
+    """With every trial rated "High risk", within-study bias was "no concerns" for every
+    comparison (45 of 45 on Senn2013): only the bare word "high" was understood, and an unread label scored nothing."""
+    res = _r(QUALITY + '''
+      prep <- nma_prepare(tri, cfg); net <- nma_fit(prep, cfg); rk <- nma_rank(net, cfg)
+      wsb <- function(label) {   # the rating as nma_prepare stores it: one value per study
+        prep$rob <- nma_prepare(transform(tri, rob = label), cfg)$rob
+        unique(.cinema_table(net, rk, prep, NULL, cfg)$within_study_bias)
+      }
+      stopifnot(identical(wsb("High risk"), "major concerns"), identical(wsb("high"), "major concerns"),
+                identical(wsb("Some concerns"), "some concerns"), identical(wsb("Low risk of bias"), "no concerns"))
+      # a trial without a rating: the comparisons it contributes to are not assessed
+      stopifnot(identical(wsb(c(NA, rep("Low risk", 5))), "not assessed"))
+      msg <- tryCatch({ wsb(c("probably fine", rep("Low risk", 5))); "ran" }, error = function(e) conditionMessage(e))
+      stopifnot(grepl("probably fine", msg), grepl("not understood", msg))
+    ''', tmp_path)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+
+
+def test_nmakit_package_copy_has_the_same_quality_code():
+    """packages/metapipe/R/nmakit.R mirrors the script: the functions changed in this round are identical."""
+    script = NMAKIT.read_text(encoding="utf-8")
+    package = (REPO / "packages" / "metapipe" / "R" / "nmakit.R").read_text(encoding="utf-8")
+    for start in (".rob_score <- function", ".check_rob_labels <- function", "nma_quality <- function", ".cinema_table <- function"):
+        a, b = script.index(start), package.index(start)
+        end_a, end_b = script.index("\n}\n", a), package.index("\n}\n", b)
+        assert script[a:end_a] == package[b:end_b], start

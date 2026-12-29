@@ -330,6 +330,7 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
     issues <- c(issues, paste(msg, "-> analysed largest subnetwork only"))
   }
 
+  .check_rob_labels(rob)
   structure(list(pairwise = p, format = fmt, sm = sm, arms = if (fmt != "contrast") d else NULL,
                  rob = rob, issues = issues), class = "nma_prep")
 }
@@ -613,11 +614,27 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
   q
 }
 
+# Study-level risk of bias -> 1 (low), 2 (some concerns), 3 (high); NA = not assessed.
+# "High risk", "Low risk of bias" and "Some concerns" are the labels RoB 2 itself uses: read the
+# judgement, whatever follows it. A label that is not understood must not count as "no bias"
+# (see .check_rob_labels).
+.rob_missing <- function(v) { v <- tolower(trimws(as.character(v))); is.na(v) | v %in% c("", "na", "n/a", "nr", "not assessed", "not rated") }
 .rob_score <- function(v) {
   v <- tolower(trimws(as.character(v)))
+  v <- trimws(gsub("[^a-z0-9]+", " ", v))
+  v <- trimws(sub("( risk)?( of bias)?$", "", sub(" concerns?$", "", v)))
   ifelse(v %in% c("low", "l", "1", "green"), 1,
-  ifelse(v %in% c("some", "some concerns", "unclear", "moderate", "m", "2", "yellow"), 2,
+  ifelse(v %in% c("some", "unclear", "moderate", "m", "2", "yellow"), 2,
   ifelse(v %in% c("high", "h", "3", "red", "critical", "serious"), 3, NA)))
+}
+.check_rob_labels <- function(rob) {
+  if (is.null(rob)) return(invisible(NULL))
+  lab <- trimws(as.character(rob))
+  bad <- unique(lab[!.rob_missing(lab) & is.na(.rob_score(lab))])
+  if (length(bad)) stop("Risk-of-bias label(s) not understood: ", paste(sprintf("'%s'", bad), collapse = ", "),
+                        ". Use low / some concerns / high (with or without 'risk' or 'risk of bias'), ",
+                        "1 / 2 / 3, or leave the cell empty for a study that was not assessed.", call. = FALSE)
+  invisible(NULL)
 }
 
 .cinema_table <- function(net, rank, prep, split_tab, cfg) {
@@ -660,10 +677,15 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
         sc <- vapply(colnames(cm), function(cc) {
           tt <- strsplit(cc, ":", fixed = TRUE)[[1]]
           ss <- unique(net$studlab[(net$treat1 == tt[1] & net$treat2 == tt[2]) | (net$treat1 == tt[2] & net$treat2 == tt[1])])
-          mean(.rob_score(prep$rob[ss]), na.rm = TRUE)
+          mean(.rob_score(prep$rob[ss]))          # NA when a study of this comparison has no rating
         }, numeric(1))
-        s <- sum(w * sc, na.rm = TRUE)
-        wsb <- if (s < 1.5) "ok" else if (s <= 2.25) "some" else "major"
+        # Contribution-weighted mean score; the cut-offs 1.5 and 2.25 are pipeline settings
+        # [nikolakopoulou2020]. A comparison that contributes but has an unrated study leaves the
+        # domain "not assessed": dropping its weight (as before) pulled the mean towards "no concerns".
+        if (!any(is.na(sc) & w > 1e-8)) {
+          s <- sum((w * sc)[w > 1e-8])
+          wsb <- if (s < 1.5) "ok" else if (s <= 2.25) "some" else "major"
+        }
       }
     }
     doms <- c(imp, het, inc, wsb)
