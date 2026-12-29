@@ -213,3 +213,98 @@ def test_claim_audit_reads_markdown_p_values_and_every_occurrence():
     assert len(mod.check_p_value_claims(far, mod.extract_p_values(far))) == 1
     assert mod.extract_i_squared("CI 2 = 5% and I² statistic") == []
     assert mod.check_heterogeneity_claims("Low heterogeneity (I² = 12.5%).") == []
+
+
+# ------------------------------------------------------------------ 5. GRADE statistics collector
+
+COLLECT = REPO / "ma-peer-review" / "scripts" / "collect_analysis_stats.py"
+AUTO_GRADE = REPO / "ma-peer-review" / "scripts" / "auto_grade_suggestion.py"
+PCR_TABLE = """Trial,N_Total,pCR_ICI,pCR_Control,RR,CI_95,Weight,P_value
+T1,1174,508/784 (64.8%),200/390 (51.2%),1.26,"[1.13, 1.41]",52.6%,<0.001
+T2,333,95/165 (57.6%),69/168 (41.1%),1.4,"[1.12, 1.75]",12.6%,0.0044
+T3,174,47/88 (53.4%),38/86 (44.2%),1.21,"[0.89, 1.64]",6.7%,0.2240
+T4,280,67/138 (48.6%),63/142 (44.4%),1.09,"[0.85, 1.41]",10%,0.4800
+T5,441,126/222 (56.8%),98/219 (44.7%),1.27,"[1.05, 1.53]",18.1%,0.0040
+POOLED (Random-effects),2402,843/1397,468/1005,1.26,"[1.16, 1.37]",100.0%,0.001501
+"""
+
+
+def _analysis_dir(tmp_path: Path) -> Path:
+    analysis = tmp_path / "06_analysis"
+    (analysis / "tables").mkdir(parents=True)
+    (analysis / "pCR_REPORT.md").write_text(
+        "# pCR\n\nHeterogeneity: I² = 0.0%. Egger's test p=0.713.\n", encoding="utf-8")
+    (analysis / "tables" / "pCR_meta_analysis_results.csv").write_text(PCR_TABLE, encoding="utf-8")
+    return analysis
+
+
+def test_collector_reads_result_tables_in_the_tables_directory(tmp_path):
+    """Tables in 06_analysis/tables/ were never read: no study count, events or interval.
+
+    Without the study count the GRADE suggestion took an Egger P value from 5 trials as
+    'No funnel-plot asymmetry detected', and imprecision was 'NOT ASSESSED: no confidence interval'.
+    """
+    analysis = _analysis_dir(tmp_path)
+    out = tmp_path / "stats.json"
+    done = _run(COLLECT, "--analysis-dir", str(analysis), "--out", str(out))
+    assert done.returncode == 0, done.stderr
+    pcr = json.loads(out.read_text(encoding="utf-8"))["outcomes"]["pCR"]
+    assert pcr["k_studies"] == 5 and pcr["total_events"] == 1311 and pcr["n_total"] == 2402
+    assert (pcr["pooled_effect"], pcr["ci_lower"], pcr["ci_upper"], pcr["effect_measure"]) == (1.26, 1.16, 1.37, "RR")
+    assert "_missing" not in pcr
+
+    grade = _write_csv(tmp_path / "grade.csv", [{"outcome_id": "pCR", "outcome_name": "pCR", "study_design": "RCT"}])
+    detail = tmp_path / "detail.md"
+    done = _run(AUTO_GRADE, "--grade", str(grade), "--stats", str(out), "--out-csv", str(tmp_path / "g.csv"),
+                "--out-md", str(tmp_path / "g.md"), "--out-detailed-md", str(detail))
+    assert done.returncode == 0, done.stderr
+    text = detail.read_text(encoding="utf-8")
+    assert "NOT ASSESSED by test: 5 studies" in text and "No funnel-plot asymmetry detected" not in text
+    assert "NOT ASSESSED: no confidence interval" not in text
+
+
+def test_collector_stops_when_it_finds_no_outcome(tmp_path):
+    """An analysis directory in another layout gave {"outcomes": {}} and exit 0."""
+    analysis = tmp_path / "06_analysis"
+    (analysis / "tables").mkdir(parents=True)
+    (analysis / "tables" / "bayes_league_main.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    out = tmp_path / "stats.json"
+    done = _run(COLLECT, "--analysis-dir", str(analysis), "--out", str(out))
+    assert done.returncode != 0 and "No outcome statistics found" in done.stderr
+    assert not out.exists()
+
+
+def test_collector_flags_what_it_could_not_find(tmp_path):
+    analysis = _analysis_dir(tmp_path)
+    (analysis / "tables" / "pCR_meta_analysis_results.csv").unlink()
+    out = tmp_path / "stats.json"
+    done = _run(COLLECT, "--analysis-dir", str(analysis), "--out", str(out))
+    assert done.returncode == 0 and "WARNING pCR: not found: confidence interval, number of studies" in done.stderr
+    assert json.loads(out.read_text(encoding="utf-8"))["outcomes"]["pCR"]["_missing"] == [
+        "confidence interval", "number of studies"]
+
+
+@pytest.mark.parametrize("rob", [None, "study_id,overall_judgment\ns1,High\ns2,High\ns3,Low\n",
+                                 "study_id,overall\ns1,High\ns2,\ns3,Low\n"])
+def test_collector_stops_on_a_risk_of_bias_table_it_cannot_read(tmp_path, rob):
+    """A missing --rob-csv was skipped; an unread column gave '0 high, 0 some concerns, 0 low' of 3."""
+    analysis = _analysis_dir(tmp_path)
+    rob_csv = tmp_path / "rob2.csv"
+    if rob is not None:
+        rob_csv.write_text(rob, encoding="utf-8")
+    out = tmp_path / "stats.json"
+    done = _run(COLLECT, "--analysis-dir", str(analysis), "--rob-csv", str(rob_csv), "--out", str(out))
+    assert done.returncode != 0 and not out.exists()
+    assert ("not found" in done.stderr) if rob is None else ("no risk-of-bias judgment" in done.stderr)
+
+
+def test_collector_summarises_a_complete_risk_of_bias_table(tmp_path):
+    analysis = _analysis_dir(tmp_path)
+    rob_csv = tmp_path / "rob2.csv"
+    rob_csv.write_text("record_id,overall\ns1,High\ns2,Some concerns\ns3,Low\ns4,Low\n", encoding="utf-8")
+    out = tmp_path / "stats.json"
+    done = _run(COLLECT, "--analysis-dir", str(analysis), "--rob-csv", str(rob_csv), "--out", str(out))
+    assert done.returncode == 0, done.stderr
+    rob = json.loads(out.read_text(encoding="utf-8"))["rob2_summary"]
+    assert (rob["n_studies"], rob["n_high_risk"], rob["n_some_concerns"], rob["n_low_risk"]) == (4, 1, 1, 2)
+    assert rob["pct_high_risk"] == 25.0

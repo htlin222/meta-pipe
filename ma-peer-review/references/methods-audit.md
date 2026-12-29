@@ -19,3 +19,10 @@ Audit of 2026-12-29 of `scripts/auto_grade_suggestion.py`. It prints a first sug
 | No statistics for an outcome means not assessed | — | Such an outcome was printed with its starting level ("High" for trials). A missing `--stats` file silently switched to text parsing. An outcome was matched to any analysis sharing a word ("survival"). |
 | PMIDs | [@guyatt2011imprecision; @sterne2011; @guyatt2011indirectness] | 21208780 (a nutrition trial) and 21952616 (neuroscience) were cited for GRADE and for funnel plots; 21208779 is GRADE guidelines 3, not the imprecision paper. |
 | NMA certainty | [@brignardello2018] | Unchanged; reference recorded. |
+
+Audit of 2026-12-29 (round 3) of `scripts/collect_analysis_stats.py`, which writes the statistics the suggestions read.
+
+| Decision | Source | What the audit found and changed |
+|---|---|---|
+| Result tables are read from `06_analysis/tables/`; a table value replaces one scraped from prose | — | Only the flat `tables_*_results.csv` name was read. With the tables in `tables/`, the primary outcome of the example project had no study count, events or interval, so a 5-trial Egger P value was reported as "no asymmetry detected" (the 10-study rule [@sterne2011] needs the count) and imprecision as "no confidence interval". |
+| No outcome found, or an unreadable risk-of-bias table, stops the run | — | An empty `{"outcomes": {}}` was written with exit 0. A missing `--rob-csv` was skipped. A table whose judgment column was not recognised, or blank, gave "0 high, 0 some concerns, 0 low", which the suggestion read as low risk. |
