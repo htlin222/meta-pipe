@@ -286,3 +286,42 @@ def test_llm_extract_sends_the_results_pages_by_default(tmp_path, monkeypatch):
                                        "--max-chars", "500")
     assert "12 events among 60 patients" not in prompts["S1"]
     assert rows["S1"]["text_chars_sent"] == 500 < rows["S1"]["text_chars"]
+
+
+# --------------------------------------------------------------------------- full-text download
+
+class _Resp:
+    def __init__(self, content: bytes, ctype: str, status: int = 200):
+        self.content, self.headers, self.status_code, self.reason = content, {"Content-Type": ctype}, status, "OK"
+
+    def raise_for_status(self):
+        pass
+
+
+def test_an_html_page_is_not_saved_as_a_retrieved_pdf(tmp_path, monkeypatch):
+    """A login or "access denied" page served from a URL ending in .pdf, or with a PDF content type, was written
+    to <record>.pdf, logged SUCCESS and counted as downloaded; the script exited 0."""
+    mod = _load(REPO / "ma-fulltext-management/scripts/download_oa_pdfs.py", "download_oa_pdfs_r4")
+    html = b"<!DOCTYPE html><html><body>Please log in to view this article</body></html>"
+    served = {
+        "https://pub.example/a/real.pdf": _Resp(_pdf(["a real paper"]), "application/pdf"),
+        "https://pub.example/a/wall.pdf": _Resp(html, "text/html; charset=utf-8"),       # .pdf URL, HTML body
+        "https://pub.example/a/mislabelled": _Resp(html, "application/pdf"),             # PDF content type, HTML body
+        "https://pub.example/a/octet": _Resp(_pdf(["another paper"]), "application/octet-stream"),
+    }
+    monkeypatch.setattr(mod.requests, "get", lambda url, **kw: served[url])
+    _write(tmp_path / "unpaywall.csv", ["record_id", "is_oa", "best_oa_pdf_url"],
+           [{"record_id": f"r{i}", "is_oa": "True", "best_oa_pdf_url": url} for i, url in enumerate(served)])
+    (tmp_path / "pdfs").mkdir()
+    (tmp_path / "pdfs/r1.pdf").write_bytes(html)   # left by an earlier run: --skip-existing must not keep it
+    monkeypatch.setattr(sys, "argv", ["download_oa_pdfs.py", "--in-csv", str(tmp_path / "unpaywall.csv"),
+                                      "--pdf-dir", str(tmp_path / "pdfs"), "--out-log", str(tmp_path / "dl.log"),
+                                      "--sleep", "0", "--max-retries", "1", "--skip-existing"])
+    with pytest.raises(SystemExit) as exit_info:
+        mod.main()
+    assert exit_info.value.code == 1
+    assert sorted(p.name for p in (tmp_path / "pdfs").glob("*.pdf")) == ["r0.pdf", "r3.pdf"]
+    log = (tmp_path / "dl.log").read_text()
+    assert "SUCCESS: r0" in log and "SUCCESS: r3" in log
+    assert "FAIL: r1" in log and "FAIL: r2" in log and "not a PDF" in log
+    assert "Successfully downloaded: 2" in log and "Failed downloads: 2" in log

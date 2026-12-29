@@ -23,6 +23,11 @@ from pathlib import Path
 import requests
 
 
+def looks_like_pdf(data: bytes) -> bool:
+    """A PDF starts with %PDF (the header may follow a little leading junk, within the first 1024 bytes)."""
+    return b"%PDF-" in data[:1024]
+
+
 def download_pdf(url, output_path, timeout=30, max_retries=3, sleep_between_retries=2):
     """Download PDF from URL with retry logic.
 
@@ -48,12 +53,15 @@ def download_pdf(url, output_path, timeout=30, max_retries=3, sleep_between_retr
             )
             resp.raise_for_status()
 
-            # Check if response is actually a PDF
-            content_type = resp.headers.get("Content-Type", "")
-            if "pdf" not in content_type.lower() and not url.endswith(".pdf"):
-                # Sometimes PDFs have wrong content-type, check magic bytes
-                if not resp.content.startswith(b"%PDF"):
-                    return False, "Not a PDF file (wrong content-type and magic bytes)"
+            # The bytes decide, never the URL or the Content-Type: publishers serve login,
+            # cookie and "access denied" pages with status 200 from URLs ending in .pdf,
+            # and some label them application/pdf. Such a page is a failed retrieval.
+            if not looks_like_pdf(resp.content):
+                content_type = resp.headers.get("Content-Type", "") or "no Content-Type"
+                return False, (
+                    f"not a PDF: the response ({content_type}, {len(resp.content):,} bytes) "
+                    f"starts with {resp.content[:20]!r}; nothing was saved"
+                )
 
             # Ensure parent directory exists
             output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -200,9 +208,16 @@ def main():
                 output_path = args.pdf_dir / f"{record_id}.pdf"
 
                 if args.skip_existing and output_path.exists():
-                    log_f.write(f"SKIP: {record_id} - already exists\n")
-                    skipped_count += 1
-                    continue
+                    with open(output_path, "rb") as existing:
+                        is_pdf = looks_like_pdf(existing.read(1024))
+                    if is_pdf:
+                        log_f.write(f"SKIP: {record_id} - already exists\n")
+                        skipped_count += 1
+                        continue
+                    # a page saved under a .pdf name by an earlier run is not a full text
+                    kept = output_path.with_suffix(".not-a-pdf")
+                    output_path.replace(kept)
+                    log_f.write(f"REPLACE: {record_id} - existing file is not a PDF, moved to {kept.name}\n")
 
                 jobs.append((record_id, pdf_url, output_path))
 
