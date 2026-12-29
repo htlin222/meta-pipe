@@ -34,13 +34,23 @@ _NUM = r"[-+]?\d+\.?\d*"
 # Patterns for I² (e.g. "I²=0.0%", "I² = 62.3%", "I²: 0.0%")
 _I2_PAT = re.compile(rf"I[²2]\s*[:=]\s*({_NUM})\s*%", re.IGNORECASE)
 
-# Cochran's Q p-value (e.g. "p=0.707", "p = 0.714")
-_Q_P_PAT = re.compile(rf"Cochran.*?p\s*[:=]\s*({_NUM})", re.IGNORECASE)
+# A P value as R and authors write it: "p=0.707", "p-value = 2.9e-04", "P < 0.001".
+# The exponent matters: read without it, 1.2e-03 became 1.2 and a significant test read as
+# clearly non-significant. "p < x" is kept as x (an upper bound); "p > x" is not a value.
+_P_NUM = r"(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+_P_VAL = rf"(?<![A-Za-z])p(?:[- ]?values?)?\s*(?:[:=<≤]|&lt;)\s*({_P_NUM})"
+# Text between a test's name and its P value: the same sentence, and no other test named
+# in between. An unbounded gap gave Cochran's Q the next "p=" on the line, e.g. Egger's.
+_GAP = r"(?:(?!\.\s|\bEgger|\bCochran|\bBegg|\bPeters|\bHarbord)[^\n])*?"
+
+# Cochran's Q p-value (e.g. "Cochran's Q = 3.1, p = 0.714", "p=0.707 for Cochran's Q")
+_Q_P_PAT = re.compile(rf"Cochran{_GAP}{_P_VAL}", re.IGNORECASE)
+_Q_P_PAT_BEFORE = re.compile(rf"{_P_VAL}\s*(?:for|on|from|by)\s+(?:the\s+)?Cochran", re.IGNORECASE)
 # Fallback: generic Q line
-_Q_P_PAT2 = re.compile(rf"Q\s*=\s*{_NUM}.*?p\s*[:=]\s*({_NUM})", re.IGNORECASE)
+_Q_P_PAT2 = re.compile(rf"(?<![A-Za-z])Q\s*=\s*{_NUM}{_GAP}{_P_VAL}", re.IGNORECASE)
 
 # Egger's test p-value (e.g. "p=0.713", "p = 0.915")
-_EGGER_PAT = re.compile(rf"Egger.*?p\s*[:=]\s*({_NUM})", re.IGNORECASE)
+_EGGER_PAT = re.compile(rf"Egger{_GAP}{_P_VAL}", re.IGNORECASE)
 
 # Pooled effect: HR or RR with CI
 _EFFECT_HR_PAT = re.compile(
@@ -100,6 +110,8 @@ def parse_report(text: str) -> dict[str, Any]:
 
     # Q-test p-value
     val = _first_float(_Q_P_PAT, text)
+    if val is None:
+        val = _first_float(_Q_P_PAT_BEFORE, text)
     if val is None:
         val = _first_float(_Q_P_PAT2, text)
     if val is not None:

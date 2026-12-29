@@ -308,3 +308,32 @@ def test_collector_summarises_a_complete_risk_of_bias_table(tmp_path):
     rob = json.loads(out.read_text(encoding="utf-8"))["rob2_summary"]
     assert (rob["n_studies"], rob["n_high_risk"], rob["n_some_concerns"], rob["n_low_risk"]) == (4, 1, 1, 2)
     assert rob["pct_high_risk"] == 25.0
+
+
+# ------------------------------------------------------------------ 6. GRADE statistics: P values
+
+
+def test_collector_reads_p_values_in_scientific_notation_and_as_p_value():
+    """'p = 1.2e-03' was read as 1.2 ('no asymmetry'); 'p-value = 2.9e-04' was not read at all."""
+    mod = _load("collect_analysis_stats", COLLECT)
+    stats = mod.parse_report(
+        "Pooled HR 0.80 (95% CI 0.70-0.91) from 12 trials (N=5,400).\n"
+        "Heterogeneity: I² = 68.0%; Cochran's Q = 34.4 (df = 11), p-value = 2.9e-04.\n"
+        "Egger's test: t = 4.10, df = 10, p = 1.2e-03.\n")
+    assert stats["egger_p"] == pytest.approx(0.0012)
+    assert stats["q_p_value"] == pytest.approx(0.00029)
+    assert stats["i_squared"] == 68.0 and stats["k_studies"] == 12
+    assert mod.parse_report("Egger's test P < 0.001")["egger_p"] == 0.001
+    assert "egger_p" not in mod.parse_report("Egger's test p > 0.05")
+
+
+def test_collector_does_not_give_one_test_the_p_value_of_another():
+    """Cochran's Q took the next 'p=' on the line, which was Egger's (0.713 for a true 0.707)."""
+    mod = _load("collect_analysis_stats", COLLECT)
+    line = ("Heterogeneity between trials was low (I²=0%, 95% CI 0%-79.2%; p=0.707 for Cochran's Q). Three of "
+            "five trials improved pCR (p<0.005 for each). Asymmetry was not detected (Egger's test p=0.713).")
+    stats = mod.parse_report(line)
+    assert stats["q_p_value"] == 0.707 and stats["egger_p"] == 0.713
+    stats = mod.parse_report("Cochran's Q was not computed. Funnel plot: Egger's test p=0.04; Begg's p = 0.30.")
+    assert "q_p_value" not in stats and stats["egger_p"] == 0.04
+    assert mod.parse_report("- **Cochran's Q = 0.67** (df=2, p=0.714)")["q_p_value"] == 0.714
