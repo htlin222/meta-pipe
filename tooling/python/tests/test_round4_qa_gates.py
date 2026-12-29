@@ -102,3 +102,17 @@ def test_grade_all_some_concerns_is_not_called_low_risk_of_bias(tmp_path):
     outcome = {"effect_measure": "HR", "ci_lower": 0.6, "ci_upper": 0.9, "total_events": 500, "i_squared": 10.0}
     row = _grade_row(tmp_path, outcome, ROB_ALL_SOME)
     assert row["risk_of_bias"] == "Not assessed" and "risk_of_bias" in row["suggested_notes"]
+
+
+def test_grade_egger_p_value_is_not_read_when_the_study_count_is_unknown():
+    """egger_p = 0.01 with no k_studies downgraded as if 10 or more studies were present."""
+    unknown = grade._suggest_publication_bias({"egger_p": 0.01})
+    assert unknown.downgrade == 0 and unknown.label == "Not assessed"
+    assert "number of studies is unknown" in unknown.rationale
+    # and a non-significant P value is no reassurance either
+    calm = grade._suggest_publication_bias({"egger_p": 0.71})
+    assert calm.label == "Not assessed" and "No funnel-plot asymmetry detected" not in calm.rationale
+    # with the count the rules are as before
+    assert grade._suggest_publication_bias({"egger_p": 0.01, "k_studies": 12}).downgrade == -1
+    assert grade._suggest_publication_bias({"egger_p": 0.71, "k_studies": 12}).label == "Not serious"
+    assert grade._suggest_publication_bias({"egger_p": 0.01, "k_studies": 5}).downgrade == 0

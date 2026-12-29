@@ -382,6 +382,22 @@ def _suggest_publication_bias(stats: Dict[str, Any]) -> DomainSuggestion:
             assessed=False,
         )
 
+    if k is None:
+        # Without the number of studies the 10-study rule above cannot be applied, so the
+        # P value is not read in either direction (Sterne et al. 2011, PMID: 21784880).
+        # It used to be read as if 10 or more studies were present.
+        return DomainSuggestion(
+            "publication_bias",
+            computed,
+            0,
+            f"NOT ASSESSED by test: the number of studies is unknown, so the Egger P value "
+            f"(p={egger_p:.3f}) cannot be interpreted; an asymmetry test needs about 10 studies "
+            "(Sterne et al. 2011, PMID: 21784880). Add the study count to the statistics, or "
+            "judge from trial registries, search coverage and ROB-ME "
+            "(Guyatt et al. 2011, PMID: 21802904)",
+            assessed=False,
+        )
+
     if egger_p < 0.10:
         return DomainSuggestion(
             "publication_bias",
