@@ -125,6 +125,12 @@ the full text to confirm eligibility. This step catches issues not visible at th
 | `FT_Adjudication_Code` | Required for adjudicated exclusions |
 | `FT_Final_Decision` | include / exclude / pending / not_retrieved |
 | `FT_Exclusion_Code` | Exclusion code (P1, S2, etc.) or NONE |
+| `FT_Reviewer1_Source_SHA256`, `FT_Reviewer2_Source_SHA256` | SHA-256 of the full-text file each vote was made on (`no-source` if there was none) |
+
+A vote is valid only for the file it was made on. If the file at the manifest path is replaced, the next
+`ai_screen.py --stage fulltext` run clears the votes made on the earlier file (and any adjudication of them),
+appends the row as it was to `fulltext_decisions_superseded.csv`, and screens the report again; re-run both
+reviewers. Until then the stage gate reports `full text changed after reviewer N screened it`.
 
 ### Reports from other sources (`other_sources.csv`)
 

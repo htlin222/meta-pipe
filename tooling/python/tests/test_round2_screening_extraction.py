@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -160,3 +161,101 @@ def test_valid_llm_extraction_still_succeeds(tmp_path):
     assert done.returncode == 0, done.stdout + done.stderr
     assert rows == [{"record_id": "S01", "status": "success", "error": None,
                      "extracted_data": {"events": 12, "total": 60}}]
+
+
+# --- #101: a full-text vote is bound to the file it was made on -------------------
+
+sys.path.insert(0, str(PY))
+sys.path.insert(0, str(REPO / "ma-end-to-end/scripts"))
+
+FT_DECISIONS = "04_fulltext/fulltext_decisions.csv"
+ELIGIBLE = "Randomised trial in adults. Meets the protocol."
+AMENDED = "Amended report: animal study, fails eligibility."
+
+
+def read_rows(path: Path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+@pytest.fixture
+def fulltext(tmp_path, monkeypatch):
+    """A one-report project screened by the real code path through a stub `cmd`
+    backend: the reviewer excludes a report whose text says it fails eligibility."""
+    import ai_screen
+    import extract_pdf_text
+
+    put(tmp_path / "01_protocol/eligibility.md", "Adult RCTs only.")
+    put(tmp_path / "04_fulltext/manifest.csv",
+        "record_id,title,file_path,retrieval_status\nr1,Study 1,pdf/r1.pdf,retrieved\n")
+    put(tmp_path / "04_fulltext/pdf/r1.pdf", ELIGIBLE)
+    stub = put(tmp_path / "reviewer.sh", (
+        "if grep -q 'fails eligibility'; then\n"
+        "  printf 'DECISION: EXCLUDE\\nREASON: animal study\\nCONFIDENCE: HIGH\\nEXCLUSION_CODE: S3\\n'\n"
+        "else\n"
+        "  printf 'DECISION: INCLUDE\\nREASON: meets criteria\\nCONFIDENCE: HIGH\\nEXCLUSION_CODE: NONE\\n'\n"
+        "fi\n"))
+    monkeypatch.setenv("MA_LLM_BACKEND", "cmd")
+    monkeypatch.setenv("MA_LLM_CMD", f"sh {stub}")
+    monkeypatch.setattr(extract_pdf_text, "extract_text_from_pdf",
+                        lambda path, max_pages=None: {"text": Path(path).read_text(), "error": None})
+    monkeypatch.setattr(ai_screen.llm_backend, "record_use", lambda *a, **k: None)
+
+    def screen(*reviewers):
+        for reviewer in reviewers:
+            ai_screen.run_fulltext_screening(
+                SimpleNamespace(project="fixture", reviewer=reviewer, workers=1), tmp_path)
+        return read_rows(tmp_path / FT_DECISIONS)[0]
+
+    return SimpleNamespace(root=tmp_path, screen=screen)
+
+
+def test_replaced_full_text_is_screened_again(fulltext):
+    assert fulltext.screen(1, 2)["FT_Final_Decision"] == "include"
+    put(fulltext.root / "04_fulltext/pdf/r1.pdf", AMENDED)
+
+    row = fulltext.screen(1)
+    # Reviewer 2's vote was made on the earlier file: it cannot finalise anything.
+    assert row["FT_Reviewer1_Decision"] == "exclude" and row["FT_Reviewer2_Decision"] == ""
+    assert row["FT_Final_Decision"] == "pending"
+    row = fulltext.screen(2)
+    assert (row["FT_Final_Decision"], row["FT_Exclusion_Code"]) == ("exclude", "S3")
+
+    # The earlier decision is kept as evidence, once.
+    log = read_rows(fulltext.root / "04_fulltext/fulltext_decisions_superseded.csv")
+    assert len(log) == 1
+    assert log[0]["FT_Final_Decision"] == "include" and log[0]["FT_Reviewer2_Decision"] == "include"
+    assert log[0]["FT_Reviewer1_Source_SHA256"] != log[0]["current_source_sha256"]
+
+
+def test_unchanged_full_text_keeps_its_votes(fulltext):
+    fulltext.screen(1, 2)
+    before = (fulltext.root / FT_DECISIONS).read_text()
+    assert fulltext.screen(1, 2)["FT_Final_Decision"] == "include"
+    assert (fulltext.root / FT_DECISIONS).read_text() == before
+    assert not (fulltext.root / "04_fulltext/fulltext_decisions_superseded.csv").exists()
+
+
+def test_adjudication_of_stale_votes_is_set_aside_not_lost(fulltext):
+    rows = [fulltext.screen(1, 2)]
+    rows[0].update(FT_Adjudicated_Decision="include", FT_Adjudication_Reason="Checked Table 1 by hand")
+    with (fulltext.root / FT_DECISIONS).open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    put(fulltext.root / "04_fulltext/pdf/r1.pdf", AMENDED)
+
+    row = fulltext.screen(1)
+    assert row["FT_Adjudicated_Decision"] == "" and row["FT_Final_Decision"] == "pending"
+    log = read_rows(fulltext.root / "04_fulltext/fulltext_decisions_superseded.csv")
+    assert log[0]["FT_Adjudication_Reason"] == "Checked Table 1 by hand"
+
+
+def test_gate_rejects_votes_on_a_replaced_full_text(fulltext):
+    from validate_stage_transition import load_fulltext_decisions
+
+    fulltext.screen(1, 2)
+    assert load_fulltext_decisions(fulltext.root / FT_DECISIONS) == ({"r1": "include"}, [])
+    put(fulltext.root / "04_fulltext/pdf/r1.pdf", AMENDED)      # replaced, screening not re-run
+    _, issues = load_fulltext_decisions(fulltext.root / FT_DECISIONS)
+    assert len(issues) == 2 and all("r1: full text changed" in issue for issue in issues)
