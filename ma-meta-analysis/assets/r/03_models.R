@@ -9,6 +9,9 @@ library(metafor)
 #                             (`hakn = TRUE` is the deprecated spelling: meta 8 warns)
 #   adhoc.hakn.ci = "ci"    -> the reported interval is never narrower than the conventional
 #                             (Wald) random-effects interval; see below
+#   common = FALSE          -> print(), summary() and forest() show the random-effects model,
+#                             the primary one, with no common-effect row, weights or diamond
+#                             next to it (meta's default is common = TRUE)
 #   test = "knha"           -> metafor's Hartung-Knapp (without the guard: see 10_robustness.R)
 #
 # Hartung-Knapp interval narrower than the conventional one. The Hartung-Knapp variance is
@@ -49,7 +52,8 @@ if (exists("cont_es")) {
     sm = "SMD",
     method.tau = "REML",
     method.random.ci = "HK",
-    adhoc.hakn.ci = HK_ADHOC_META
+    adhoc.hakn.ci = HK_ADHOC_META,
+    common = FALSE
   )
 }
 
@@ -61,7 +65,8 @@ if (exists("bin_es")) {
     sm = "RR",
     method.tau = "REML",
     method.random.ci = "HK",
-    adhoc.hakn.ci = HK_ADHOC_META
+    adhoc.hakn.ci = HK_ADHOC_META,
+    common = FALSE
   )
 }
 

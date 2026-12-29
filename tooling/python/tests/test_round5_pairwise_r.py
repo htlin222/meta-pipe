@@ -144,3 +144,36 @@ def test_robustness_primary_row_is_never_narrower_than_the_conventional_row(tmp_
     assert "was narrower than the conventional one" in primary["note"]
     results = (tmp_path / "manuscript_snippets" / "robustness_t_results.md").read_text(encoding="utf-8")
     assert "95% CI -0.73 to -0.28" in results and "so the conventional interval is reported" in results
+
+
+# --------------------------------------------------------------------------------------
+# 2. Forest plot with a common-effect diamond under the random-effects one
+# --------------------------------------------------------------------------------------
+# Heterogeneous trials: common effect RR 0.97 (0.81 to 1.16), random effects 0.77 (0.46 to 1.28).
+HETEROGENEOUS = (_binary("A", 20, 200, 40, 200) + _binary("B", 27, 150, 30, 150) + _binary("C", 42, 100, 30, 100)
+                 + _binary("D", 18, 120, 30, 120) + _binary("E", 330, 1000, 300, 1000))
+
+
+@BASE
+def test_forest_plot_shows_the_primary_random_effects_model_only(tmp_path):
+    work = _project(tmp_path, HETEROGENEOUS)
+    (work / "figures").mkdir()
+    # The template writes PNG; an uncompressed PDF of the same drawing keeps its text readable.
+    res = _r(MODELS + f'''
+      stopifnot(abs(bin_model$TE.common - bin_model$TE.random) > 0.1)      # the two models differ here
+      png <- function(filename, ...) grDevices::pdf(sub("png$", "pdf", filename), compress = FALSE)
+      source("{PAIRWISE}/05_plots.R")
+      print(bin_model)
+    ''', work)
+    assert res.returncode == 0, res.stderr
+    drawn = (work / "figures" / "forest_binary.pdf").read_bytes()
+    assert b"(Random eff" in drawn
+    assert b"(Common eff" not in drawn
+    assert "Random effects model" in res.stdout and "Common effect model" not in res.stdout
+    # a model handed over with the random-effects part switched off is refused, not drawn
+    res = _r(MODELS + f'''
+      bin_model <- update(bin_model, random = FALSE, common = TRUE)
+      png <- function(filename, ...) grDevices::pdf(sub("png$", "pdf", filename), compress = FALSE)
+      source("{PAIRWISE}/05_plots.R")
+    ''', work)
+    assert res.returncode != 0 and "would not show the primary" in res.stderr
