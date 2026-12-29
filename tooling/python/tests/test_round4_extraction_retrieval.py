@@ -325,3 +325,45 @@ def test_an_html_page_is_not_saved_as_a_retrieved_pdf(tmp_path, monkeypatch):
     assert "SUCCESS: r0" in log and "SUCCESS: r3" in log
     assert "FAIL: r1" in log and "FAIL: r2" in log and "not a PDF" in log
     assert "Successfully downloaded: 2" in log and "Failed downloads: 2" in log
+
+
+# --------------------------------------------------------------------------- title/abstract screening
+
+def _answer(decision_line: str, code: str = "S1") -> str:
+    return f"{decision_line}\nREASON: narrative review\nCONFIDENCE: HIGH\nEXCLUSION_CODE: {code}"
+
+
+def test_a_screening_answer_is_one_of_three_labels_or_goes_to_a_person(monkeypatch):
+    """`DECISION:` was copied as written: "[exclude]", "exclude - wrong design" and "include." went into the
+    decisions file as labels nothing downstream knows. A record with no abstract was excluded on its title."""
+    import ai_screen
+
+    def one(answer: str, abstract: str = "An abstract.") -> dict:
+        monkeypatch.setattr(ai_screen, "_invoke_claude", lambda prompt, timeout: answer)
+        return ai_screen.screen_one("A title", abstract, "2024", "X", "J", "criteria")
+
+    assert one(_answer("DECISION: EXCLUDE"))["decision"] == "exclude"
+    assert one(_answer("DECISION: [EXCLUDE]"))["decision"] == "exclude"          # the prompt itself shows brackets
+    assert one(_answer("DECISION: Exclude - wrong design."))["decision"] == "exclude"
+    assert one(_answer("**DECISION:** INCLUDE", "NONE"))["decision"] == "include"
+    for unreadable in ("DECISION: INCLUDE/EXCLUDE", "DECISION: probably not relevant", "I cannot judge this record.", ""):
+        res = one(_answer(unreadable) if unreadable.startswith("DECISION") else unreadable)
+        assert res["decision"] == "maybe" and res["reason"].startswith("NEEDS HUMAN REVIEW"), unreadable
+        assert res["exclusion_code"] == "NONE"
+
+    # no abstract: the model's exclusion on the title alone is not applied
+    res = one(_answer("DECISION: EXCLUDE"), abstract="")
+    assert res["decision"] == "maybe" and res["reason"].startswith("NEEDS HUMAN REVIEW") and "no abstract" in res["reason"]
+    assert res["exclusion_code"] == "NONE" and "narrative review" in res["reason"]
+    assert one(_answer("DECISION: INCLUDE", "NONE"), abstract="  ")["decision"] == "include"
+
+    # the batched route applies the same two rules
+    records = [{"Title": "t1", "Abstract": "a"}, {"Title": "t2", "Abstract": "a"}, {"Title": "t3", "Abstract": ""}]
+    monkeypatch.setattr(ai_screen, "_invoke_claude", lambda prompt, timeout: (
+        "RECORD 1 | DECISION: [EXCLUDE] | REASON: review | CONFIDENCE: HIGH | EXCLUSION_CODE: S1\n"
+        "RECORD 2 | DECISION: EXCLUDED OR MAYBE | REASON: hm | CONFIDENCE: LOW | EXCLUSION_CODE: S1\n"
+        "RECORD 3 | DECISION: EXCLUDE | REASON: review | CONFIDENCE: HIGH | EXCLUSION_CODE: S1\n"))
+    out = ai_screen.screen_batch(records, "criteria")
+    assert out[1]["decision"] == "exclude"
+    assert out[2]["decision"] == "maybe" and out[2]["reason"].startswith("NEEDS HUMAN REVIEW")
+    assert out[3]["decision"] == "maybe" and "no abstract" in out[3]["reason"] and out[3]["exclusion_code"] == "NONE"

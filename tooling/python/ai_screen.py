@@ -219,6 +219,55 @@ Exclusion codes:
     return parsed
 
 
+NEEDS_REVIEW = "NEEDS HUMAN REVIEW"
+
+
+def read_decision(value) -> Optional[str]:
+    """The one title/abstract label an answer names (include, exclude, maybe), or None.
+
+    "[EXCLUDE]", "Exclude." and "exclude - wrong design" name one label. "INCLUDE/EXCLUDE",
+    "probably not relevant" and an empty answer name none: they are not a decision.
+    """
+    found = set(re.findall(r"\b(include|exclude|maybe)d?\b", str(value or "").lower()))
+    return found.pop() if len(found) == 1 else None
+
+
+def settle_abstract_decision(raw_decision, reason: str, confidence: str, code: str, abstract: str) -> dict:
+    """Turn what the model answered into a decision that is safe to write.
+
+    Two pipeline settings, both failing towards a person and never towards exclusion
+    (the same stance as rule 1 of resolve_screening_conflicts.py):
+    - an answer with no readable decision is "maybe", marked for human review; it is
+      not copied into the decisions file as a label nothing downstream knows;
+    - a record with no abstract is not excluded by the model on its title alone: the
+      exclusion is kept in the reason and the record is "maybe", marked for human review.
+    """
+    decision = read_decision(raw_decision)
+    reason = (reason or "").strip()
+    code = (code or "NONE").strip() or "NONE"
+    if decision is None:
+        said = str(raw_decision or "").strip()[:60]
+        return {
+            "decision": "maybe",
+            "reason": f"{NEEDS_REVIEW}: the AI answer gave no readable decision ({said!r})."
+                      + (f" It said: {reason}" if reason else ""),
+            "confidence": "LOW",
+            "exclusion_code": "NONE",
+        }
+    if decision == "exclude" and not (abstract or "").strip():
+        return {
+            "decision": "maybe",
+            "reason": f"{NEEDS_REVIEW}: no abstract, so the AI's exclusion on the title alone is not applied. "
+                      f"It said: {code}: {reason}",
+            "confidence": "LOW",
+            "exclusion_code": "NONE",
+        }
+    if decision != "exclude":
+        code = "NONE"
+    return {"decision": decision, "reason": reason or "No reason given",
+            "confidence": (confidence or "LOW").strip().upper() or "LOW", "exclusion_code": code}
+
+
 def resolve_fulltext_decision(record: dict) -> None:
     """Finalize agreeing decisions or a documented adjudication."""
     decisions = [
@@ -316,15 +365,10 @@ Exclusion codes:
             fm = re.search(rf"{name}\s*:\s*([^|]*)", rest, re.I)
             return fm.group(1).strip() if fm else default
 
-        decision = field("DECISION", "maybe").lower()
-        if decision not in ("include", "exclude", "maybe"):
-            decision = "maybe"
-        out[idx] = {
-            "decision": decision,
-            "reason": field("REASON", "No reason given"),
-            "confidence": (field("CONFIDENCE", "LOW") or "LOW").upper(),
-            "exclusion_code": field("EXCLUSION_CODE", "NONE") or "NONE",
-        }
+        out[idx] = settle_abstract_decision(
+            field("DECISION", ""), field("REASON", ""), field("CONFIDENCE", "LOW"),
+            field("EXCLUSION_CODE", "NONE"), records[idx - 1].get("Abstract") or "",
+        )
     return out
 
 
@@ -365,24 +409,17 @@ Exclusion codes:
 
     text = _invoke_claude(prompt, timeout=60)
 
-    parsed = {
-        "decision": "maybe",
-        "reason": "Unable to determine",
-        "confidence": "LOW",
-        "exclusion_code": "NONE",
-    }
+    got = {"DECISION": "", "REASON": "", "CONFIDENCE": "LOW", "EXCLUSION_CODE": "NONE"}
+    seen = set()
     for line in text.strip().split("\n"):
-        line = line.strip()
-        if line.startswith("DECISION:"):
-            parsed["decision"] = line.split(":", 1)[1].strip().lower()
-        elif line.startswith("REASON:"):
-            parsed["reason"] = line.split(":", 1)[1].strip()
-        elif line.startswith("CONFIDENCE:"):
-            parsed["confidence"] = line.split(":", 1)[1].strip()
-        elif line.startswith("EXCLUSION_CODE:"):
-            parsed["exclusion_code"] = line.split(":", 1)[1].strip()
-
-    return parsed
+        # "DECISION: x", "**Decision:** x", "- DECISION: x"; the first line of each kind counts
+        m = re.match(r"[\s*#>_-]*(DECISION|REASON|CONFIDENCE|EXCLUSION_CODE)[\s*_]*:[\s*_]*(.*)", line, re.I)
+        if m and m.group(1).upper() not in seen:
+            seen.add(m.group(1).upper())
+            got[m.group(1).upper()] = m.group(2).strip().strip("*_ ")
+    if "DECISION" not in seen:
+        got["REASON"] = got["REASON"] or text.strip()[:120]
+    return settle_abstract_decision(got["DECISION"], got["REASON"], got["CONFIDENCE"], got["EXCLUSION_CODE"], abstract)
 
 
 def ai_restricted(record: dict) -> bool:
@@ -508,6 +545,13 @@ def _assert_no_column_regression(
         )
 
 
+def _report_needs_review(records: List[dict], reason_col: str) -> None:
+    n = sum((r.get(reason_col) or "").startswith(NEEDS_REVIEW) for r in records)
+    if n:
+        print(f"{n} record(s) are 'maybe' because the AI gave no usable decision or there was no abstract: "
+              f"a person must screen them (reason starts with '{NEEDS_REVIEW}').")
+
+
 def _write_and_summarise(
     records, fieldnames, output_csv, decision_col, args, round_dir, prior_counts=None
 ) -> None:
@@ -533,6 +577,7 @@ def _write_and_summarise(
         n = decisions.count(label)
         print(f"  {label}: {n} ({n / total * 100:.1f}%)")
     print(f"{'=' * 60}")
+    _report_needs_review(records, f"Reviewer{args.reviewer}_Reason")
     print(f"\nOutput: {output_csv}")
     llm_backend.record_use(
         Path(round_dir).parent.parent,
@@ -698,6 +743,7 @@ def run_abstract_screening(args, project_path: Path) -> None:
     print(f"  exclude: {exc} ({exc / total * 100:.1f}%)")
     print(f"  maybe:   {may} ({may / total * 100:.1f}%)")
     print(f"{'=' * 60}")
+    _report_needs_review(records, reason_col)
     print(f"\nOutput: {output_csv}")
     llm_backend.record_use(
         project_path, f"title/abstract screening, reviewer {args.reviewer}", screened, str(output_csv)
