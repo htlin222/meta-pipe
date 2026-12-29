@@ -133,6 +133,31 @@ def validate(
                 sid = _get_study_label(row, headers, i)
                 issues.append(f"{sid}: '{ev_col}' = {ev:g} is not between 0 and '{n_col}' = {n:g}")
 
+    # --- 8. Text in a column the checks above read as a number ---
+    # "45%", "0.5–0.9", "1,234" or "12 (24%)" is not a number to checks 4 to 7,
+    # which passed over the cell: an impossible value written that way was never
+    # tested, and the report said "All validation checks passed". The analysis
+    # scripts would read the cell as missing or stop on it.
+    numeric_cols: list[str] = []
+    for h in headers:
+        if ci_patterns.match(h) and _find_column(headers, f"{ci_patterns.match(h).group(1)}_95ci_upper"):
+            numeric_cols += [h, _find_column(headers, f"{ci_patterns.match(h).group(1)}_95ci_upper")]
+    numeric_cols += pct_cols
+    if total_col and int_col and ctrl_col:
+        numeric_cols += [total_col, int_col, ctrl_col]
+    for ev_col, n_col in pairs:
+        numeric_cols += [ev_col, n_col]
+    for col in dict.fromkeys(numeric_cols):
+        for i, row in enumerate(rows, 1):
+            raw = row.get(col) or ""
+            # "NE" / "not reached" are what a trial reports for a bound it could not estimate.
+            if raw.strip().upper() in ("NE", "NOT ESTIMABLE", "NOT ESTIMATED", "NOT REACHED"):
+                continue
+            if not _is_missing(raw) and _try_float(raw) is None:
+                sid = _get_study_label(row, headers, i)
+                issues.append(f"{sid}: '{col}' = {raw.strip()!r} is not a number, so it was not checked "
+                              "(write the number alone; NR for not reported)")
+
     return issues
 
 

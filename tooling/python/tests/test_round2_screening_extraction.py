@@ -160,7 +160,8 @@ def test_valid_llm_extraction_still_succeeds(tmp_path):
     done, rows = llm_extract(tmp_path, '```json\n{"events": 12, "total": 60}\n```')
     assert done.returncode == 0, done.stdout + done.stderr
     assert rows == [{"record_id": "S01", "status": "success", "error": None,
-                     "extracted_data": {"events": 12, "total": 60}}]
+                     "extracted_data": {"events": 12, "total": 60},
+                     "fields_not_returned": [], "source_note": ""}]  # two keys added in round 5
 
 
 # --- #101: a full-text vote is bound to the file it was made on -------------------

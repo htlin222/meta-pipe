@@ -11,17 +11,26 @@ from typing import Any, Iterable, List
 import yaml
 
 
-def split_terms(value: Any) -> List[str]:
+def split_terms(value: Any, in_list: bool = False) -> List[str]:
+    """Terms of one PICO element.
+
+    A plain string is a list written on one line: it is split on ``;``, ``|`` and
+    ``,``. An item of a YAML list is already one term and keeps its commas: a MeSH
+    heading such as ``Receptor, ErbB-2[mh]`` or ``Lymphoma, Large B-Cell, Diffuse``
+    (what expand_terms.py writes) used to be split into ``Receptor[tiab] OR
+    ErbB-2[mh]``, a heading that does not exist next to a word that matches
+    everything.
+    """
     if not value:
         return []
     if isinstance(value, list):
         terms = []
         for item in value:
-            terms.extend(split_terms(item))
+            terms.extend(split_terms(item, in_list=True))
         return terms
     if isinstance(value, str):
         raw = value.replace("|", ";")
-        parts = [p.strip() for p in re.split(r";|,", raw) if p.strip()]
+        parts = [p.strip() for p in re.split(r";" if in_list else r";|,", raw) if p.strip()]
         return parts
     return []
 
@@ -40,7 +49,7 @@ def pico_terms(value: Any) -> List[str]:
     if isinstance(value, list):
         terms: List[str] = []
         for item in value:
-            terms.extend(pico_terms(item))
+            terms.extend(pico_terms(item) if isinstance(item, (dict, list)) else split_terms(item, in_list=True))
         return terms
     return split_terms(value)
 
@@ -83,6 +92,14 @@ def group_terms_raw(terms: List[str], fmt) -> str:
         return formatted[0]
     return "(" + " OR ".join(formatted) + ")"
 
+
+# The names one PICO element goes by in this repo's templates, fixtures and scripts.
+CONCEPT_KEYS = {
+    "population": ("population", "participants", "patients"),
+    "intervention": ("intervention", "interventions", "exposure"),
+    "comparison": ("comparison", "comparator", "comparators", "control"),
+    "outcomes": ("outcomes", "outcome"),
+}
 
 TAG_RE = re.compile(r"\[([^\]]+)\]\s*$")
 
@@ -134,12 +151,31 @@ def requote(term: str) -> str:
 
 
 def build_pubmed_group(terms: List[str]) -> str:
-    # PubMed behaviour is unchanged: tagged terms pass through verbatim,
-    # untagged terms default to [tiab].
-    def fmt(term: str) -> str:
-        return term if "[" in term else f"{term}[tiab]"
+    """PubMed: untagged terms get [tiab]; a tagged term keeps its tag OUTSIDE the quotes.
 
-    return group_terms(terms, fmt)
+    ``Breast Neoplasms[MeSH]`` used to be quoted whole, ``"Breast Neoplasms[MeSH]"``.
+    PubMed reads that as the All Fields phrase "breast neoplasms mesh" (2 records on
+    2026-12-29, against 391,625 for ``Breast Neoplasms[MeSH]``), so every
+    multi-word MeSH heading or tagged phrase silently left the query. A term that
+    holds a bracket but does not end in one tag (a hand-written expression) is
+    passed through as written.
+    """
+
+    def fmt(term: str) -> str:
+        term = term.strip()
+        if "[" not in term:
+            return f"{quote(term)}[tiab]"
+        match = TAG_RE.search(term)
+        bare = term[: match.start()].strip() if match else ""
+        if not match or not bare or "[" in bare:
+            return term
+        if split_field_tag(term)[1] == "mesh":
+            # Unquoted, so that PubMed maps an entry term to its heading: on 2026-12-29
+            # `Receptor, ErbB-2[mh]` found 35,124 records and `"Receptor, ErbB-2"[mh]` none.
+            return f"{bare.strip(chr(34))}[{match.group(1).strip()}]"
+        return f"{quote(bare)}[{match.group(1).strip()}]"
+
+    return group_terms_raw(terms, fmt)
 
 
 def build_scopus_group(terms: List[str]) -> str:
@@ -199,25 +235,54 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.expanded:
-        expanded_path = Path(args.expanded)
-        if not expanded_path.exists():
-            raise SystemExit(f"Missing expanded terms file: {expanded_path}")
-        pico = yaml.safe_load(expanded_path.read_text()) or {}
-        population = split_terms(pico.get("population"))
-        intervention = split_terms(pico.get("intervention"))
-        comparison = split_terms(pico.get("comparison"))
-        outcomes = split_terms(pico.get("outcomes"))
+        source = Path(args.expanded)
+        if not source.exists():
+            raise SystemExit(f"Missing expanded terms file: {source}")
+        read, read_outcomes = split_terms, split_terms
     else:
-        pico_path = Path(args.pico)
-        if not pico_path.exists():
-            raise SystemExit(f"Missing PICO file: {pico_path}")
-        pico = yaml.safe_load(pico_path.read_text()) or {}
-        population = pico_terms(pico.get("population"))
-        intervention = pico_terms(pico.get("intervention"))
-        comparison = pico_terms(pico.get("comparison"))
-        outcomes = outcome_terms(pico.get("outcomes"))
-        if not (population or intervention):
-            raise SystemExit(f"{pico_path}: no population or intervention terms found")
+        source = Path(args.pico)
+        if not source.exists():
+            raise SystemExit(f"Missing PICO file: {source}")
+        read, read_outcomes = pico_terms, outcome_terms
+    pico = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
+    if not isinstance(pico, dict):
+        raise SystemExit(f"{source}: not a mapping of PICO elements")
+
+    # Each concept is read under any of the names the repo's own templates, fixtures
+    # and scripts use. Only `comparison` used to be read, so a protocol that wrote
+    # `comparator:` (tests/fixtures, generate_prospero_protocol.py) lost that concept
+    # without a word; the same for `interventions:` and `outcome:`.
+    concepts: dict[str, List[str]] = {}
+    for concept, names in CONCEPT_KEYS.items():
+        present = [n for n in names if pico.get(n)]
+        if len(present) > 1:
+            raise SystemExit(f"{source}: {' and '.join(present)} both given; keep one name for the {concept} element")
+        terms = (read_outcomes if concept == "outcomes" else read)(pico[present[0]]) if present else []
+        if present and not terms:
+            raise SystemExit(
+                f"{source}: '{present[0]}' is filled in but holds no search terms (looked for a string, a list, "
+                "or terms / description / name). The query would be built without this concept."
+            )
+        # A sentence split on its commas leaves halves of a bracket or of a quoted
+        # phrase ("any HER2 expression (positive", "ultralow)"), and the stray
+        # bracket regroups the whole Boolean query.
+        broken = [t for t in terms if t.count("(") != t.count(")") or t.count('"') % 2]
+        if broken:
+            raise SystemExit(
+                f"{source}: '{present[0]}' gives term(s) with an unpaired bracket or quote: "
+                + "; ".join(repr(t) for t in broken[:5])
+                + ". A sentence was split on its commas. List the search terms (terms: [..]) instead."
+            )
+        concepts[concept] = terms
+    population, intervention = concepts["population"], concepts["intervention"]
+    comparison, outcomes = concepts["comparison"], concepts["outcomes"]
+    if not (population or intervention):
+        raise SystemExit(f"{source}: no population or intervention terms found")
+    used = ", ".join(f"{c} ({len(t)} term{'s' if len(t) != 1 else ''})" for c, t in concepts.items() if t)
+    unused = ", ".join(c for c, t in concepts.items() if not t)
+    print(f"Concepts combined with AND: {used}")
+    if unused:
+        print(f"Not in the query (no such element in {source.name}): {unused}")
 
     # population, intervention, comparison, outcomes populated above
 
@@ -264,7 +329,9 @@ def main() -> None:
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     lines = [
-        "# Generated from 01_protocol/pico.yaml",
+        f"# Generated from {source}",
+        f"# Concepts combined with AND: {used}",
+        f"# Not in the query: {unused or 'none'}",
         "",
         "[pubmed]",
         pubmed or "",
