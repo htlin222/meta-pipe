@@ -276,3 +276,179 @@ def test_nma16_records_a_failed_ume_fit(tmp_path):
     assert ume["UME"]["status"].startswith("FAILED: forced UME failure") and ume["UME"]["DIC"] in ("NA", "")
     assert _run_field(work / "tables" / "bayes_robustness_run_main.csv")["ume model"].startswith("FAILED")
     assert (work / "tables" / "bayes_prediction_main.csv").exists()      # the rest is still written
+
+
+# --------------------------------------------------------------------------------------
+# validate_nma_outputs.py
+# --------------------------------------------------------------------------------------
+
+VALIDATOR = NMA / "scripts" / "validate_nma_outputs.py"
+ROUTE_CHECKS = ("Network graph", "League table", "SUCRA rankings", "Inconsistency assessment", "Sensitivity analysis")
+
+
+def _validator():
+    spec = importlib.util.spec_from_file_location("validate_nma_outputs_round2", VALIDATOR)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _documented_project(root: Path, arms: str = STAR, nodesplit: str = "not_applicable") -> Path:
+    """The files the arm-level Bayesian and nmakit routes write, in the layout their scripts document."""
+    names = sorted({line.split(",")[1] for line in arms.strip().splitlines()[1:]})
+    (root / "05_extraction").mkdir(parents=True)
+    (root / "05_extraction" / "extraction.csv").write_text(arms, encoding="utf-8")
+    tables = root / "06_analysis" / "tables"
+    tables.mkdir(parents=True)
+    (root / "06_analysis" / "bayes_fit_main.rds").write_bytes(b"")
+    header = ",".join([""] + names)
+    (tables / "bayes_league_main.csv").write_text(
+        "\n".join([header] + [",".join([a] + [a if a == b else "1.00 (0.50 to 2.00)" for b in names]) for a in names]) + "\n",
+        encoding="utf-8")
+    (tables / "bayes_sucra_main.csv").write_text(
+        "treatment,SUCRA,P_best\n" + "".join(f"{a},0.5,0.3\n" for a in names), encoding="utf-8")
+    for tag in ("main", "fixed", "hn05"):
+        (tables / f"bayes_or_vs_ref_{tag}.csv").write_text(
+            "treatment,OR,OR_lo,OR_hi,SUCRA,P_best\n" + "".join(f"{a},1.2,0.8,1.9,0.5,0.3\n" for a in names[1:]), encoding="utf-8")
+        (tables / f"bayes_diagnostics_{tag}.csv").write_text("parameter,rhat,ess\nd.x.y,1.001,5000\n", encoding="utf-8")
+    (tables / "bayes_run_main.csv").write_text(
+        f"field,value\nmodel,random\nprior,unif2\nreference,Usual care\nnodesplit,{nodesplit}\nnodesplit_detail,detail text\n",
+        encoding="utf-8")
+    kit = root / "06_analysis" / "nmakit"
+    (kit / "figures").mkdir(parents=True)
+    (kit / "tables").mkdir()
+    (kit / "figures" / "fig1_network.png").write_bytes(b"\x89PNG")
+    (kit / "tables" / "netsplit.csv").write_text("comparison,k,p\n", encoding="utf-8")       # no row: nothing to split
+    (kit / "summary.json").write_text(
+        '{"status": "ok", "flags": {}, "issues": [], "figure_qc": [{"figure": "fig1_network", "pass": true}], '
+        '"geometry": {"n_treatments": %d}}' % len(names), encoding="utf-8")
+    (kit / "tables" / "ranking.csv").write_text(
+        "treatment,Pscore,rank_lower,rank_upper\n" + "".join(f"{a} (label),0.5,1,3\n" for a in names), encoding="utf-8")
+    (root / "08_reviews").mkdir()
+    (root / "08_reviews" / "cinema_assessment.csv").write_text(
+        "comparison,intransitivity,incoherence\nA vs B,no concerns,not assessable\n", encoding="utf-8")
+    return root
+
+
+def test_validator_accepts_the_documented_arm_level_and_nmakit_outputs(tmp_path):
+    """#78: only 05_extraction/round-01/extraction.csv was read, and the graph, league table, rankings
+    and sensitivity runs of the arm-level and nmakit routes were reported missing; a star network
+    was required to have a node-splitting result."""
+    val = _validator()
+    root = _documented_project(tmp_path / "p")
+    results = val.generate_validation_report(root)
+    assert "error" not in results, results
+    assert results["treatments"] == ["Intervention A", "Usual care", "Zeta B"]
+    for name in ROUTE_CHECKS:
+        assert results["checks"][name]["passed"], (name, results["checks"][name]["issues"])
+    assert any("Not applicable by network design" in i for i in results["checks"]["Inconsistency assessment"]["issues"])
+    assert results["valid"] is True, results["all_issues"]
+    cli = subprocess.run([sys.executable, str(VALIDATOR), "--root", str(root), "--strict"], capture_output=True, text=True)
+    assert cli.returncode == 0, cli.stdout[-2000:] + cli.stderr[-2000:]
+    assert "arm-level Bayesian, nmakit" in cli.stdout
+
+    # without a run record, a network with no closed loop is still recognised from the input
+    (root / "06_analysis" / "tables" / "bayes_run_main.csv").unlink()
+    check = val.generate_validation_report(root)["checks"]["Inconsistency assessment"]
+    assert check["passed"] and any("no closed loop" in i for i in check["issues"]), check
+
+
+def test_validator_still_blocks_what_is_missing_or_failed(tmp_path):
+    """Accepting more layouts must not turn the gate into one that passes everything."""
+    val = _validator()
+
+    def check(root, name):
+        return val.generate_validation_report(root)["checks"][name]
+
+    # node-splitting that failed is not "nothing to split"
+    failed = _documented_project(tmp_path / "failed", LOOP, nodesplit="failed")
+    c = check(failed, "Inconsistency assessment")
+    assert not c["passed"] and "failed" in c["issues"][0], c
+    # a closed loop with no node-splitting result and no record
+    loop = _documented_project(tmp_path / "loop", LOOP)
+    (loop / "06_analysis" / "tables" / "bayes_run_main.csv").unlink()
+    c = check(loop, "Inconsistency assessment")
+    assert not c["passed"] and "closed loop" in c["issues"][0], c
+    assert val.generate_validation_report(loop)["valid"] is False
+    # ... which passes once the node-splitting table is there
+    (loop / "06_analysis" / "tables" / "bayes_nodesplit_main.txt").write_text("Node-splitting analysis of inconsistency\n", encoding="utf-8")
+    assert check(loop, "Inconsistency assessment")["passed"]
+    # a record that says "done" without the table
+    done = _documented_project(tmp_path / "done", LOOP, nodesplit="done")
+    assert not check(done, "Inconsistency assessment")["passed"]
+
+    # a treatment of the input that was not ranked, a league table that leaves one out
+    short = _documented_project(tmp_path / "short")
+    tables = short / "06_analysis" / "tables"
+    (tables / "bayes_sucra_main.csv").write_text("treatment,SUCRA,P_best\nUsual care,0.2,0.1\nZeta B,0.8,0.9\n", encoding="utf-8")
+    c = check(short, "SUCRA rankings")
+    assert not c["passed"] and "Intervention A" in c["issues"][0], c
+    (tables / "bayes_league_main.csv").write_text(",Usual care,Zeta B\nUsual care,Usual care,1\nZeta B,1,Zeta B\n", encoding="utf-8")
+    assert not check(short, "League table")["passed"]
+
+    # only the primary run: no sensitivity analysis; no graph from either route
+    bare = _documented_project(tmp_path / "bare")
+    for tag in ("fixed", "hn05"):
+        (bare / "06_analysis" / "tables" / f"bayes_or_vs_ref_{tag}.csv").unlink()
+    assert not check(bare, "Sensitivity analysis")["passed"]
+    (bare / "06_analysis" / "nmakit" / "figures" / "fig1_network.png").unlink()
+    assert not check(bare, "Network graph")["passed"]
+
+    # a Bayesian run without its diagnostics table is not "a frequentist workflow"
+    nodiag = _documented_project(tmp_path / "nodiag")
+    for f in [*(nodiag / "06_analysis" / "tables").glob("bayes_diagnostics_*.csv"), nodiag / "06_analysis" / "bayes_fit_main.rds"]:
+        f.unlink()
+    assert not check(nodiag, "Bayesian convergence")["passed"]
+
+    # nmakit alone, fitted to fewer treatments than the input holds (a subnetwork)
+    kit_only = _documented_project(tmp_path / "kit_only")
+    shutil.rmtree(kit_only / "06_analysis" / "tables")
+    (kit_only / "06_analysis" / "bayes_fit_main.rds").unlink()
+    kit = kit_only / "06_analysis" / "nmakit"
+    (kit / "tables" / "league_table.csv").write_text(",A,B,C\nA,A,1,1\nB,1,B,1\nC,1,1,C\n", encoding="utf-8")
+    assert all(check(kit_only, name)["passed"] for name in ("Network graph", "League table", "SUCRA rankings", "Bayesian convergence"))
+    (kit / "tables" / "ranking.csv").write_text("treatment,Pscore\nA,0.9\nB,0.1\n", encoding="utf-8")
+    (kit / "summary.json").write_text('{"status": "ok", "geometry": {"n_treatments": 2}}', encoding="utf-8")
+    assert not check(kit_only, "SUCRA rankings")["passed"] and not check(kit_only, "Network graph")["passed"]
+
+    # no input anywhere: an error that says where it looked
+    empty = tmp_path / "empty"
+    (empty / "06_analysis").mkdir(parents=True)
+    report = val.generate_validation_report(empty)
+    assert report["valid"] is False and "nma_input.csv" in report["error"] and "extraction.csv" in report["error"]
+
+
+def test_validator_tells_a_star_from_a_loop(tmp_path):
+    val = _validator()
+    for name, text, expected in (
+        ("star", STAR, False), ("loop", LOOP, True),
+        ("contrast_tree", "study,treat1,treat2,TE,seTE\ns1,A,B,0.1,0.2\ns2,B,C,0.1,0.2\ns3,B,A,0.2,0.2\n", False),
+        ("contrast_loop", "study,treat1,treat2,TE,seTE\ns1,A,B,0.1,0.2\ns2,B,C,0.1,0.2\ns3,C,A,0.2,0.2\n", True),
+        ("wide", "study,treat1,event1,n1,treat2,event2,n2\ns1,A,1,9,B,2,9\ns2,A,1,9,C,2,9\n", False),
+        ("no_study", "treatment,event,n\nA,1,9\nB,2,9\n", None),
+    ):
+        path = tmp_path / f"{name}.csv"
+        path.write_text(text, encoding="utf-8")
+        assert val.network_has_closed_loop(path) is expected, name
+
+
+@needs_bayes
+@needs_nmakit
+def test_validator_on_real_arm_level_and_nmakit_runs(tmp_path):
+    """#78 end to end: the files nma_15 (main, fixed, hn05) and nmakit write for a star network."""
+    val = _validator()
+    root = tmp_path / "p"
+    (root / "05_extraction").mkdir(parents=True)
+    (root / "05_extraction" / "extraction.csv").write_text(STAR, encoding="utf-8")
+    work = root / "06_analysis"
+    for args in (("main",), ("fixed", "fixed"), ("hn05", "random", "hn05")):
+        r = _nma15(work, STAR, *args)
+        assert r.returncode == 0, r.stderr[-2000:]
+    r = _r(f'source("{NMAKIT}"); invisible(nma_run("arms.csv", sm = "OR", reference = "Usual care", small_values = "undesirable", '
+           'outdir = "nmakit", formats = "png", dpi = 100, nsim = 300, verbose = FALSE))', work)
+    assert r.returncode == 0, r.stderr[-2000:]
+    results = val.generate_validation_report(root)
+    assert results["routes"] == ["arm-level Bayesian", "nmakit"]
+    for name in ROUTE_CHECKS:
+        assert results["checks"][name]["passed"], (name, results["checks"][name]["issues"])

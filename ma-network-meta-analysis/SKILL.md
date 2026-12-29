@@ -149,7 +149,7 @@ Report both rounds in the PRISMA flow diagram.
 - `references/nma-results-interpretation.md` — how to read each figure, quality-flag rules, CINeMA-style rules, wording templates.
 - `references/nmakit-data-format.md` — accepted input formats, column aliases, automatic validation and repair.
 - `scripts/evidence_profile.py` — per treatment vs the reference: number of direct trials, % of the estimate from direct evidence (netsplit), comparisons with no direct trial, share of trials with a restricted population (`--covariates` + `--restriction`), and position against the MID. Reads nmakit's `tables/` (or `--vs-ref` / `--netsplit` from any engine). Required at Stage 06 for NMA (`methods_gate.py`); quote it in the results and use it for CINeMA indirectness.
-- `scripts/validate_nma_outputs.py` — also checks `06_analysis/nmakit/summary.json` (figure QC and quality flags) when present.
+- `scripts/validate_nma_outputs.py` — accepts the outputs of each documented route (nma_01–10, arm-level Bayesian nma_15/16, nmakit) and reads the treatments from `05_extraction/nma_input.csv`, `round-01/extraction.csv`, `extraction.csv` or `06_analysis/nma_prepared_data.csv` (or `--input`). Node-splitting recorded as `failed` fails the check; a network with no closed loop passes it as not applicable by design. Also checks `06_analysis/nmakit/summary.json` (figure QC and quality flags) when present.
 
 ### Binary arm-level CSV for `nma_15_bayes_armlevel.R`
 
