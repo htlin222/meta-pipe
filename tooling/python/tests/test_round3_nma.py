@@ -311,3 +311,35 @@ def test_evidence_profile_does_not_call_an_unknown_share_100_percent_direct(tmp_
     assert rows["C"]["percent_direct"] == "100" and rows["C"]["flags"] == ""
     # a netsplit file that was asked for and is not there is an input error
     assert ep.main(["--vs-ref", str(vs_ref), "--netsplit", str(tmp_path / "nope.csv"), "--reference", "A", "--out", str(out2)]) == 2
+
+
+# --------------------------------------------------------------------------------------
+# nma_17: the direct-only check covers only treatments compared with the reference
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.skipif(not _has_r_pkgs("netmeta", "meta", "readr", "dplyr", "tidyr", "ggplot2"), reason="R with netmeta/dplyr needed")
+def test_nma17_does_not_report_agreement_for_a_treatment_without_direct_evidence(tmp_path):
+    """Line network A-B-C with reference A: no trial compares C with A, yet the results snippet
+    said "Direct-only estimates agreed with the contrast-based model for all treatments"."""
+    lines = ["study,treatment,event,n"]
+    for i, (a, b) in enumerate([(20, 30), (25, 33), (18, 29), (30, 41)], 1):
+        lines += [f"AB{i},A,{a},100", f"AB{i},B,{b},100"]
+    for i, (b, c) in enumerate([(30, 45), (35, 50), (28, 39), (40, 55)], 1):
+        lines += [f"BC{i},B,{b},100", f"BC{i},C,{c},100"]
+    (tmp_path / "line.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    script = R_DIR / "nma_17_exchangeability.R"
+    env = {**os.environ, "NMA_EXCH_ARMBASED": "0", "NMA_REF_TREAT": "A"}
+    res = subprocess.run([RSCRIPT, str(script), "line.csv"], cwd=tmp_path, capture_output=True, text=True, timeout=300, env=env)
+    assert res.returncode == 0, res.stderr[-2500:]
+    snippet = (tmp_path / "manuscript_snippets" / "exchangeability_results.md").read_text(encoding="utf-8")
+    assert "for all treatments" not in snippet
+    assert "agreed with the contrast-based model for B; C had no direct comparison with A" in snippet
+    report = (tmp_path / "exchangeability_report.md").read_text(encoding="utf-8")
+    assert "| Direct-only vs network disagree | none (compared: B; no direct comparison with A: C) |" in report
+    # with B as reference both other treatments have direct trials: the sentence may say "all"
+    res = subprocess.run([RSCRIPT, str(script), "line.csv"], cwd=tmp_path, capture_output=True, text=True, timeout=300,
+                         env={**env, "NMA_REF_TREAT": "B"})
+    assert res.returncode == 0, res.stderr[-2500:]
+    snippet = (tmp_path / "manuscript_snippets" / "exchangeability_results.md").read_text(encoding="utf-8")
+    assert "Direct-only estimates agreed with the contrast-based model for all treatments" in snippet
