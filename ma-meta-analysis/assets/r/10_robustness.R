@@ -17,7 +17,7 @@
 # REML + Hartung-Knapp model, which is re-fitted here for the side-by-side.
 #
 # Input CSV, one row per trial, either
-#   binary : study, eI, nI, eC, nC   [+ year, rob (low/some/high)]
+#   binary : study, eI, nI, eC, nC   [+ year (needed for the TSA), rob (low/some/high)]
 #   generic: study, yi, sei          (yi on the analysis scale: log RR/OR/HR, MD, SMD)
 # Usage (from 06_analysis/):
 #   Rscript 10_robustness.R [infile] [tag]
@@ -240,13 +240,18 @@ if (is.character(tf)) skip("Trim-and-fill (for comparison only)", tf) else
 tsa <- NULL
 if (!(binary && SM %in% c("RR", "OR"))) {
   skip("TSA-adjusted CI", "trial sequential analysis here needs arm-level counts (eI, nI, eC, nC) and MA_MEASURE RR or OR")
+} else if (!"year" %in% names(d)) {
+  # The cumulative analysis follows the order of publication, and "crossed the boundary at
+  # look N" depends on it. Without the column the script used to pass the row number as the
+  # year, which tsaskill refuses as "Implausible year in rows: 1, 2, ...": a reason that
+  # sends the reader to look for a wrong year in a file that has none.
+  skip("TSA-adjusted CI", "the input has no `year` column: trial sequential analysis is cumulative in order of publication")
 } else if (!requireNamespace("tsaskill", quietly = TRUE)) {
   skip("TSA-adjusted CI", "R package tsaskill is not installed")
   message("Install: R CMD INSTALL <clone of htlin222/trial-sequential-analysis-skill>")
 } else {
   pc <- env("TSA_PC", "observed"); if (pc != "observed") pc <- as.numeric(pc)
-  tri <- data.frame(study = d$study, year = if ("year" %in% names(d)) d$year else seq_len(nrow(d)),
-                    eI = d$eI, nI = d$nI, eC = d$eC, nC = d$nC)
+  tri <- data.frame(study = d$study, year = d$year, eI = d$eI, nI = d$nI, eC = d$eC, nC = d$nC)
   if ("rob" %in% names(d)) tri$rob <- d$rob
   tsa <- tryCatch({
     tr_ <- tsaskill::read_trials(tri, "binary")
@@ -262,9 +267,14 @@ if (!(binary && SM %in% c("RR", "OR"))) {
     skip("TSA-adjusted CI", tsa); tsa <- NULL
   } else {
     f <- tsa$fit
+    # What tsaskill had to say about the data (a trial it did not pool, for example) goes
+    # into the row; it was dropped.
+    tsa_warn <- as.character(unlist(f$warnings))
+    if (length(tsa_warn)) message("TSA: ", paste(tsa_warn, collapse = "; "))
     rows[[length(rows) + 1]] <- data.frame(analysis = "TSA-adjusted CI", est = f$estimate$est,
       lo = f$estimate$tsa_lo, hi = f$estimate$tsa_hi, status = "fitted",
-      note = sprintf("RIS %s; %.0f%% accrued; %s", format(round(f$ris), big.mark = ","), 100 * f$t_final, f$conclusion$status))
+      note = paste0(sprintf("RIS %s; %.0f%% accrued; %s", format(round(f$ris), big.mark = ","), 100 * f$t_final, f$conclusion$status),
+                    if (length(tsa_warn)) paste0("; tsaskill: ", paste(tsa_warn, collapse = "; ")) else ""))
   }
 }
 
@@ -290,7 +300,15 @@ tab <- c("| Analysis | Estimate (95% interval) | Note |", "|---|---|---|",
          ifelse(res$status == "fitted",
                 sprintf("| %s | %.2f (%.2f to %.2f) | %s |", res$analysis, res$est, res$lo, res$hi, res$note),
                 sprintf("| %s | NOT RUN | %s |", res$analysis, res$note)))
-writeLines(c(sprintf("# Robustness analyses (%s)", tag), "", tab), paste0("robustness_", tag, ".md"))
+# Not part of this script, and so not in its Methods paragraph: the paragraph used to say, for
+# every run, "we judged the risk of bias due to missing evidence with ROB-ME and examined
+# small-study effects with contour-enhanced funnel plots". No ROB-ME judgement is made or read
+# here and no funnel plot is drawn (08_bias.R draws them), so the sentence went into
+# manuscripts whether or not either had been done.
+NOT_HERE <- c("", "Not done by this script (describe in the Methods only if done):",
+              "- ROB-ME judgement of the risk of bias due to missing evidence (methods-best-practices.md);",
+              "- funnel plots, contour-enhanced funnel plots and the asymmetry test (08_bias.R).")
+writeLines(c(sprintf("# Robustness analyses (%s)", tag), "", tab, NOT_HERE), paste0("robustness_", tag, ".md"))
 
 # The Methods paragraph lists the analyses that produced a result in this run, and says which
 # of the set did not. It used to be fixed text: "in three ways. First ... Third ..." when the
@@ -305,24 +323,29 @@ parts <- c(
                                if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID_SHOW) else ""),
   if (!is.null(tsa)) sprintf("as a supplementary analysis (Cochrane Handbook chapter 22 advises against sequential methods for the main conclusions), we performed trial sequential analysis with Lan-DeMets O'Brien-Fleming monitoring and non-binding futility boundaries (two-sided alpha 5%%, power 80%%), an anticipated relative risk reduction of %.0f%%, the observed control event proportion and a diversity-adjusted required information size; results were checked across a range of anticipated effects and heterogeneity corrections",
                          100 * as.numeric(env("TSA_RRR", "0.20"))),
-  paste0("we judged the risk of bias due to missing evidence with ROB-ME and examined small-study effects with contour-enhanced funnel plots",
-         if (length(adjusters)) paste0(" and adjusted the estimate with ", listing(adjusters)) else "",
-         if (ran("^Trim-and-fill")) ", with trim-and-fill shown for comparison only" else "",
+  if (length(adjusters) || ran("^Trim-and-fill")) paste0(
+         "we examined how far small-study effects could change the estimate",
+         if (length(adjusters)) paste0(" by adjusting it with ", listing(adjusters)) else "",
+         if (ran("^Trim-and-fill")) paste0(if (length(adjusters)) ", with trim-and-fill shown for comparison only" else " with trim-and-fill, for comparison only") else "",
          if (few) "; with fewer than ten trials these methods have low power and were interpreted cautiously" else ""))
 ordinal <- c("First", "Second", "Third")
 not_run <- res[res$status == "not run", ]
 methods <- paste0(
+  if (!length(parts)) "None of the planned sensitivity analyses of the pooled estimate could be run." else
   if (length(parts) == 1) paste0("As a sensitivity analysis of the pooled estimate, ", parts, ".") else paste0(
     sprintf("As sensitivity analyses we assessed the robustness of the pooled estimate in %s ways. ", c("two", "three")[length(parts) - 1]),
     paste0(ordinal[seq_along(parts)], ", ", parts, ".", collapse = " ")),
   if (nrow(not_run)) paste0(" Planned but not run: ", paste(sprintf("%s (%s)", not_run$analysis, sub("\\.$", "", not_run$note)), collapse = "; "), ".") else "")
 r1 <- res[1, ]
+# A probability is never printed as 100% or 0%: 99.7% rounded to "a 100% probability of any
+# benefit" in the Results paragraph.
+pct <- function(p) if (p > 0.995) "more than 99%" else if (p < 0.005) "less than 1%" else sprintf("%.0f%%", 100 * p)
 results <- paste0(
   sprintf("The primary estimate was %s %.2f (95%% CI %.2f to %.2f). ", SM, r1$est, r1$lo, r1$hi),
   if (hk_narrower && HK_ADHOC == "ci") sprintf("The Hartung-Knapp interval (%s to %s) was narrower than the conventional random-effects interval, so the conventional interval is reported. ", fmt(m$ci.lb), fmt(m$ci.ub)) else "",
-  if (!is.null(bayes)) sprintf("Bayesian analysis gave a posterior median of %.2f (95%% CrI %.2f to %.2f), with a %.0f%% probability of any benefit%s. ",
-                               tr(bayes$med), tr(bayes$lo), tr(bayes$hi), 100 * bayes$p_benefit,
-                               if (!is.na(bayes$p_mid)) sprintf(" and %.0f%% probability of an effect beyond the minimal important difference", 100 * bayes$p_mid) else "") else "",
+  if (!is.null(bayes)) sprintf("Bayesian analysis gave a posterior median of %.2f (95%% CrI %.2f to %.2f), with a probability of any benefit of %s%s. ",
+                               tr(bayes$med), tr(bayes$lo), tr(bayes$hi), pct(bayes$p_benefit),
+                               if (!is.na(bayes$p_mid)) sprintf(" and of an effect beyond the minimal important difference of %s", pct(bayes$p_mid)) else "") else "",
   if (!is.null(tsa)) sprintf("In trial sequential analysis the accrued information was %.0f%% of the required information size (%s participants); %s ",
                              100 * tsa$fit$t_final, format(round(tsa$fit$ris), big.mark = ","),
                              sub("^(.)", "\\L\\1", tsa$fit$conclusion$text, perl = TRUE)) else "",

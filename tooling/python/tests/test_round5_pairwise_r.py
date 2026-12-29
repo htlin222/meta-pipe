@@ -224,3 +224,41 @@ def test_bayesian_priors_for_a_ratio_are_unchanged(tmp_path):
     assert names == ["Bayesian RE, tau ~ half-normal(0.5)", "Bayesian RE, tau ~ half-normal(1.0)"]
     methods = (tmp_path / "manuscript_snippets" / "robustness_rr_methods.md").read_text(encoding="utf-8")
     assert "a vague normal prior (mean 0, SD 4) on the pooled effect" in methods and "(scale 0.5 and 1.0)" in methods
+
+
+# --------------------------------------------------------------------------------------
+# 4. Methods and Results paragraphs that claim more than the script did
+# --------------------------------------------------------------------------------------
+STRONG = "study,eI,nI,eC,nC\nA,12,100,20,100\nB,30,250,41,250\nC,8,80,15,82\nD,45,400,61,400\nE,22,200,30,198\nF,9,120,17,118\n"
+
+
+@BAYES
+def test_robustness_paragraphs_claim_only_what_the_script_did(tmp_path):
+    (tmp_path / "in.csv").write_text(STRONG, encoding="utf-8")
+    res = _rscript(PAIRWISE / "10_robustness.R", ["in.csv", "t"], tmp_path, env={"MA_TAU_SCALE": ""})
+    assert res.returncode == 0, res.stderr
+    methods = (tmp_path / "manuscript_snippets" / "robustness_t_methods.md").read_text(encoding="utf-8")
+    # no ROB-ME judgement is made here and no funnel plot is drawn
+    assert "ROB-ME" not in methods and "funnel" not in methods
+    assert "small-study effects" in methods and "PET-PEESE" in methods
+    report = (tmp_path / "robustness_t.md").read_text(encoding="utf-8")
+    assert "Not done by this script" in report and "ROB-ME" in report and "08_bias.R" in report
+    # the posterior probability of benefit is 99.7%: not "100%"
+    rows = _rows(tmp_path / "tables" / "robustness_t.csv")
+    bayes = next(r for r in rows if r["analysis"].startswith("Bayesian"))
+    assert "P(benefit) 99." in bayes["note"]
+    results = (tmp_path / "manuscript_snippets" / "robustness_t_results.md").read_text(encoding="utf-8")
+    assert "100%" not in results and "probability of any benefit of more than 99%" in results
+    # no year column: the TSA is not run, and the reason names the column
+    tsa = next(r for r in rows if r["analysis"].startswith("TSA"))
+    assert tsa["status"] == "not run" and "no `year` column" in tsa["note"] and "Implausible" not in tsa["note"]
+
+
+@ROBUST
+def test_methods_paragraph_with_two_trials_names_no_bias_method(tmp_path):
+    (tmp_path / "two.csv").write_text("study,yi,sei\nA,-0.5,0.2\nB,-0.1,0.25\n", encoding="utf-8")
+    res = _rscript(PAIRWISE / "10_robustness.R", ["two.csv", "t"], tmp_path, env={"MA_MEASURE": "SMD"})
+    assert res.returncode == 0, res.stderr
+    methods = (tmp_path / "manuscript_snippets" / "robustness_t_methods.md").read_text(encoding="utf-8")
+    before_not_run = methods.split("Planned but not run")[0]
+    assert "small-study" not in before_not_run and "ROB-ME" not in methods and "funnel" not in methods

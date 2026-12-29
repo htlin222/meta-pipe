@@ -27,7 +27,7 @@ Q-profile CI for τ, following Cochrane Handbook v6.5, chapter 10.
 
 ## Inputs and settings
 
-- Binary input: `study, eI, nI, eC, nC`, optionally `year` and `rob`. Generic input: `study, yi, sei`.
+- Binary input: `study, eI, nI, eC, nC`, optionally `rob`, and `year` (needed for the TSA). Generic input: `study, yi, sei`.
 - `MA_MEASURE`: RR, OR, HR, MD or SMD.
 - `MA_LOWER_IS_BETTER`: which direction favours the intervention.
 - `MA_MID`: the minimal important difference.
@@ -53,6 +53,11 @@ that is not installed, no arm-level counts for the TSA) is a row with `status` "
 paragraph, which lists only the analyses that produced a result. Resolve each one or delete it from the
 paragraph on purpose. The primary row's prediction interval uses k − 2 degrees of freedom and is "not
 estimable" with fewer than 3 trials (`references/methods-audit.md`).
+
+The Methods paragraph describes only what the script ran. A ROB-ME judgement and funnel plots (`08_bias.R`,
+contour-enhanced included) are not part of it: the report lists them under "Not done by this script", and they go
+into the Methods only when they were done. The TSA needs a `year` column (order of publication); without it the
+TSA is a `NOT RUN` row. Posterior probabilities above 99.5% are written "more than 99%", never "100%".
 
 The primary row's confidence interval is the Hartung-Knapp interval unless that is narrower than the
 conventional (Wald) random-effects interval; then the conventional one is reported and the row's note and the
