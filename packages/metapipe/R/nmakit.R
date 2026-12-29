@@ -117,6 +117,22 @@ nma_read <- function(x) {
   x
 }
 
+# Replacing ':' with '-' must not turn two treatment nodes into one: 'A:B' and 'A-B' both became
+# 'A-B', and their studies were pooled as the same treatment with no message. Two labels that
+# differ only in spacing are the same label; two that meet only after the ':' replacement are
+# two nodes, and the analyst has to say which they are.
+.check_trt_collision <- function(x) {
+  raw <- unique(gsub("\\s+", " ", trimws(as.character(x))))
+  raw <- raw[!is.na(raw) & nzchar(raw)]
+  cleaned <- .clean_trt(raw)
+  for (k in unique(cleaned[duplicated(cleaned)]))
+    stop("Treatment labels ", paste(sprintf("'%s'", raw[cleaned == k]), collapse = " and "),
+         " would both be analysed as '", k, "' (':' is replaced by '-', because ':' separates the two ",
+         "treatments of a comparison in netmeta). Rename one of them in the data, or give both the same ",
+         "label if they are one treatment.", call. = FALSE)
+  invisible(NULL)
+}
+
 # Wide arm format (treat1, event1, n1, treat2, ...) -> long
 .wide_to_long <- function(d) {
   idx <- sort(unique(as.integer(sub("^treat", "", grep("^treat[0-9]+$", names(d), value = TRUE)))))
@@ -230,6 +246,7 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
 
   rob <- NULL
   if (fmt == "contrast") {
+    .check_trt_collision(c(d$treat1, d$treat2))
     d$treat1 <- .clean_trt(d$treat1); d$treat2 <- .clean_trt(d$treat2)
     d$study <- as.character(d$study %||% paste0("Study", seq_len(nrow(d))))
     bad <- is.na(d$te) | is.na(d$sete) | d$sete <= 0
@@ -242,16 +259,31 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
     if (length(mc$issues)) issues <- c(issues, mc$issues)
     if ("rob" %in% names(d)) rob <- tapply(d$rob, d$study, function(v) v[1])
   } else {
+    .check_trt_collision(d$treatment)
     d$treatment <- .clean_trt(d$treatment)
     d$study <- as.character(d$study)
     need <- switch(fmt, long_binary = c("event", "n"), long_continuous = c("mean", "sd", "n"), long_rate = c("event", "time"))
     miss <- !stats::complete.cases(d[, need, drop = FALSE])
     if (any(miss)) { issues <- c(issues, sprintf("Dropped %d arms with missing %s", sum(miss), paste(need, collapse = "/"))); d <- d[!miss, ] }
+    # Arm-level events are counts: r ~ Binomial(n, p), or Poisson for events per person-time [dias2013].
+    # 10.5 events of 40 is not an observation from either. The odds ratio formula still returns a
+    # number for it, so nothing stopped; nma_15 (the same data, exact likelihood) rejects it.
+    cnt <- intersect(switch(fmt, long_binary = c("event", "n"), long_rate = "event", character(0)), names(d))
+    for (v in cnt) {
+      x <- d[[v]]
+      bad <- if (is.numeric(x)) !is.finite(x) | x != floor(x) else rep(TRUE, nrow(d))
+      if (any(bad)) stop("Column '", v, "' must hold whole-number counts; not so in: ",
+                         paste(unique(d$study[bad]), collapse = ", "),
+                         ". Counts adjusted for clustering or imputed from percentages have to be rounded ",
+                         "explicitly in the extraction sheet, or the trial entered as a contrast (TE, seTE).", call. = FALSE)
+    }
     if (fmt == "long_binary") {
       bad <- d$event < 0 | d$event > d$n | d$n <= 0
       if (any(bad)) stop("Invalid binary data (event > n, negative, or n <= 0) in: ",
                          paste(unique(d$study[bad]), collapse = ", "))
     }
+    if (fmt == "long_rate" && (!is.numeric(d$time) || any(!is.finite(d$time) | d$time <= 0 | d$event < 0)))
+      stop("Invalid rate data (negative events, or person-time missing, non-numeric or <= 0)")
     if (fmt == "long_continuous" && any(d$sd <= 0)) stop("SD <= 0 in: ", paste(unique(d$study[d$sd <= 0]), collapse = ", "))
     dup <- duplicated(d[, c("study", "treatment")])
     if (any(dup)) stop("Duplicated treatment within study (merge arms first): ",

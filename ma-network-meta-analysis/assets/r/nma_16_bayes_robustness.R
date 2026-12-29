@@ -13,7 +13,12 @@
 #      written in the same table format as the nma_15 runs (tags turner15, turner12)
 #
 # Usage (from 06_analysis/):  Rscript nma_16_bayes_robustness.R [infile] [tag=main]
-# Environment: NMA_REF_TREAT, NMA_SMALL_VALUES, NMA_LABELS (as nma_15), NMA_SEED,
+# Reference and direction: taken from the saved fit (what nma_15 was run with). NMA_REF_TREAT or
+#   NMA_SMALL_VALUES set to something else is a deliberate override: it is used, announced, and
+#   recorded in tables/bayes_robustness_run_<tag>.csv next to the primary analysis' value.
+#   The same file records whether the UME model and each empirical-prior model ran; if one failed,
+#   the script ends with an error after writing the other outputs.
+# Environment: NMA_LABELS (as nma_15), NMA_SEED,
 #   NMA_PAIRS       extra contrasts for PrI, "A:B,C:D" (A vs B), default none
 #   NMA_TURNER      "yes" (default) to fit the empirical-prior models; "no" to skip
 #   NMA_TURNER15    "mu,sigma" of log(tau^2) for the Turner 2015 category (default -2.29,1.58:
@@ -61,9 +66,42 @@ trts <- map_orig(net$treatments$id)
 lab <- setNames(trts, trts)
 lf <- Sys.getenv("NMA_LABELS", "")
 if (nzchar(lf) && file.exists(lf)) { L <- read_csv(lf, show_col_types = FALSE); hit <- L$treatment %in% trts; lab[L$treatment[hit]] <- L$label[hit] }
-REF <- Sys.getenv("NMA_REF_TREAT", trts[1])
+# Reference treatment and direction of benefit. These define the estimand of every table below,
+# so they come from the primary analysis: the run record nma_15 saves in the fit, or, for a fit
+# saved before that record existed, the "Reference:" line of its summary. Before, the default was
+# the first treatment in alphabetical order and "undesirable", whatever nma_15 had used.
+saved <- if (is.null(fit$meta)) list() else fit$meta
+sum_file <- sprintf("bayes_summary_%s.txt", tag)
+if (file.exists(sum_file)) {
+  sum_lines <- readLines(sum_file, warn = FALSE)
+  from_summary <- function(key) {
+    hit <- grep(paste0("^", key, ": "), sum_lines, value = TRUE)
+    if (length(hit)) trimws(sub(paste0("^", key, ": "), "", hit[1])) else NULL
+  }
+  if (is.null(saved$reference))    saved$reference    <- from_summary("Reference")
+  if (is.null(saved$small_values)) saved$small_values <- from_summary("Small values")
+}
+RUN <- list()
+setting <- function(what, env_name, primary, choices) {
+  asked <- Sys.getenv(env_name, "")
+  if (!nzchar(asked) && is.null(primary))
+    stop("The saved fit does not record its ", what, " (it was saved by an older nma_15). Set ", env_name,
+         " to the value the primary analysis used, or re-run nma_15_bayes_armlevel.R.", call. = FALSE)
+  value <- if (nzchar(asked)) asked else primary
+  if (!value %in% choices) stop(what, " '", value, "' is not one of: ", paste(choices, collapse = ", "), call. = FALSE)
+  source <- if (!nzchar(asked)) "saved fit" else if (is.null(primary)) paste(env_name, "(not recorded in the saved fit)")
+            else if (asked == primary) "saved fit (same as the environment variable)" else paste("OVERRIDE by", env_name)
+  if (startsWith(source, "OVERRIDE"))
+    message("NOTE: ", what, " '", value, "' overrides the primary analysis' '", primary,
+            "'. These tables do not describe the primary estimand; recorded in tables/bayes_robustness_run_", tag, ".csv")
+  RUN[[what]] <<- value; RUN[[paste(what, "source")]] <<- source
+  RUN[[paste("primary", what)]] <<- if (is.null(primary)) "not recorded" else primary
+  value
+}
+REF <- setting("reference", "NMA_REF_TREAT", saved$reference, trts)
 REF_SAFE <- map_safe(REF)
-DIRN <- if (tolower(Sys.getenv("NMA_SMALL_VALUES", "undesirable")) == "desirable") -1 else 1
+SMALL <- setting("small_values", "NMA_SMALL_VALUES", saved$small_values, c("undesirable", "desirable"))
+DIRN <- if (SMALL == "desirable") -1 else 1
 q3 <- function(x) quantile(x, c(.5, .025, .975), names = FALSE)
 
 # --- posterior draws of every contrast vs REF (log OR), and of tau ------------------
@@ -147,7 +185,9 @@ if (tolower(Sys.getenv("NMA_TURNER", "yes")) == "yes" && res$model$linearModel =
                                                 n.chain = 4, hy.prior = p), n.adapt = 5000, n.iter = 50000, thin = 10)
   })
 }
-run_job <- function(k) { set.seed(SEED + k); tryCatch(jobs[[k]](), error = function(e) NULL) }
+# A fit that fails is kept as its error, so the reason can be recorded (it used to become NULL:
+# the UME row was written as NA and nothing said why).
+run_job <- function(k) { set.seed(SEED + k); tryCatch(jobs[[k]](), error = function(e) e) }
 par_ok <- .Platform$OS.type == "unix" && tolower(Sys.getenv("NMA_PARALLEL", "yes")) != "no"
 fits <- if (par_ok) {
   parallel::mclapply(seq_along(jobs), run_job, mc.cores = length(jobs), mc.set.seed = FALSE)
@@ -155,14 +195,25 @@ fits <- if (par_ok) {
   lapply(seq_along(jobs), run_job)
 }
 names(fits) <- names(jobs)
+# mclapply returns a try-error (or NULL) for a child process that died
+why_failed <- function(f) {
+  if (inherits(f, "mtc.result")) return(NA_character_)
+  gsub("\\s+", " ", if (inherits(f, "condition")) conditionMessage(f) else if (is.null(f)) "no result returned" else paste(as.character(f), collapse = " "))
+}
+fit_error <- vapply(fits, why_failed, "")
+fits[!is.na(fit_error)] <- list(NULL)
+for (nm in names(fits)) {
+  RUN[[paste(nm, "model")]] <- if (is.na(fit_error[[nm]])) "ok" else paste("FAILED:", fit_error[[nm]])
+}
 ume <- fits$ume
 dev <- function(r) c(Dbar = unname(r$deviance$Dbar), pD = unname(r$deviance$pD), DIC = unname(r$deviance$DIC))
 inc <- data.frame(model = c("consistency", "UME"),
                   rbind(dev(res), if (!is.null(ume)) dev(ume) else c(NA, NA, NA)),
-                  data_points = sum(!is.na(d0$event)))
+                  data_points = sum(!is.na(d0$event)),
+                  status = c("ok", if (is.null(ume)) paste("FAILED:", fit_error[["ume"]]) else "ok"))
 # comparisons that node-splitting can test; every other comparison involving a node reached only
 # through one trial (degree-1 in the trial graph) cannot be checked for inconsistency
-splittable <- tryCatch(mtc.nodesplit.comparisons(net), error = function(e) data.frame(t1 = character(), t2 = character()))
+splittable <- mtc.nodesplit.comparisons(net)
 by_trial <- split(map_orig(net$data.ab$treatment), net$data.ab$study)
 ntrials <- sapply(trts, function(t) sum(sapply(by_trial, function(s) t %in% s)))
 spur <- names(ntrials)[ntrials == 1]
@@ -189,7 +240,12 @@ write_run <- function(r, newtag) {
   writeLines(sprintf("tau median %.3f (95%% CrI %.3f to %.3f); PSRF %.3f", tq[1], tq[2], tq[3], gelman.diag(r$samples)$mpsrf),
              sprintf("tables/bayes_tau_%s.txt", newtag))
 }
-for (nm in setdiff(names(fits), "ume")) {
-  if (is.null(fits[[nm]])) warning("empirical-prior model ", nm, " failed") else write_run(fits[[nm]], nm)
+for (nm in setdiff(names(fits), "ume")) if (!is.null(fits[[nm]])) write_run(fits[[nm]], nm)
+write_csv(data.frame(field = names(RUN), value = unlist(RUN, use.names = FALSE)),
+          sprintf("tables/bayes_robustness_run_%s.csv", tag))
+if (any(!is.na(fit_error))) {
+  stop("model(s) did not run: ", paste(sprintf("%s (%s)", names(fit_error), fit_error)[!is.na(fit_error)], collapse = "; "),
+       ". The other outputs are written; the failure is recorded in tables/bayes_robustness_run_", tag,
+       ".csv and tables/bayes_ume_", tag, ".csv.", call. = FALSE)
 }
 cat("robustness outputs written for", tag, "\n")
