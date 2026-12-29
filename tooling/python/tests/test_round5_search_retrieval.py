@@ -433,3 +433,70 @@ def test_embase_response_without_a_result_list_is_an_error_not_an_empty_search(t
     message, log, entry = _embase(tmp_path, monkeypatch, lambda s, c: {"message": "Invalid query"})
     assert "held no result list" in message and log["retrieved"] == "0" and log["complete"] == "False"
     assert entry["status"] != "complete"
+
+
+# --------------------------------------------------------------------------- diagnostic accuracy: the fallback model (R)
+
+RSCRIPT = __import__("shutil").which("Rscript")
+DTA = REPO / "ma-diagnostic-accuracy" / "assets" / "r"
+
+
+def _has_r_pkgs(*pkgs: str) -> bool:
+    if not RSCRIPT:
+        return False
+    expr = "q(status = as.integer(!all(sapply(c(%s), requireNamespace, quietly = TRUE))))" % ",".join(
+        f'"{p}"' for p in pkgs)
+    return subprocess.run([RSCRIPT, "-e", expr], capture_output=True).returncode == 0
+
+
+@pytest.mark.skipif(not _has_r_pkgs("lme4", "mada", "ggplot2"), reason="R packages not available")
+def test_dta_a_bivariate_model_that_does_not_converge_falls_back_to_univariate_logistic_models(tmp_path):
+    """Five studies on which lme4 reports "Model failed to converge" for the bivariate model, one of them with no
+    false negative. The fallback was the Reitsma normal approximation with 0.5 added to every cell of every study:
+    sensitivity 0.948 (0.874 to 0.980). Two univariate random-effects logistic models, the simplification
+    Takwoingi et al. 2017 name for this case, give 0.973 (0.891 to 0.994) with no correction."""
+    (tmp_path / "in.csv").write_text(textwrap.dedent("""\
+        study,test,TP,FP,FN,TN
+        s1,five,41,359,1,2543
+        s2,five,181,390,0,2007
+        s3,five,328,127,13,1920
+        s4,five,168,418,46,846
+        s5,five,305,86,7,726
+        s1,easy,45,10,5,90
+        s2,easy,30,8,10,72
+        s3,easy,60,20,15,105
+        s4,easy,25,3,5,67
+        s5,easy,80,25,20,175
+        s6,easy,18,6,2,54
+        """), encoding="utf-8")
+    r = subprocess.run([RSCRIPT, str(DTA / "dta_01_bivariate.R"), "in.csv", "t"], cwd=tmp_path, capture_output=True,
+                       text=True, timeout=240)
+    assert r.returncode == 0, r.stderr[-2000:]
+    t = {x["test"]: x for x in _read(tmp_path / "tables/dta_pooled_t.csv")}
+    assert t["easy"]["method"].startswith("bivariate GLMM") and t["easy"]["fallback_reason"] == ""
+    five = t["five"]
+    if not five["fallback_reason"]:
+        pytest.skip("the bivariate model converged on this platform's lme4; nothing to fall back from")
+    assert "did not converge" in five["fallback_reason"] and "\n" not in five["fallback_reason"]
+    assert five["fallback_model"] == "univariate" and five["method"].startswith("two univariate random-effects logistic")
+    assert five["continuity_correction"] == "none" and five["rho"] in ("NA", "")
+
+    # the same two models fitted directly with lme4::glmer
+    direct = subprocess.run([RSCRIPT, "-e", textwrap.dedent("""
+        suppressPackageStartupMessages(library(lme4))
+        d <- read.csv("in.csv"); d <- d[d$test == "five", ]
+        one <- function(pos, neg) { m <- glmer(cbind(pos, neg) ~ 1 + (1 | study), family = binomial,
+                                                data = data.frame(study = d$study, pos = pos, neg = neg))
+          b <- fixef(m)[[1]]; se <- sqrt(vcov(m)[1, 1]); plogis(b + c(0, -1, 1) * qnorm(0.975) * se) }
+        cat(format(c(one(d$TP, d$FN), one(d$TN, d$FP)), digits = 10))
+        """)], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert direct.returncode == 0, direct.stderr[-1500:]
+    want = [float(v) for v in direct.stdout.split()]
+    got = [float(five[k]) for k in ("sens", "sens_lo", "sens_hi", "spec", "spec_lo", "spec_hi")]
+    assert got == pytest.approx(want, abs=2e-3), (got, want)
+    assert got[0] == pytest.approx(0.973, abs=0.003) and got[0] > 0.96      # not the 0.948 of the corrected fallback
+
+    methods = (tmp_path / "manuscript_snippets/dta_t_methods.md").read_text(encoding="utf-8")
+    assert "For five the mixed model gave no usable estimate" in methods
+    assert "two separate univariate random-effects logistic regression models" in methods
+    assert "Reitsma" not in methods and "adding 0.5" not in methods and "For easy" not in methods

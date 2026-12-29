@@ -12,7 +12,7 @@ Two R scripts cover the two designs:
 
 | Script | Question | Model |
 |---|---|---|
-| `assets/r/dta_01_bivariate.R` | How accurate is each test? | Bivariate binomial-normal GLMM (`lme4`; a singular fit is kept), Reitsma fallback (`mada`) only on a real failure, named per test with its continuity correction; SROC with 95% confidence and prediction regions |
+| `assets/r/dta_01_bivariate.R` | How accurate is each test? | Bivariate binomial-normal GLMM (`lme4`; a singular fit is kept). On a real failure: two univariate random-effects logistic models, and the Reitsma model (`mada`) only when those have no estimate either; the model used is named per test with its reason and any continuity correction; SROC with 95% confidence and prediction regions |
 | `assets/r/dta_02_nma_bayes.R` | Which of ≥3 tests is most accurate? | Arm-based ANOVA DTA-NMA (Nyaga 2018) in JAGS; relative sensitivity / specificity, P(best), PPV / NPV |
 
 Both write tables, figures, a report and Methods / Results paragraphs to `06_analysis/manuscript_snippets/`.
@@ -73,7 +73,7 @@ Both write tables, figures, a report and Methods / Results paragraphs to `06_ana
 ## Validation
 
 - Every study has non-negative integer TP, FP, FN, TN and at least one diseased and one non-diseased participant
-- `dta_01`: model line in `dta_<tag>.md` says "bivariate GLMM"; a Reitsma fallback is named per test in the Methods with its reason and continuity correction (`fallback_reason`, `continuity_correction` in `dta_pooled_<tag>.csv`). Methods sources: [references/methods-audit.md](references/methods-audit.md)
+- `dta_01`: model line in `dta_<tag>.md` says "bivariate GLMM"; a fallback (univariate logistic models, or Reitsma as the last resort) is named per test in the Methods with its reason and continuity correction (`fallback_model`, `fallback_reason`, `continuity_correction` in `dta_pooled_<tag>.csv`). Methods sources: [references/methods-audit.md](references/methods-audit.md)
 - `dta_02`: max Rhat < 1.05 and min effective sample size ≥ 400; otherwise the script fails (raise `DTA_ITER`)
 - Per-1,000 tables use prevalences from the protocol, not only the pooled study prevalence
 - PRISMA-DTA checklist complete; QUADAS judgements shown per domain
