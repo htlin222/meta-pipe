@@ -147,3 +147,80 @@ def test_nmakit_package_copy_is_in_step_with_the_script():
         a, b = script.index(start), package.index(start)
         end_a, end_b = script.index("\n}\n", a), package.index("\n}\n", b)
         assert script[a:end_a] == package[b:end_b], start
+
+
+# --------------------------------------------------------------------------------------
+# nma_18: direction of benefit and scale are never assumed; no contrast is dropped silently
+# --------------------------------------------------------------------------------------
+
+NMA18 = R_DIR / "nma_18_decision_threshold.R"
+# smoking cessation (odds ratio of abstinence: higher is better), all contrasts
+SMOKING_CSV = '''
+suppressMessages(library(netmeta))
+data(smokingcessation, package = "netmeta")
+p <- pairwise(list(treat1, treat2, treat3), event = list(event1, event2, event3), n = list(n1, n2, n3),
+              data = smokingcessation, sm = "OR")
+full <- data.frame(study = paste0("S", p$studlab), treat1 = as.character(p$treat1), treat2 = as.character(p$treat2),
+                   TE = p$TE, seTE = p$seTE, stringsAsFactors = FALSE)
+write.csv(full, "full.csv", row.names = FALSE)
+gap <- full; gap$seTE[c(3, 7)] <- NA; write.csv(gap, "gap.csv", row.names = FALSE)
+'''
+needs_thresh = pytest.mark.skipif(not _has_r_pkgs("netmeta", "nmathresh", "dplyr", "readr"), reason="R with netmeta/nmathresh needed")
+
+
+def _nma18(tmp_path: Path, csv_name: str, tag: str, **env: str) -> subprocess.CompletedProcess:
+    clean = {k: v for k, v in os.environ.items() if not k.startswith("NMA_")}
+    return subprocess.run([RSCRIPT, str(NMA18), csv_name, "none", tag], cwd=tmp_path, capture_output=True, text=True,
+                          timeout=300, env={**clean, "NMA_SKIP_FIG": "yes", **env})
+
+
+@needs_thresh
+def test_nma18_stops_without_a_direction_or_a_scale_and_on_values_it_does_not_know(tmp_path):
+    """Run as documented with no environment variable, smoking cessation was analysed as a hazard
+    ratio with lower values better: "Optimal #1 treatment: A" (no contact, netmeta's last).
+    NMA_SMALL_VALUES=higher meant "undesirable" and NMA_METRIC=OR meant "difference"."""
+    assert _r(SMOKING_CSV, tmp_path).returncode == 0
+    for env, needle in (
+        ({}, "NMA_SMALL_VALUES must be set"),
+        ({"NMA_SMALL_VALUES": "good", "NMA_METRIC": "ratio"}, "got 'good'"),
+        ({"NMA_SMALL_VALUES": "undesirable"}, "NMA_METRIC must be set"),
+        ({"NMA_SMALL_VALUES": "undesirable", "NMA_METRIC": "log"}, "got 'LOG'"),
+    ):
+        res = _nma18(tmp_path, "full.csv", "x", **env)
+        assert res.returncode != 0 and needle in res.stderr, (env, res.stderr[-600:])
+        assert not (tmp_path / "tables" / "nma_mid_pri_x.csv").exists()
+    # a measure name is understood as its scale: OR is a ratio, and the estimates are odds ratios
+    res = _nma18(tmp_path, "full.csv", "ok", NMA_SMALL_VALUES="undesirable", NMA_METRIC="OR", NMA_REF_TREAT="A")
+    assert res.returncode == 0, res.stderr[-1500:]
+    assert "higher values are better" in res.stdout and "TE is a log ratio" in res.stdout
+    rows = {r["treatment"]: r for r in _rows(tmp_path / "tables" / "nma_mid_pri_ok.csv")}
+    assert all(float(r["est"]) > 1 for r in rows.values())            # B, C, D all better than no contact
+    assert 1.9 < float(rows["C"]["est"]) < 2.2                         # netmeta: OR 2.04
+    assert "Optimal #1 treatment: A" not in res.stdout
+    # the MID nobody chose is marked as a placeholder, in the table and on the console
+    assert {r["mid_source"] for r in rows.values()} == {"placeholder"} and "NMA_MID is not set" in res.stderr
+    res = _nma18(tmp_path, "full.csv", "mid", NMA_SMALL_VALUES="undesirable", NMA_METRIC="ratio", NMA_REF_TREAT="A", NMA_MID="1.25")
+    assert res.returncode == 0 and "NMA_MID is not set" not in res.stderr
+    assert {r["mid_source"] for r in _rows(tmp_path / "tables" / "nma_mid_pri_mid.csv")} == {"NMA_MID"}
+
+
+@needs_thresh
+def test_nma18_does_not_drop_a_contrast_with_a_missing_standard_error(tmp_path):
+    """Two rows without seTE were filtered out and the analysis ran on 24 of 26 data points."""
+    assert _r(SMOKING_CSV, tmp_path).returncode == 0
+    res = _nma18(tmp_path, "gap.csv", "gap", NMA_SMALL_VALUES="undesirable", NMA_METRIC="ratio", NMA_REF_TREAT="A")
+    assert res.returncode != 0 and "2 contrast row(s)" in res.stderr and "S1 (" in res.stderr, res.stderr[-800:]
+    assert not (tmp_path / "tables" / "nma_threshold_gap.csv").exists()
+
+
+@needs_thresh
+def test_nma18_frequentist_thresholds_start_from_the_estimate_not_from_simulated_draws(tmp_path):
+    """Without a Bayesian fit the point estimates given to nma_thresh() were the means of 20,000
+    simulated draws, not the REML estimates the draws were simulated around."""
+    res = _r(SMOKING_CSV + f'''
+      commandArgs <- function(trailingOnly = TRUE) c("full.csv", "none", "t")
+      source("{NMA18}")
+      stopifnot(identical(unname(d_hat), unname(as.numeric(nm$TE.random[trts_nonref, REF]))),
+                max(abs(d_hat - as.numeric(H_mat %*% ext$TE))) < 1e-5)
+    ''', tmp_path, env={"NMA_SKIP_FIG": "yes", "NMA_SMALL_VALUES": "undesirable", "NMA_METRIC": "ratio", "NMA_REF_TREAT": "A", "NMA_MID": "1.25"})
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])

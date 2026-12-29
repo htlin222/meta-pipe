@@ -90,7 +90,7 @@ def test_nma18_threshold_analysis_counts_a_multiarm_trial_once(tmp_path):
       msg <- tryCatch({{ source("{R_DIR / "nma_18_decision_threshold.R"}"); "ran" }}, error = function(e) conditionMessage(e))
       stopifnot(msg != "ran", grepl("S3", msg))
     '''
-    res = _r(code, tmp_path, env={"NMA_SKIP_FIG": "yes", "NMA_SMALL_VALUES": "undesirable", "NMA_REF_TREAT": "A"})
+    res = _r(code, tmp_path, env={"NMA_SKIP_FIG": "yes", "NMA_SMALL_VALUES": "undesirable", "NMA_METRIC": "OR", "NMA_REF_TREAT": "A"})
     assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
     assert "3-arm trial entered as 2 contrasts vs A (exact shared-arm covariance)" in res.stdout
 
