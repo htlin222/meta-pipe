@@ -305,3 +305,25 @@ def test_build_fails_without_a_manuscript_source(tmp_path):
     assert "ALL CHECKS PASSED" not in second.stdout and "index.qmd not found" in second.stdout
 
 
+def test_build_fails_when_the_analysis_snippets_cannot_be_collected(tmp_path):
+    """collect_snippets.py's exit status was thrown away: the build passed on stale includes.
+
+    A snippet that cannot be read (here Latin-1 bytes, as R writes them in a non-UTF-8 locale)
+    stops the collector with a traceback. The build printed the traceback, kept the
+    _generated/*.md of the previous build (old numbers) and ended with ALL CHECKS PASSED.
+    """
+    project, run = _build_fixture(tmp_path)
+    manuscript = project / "07_manuscript"
+    snippet = project / "06_analysis/manuscript_snippets/robustness_main_results.md"
+
+    first = run()
+    assert first.returncode == 0 and "ALL CHECKS PASSED" in first.stdout, first.stdout + first.stderr
+    generated = manuscript / "_generated/results_snippets.md"
+    assert "RR was 0.80" in generated.read_text(encoding="utf-8")
+
+    snippet.write_bytes("The pooled RR was 0.95 (I\u00b2 = 71%).\n".encode("latin-1"))
+    second = run()
+    assert "RR was 0.80" in generated.read_text(encoding="utf-8")  # the include is stale
+    assert second.returncode != 0, second.stdout
+    assert "ALL CHECKS PASSED" not in second.stdout
+    assert "collect_snippets.py failed" in second.stdout
