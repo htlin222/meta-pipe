@@ -327,12 +327,19 @@ if [ -f "$LINT_SCRIPT" ]; then
   set -e
 
   echo "$lint_output"
-  if [ $lint_rc -eq 0 ]; then
+  # lint_qmd.py exits 0 clean, 1 warnings only, 2 errors. A run that stopped early (no files,
+  # a crash, bad arguments) also exits 1 or 2 but never prints its "Scanned N files" summary:
+  # that is not a lint result, and it blocks the build like an error does (#85).
+  if ! grep -q '^Scanned [0-9][0-9]* files' <<< "$lint_output"; then
+    fail "Lint: lint_qmd.py could not run (exit $lint_rc); see the message above. This is not a lint result"
+    ERRORS=$((ERRORS+1))
+  elif [ $lint_rc -eq 0 ]; then
     ok "Lint: all clean"
   elif [ $lint_rc -eq 1 ]; then
     warn "Lint: warnings found (non-blocking)"
   else
-    warn "Lint: errors found (check for include-file false positives)"
+    fail "Lint: errors found (see $lint_report; --fix repairs the auto-fixable rules)"
+    ERRORS=$((ERRORS+1))
   fi
   # These two rules break the PDF without failing the render, so they block the build:
   # L018 detached table caption (@tbl- renders as ?@tbl-), L019 figure + caption taller than the page.

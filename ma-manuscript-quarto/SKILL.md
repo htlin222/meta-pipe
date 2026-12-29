@@ -566,7 +566,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 | warning  | L003 figure no label, L004 table no label, L005 footnote numbers, L006 \\newpage, L007 bare URL, L010 skipped heading, L014 missing figure file, L016 list without a blank line before it |
 | style    | L008 trailing whitespace, L009 no blank before heading, L015 double blank lines                                                                 |
 
-**Auto-fixable**: L006, L008, L009, L015, L016, L017, L018. Exit codes: 0 clean, 1 warnings, 2 errors. `build_manuscript.sh` writes the report to `09_qa/qmd_lint.md` and fails the build on L018 or L019, because both break the PDF without failing the render. L019 assumes a 9 × 6.5 in text block; pass `--text-height` / `--text-width` for other page setups.
+**Auto-fixable**: L006, L008, L009, L015, L016, L017, L018. Exit codes: 0 clean, 1 warnings, 2 errors. `build_manuscript.sh` writes the report to `09_qa/qmd_lint.md` and fails the build on any lint error (exit 2) or when the linter could not run; warnings do not block. L018 and L019 are named separately in the build output, because both break the PDF without failing the render. L019 assumes a 9 × 6.5 in text block; pass `--text-height` / `--text-width` for other page setups.
 
 ### Rendering pitfalls (all formats)
 

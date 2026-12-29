@@ -1,0 +1,146 @@
+"""Round 2 regressions: manuscript build and submission checks that passed without checking.
+
+Each test is one GitHub issue. The build tests run the real ``build_manuscript.sh`` on a
+throw-away project; Quarto is replaced by a small stub on PATH, so they also run where Quarto
+is not installed. The stub writes the manuscript source text into the output file, which is
+what the build's checks read.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+END = REPO / "ma-end-to-end/scripts"
+SEARCH = REPO / "ma-search-bibliography/scripts"
+MANUSCRIPT = REPO / "ma-manuscript-quarto/scripts"
+
+INDEX = """---
+title: "Fixture"
+bibliography: references.bib
+---
+
+## Introduction {#sec-intro}
+
+Reporting followed PRISMA [@Page2021].
+"""
+BIB = "@article{Page2021,\n  title = {PRISMA 2020},\n  doi = {10.1136/bmj.n71},\n}\n"
+
+# Stand-in for `quarto`: `--version`, and `render index.qmd --to <format>` writing index.<ext>
+# into project.output-dir of _quarto.yml (else next to the source), like Quarto does.
+QUARTO_STUB = r'''
+import sys
+from pathlib import Path
+
+import yaml
+
+args = sys.argv[1:]
+if args == ["--version"]:
+    print("0.0.0-stub")
+    raise SystemExit(0)
+assert args[:3] == ["render", "index.qmd", "--to"], args
+ext = {"typst": "pdf"}.get(args[3], args[3])
+source = Path("index.qmd").read_text()
+config = Path("_quarto.yml")
+project = (yaml.safe_load(config.read_text()) or {}).get("project", {}) if config.is_file() else {}
+out = Path(project.get("output-dir", ".")) / f"index.{ext}"
+out.parent.mkdir(parents=True, exist_ok=True)
+body = " ".join(source.split("---", 2)[2].split())
+if ext == "pdf":
+    text = body.replace("\\", "").replace("(", "").replace(")", "")
+    stream = f"BT /F1 9 Tf 40 700 Td ({text}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    data, offsets = b"%PDF-1.4\n", []
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += b"%d 0 obj\n" % number + obj + b"\nendobj\n"
+    xref = len(data)
+    data += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    data += b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % xref
+    out.write_bytes(data)
+else:
+    out.write_text(f"<html><body><p>{body}</p></body></html>\n")
+'''
+
+
+def put(root, relative, text):
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    return path
+
+
+def cli(script, *args, expected=0):
+    result = subprocess.run([sys.executable, str(script), *map(str, args)], capture_output=True, text=True)
+    assert result.returncode == expected, result.stdout + result.stderr
+    return result.stdout
+
+
+class Build:
+    """A one-project repository whose module folders are links to this checkout."""
+
+    def __init__(self, tmp_path):
+        self.repo = tmp_path / "repo"
+        self.repo.mkdir()
+        for name in ("ma-manuscript-quarto", "ma-end-to-end", "ma-publication-quality", "tooling"):
+            (self.repo / name).symlink_to(REPO / name, target_is_directory=True)
+        self.project = self.repo / "projects/fixture"
+        self.manuscript = self.project / "07_manuscript"
+        put(self.manuscript, "index.qmd", INDEX)
+        put(self.manuscript, "references.bib", BIB)
+        stub = put(tmp_path, "bin/quarto_stub.py", QUARTO_STUB)
+        quarto = put(tmp_path, "bin/quarto", f'#!/bin/sh\nexec "{sys.executable}" "{stub}" "$@"\n')
+        quarto.chmod(0o755)
+        # No benchmark file: the length comparison with published articles is skipped (not under test).
+        self.env = {**os.environ, "PATH": f"{quarto.parent}{os.pathsep}{os.environ['PATH']}",
+                    "LENGTH_BENCHMARK": str(tmp_path / "no-benchmark.json")}
+
+    def run(self, *args):
+        script = self.repo / "ma-manuscript-quarto/scripts/build_manuscript.sh"
+        return subprocess.run(["bash", str(script), "--project", "fixture", *args],
+                              capture_output=True, text=True, env=self.env)
+
+    def receipt(self):
+        return self.project / "09_qa/render_validation.json"
+
+
+@pytest.fixture
+def build(tmp_path):
+    fixture = Build(tmp_path)
+    passing = fixture.run()
+    assert passing.returncode == 0 and "ALL CHECKS PASSED" in passing.stdout, passing.stdout + passing.stderr
+    return fixture
+
+
+def test_build_fails_when_qmd_lint_reports_errors(build):
+    """#85: lint_qmd.py exited 2 (L001) and the build still printed ALL CHECKS PASSED, exit 0."""
+    index = build.manuscript / "index.qmd"
+    index.write_text(index.read_text() + "\n## Probe {#sec-probe_case}\n\nText.\n")
+    cli(MANUSCRIPT / "lint_qmd.py", "--dir", build.manuscript, expected=2)
+
+    result = build.run()
+
+    assert "L001" in (build.project / "09_qa/qmd_lint.md").read_text()
+    assert result.returncode != 0, result.stdout
+    assert "ALL CHECKS PASSED" not in result.stdout
+    assert "Lint: errors found" in result.stdout
+
+    # A linter that cannot run is not a lint result either (it exits 1, like "warnings only").
+    index.write_text(INDEX)
+    (build.manuscript / "index.qmd").rename(build.manuscript / "_index.qmd")
+    put(build.manuscript, "notes.txt", "no .qmd or .md file left for the linter")
+    result = build.run()
+    assert result.returncode != 0 and "ALL CHECKS PASSED" not in result.stdout, result.stdout
