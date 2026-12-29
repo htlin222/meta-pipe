@@ -22,6 +22,9 @@
 #
 # Required columns in <contrast_csv>:
 #   study (or study_id), treat1, treat2, TE (log-ratio or MD/SMD), seTE
+#   Multi-arm trials: either all k(k-1)/2 comparisons (netmeta format, as in
+#   nma_prepared_data.csv) or k - 1 comparisons that share one arm. Each trial enters the
+#   threshold analysis as k - 1 correlated contrasts; the threshold table has one row for each.
 #
 # Optional [gemtc_rds]:
 #   A saved gemtc mtc.result object OR list(res = mtc.result, id_map = ...).
@@ -232,23 +235,78 @@ mid_pri_df <- bind_rows(lapply(trts_nonref, function(tr) {
 write_csv(mid_pri_df, sprintf("tables/nma_mid_pri_%s.csv", tag))
 
 # --- 4. Exact Marginal RE GLS Phillippo (2018) Threshold Analysis ------------
-n_con <- nrow(ext)
-V_lik <- diag(ext$seTE^2, nrow = n_con, ncol = n_con)
-
-# Shared-control covariance for multi-arm trials sharing the same reference arm
-multi_studies <- ext |> count(study) |> filter(n >= 2) |> pull(study)
-for (st in multi_studies) {
-  idx <- which(ext$study == st)
-  # Pairwise off-diagonal for contrasts sharing treat2 within the same study
-  for (a in seq_along(idx)) {
-    for (b in seq_along(idx)) {
-      if (a < b && ext$treat2[idx[a]] == ext$treat2[idx[b]]) {
-        v0 <- 0.5 * min(ext$seTE[idx[a]]^2, ext$seTE[idx[b]]^2)
-        V_lik[idx[a], idx[b]] <- v0
-        V_lik[idx[b], idx[a]] <- v0
-      }
+# A k-arm trial carries k - 1 independent contrasts, and two contrasts that share an arm are
+# correlated: cov(y_a0, y_b0) is the variance of the shared arm, (v_a0 + v_b0 - v_ab) / 2, and the
+# random effects add tau^2 / 2 [franchini2012; dias2013]. The contrast CSV may list a multi-arm
+# trial either way the pipeline writes it:
+#   all k(k-1)/2 contrasts (netmeta format, nma_prepared_data.csv): reduced here to k - 1 contrasts
+#     against one arm, with the exact covariance. Entering all of them as data points, as this
+#     script did, counts the trial more than once and gives standard errors that are too small;
+#   k - 1 contrasts that share one arm, in either column: the shared-arm variance is not in the
+#     data and is approximated as half the smallest contrast variance (a pipeline setting, the
+#     same one the netmeta fallback above uses).
+# Anything else (a repeated comparison, contrasts that do not add up) stops the run.
+reduce_multiarm <- function(ext, ref) {
+  rows <- list(); blocks <- list(); notes <- character(0); pos <- 0L
+  for (st in unique(ext$study)) {
+    r <- ext[ext$study == st, , drop = FALSE]
+    arms <- unique(c(r$treat1, r$treat2)); k <- length(arms)
+    if (any(r$treat1 == r$treat2)) stop("Study ", st, ": a contrast compares a treatment with itself.")
+    if (anyDuplicated(paste(pmin(r$treat1, r$treat2), pmax(r$treat1, r$treat2), sep = "||")))
+      stop("Study ", st, ": the same comparison is listed more than once. Use one row per comparison and trial.")
+    if (nrow(r) == 1L) {
+      rows[[length(rows) + 1L]] <- r[, c("study", "treat1", "treat2", "TE", "seTE")]
+      blocks[[length(blocks) + 1L]] <- list(idx = pos + 1L, lik = matrix(r$seTE^2, 1, 1)); pos <- pos + 1L
+      next
     }
+    pair <- function(a, b) {               # effect and variance of a vs b, NULL when not listed
+      i <- which(r$treat1 == a & r$treat2 == b); j <- which(r$treat1 == b & r$treat2 == a)
+      if (length(i)) c(r$TE[i], r$seTE[i]^2) else if (length(j)) c(-r$TE[j], r$seTE[j]^2) else NULL
+    }
+    deg <- vapply(arms, function(a) sum(r$treat1 == a | r$treat2 == a), 1L)
+    full <- nrow(r) == choose(k, 2)
+    if (full) {
+      base <- if (ref %in% arms) ref else names(sort(-table(r$treat2)))[1]
+    } else if (nrow(r) == k - 1L && sum(deg == k - 1L) == 1L) {
+      base <- arms[deg == k - 1L]
+    } else {
+      stop("Study ", st, ": ", k, " arms with ", nrow(r), " contrast rows. Give all ", choose(k, 2),
+           " comparisons, or ", k - 1L, " that share one arm.")
+    }
+    others <- setdiff(arms, base)
+    eff <- t(vapply(others, function(a) pair(a, base), numeric(2)))
+    lik <- diag(eff[, 2], nrow = length(others))
+    for (i in seq_along(others)) for (j in seq_along(others)) if (i < j) {
+      if (full) {
+        ij <- pair(others[i], others[j])
+        if (abs(eff[i, 1] - eff[j, 1] - ij[1]) > 1e-3)
+          stop("Study ", st, ": the contrasts of this multi-arm trial do not add up (",
+               others[i], " vs ", others[j], ").")
+        v0 <- (eff[i, 2] + eff[j, 2] - ij[2]) / 2
+        if (!is.finite(v0) || v0 <= 0)
+          stop("Study ", st, ": the contrast standard errors give no positive variance for the shared arm.")
+      } else {
+        v0 <- 0.5 * min(eff[, 2])
+      }
+      lik[i, j] <- lik[j, i] <- v0
+    }
+    notes <- c(notes, sprintf("%s: %d-arm trial entered as %d contrasts vs %s (%s)", st, k, k - 1L, base,
+                              if (full) "exact shared-arm covariance" else "shared-arm variance approximated as half the smallest contrast variance"))
+    rows[[length(rows) + 1L]] <- tibble(study = st, treat1 = others, treat2 = base, TE = eff[, 1], seTE = sqrt(eff[, 2]))
+    blocks[[length(blocks) + 1L]] <- list(idx = pos + seq_along(others), lik = lik); pos <- pos + length(others)
   }
+  list(ext = bind_rows(rows), blocks = blocks, notes = notes)
+}
+red <- reduce_multiarm(ext, REF)
+ext <- red$ext
+if (length(red$notes)) cat("Multi-arm trials:\n", paste0("  ", red$notes, "\n"), sep = "")
+n_con <- nrow(ext)
+V_lik <- matrix(0, n_con, n_con)
+V_re  <- matrix(0, n_con, n_con)
+for (b in red$blocks) {
+  m <- length(b$idx)
+  V_lik[b$idx, b$idx] <- b$lik
+  V_re[b$idx, b$idx]  <- b$lik + tau2_bar * (diag(0.5, m) + matrix(0.5, m, m))
 }
 
 X <- matrix(0, nrow = n_con, ncol = K, dimnames = list(paste0(ext$study, ": ", ext$treat1, " v ", ext$treat2), trts_nonref))
@@ -256,19 +314,6 @@ for (i in seq_len(n_con)) {
   t1 <- ext$treat1[i]; t2 <- ext$treat2[i]
   if (t1 != REF) X[i, t1] <-  1
   if (t2 != REF) X[i, t2] <- -1
-}
-
-V_re <- V_lik + diag(tau2_bar, nrow = n_con, ncol = n_con)
-for (st in multi_studies) {
-  idx <- which(ext$study == st)
-  for (a in seq_along(idx)) {
-    for (b in seq_along(idx)) {
-      if (a < b && ext$treat2[idx[a]] == ext$treat2[idx[b]]) {
-        V_re[idx[a], idx[b]] <- V_re[idx[a], idx[b]] + 0.5 * tau2_bar
-        V_re[idx[b], idx[a]] <- V_re[idx[b], idx[a]] + 0.5 * tau2_bar
-      }
-    }
-  }
 }
 
 V_post_gls <- solve(t(X) %*% solve(V_re) %*% X)
