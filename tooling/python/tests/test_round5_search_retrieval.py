@@ -321,3 +321,29 @@ def test_text_in_a_numeric_column_is_reported_not_passed_over(tmp_path):
                  "S3: 'n_drug' = '1,234'"):
         assert cell + " is not a number" in report, cell
     assert "S1" not in report and "'hr_95ci_upper'" not in report      # numbers, NR and NE are still fine
+
+
+# --------------------------------------------------------------------------- select_timepoints.py: outside every window
+
+def test_an_assessment_outside_every_window_is_counted_and_listed(tmp_path):
+    """Windows up to week 26; a trial also reports weeks 27 and 52. Those rows were in no output file and in no
+    count: the summary said rows 6, unread 0, and the report had nothing on them."""
+    src = tmp_path / "in.csv"
+    src.write_text("study,treatment,outcome,timepoint,mean,sd,n\n"
+                   "T1,Steroid,pain,12 weeks,3.1,1.0,40\n"
+                   "T1,Placebo,pain,12 weeks,5.0,1.1,41\n"
+                   "T1,Steroid,pain,27 weeks,3.9,1.0,38\n"
+                   "T1,Placebo,pain,27 weeks,4.1,1.1,39\n"
+                   "T1,Steroid,pain,12 months,4.0,1.0,35\n"
+                   "T1,Placebo,pain,12 months,4.0,1.1,36\n", encoding="utf-8")
+    cmd = (REPO / "ma-data-extraction/scripts/select_timepoints.py", "--input", src, "--window", "short:0-13:13",
+           "--window", "mid:13-26:26", "--out-dir", tmp_path / "out")
+    r = _run(*cmd)
+    assert r.returncode == 0, r.stderr
+    assert len(_read(tmp_path / "out/short.csv")) == 2 and _read(tmp_path / "out/mid.csv") == []
+    summary = json.loads((tmp_path / "out/timepoint_summary.json").read_text())
+    assert summary["rows"] == 6 and summary["outside_windows"] == 4
+    report = (tmp_path / "out/timepoint_report.md").read_text(encoding="utf-8")
+    assert "4 row(s) have a time that was read and lies in no window" in report
+    assert "line 4: T1 / Steroid / pain: `27 weeks` (week 27)" in report and "`12 months` (week 52)" in report
+    assert "4 row(s) with a time outside every window" in r.stdout
