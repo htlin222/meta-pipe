@@ -270,3 +270,36 @@ def test_map_network_nodes_has_no_default_vocabulary(tmp_path):
         nodes.write_text(bad, encoding="utf-8")
         r = _map_nodes(tmp_path, "--nodes-file", str(nodes))
         assert r.returncode != 0 and "ERROR" in r.stderr, bad
+
+
+# --------------------------------------------------------------------------------------
+# validate_nma_outputs.py: a check that could not run is not "no quality flags raised"
+# --------------------------------------------------------------------------------------
+
+def _validator():
+    spec = importlib.util.spec_from_file_location("validate_nma_outputs_r5", NMA / "scripts" / "validate_nma_outputs.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_validator_does_not_report_not_assessable_checks_as_no_flags(tmp_path):
+    """nmakit writes 'na' for a check it could not run (no closed loop, fewer than 10 studies). With
+    every check 'na' the validator said 'no quality flags raised'."""
+    val = _validator()
+    out = tmp_path / "06_analysis" / "nmakit"
+    out.mkdir(parents=True)
+    qc = [{"figure": "fig1_network", "pass": True}]
+
+    def messages(flags):
+        (out / "summary.json").write_text(json.dumps({"figure_qc": qc, "flags": flags}), encoding="utf-8")
+        passed, issues = val.check_nmakit_outputs(tmp_path)
+        assert passed
+        return " ".join(issues)
+
+    text = messages({"heterogeneity": "na", "inconsistency_global": "na", "small_study": "na", "ranking": "ok"})
+    assert "no quality flags raised" not in text
+    assert "not assessable: heterogeneity, inconsistency_global, small_study" in text
+    assert "no quality flags raised" not in messages({})
+    assert "no quality flags raised" in messages({"heterogeneity": "ok", "ranking": "ok"})
+    assert "heterogeneity = some concerns" in messages({"heterogeneity": "some", "ranking": "ok"})

@@ -703,10 +703,23 @@ def check_nmakit_outputs(project_root: Path) -> Tuple[bool, List[str]]:
     concerns = {k: v for k, v in flags.items() if v in ("some", "major")}
     for name, level in concerns.items():
         issues.append(f"⚠️ nmakit quality flag: {name} = {level} concerns (report it in the results)")
+    # A check nmakit could not run is "na" (not assessable): a star network has no inconsistency
+    # test, fewer than 10 studies no funnel test. That is not "no concerns", and a summary with no
+    # flags at all is not a set of passed checks. Before, both were reported as
+    # "no quality flags raised".
+    known = {"ok", "some", "major"}
+    not_assessed = sorted(k for k, v in flags.items() if v not in known)
+    if not_assessed:
+        issues.append(
+            f"⚠️ nmakit checks not assessable: {', '.join(not_assessed)} "
+            "(report each as not assessed, not as free of concerns)"
+        )
     for note in summary.get("issues") or []:
         issues.append(f"⚠️ nmakit data issue: {note}")
 
-    if passed and not concerns:
+    if passed and not flags:
+        issues.append(f"✅ {len(qc)} journal-style figures passed QC; ⚠️ summary.json holds no quality flags")
+    elif passed and not concerns and not not_assessed:
         issues.append(f"✅ {len(qc)} journal-style figures passed QC; no quality flags raised")
     elif passed:
         issues.append(f"✅ {len(qc)} journal-style figures passed QC")
