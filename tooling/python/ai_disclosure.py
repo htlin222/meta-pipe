@@ -128,6 +128,24 @@ def agreement(path: Path, a: str, b: str, final: str) -> dict | None:
     return res
 
 
+# Stage label of the agreement table -> how llm_backend.record_use() names the step.
+STAGE_STEPS = {"title/abstract": "title/abstract screening", "full text": "full-text eligibility"}
+
+
+def both_reviewers_ai(log: list[dict], stage_label: str) -> bool:
+    """True when the AI-use log shows the model filling reviewer 1 and reviewer 2 at this stage.
+
+    Cohen's kappa between the two columns is then agreement between two runs of a model, which
+    says how repeatable the model is, not how well it agrees with a person.
+    """
+    prefix = next((step for key, step in STAGE_STEPS.items() if stage_label.lower().startswith(key)), None)
+    if prefix is None:
+        return False
+    reviewers = {x["step"].rsplit("reviewer", 1)[-1].strip() for x in log
+                 if x["step"].startswith(prefix) and "reviewer" in x["step"] and x["records"] > 0}
+    return {"1", "2"} <= reviewers
+
+
 def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
     """oversight: 'human' (a person made or verified every final decision) or 'none' (AI-only review; say so)."""
     log = summarise_log(read_log(proj))
@@ -194,6 +212,11 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
             f"{pct(r.get('b_vs_final'))} | {pct(r.get('a_vs_final_sens'))} | {pct(r.get('b_vs_final_sens'))} |"
             for lab, r in agr
         ]
+        ai_pairs = [lab for lab, _ in agr if both_reviewers_ai(log, lab)]
+        if ai_pairs:
+            md += ["", "Both reviewer columns were filled by the AI at: " + ", ".join(ai_pairs) + " (AI-use log). "
+                       "Agreement and kappa on those rows compare two AI runs with each other, not the AI with a "
+                       "human reviewer; they do not validate the AI against a person."]
         md += [
             "",
             "Decisions are compared as keep (include, maybe, unclear, advance) versus exclude, because uncertain "
@@ -226,6 +249,9 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
     tasks = ", ".join(sorted({x["step"].split(",")[0] for x in used})) or "[tasks]"
     models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in used})) or "[model and interface]"
     kap = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr)
+    kap_human = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr
+                          if not both_reviewers_ai(log, lab))
+    kap_ai = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr if both_reviewers_ai(log, lab))
     if oversight == "none":
         methods = (
             f"All reviewer roles ({tasks}) were performed by separate, independently prompted instances of a large "
@@ -240,7 +266,9 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
             f"We used a large language model ({models}) for {tasks}. In each task the model acted as one of two "
             "independent reviewers or as a first extractor; a human reviewer made or verified every final decision, "
             "and disagreements were resolved by discussion. "
-            + (f"Agreement between the AI and human reviewers was measured ({kap}). " if kap else "")
+            + (f"Agreement between the AI and human reviewers was measured ({kap_human}). " if kap_human else "")
+            + (f"Where both independent reviewers were instances of the model, agreement was measured between the "
+               f"two AI reviewers ({kap_ai}); it is not a comparison with a human reviewer. " if kap_ai else "")
             + "Prompts and code are publicly available. AI use is reported following RAISE (Supplementary AI-use disclosure)."
         )
     return "\n".join(md) + "\n", methods + "\n"
