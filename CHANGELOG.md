@@ -4,6 +4,20 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+- **Third audit round: 33 more results that looked normal and were wrong or never computed, found by running the templates and scripts on fixtures.** Tests: `tooling/python/tests/test_round3_*.py`. New `references/methods.bib` and `methods-audit.md` in `ma-screening-quality`, `ma-data-extraction` and `ma-diagnostic-accuracy`.
+  - **Rerun if you used them:**
+    - Pairwise: any model with a double-zero study (it entered as a spurious effect), `07_sensitivity.R` and `11_influence_diagnostics.R` (leave-one-out ran under the common-effect model), `04_subgroups_meta_regression.R` (the subgroup analysis was never fitted; one-study subgroups now share τ²).
+    - NMA: `nma_14_publication_figures.R` run standalone (it assumed HR and lower-is-better), `nma_18_decision_threshold.R` on input holding all contrasts of a multi-arm trial, the `nma_10` summary table (the reference was left out of the ranking), nmakit confidence ratings where risk of bias was written as "High risk" or "Some concerns".
+    - Diagnostic accuracy: `dta_01` wherever the Model column said "Reitsma" (a singular GLMM fit was discarded for a continuity-corrected approximation), and `dta_02` (a test with one study was decided by its prior; the default is now one SD common to all tests, `DTA_TAU=by_test` gives the old model).
+    - GRADE inputs: `collect_analysis_stats.py` did not read `06_analysis/tables/`, read `p = 1.2e-03` as 1.2, and gave one test the P value of another.
+  - **Now stop, or exit non-zero, where they used to finish quietly:** `dual_review_agreement.py` (records with one reviewer; `--allow-incomplete` for a pilot), `collect_analysis_stats.py` (no outcome, or an unreadable risk-of-bias table), `assess_rob2.py` and `extract_arms_llm.py` (any failed record, after writing the CSV), `validate_extraction.py` (missing data dictionary), `select_timepoints.py` (two rows for one arm and time), `dta_02` (not converged), `09_validation.R`, `12_sof_table.R`, `nma_14` (no measure or direction), nmakit (unreadable risk-of-bias label).
+  - Pairwise: double-zero studies are left out and recorded (`tables/excluded_double_zero.csv`); a study with no computable SMD stops the run; `06_tables.R` writes the study summary (it always stopped) and counts studies and participants correctly; `prediction_intervals.csv` holds this run only and names its scale.
+  - Screening: kappa is "undefined", not 0 or 1, when both reviewers use one label; labels are compared without case; a 95% CI is reported.
+  - Risk of bias: the RoB 2 overall judgement is derived from the five domains, and a missing domain is an error, not "Low".
+  - Extraction: impossible counts and percentages are left blank and named; critical fields are read from any heading level; events greater than participants are flagged.
+  - NMA: study counts in the network graph count studies, not contrast rows; `nma_07` and `nma_10` write their CSV tables when a PNG cannot be written; `evidence_profile.py` leaves an unknown direct share empty instead of 100%; `nma_17` no longer reports agreement for treatments with no direct comparison; nmakit reports checks that did not run as "not assessable" (mirrored in the `metapipe` package).
+  - Quality scores: the readiness score reads the cross-reference report and the GRADE table as the pipeline writes them; `claim_audit.py` reads I² and P values however they are written and counts an Abstract number missing from the Results as an issue.
+
 - **Second audit round: 20 open issues where a check passed, or a run finished, on input it should have refused.** Tests: `tooling/python/tests/test_round2_*.py`.
   - **Behaviour changes to know about:**
     - `build_manuscript.sh` fails on a lint error, accepts only an output written by this render, and refuses a `project.output-dir` other than `_manuscript` or `.`.
