@@ -1,0 +1,82 @@
+"""Regression tests for round 4 of the audit: GRADE suggestions, QA scripts, build and gates.
+
+Each test reproduces one finding: a script that finished without an error while its result
+was wrong, was never computed, or a check that passed on input it should have refused.
+"""
+
+from __future__ import annotations
+
+import csv
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+AUTO_GRADE = REPO / "ma-peer-review" / "scripts" / "auto_grade_suggestion.py"
+
+
+def _load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run(script: Path, *args: str, **kwargs) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(script), *map(str, args)], capture_output=True, text=True,
+                          timeout=120, **kwargs)
+
+
+def _put(root: Path, relative: str, text: str) -> Path:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+# ------------------------------------------------------------------ 1-3. GRADE suggestions
+
+grade = _load("auto_grade_suggestion_r4", AUTO_GRADE)
+ROB_ALL_SOME = {"n_studies": 5, "n_high_risk": 0, "n_some_concerns": 5, "n_low_risk": 0, "pct_high_risk": 0}
+
+
+def _grade_row(tmp_path: Path, outcome: dict, rob: dict) -> dict:
+    sheet = _put(tmp_path, "grade.csv", "outcome_id,outcome_name,design,risk_of_bias,indirectness\n"
+                                        "os,Overall survival,RCT,,\n")
+    stats = _put(tmp_path, "stats.json", json.dumps({"outcomes": {"os": outcome}, "rob2_summary": rob}))
+    done = _run(AUTO_GRADE, "--grade", sheet, "--stats", stats, "--out-csv", tmp_path / "o.csv",
+                "--out-md", tmp_path / "o.md", "--out-detailed-md", tmp_path / "d.md")
+    assert done.returncode == 0, done.stderr
+    return next(csv.DictReader((tmp_path / "o.csv").open(encoding="utf-8")))
+
+
+def test_grade_domain_nobody_assessed_is_not_written_as_not_serious(tmp_path):
+    """Indirectness is never computed, yet the sheet got indirectness = 'Not serious'.
+
+    So did publication bias with 5 studies ('NOT ASSESSED by test') and a missing interval.
+    The suggested level counted those domains as clean: it is now marked as an upper bound.
+    """
+    outcome = {"effect_measure": "HR", "ci_lower": 0.6, "ci_upper": 0.9, "total_events": 500,
+               "i_squared": 10.0, "egger_p": 0.01, "k_studies": 5}
+    rob = {"n_studies": 5, "n_high_risk": 0, "n_some_concerns": 1, "n_low_risk": 4, "pct_high_risk": 0}
+    row = _grade_row(tmp_path, outcome, rob)
+    assert row["indirectness"] == "Not assessed" and row["indirectness_downgrade"] == "Not assessed"
+    assert row["publication_bias_downgrade"] == "Not assessed"
+    assert row["risk_of_bias"] == "Not serious" and row["imprecision_downgrade"] == "Not serious"
+    assert row["suggested_certainty"] == "High (upper bound)"
+    assert "NOT ASSESSED" in row["suggested_notes"] and "indirectness, publication_bias" in row["suggested_notes"]
+    assert "upper bound; not assessed: indirectness, publication_bias" in (tmp_path / "d.md").read_text(encoding="utf-8")
+
+    assert grade._suggest_indirectness().label == "Not assessed"
+    assert grade._suggest_imprecision({"effect_measure": "RR"}).label == "Not assessed"
+    assert grade._suggest_inconsistency({}).label == "Not assessed"
+    assert grade._suggest_risk_of_bias({}).label == "Not assessed"
+    # a downgrade is still a downgrade
+    assert grade._suggest_publication_bias({"egger_p": 0.01, "k_studies": 12}).label == "Serious"

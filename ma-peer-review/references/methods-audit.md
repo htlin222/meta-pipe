@@ -27,3 +27,9 @@ Audit of 2026-12-29 (round 3) of `scripts/collect_analysis_stats.py`, which writ
 | Result tables are read from `06_analysis/tables/`; a table value replaces one scraped from prose | — | Only the flat `tables_*_results.csv` name was read. With the tables in `tables/`, the primary outcome of the example project had no study count, events or interval, so a 5-trial Egger P value was reported as "no asymmetry detected" (the 10-study rule [@sterne2011] needs the count) and imprecision as "no confidence interval". |
 | No outcome found, or an unreadable risk-of-bias table, stops the run | — | An empty `{"outcomes": {}}` was written with exit 0. A missing `--rob-csv` was skipped. A table whose judgment column was not recognised, or blank, gave "0 high, 0 some concerns, 0 low", which the suggestion read as low risk. |
 | A P value is read with its exponent, and belongs to the test named in the same sentence | — | `p = 1.2e-03` was read as 1.2, so a significant Egger test in 12 trials became "no asymmetry detected (p=1.200)"; `p-value = 2.9e-04` and `p < 0.001` were not read. Cochran's Q took the next `p=` on the line, in the example project Egger's (0.713 for 0.707). `p < x` is kept as x; `p > x` is not a value. |
+
+Audit of 2026-12-29 (round 4) of `scripts/auto_grade_suggestion.py`. For the three GRADE sources cited here only the PubMed abstract was read (none is in PMC; [@sterne2011] has no abstract, and its 10-study rule is the one recorded in the first audit above).
+
+| Decision | Source | What the audit found and changed |
+|---|---|---|
+| A domain that was not assessed is labelled "Not assessed", and the suggested level is then an upper bound | — | Indirectness (never computed), publication bias below 10 studies, a missing interval or risk-of-bias table were all written to the sheet as "Not serious", and the suggested level counted them as clean. |
