@@ -232,3 +232,33 @@ def test_dta_singular_glmm_is_kept_and_a_fallback_names_its_continuity_correctio
     methods = (tmp_path / "manuscript_snippets" / "dta_t_methods.md").read_text(encoding="utf-8")
     assert "For perfect the mixed model gave no usable estimate" in methods and "adding 0.5" in methods
     assert "For sparse" not in methods
+
+
+NETWORK = """
+    s1,A,45,10,5,90
+    s2,A,30,8,10,72
+    s3,A,60,20,15,105
+    s4,A,25,3,5,67
+    s5,A,80,25,20,175
+    s6,A,18,6,2,54
+    s1,B,40,5,10,95
+    s2,B,28,4,12,76
+    s3,B,55,12,20,113
+    s4,B,24,2,6,68
+    s7,C,285,6,15,594
+    """
+
+
+@pytest.mark.skipif(not _has_r_pkgs("rjags", "coda", "ggplot2"), reason="R packages not available")
+def test_dta_nma_single_study_test_is_not_decided_by_the_sd_prior(tmp_path):
+    """Test C: one study, 285/300 and 594/600. With one Uniform(0, 5) SD per test its averaged
+    sensitivity and specificity came out as 0.80 and 0.82, and P(best) as 0.32."""
+    _dta(tmp_path, "dta_02_nma_bayes.R", NETWORK, {"DTA_ITER": "10000"})
+    c = _table(tmp_path / "tables" / "dta_nma_t.csv")["C"]
+    assert float(c["sens"]) > 0.90 and float(c["spec"]) > 0.95
+    assert float(c["p_best_youden"]) > 0.8
+    assert "One study only: C" in (tmp_path / "dta_nma_t.md").read_text(encoding="utf-8")
+    assert "common to all tests" in (tmp_path / "manuscript_snippets" / "dta_nma_t_methods.md").read_text(encoding="utf-8")
+
+    r = _dta(tmp_path, "dta_02_nma_bayes.R", NETWORK, {"DTA_ITER": "500", "DTA_TAU": "by_test"})
+    assert r.returncode != 0 and "one study only: C" in r.stderr
