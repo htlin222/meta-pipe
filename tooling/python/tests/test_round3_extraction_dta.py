@@ -159,3 +159,24 @@ def test_validator_flags_more_events_than_participants(tmp_path):
     assert len(issues) == 2
     assert any(i.startswith("S1") and "events_exposed" in i for i in issues)
     assert any(i.startswith("S2") and "pcr_control_n" in i for i in issues)
+
+
+# --------------------------------------------------------------------------- time-point selection
+
+def test_timepoint_selection_refuses_two_rows_for_one_arm_and_time(tmp_path):
+    """Two arms mapped to one treatment label: the second (42 patients) was dropped, exit 0, nothing reported."""
+    src = tmp_path / "in.csv"
+    src.write_text("study,treatment,outcome,timepoint,mean,sd,n\n"
+                   "T1,Steroid,pain,6 weeks,3.1,1.0,40\n"
+                   "T1,Steroid,pain,42 days,4.4,1.2,42\n"
+                   "T1,Placebo,pain,6 weeks,5.0,1.1,41\n", encoding="utf-8")
+    script = REPO / "ma-data-extraction" / "scripts" / "select_timepoints.py"
+    cmd = [sys.executable, str(script), "--input", str(src), "--window", "short:0-13:13", "--out-dir", str(tmp_path / "out")]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 2 and "lines 2, 3" in r.stderr and "Steroid" in r.stderr
+    assert not (tmp_path / "out" / "short.csv").exists()
+
+    src.write_text(src.read_text(encoding="utf-8").replace("T1,Steroid,pain,42 days", "T1,Steroid high,pain,42 days"), encoding="utf-8")
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    assert len(list(csv.DictReader((tmp_path / "out" / "short.csv").open(encoding="utf-8")))) == 3
