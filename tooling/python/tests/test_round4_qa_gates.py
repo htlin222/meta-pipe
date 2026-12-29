@@ -327,3 +327,31 @@ def test_build_fails_when_the_analysis_snippets_cannot_be_collected(tmp_path):
     assert second.returncode != 0, second.stdout
     assert "ALL CHECKS PASSED" not in second.stdout
     assert "collect_snippets.py failed" in second.stdout
+
+
+# ------------------------------------------------------------------ 10. artifact manifest
+
+HASH_ARTIFACTS = REPO / "ma-end-to-end" / "scripts" / "hash_artifacts.py"
+
+
+@pytest.mark.parametrize("relative, before, after", [
+    ("06_analysis/prisma_spec.yaml", "identified: 120\nincluded: 5\n", "identified: 120\nincluded: 9\n"),
+    ("06_analysis/run_analysis.py", "x = 1\n", "x = 2\n"),
+    ("06_analysis/settings.json", '{"model": "random"}\n', '{"model": "common"}\n'),
+    ("05_extraction/timepoints/timepoint_summary.json", '{"unread": 0}\n', '{"unread": 7}\n'),
+    ("08_reviews/analysis_stats.json", '{"outcomes": {"os": {"k_studies": 12}}}\n', '{"outcomes": {"os": {"k_studies": 5}}}\n'),
+])
+def test_review_digest_changes_when_a_yaml_json_or_python_input_changes(tmp_path, relative, before, after):
+    """These files were not in the manifest: they could change after sign-off, same digest, verify 0."""
+    _put(tmp_path, "05_extraction/extraction.csv", "study_id,events\ns1,10\n")
+    target = _put(tmp_path, relative, before)
+    digest = lambda: _run(HASH_ARTIFACTS, "--root", tmp_path, "--review-digest").stdout.strip()
+    assert _run(HASH_ARTIFACTS, "--root", tmp_path).returncode == 0
+    recorded = digest()
+    manifest = json.loads((tmp_path / "09_qa/artifact_hashes.json").read_text(encoding="utf-8"))
+    assert relative in {name for files in manifest["files"].values() for name in files}
+
+    target.write_text(after, encoding="utf-8")
+    assert len(recorded) == 64 and digest() != recorded
+    verify = _run(HASH_ARTIFACTS, "--root", tmp_path, "--verify", tmp_path / "09_qa/artifact_hashes.json")
+    assert verify.returncode == 1 and f"Changed artifact: {relative}" in verify.stdout
