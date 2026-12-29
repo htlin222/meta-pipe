@@ -161,7 +161,14 @@ rank_gt <- rank_df %>%
     locations = cells_column_labels(columns = SUCRA)
   )
 
-gtsave(rank_gt, file.path(TBL_DIR, "nma_rankings.png"), expand = 10)
-cat("Rankings table (PNG) saved to", file.path(TBL_DIR, "nma_rankings.png"), "\n")
+# The PNG copy needs webshot2 and a headless browser. It is optional (the rankings are in
+# tables/nma_rankings.csv): without it the script still finishes, and says what is missing.
+tryCatch({
+  gtsave(rank_gt, file.path(TBL_DIR, "nma_rankings.png"), expand = 10)
+  cat("Rankings table (PNG) saved to", file.path(TBL_DIR, "nma_rankings.png"), "\n")
+}, error = function(e) {
+  message("NOT WRITTEN: ", file.path(TBL_DIR, "nma_rankings.png"), " (", conditionMessage(e), ")")
+  cat("Install webshot2 (and Chrome/Chromium) and rerun if the PNG table is needed.\n")
+})
 
 # League tables (Bayesian primary + frequentist supplement) are built in nma_10_tables.R

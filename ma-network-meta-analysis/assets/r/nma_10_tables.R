@@ -173,20 +173,24 @@ if (is.null(ref_treat)) {
   ref_treat <- sort(net_re$trts)[1]
 }
 
-# Extract pairwise estimates vs reference
+# Every treatment of the network gets a row, the reference included. The P-score and the rank
+# are defined over all treatments [rucker2015]: ranking only the non-reference treatments, as
+# this table did, printed "Rank 1" beside the second-best treatment whenever the reference was
+# the best one (e.g. an active reference, or a harm outcome with placebo as reference).
 treatments <- sort(net_re$trts)
-treatments <- treatments[treatments != ref_treat]
+ref_idx <- which(net_re$trts == ref_treat)
 
 summary_data <- data.frame(
   Treatment = treatments,
+  Estimate  = NA_character_,
   stringsAsFactors = FALSE
 )
 
 for (i in seq_along(treatments)) {
+  if (treatments[i] == ref_treat) { summary_data$Estimate[i] <- "Reference"; next }
   idx <- which(net_re$trts == treatments[i])
-  ref_idx <- which(net_re$trts == ref_treat)
 
-  # Random-effects estimates
+  # Random-effects estimates, row treatment vs reference
   te <- net_re$TE.random[idx, ref_idx]
   lower <- net_re$lower.random[idx, ref_idx]
   upper <- net_re$upper.random[idx, ref_idx]
@@ -198,13 +202,28 @@ for (i in seq_along(treatments)) {
   }
 }
 
-# Add P-scores
+# Add P-scores (all treatments)
 pscore <- ranking$Pscore.random
-summary_data$P_score <- sapply(treatments, function(t) round(pscore[t], 3))
-summary_data$Rank <- rank(-summary_data$P_score)
+summary_data$P_score <- round(unname(pscore[summary_data$Treatment]), 3)
+summary_data$Rank <- rank(-unname(pscore[summary_data$Treatment]))
 
 # Sort by rank
 summary_data <- summary_data[order(summary_data$Rank), ]
+rownames(summary_data) <- NULL
+
+# The CSV is the table of record: write it before any image export.
+write_csv(summary_data, file.path(TBL_DIR, "nma_summary.csv"))
+
+# PNG copies of a table need webshot2 and a headless browser (gt) or a graphics device
+# (flextable). They are optional: a missing browser must not decide whether the script
+# finishes, but every image that was not written is named here and at the end.
+images_not_written <- character(0)
+save_table_image <- function(expr, file) {
+  ok <- tryCatch({ force(expr); TRUE }, error = function(e) {
+    message("NOT WRITTEN: ", file, " (", conditionMessage(e), ")"); FALSE })
+  if (ok) cat("Table image saved to", file, "\n") else images_not_written <<- c(images_not_written, file)
+  invisible(ok)
+}
 
 cat("\n--- NMA Summary Table ---\n")
 print(summary_data)
@@ -235,8 +254,8 @@ summary_gt <- summary_data %>%
     locations = cells_column_labels(columns = P_score)
   )
 
-gtsave(summary_gt, file.path(TBL_DIR, "nma_summary.png"), expand = 10)
-cat("Summary table saved to", file.path(TBL_DIR, "nma_summary.png"), "\n")
+save_table_image(gtsave(summary_gt, file.path(TBL_DIR, "nma_summary.png"), expand = 10),
+                 file.path(TBL_DIR, "nma_summary.png"))
 
 # --- 4. Export as flextable (DOCX-compatible) ---
 summary_ft <- flextable(summary_data) %>%
@@ -249,9 +268,12 @@ summary_ft <- flextable(summary_data) %>%
   theme_vanilla() %>%
   autofit()
 
-save_as_image(summary_ft, file.path(TBL_DIR, "nma_summary_ft.png"), res = FIG_DPI)
-cat("Flextable version saved to", file.path(TBL_DIR, "nma_summary_ft.png"), "\n")
+save_table_image(save_as_image(summary_ft, file.path(TBL_DIR, "nma_summary_ft.png"), res = FIG_DPI),
+                 file.path(TBL_DIR, "nma_summary_ft.png"))
 
-# --- 5. Save all tables as CSV ---
-write_csv(summary_data, file.path(TBL_DIR, "nma_summary.csv"))
-cat("\nAll NMA tables exported to", TBL_DIR, "\n")
+# --- 5. Report ---
+cat("\nNMA tables (CSV) exported to", TBL_DIR, "\n")
+if (length(images_not_written)) {
+  cat("Table images NOT written:", paste(images_not_written, collapse = ", "), "\n")
+  cat("Install webshot2 (and Chrome/Chromium) and rerun if the PNG tables are needed.\n")
+}

@@ -95,7 +95,7 @@ Analyze extracted data comparing three or more treatments using network meta-ana
 13. Document transitivity assessment, assumptions, and decisions in `06_analysis/validation.md`.
     - Write to `06_analysis/validation.md`
 14. **Journal-style publication figures + automated QC (nmakit)**: frequentist sensitivity figures (or main figures when the protocol is frequentist).
-    - Copy `assets/r/nma_14_publication_figures.R` → `06_analysis/`. It reuses `NMA_SM` / `NMA_REF_TREAT` / `NMA_SMALL_VALUES` and adds `NMA_FIG_STYLE` (`"lancet"` default, `"bmj"`, `"heat"`), `NMA_OUTCOME` and `NMA_MID`
+    - Copy `assets/r/nma_14_publication_figures.R` → `06_analysis/`. It reads `NMA_SM` / `NMA_REF_TREAT` / `NMA_SMALL_VALUES` from the session, the environment variables of the same name, or `nma_01_setup.R` in the same folder (it stops if the effect measure or the direction of benefit is set nowhere) and adds `NMA_FIG_STYLE` (`"lancet"` default, `"bmj"`, `"heat"`), `NMA_OUTCOME` and `NMA_MID`
     - Input: `nma_prepared_data.csv` or `05_extraction/extraction.csv`. Arm-level (long/wide), contrast-level (TE/seTE) and effect + 95% CI (HR/OR/RR with lci/uci) columns are all auto-detected
     - Writes to `06_analysis/nmakit/` in ~10–25 s. A refit is cached, so figure-only re-runs take ~4 s
     - Figures are always drawn from saved fits/tables; never refit an MCMC model only to redraw (draws drift between runs)
