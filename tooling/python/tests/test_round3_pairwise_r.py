@@ -82,3 +82,19 @@ def test_double_zero_record_is_empty_when_nothing_was_left_out_and_all_zero_stop
         HEADER + "\n" + "\n".join(_binary("A", 0, 50, 0, 200) + _binary("E", 0, 80, 0, 90)) + "\n", encoding="utf-8")
     res = _r(MODELS, work)
     assert res.returncode != 0 and "cannot be pooled" in res.stderr
+
+
+@BASE
+def test_study_without_a_computable_smd_stops_instead_of_vanishing(tmp_path):
+    """SD 0 in both arms: escalc() gave NA and metagen() pooled the other two studies in silence."""
+    rows = ["A,qol,Drug,10,5,0,,,continuous", "A,qol,Placebo,10,4,0,,,continuous",
+            "B,qol,Drug,20,5,2,,,continuous", "B,qol,Placebo,20,4,2,,,continuous",
+            "C,qol,Drug,20,6,2,,,continuous", "C,qol,Placebo,20,4,2,,,continuous"]
+    work = _project(tmp_path, rows)
+    res = _r(MODELS, work)
+    assert res.returncode != 0 and "No standardised mean difference can be computed for: A" in res.stderr
+    # SD 0 in one arm only is computable and stays in
+    rows[0] = "A,qol,Drug,10,5,1,,,continuous"
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(HEADER + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    res = _r(MODELS + "; stopifnot(cont_model$k == 3)", work)
+    assert res.returncode == 0, res.stderr[-2500:]

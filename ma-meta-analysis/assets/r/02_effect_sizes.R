@@ -110,6 +110,14 @@ if (nrow(continuous) > 0) {
   )
   cont_es <- escalc(measure = "SMD", m1i = m1i, sd1i = sd1i, n1i = n1i,
                     m2i = m2i, sd2i = sd2i, n2i = n2i, data = cont_arms, slab = study)
+  # escalc() turns an effect it cannot compute (SD 0 in both arms: the SMD divides by
+  # zero) into NA with a warning, and metagen() then pools the remaining studies
+  # without a word. A study never leaves the model unrecorded.
+  bad <- !is.finite(cont_es$yi) | !is.finite(cont_es$vi) | cont_es$vi <= 0
+  if (any(bad)) {
+    stop("No standardised mean difference can be computed for: ", paste(cont_arms$study[bad], collapse = ", "),
+         " (SD of 0 in both arms?). Correct the extraction or remove the study and report the exclusion.")
+  }
 }
 
 binary <- raw %>%
