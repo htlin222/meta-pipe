@@ -457,3 +457,35 @@ def test_dta_no_test_with_two_studies_stops_before_writing(tmp_path):
         """)
     assert r.returncode != 0 and "nothing to pool" in r.stderr
     assert not list((tmp_path / "tables").glob("*.csv")) and not (tmp_path / "dta_t.md").exists()
+
+
+# --------------------------------------------------------------------------- project status
+
+def test_a_freshly_initialised_project_has_no_completed_stage(tmp_path):
+    """Right after init_project.py the status read "Completion: 22%" with Meta-Analysis and Quality Assurance
+    ticked: the empty figures/ and tables/ folders and the unticked checklist counted as results."""
+    from project_status import get_project_status
+
+    for d in ("01_protocol", "02_search/round-01", "03_screening/round-01", "04_fulltext", "05_extraction",
+              "06_analysis/figures", "06_analysis/tables", "07_manuscript", "08_reviews", "09_qa/checkpoints"):
+        (tmp_path / d).mkdir(parents=True)                      # what init_project.py creates
+    (tmp_path / "09_qa/pipeline-checklist.md").write_text("- [ ] 01_protocol complete\n")
+    status = get_project_status(tmp_path)
+    assert status["completion_percentage"] == 0
+    assert not status["stages"]["06_analysis"]["validated"] and not status["stages"]["09_qa"]["validated"]
+
+    # a zero-byte file left by a failed step is not a result either
+    (tmp_path / "01_protocol/pico.yaml").touch()
+    (tmp_path / "06_analysis/figures/.gitkeep").touch()
+    assert get_project_status(tmp_path)["completion_percentage"] == 0
+
+    (tmp_path / "01_protocol/pico.yaml").write_text("population: adults\n")
+    (tmp_path / "06_analysis/figures/forest.png").write_bytes(b"\x89PNG")
+    (tmp_path / "06_analysis/tables/pooled.csv").write_text("a\n1\n")
+    (tmp_path / "09_qa/readiness.md").write_text("score 90\n")
+    status = get_project_status(tmp_path)
+    assert [k for k, v in status["stages"].items() if v["validated"]] == ["01_protocol", "06_analysis", "09_qa"]
+
+    r = subprocess.run([sys.executable, str(HERE / "project_status.py"), "--project", str(tmp_path / "nowhere")],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode != 0 and "not found" in r.stderr

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -56,8 +57,22 @@ STAGES = {
         "name": "Quality Assurance",
         "key_files": ["pipeline-checklist.md"],
         "required_files": [],
+        # init_project.py writes this file with every box unticked: it is not QA output
+        "scaffold_files": ["pipeline-checklist.md"],
     },
 }
+
+
+def has_content(path: Path) -> bool:
+    """A required output counts only if something is in it.
+
+    `init_project.py` creates `06_analysis/figures/` and `tables/` empty, and a script
+    that fails can leave a zero-byte file: neither is a result. A directory needs at
+    least one non-hidden, non-empty file; a file needs at least one byte.
+    """
+    if path.is_dir():
+        return any(f.is_file() and not f.name.startswith(".") and f.stat().st_size > 0 for f in path.rglob("*"))
+    return path.is_file() and path.stat().st_size > 0
 
 
 def check_stage_status(project_root: Path, stage: str) -> Dict:
@@ -82,14 +97,24 @@ def check_stage_status(project_root: Path, stage: str) -> Dict:
     # Check key files
     for key_file in stage_info["key_files"]:
         file_path = stage_dir / key_file
-        if file_path.exists():
+        if has_content(file_path):
             status["key_files_present"].append(key_file)
         else:
             status["key_files_missing"].append(key_file)
 
-    status["validated"] = all(
-        required in status["key_files_present"] for required in stage_info["required_files"]
-    )
+    if stage_info["required_files"]:
+        status["validated"] = all(
+            required in status["key_files_present"] for required in stage_info["required_files"]
+        )
+    else:
+        # A stage with no required file is done only when it holds something the
+        # project scaffold did not put there (an empty or scaffold-only folder is not QA).
+        scaffold = set(stage_info.get("scaffold_files", []))
+        status["validated"] = any(
+            f.is_file() and not f.name.startswith(".") and f.stat().st_size > 0
+            and str(f.relative_to(stage_dir)) not in scaffold
+            for f in stage_dir.rglob("*")
+        )
 
     # Count files (excluding hidden files)
     status["file_count"] = sum(
@@ -229,8 +254,8 @@ def main() -> None:
         project_path = repo_root / "projects" / args.project
 
     if not project_path.exists():
-        print(f"❌ Error: Project not found at {project_path}")
-        return
+        print(f"❌ Error: Project not found at {project_path}", file=sys.stderr)
+        sys.exit(1)
 
     # Get status
     status = get_project_status(project_path)
