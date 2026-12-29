@@ -22,9 +22,12 @@ def completed_project(tmp_path: Path) -> Path:
             artifact = folder / relative
             if relative.endswith("/"):
                 artifact.mkdir(parents=True)
+                (artifact / "output.csv").write_text("x\n")
             else:
                 artifact.parent.mkdir(parents=True, exist_ok=True)
-                artifact.touch()
+                artifact.write_text("x\n")
+        if not info["required_files"]:
+            (folder / "report.md").write_text("x\n")
     return tmp_path
 
 

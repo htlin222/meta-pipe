@@ -13,8 +13,16 @@ Stage 06 sensitivity analysis can drop derived rows and see whether the result
 moves. Percentages are never converted to counts here unless the arm N is also
 present in the same source.
 
+The outcome and the treatment nodes are the project's own: the outcome from
+`--outcome` or the protocol's single primary outcome, the nodes from
+`--nodes-file` or `analysis_plan.nodes` in 01_protocol/pico.yaml (`--no-nodes`
+for a pairwise review). The run stops when they are not given. The event
+columns keep their first project's names (`pcr_events`, `pcr_pct`,
+`pcr_definition`); the `outcome` column says which outcome they hold.
+
 Usage:
-    uv run tooling/python/extract_arms_llm.py --project <name> [--shard i/n]
+    uv run tooling/python/extract_arms_llm.py --project <name> [--outcome "<name>"]
+        [--nodes-file nodes.txt | --no-nodes] [--shard i/n]
 """
 
 from __future__ import annotations
@@ -28,29 +36,20 @@ import sys
 from pathlib import Path
 
 import llm_backend
+from protocol_plan import nodes_for, outcome_for
 
 COLS = [
     "record_id", "trial_name", "nctid", "year", "design", "country_region",
     "arm_label", "node", "chemo_backbone", "anthracycline", "cycles",
     "n_randomized", "n_evaluable",
-    "pcr_events", "pcr_pct", "pcr_definition", "pcr_derivation",
+    "outcome", "pcr_events", "pcr_pct", "pcr_definition", "pcr_derivation",
     "efs_hr", "efs_ci", "efs_comparison", "os_hr", "os_ci", "median_followup",
     "cardiac_n", "grade3plus_ae_n", "discontinuation_ae_n",
     "hr_positive_pct", "node_positive_pct",
     "source", "source_tier", "extraction_notes",
 ]
 
-NODES = """N1 chemotherapy alone (no anti-HER2)
-N2 trastuzumab + chemotherapy
-N3 trastuzumab + pertuzumab + chemotherapy
-N4 trastuzumab + lapatinib + chemotherapy
-N5 lapatinib + chemotherapy (no trastuzumab)
-N6 T-DM1 +/- pertuzumab, chemotherapy-free
-N7 trastuzumab + pertuzumab, chemotherapy-free
-N8 T-DXd-based
-N9 neratinib + trastuzumab + chemotherapy
-N10 any anti-HER2 backbone + immune checkpoint inhibitor
-N_other regimen matching none of the above"""
+OTHER_NODE = "other"  # an arm that matches none of the project's nodes
 
 
 def _root() -> Path:
@@ -65,6 +64,21 @@ def claude(prompt: str, timeout: int = 240) -> str:
     return llm_backend.complete(prompt, timeout=timeout)
 
 
+def pdf_text(pdff: Path, max_pages: int = 14, limit: int = 40000) -> tuple[str, str]:
+    """(text, problem). A PDF that is on disk but cannot be read is a problem to report, not a missing full text."""
+    try:
+        from extract_pdf_text import extract_text_from_pdf
+        res = extract_text_from_pdf(pdff, max_pages=max_pages) or {}
+    except Exception as e:  # noqa: BLE001 - the reason goes into the output row
+        return "", f"{type(e).__name__}: {e}"
+    if res.get("error"):
+        return "", str(res["error"])
+    text = (res.get("text") or "")[:limit]
+    if not text.strip():
+        return "", "no text layer in the first pages (a scanned image?)"
+    return text, ""
+
+
 def xml_text(p: Path, limit: int = 40000) -> str:
     raw = p.read_text(encoding="utf-8", errors="replace")
     raw = re.sub(r"<(ref-list|back|fn-group)\b.*?</\1>", " ", raw, flags=re.S | re.I)
@@ -72,15 +86,24 @@ def xml_text(p: Path, limit: int = 40000) -> str:
     return re.sub(r"\s+", " ", txt)[:limit]
 
 
-def build_prompt(rec: dict, body: str, tier: str) -> str:
+def build_prompt(rec: dict, body: str, tier: str, outcome: str, nodes: list[tuple[str, str]]) -> str:
+    if nodes:
+        node_block = "TREATMENT NODES (code, then definition):\n" + "\n".join(f"{c} {d}".strip() for c, d in nodes)
+        node_block += f"\n{OTHER_NODE} regimen matching none of the above"
+        node_key = "one of " + ", ".join(f'"{c}"' for c, _ in nodes) + f' or "{OTHER_NODE}"'
+    else:
+        node_block = "TREATMENT NODES: none defined for this review."
+        node_key = '"NR"'
     return f"""You are extracting arm-level data from a clinical trial report for a meta-analysis.
 
 ABSOLUTE RULE: copy numbers from the SOURCE TEXT below. If the source does not
 state a value, output "NR". Never estimate, infer from another trial, or recall
 it from memory. A blank cell is correct; an invented cell is a serious error.
 
-TREATMENT NODES:
-{NODES}
+OUTCOME TO EXTRACT: {outcome}
+(the keys pcr_events, pcr_pct and pcr_definition below hold THIS outcome, whatever their names)
+
+{node_block}
 
 SOURCE TYPE: {tier}
 TITLE: {rec.get('title','')}
@@ -93,11 +116,11 @@ TASK: identify EVERY randomized arm and output one JSON object per arm.
 Output ONLY a JSON array, no prose, no markdown fence.
 
 Each object must have exactly these keys:
-{{"arm_label": str, "node": one of N1..N10 or "N_other",
+{{"arm_label": str, "node": {node_key},
  "chemo_backbone": str or "NR", "anthracycline": "yes"/"no"/"NR", "cycles": str or "NR",
  "n_randomized": int or "NR", "n_evaluable": int or "NR",
  "pcr_events": int or "NR", "pcr_pct": float or "NR",
- "pcr_definition": "ypT0/is ypN0" | "ypT0 ypN0" | "breast_only" | "not_stated",
+ "pcr_definition": the outcome's definition in the source's words (and time point), or "not_stated",
  "efs_hr": str or "NR", "efs_ci": str or "NR", "efs_comparison": str or "NR",
  "os_hr": str or "NR", "os_ci": str or "NR", "median_followup": str or "NR",
  "cardiac_n": int or "NR", "grade3plus_ae_n": int or "NR",
@@ -106,7 +129,8 @@ Each object must have exactly these keys:
  "source_locator": str}}
 
 RULES:
-- pcr_events: give the COUNT only if the source states a count. If the source
+- pcr_events: the number of patients with the outcome named above, and no other
+  outcome. Give the COUNT only if the source states a count. If the source
   gives only a percentage, put the percentage in pcr_pct and "NR" in pcr_events.
   Do NOT multiply it out yourself.
 - grade3plus_ae_n must be the number of PATIENTS with at least one grade >=3
@@ -184,12 +208,22 @@ def clean_numbers(r: dict) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
+    ap.add_argument("--outcome", default=None,
+                    help="outcome to extract (default: the protocol's one primary outcome)")
+    ap.add_argument("--nodes-file", default=None,
+                    help='treatment nodes, one "CODE definition" per line (default: analysis_plan.nodes in pico.yaml)')
+    ap.add_argument("--no-nodes", action="store_true", help="the review has no treatment nodes (pairwise)")
     ap.add_argument("--shard", default=None)
     ap.add_argument("--workers", type=int, default=None,
                     help="parallel LLM calls (default MA_LLM_CONCURRENCY, else 6; 1 = serial)")
     args = ap.parse_args()
 
     proj = _root() / "projects" / args.project
+    outcome = outcome_for(proj, args.outcome)
+    nodes = nodes_for(proj, args.nodes_file, args.no_nodes)
+    codes = {c.lower(): c for c, _ in nodes} | {OTHER_NODE: OTHER_NODE}
+    print(f"Outcome extracted: {outcome}")
+    print("Treatment nodes: " + (", ".join(c for c, _ in nodes) if nodes else "none (--no-nodes)"))
     ft = {r["record_id"]: r for r in csv.DictReader(open(proj / "04_fulltext/fulltext_decisions.csv", encoding="utf-8"))}
     man = {r["record_id"]: r for r in csv.DictReader(open(proj / "04_fulltext/manifest.csv", encoding="utf-8"))}
     sdb = {r["RecordID"]: r for r in csv.DictReader(open(proj / "03_screening/screening-database.csv", encoding="utf-8"))}
@@ -210,6 +244,7 @@ def main() -> None:
         """Everything for one record; independent of every other record, so safe in a thread."""
         k, rec = item
         out = []
+        pdf_problem = ""
         rid = rec["record_id"]
         m = man.get(rid, {})
         s = sdb.get(rid, {})
@@ -218,11 +253,7 @@ def main() -> None:
         if xmlf.exists():
             body, tier, src = xml_text(xmlf), "tier3_epmc_fulltext", f"EuropePMC fullTextXML {rid}"
         elif m.get("file_path") and pdff.exists():
-            try:
-                from extract_pdf_text import extract_text_from_pdf
-                body = (extract_text_from_pdf(pdff, max_pages=14) or {}).get("text", "")[:40000]
-            except Exception:
-                body = ""
+            body, pdf_problem = pdf_text(pdff)
             tier, src = "tier3_pdf_fulltext", str(pdff.relative_to(proj))
         else:
             # A licence-restricted database abstract never goes to the LLM (AIUse, ai_screen.py).
@@ -232,15 +263,21 @@ def main() -> None:
         base = {c: "" for c in COLS} | {
             "record_id": rid, "trial_name": (rec.get("title") or "")[:90],
             "nctid": m.get("nctid", ""), "year": m.get("year", ""),
-            "country_region": "", "source": src, "source_tier": tier,
+            "country_region": "", "outcome": outcome, "source": src, "source_tier": tier,
         }
+        if pdf_problem:
+            # The full text was retrieved and could not be read: a failure, not "no source".
+            base["extraction_notes"] = f"extraction error: {src} could not be read: {pdf_problem}"[:300]
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: ERROR (unreadable PDF)")
+            return out
         if not body.strip():
             base["extraction_notes"] = "no source text available"
             out.append(base)
             llm_backend.say(f"[{k}/{len(inc)}] {rid}: NO SOURCE")
             return out
         try:
-            arms = parse(claude(build_prompt({**base, "title": rec.get("title", "")}, body, tier)))
+            arms = parse(claude(build_prompt({**base, "title": rec.get("title", "")}, body, tier, outcome, nodes)))
         except Exception as e:
             base["extraction_notes"] = f"extraction error: {e}"
             out.append(base)
@@ -257,7 +294,13 @@ def main() -> None:
                 v = a.get(c)
                 if v is not None and str(v).strip().upper() != "NR":
                     r[c] = str(v).strip()
+            r["outcome"] = outcome  # set by the run, never by the model
             blanked = clean_numbers(r)
+            if r["node"]:
+                known = codes.get(r["node"].lower()) if nodes else None
+                if known is None:
+                    blanked.append(f"node {r['node']!r} is not a node of this project")
+                r["node"] = known or ""
             r["pcr_derivation"] = (
                 "reported_count" if r["pcr_events"] else
                 ("pct_only_no_count" if r["pcr_pct"] else "unavailable")

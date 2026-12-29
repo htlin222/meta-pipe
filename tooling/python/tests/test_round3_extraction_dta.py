@@ -38,6 +38,10 @@ def _llm_project(tmp_path: Path, answers: dict[str, object]) -> Path:
     proj = tmp_path / "projects" / "demo"
     for d in ("03_screening", "04_fulltext", "05_extraction/sources/epmc", "08_reviews"):
         (proj / d).mkdir(parents=True, exist_ok=True)
+    # assess_rob2.py and extract_arms_llm.py take the outcome and the nodes from the protocol
+    (proj / "01_protocol").mkdir(parents=True, exist_ok=True)
+    (proj / "01_protocol/pico.yaml").write_text(
+        'outcomes:\n  primary: "pCR"\nanalysis_plan:\n  nodes: ["N1 control", "N2 experimental"]\n')
     rows = [{"record_id": rid, "title": f"{rid} randomised trial", "FT_Final_Decision": "include"} for rid in answers]
     _write(proj / "04_fulltext/fulltext_decisions.csv", ["record_id", "title", "FT_Final_Decision"], rows)
     _write(proj / "04_fulltext/manifest.csv", ["record_id", "file_path", "nctid", "year", "source"],
