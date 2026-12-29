@@ -246,3 +246,62 @@ def test_claim_audit_exits_non_zero_on_critical_or_high_issues(tmp_path):
     done = _run(CLAIM_AUDIT, "--abstract", abstract, "--results", results, "--out", out)
     assert done.returncode == 0, done.stdout + done.stderr
     assert "**Moderate**: 1" in out.read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ 8. manuscript build, step 1
+
+BUILD_INDEX = """---
+title: "Fixture review"
+bibliography: references.bib
+---
+
+## Methods
+
+We followed PRISMA 2020 [@Page2021].
+
+{{< include _generated/results_snippets.md >}}
+"""
+BUILD_BIB = """@article{Page2021,
+  author = {Page, Matthew J.},
+  title = {The PRISMA 2020 statement},
+  journal = {BMJ},
+  year = {2021},
+  doi = {10.1136/bmj.n71}
+}
+"""
+
+
+def _build_fixture(tmp_path: Path):
+    """A one-project repository whose module folders are links to this checkout."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for name in ("ma-manuscript-quarto", "ma-end-to-end", "ma-publication-quality", "tooling"):
+        (repo / name).symlink_to(REPO / name, target_is_directory=True)
+    project = repo / "projects/fixture"
+    manuscript = project / "07_manuscript"
+    _put(manuscript, "index.qmd", BUILD_INDEX)
+    _put(manuscript, "references.bib", BUILD_BIB)
+    snippet = _put(project, "06_analysis/manuscript_snippets/robustness_main_results.md", "The pooled RR was 0.80.\n")
+    # MA_PIPE_ROOT: collect_snippets.py resolves the links and would look in this checkout
+    env = {**os.environ, "MA_PIPE_ROOT": str(repo), "LENGTH_BENCHMARK": str(tmp_path / "no-benchmark.json")}  # length check not under test
+    script = repo / "ma-manuscript-quarto/scripts/build_manuscript.sh"
+
+    def run():
+        return subprocess.run(["bash", str(script), "--project", "fixture"], capture_output=True, text=True,
+                              env=env, timeout=300)
+
+    return project, run
+
+
+def test_build_fails_without_a_manuscript_source(tmp_path):
+    """07_manuscript without index.qmd: every check found nothing to fault, ALL CHECKS PASSED."""
+    project, run = _build_fixture(tmp_path)
+    first = run()
+    assert first.returncode == 0 and "ALL CHECKS PASSED" in first.stdout, first.stdout + first.stderr
+
+    (project / "07_manuscript/index.qmd").rename(project / "07_manuscript/_index.qmd")
+    second = run()
+    assert second.returncode != 0, second.stdout
+    assert "ALL CHECKS PASSED" not in second.stdout and "index.qmd not found" in second.stdout
+
+

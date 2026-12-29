@@ -120,6 +120,14 @@ echo ""
 
 ERRORS=0
 
+# index.qmd is the document that is rendered and submitted. Without it every check below runs
+# on whatever else is in the folder (includes, generated snippets) and finds nothing to fault.
+if [ ! -f "$MS_DIR/index.qmd" ]; then
+  fail "index.qmd not found in $MS_DIR: there is no manuscript to validate or render"
+  ERRORS=$((ERRORS+1))
+  echo ""
+fi
+
 # Every Python step runs in the locked tooling environment. If uv.lock no longer matches
 # tooling/python/pyproject.toml (a local `uv add`, another uv version), `uv run --locked` fails
 # before the script even starts, which used to look like a failed check (#121). Check once, say
