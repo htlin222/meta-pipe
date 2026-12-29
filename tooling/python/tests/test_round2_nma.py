@@ -193,3 +193,86 @@ def test_nma15_node_splitting_not_applicable_done_and_failed_are_told_apart(tmp_
     assert (broken / "tables" / "bayes_or_vs_ref_main.csv").exists() and (broken / "bayes_fit_main.rds").exists()
     assert not (broken / "tables" / "bayes_nodesplit_main.txt").exists()
 
+
+def _nma16(work: Path, env: dict | None = None, profile: str | None = None) -> subprocess.CompletedProcess:
+    shutil.copy(R_DIR / "nma_16_bayes_robustness.R", work)
+    base = {k: v for k, v in os.environ.items() if k not in ("NMA_REF_TREAT", "NMA_SMALL_VALUES")}
+    extra = {"NMA_TURNER": "no", "NMA_PARALLEL": "no", **(env or {})}
+    if profile:
+        (work / "profile16.R").write_text(profile, encoding="utf-8")
+        extra["R_PROFILE_USER"] = str(work / "profile16.R")
+    return subprocess.run([RSCRIPT, "nma_16_bayes_robustness.R", "arms.csv", "main"], cwd=work, capture_output=True,
+                          text=True, timeout=300, env={**base, **extra})
+
+
+def _rows(path: Path) -> list[dict]:
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+@needs_bayes
+def test_nma16_keeps_the_reference_and_direction_of_the_saved_fit(tmp_path):
+    """#99: without NMA_REF_TREAT the robustness tables were written against the first treatment in
+    the alphabet ('Intervention A'), not the primary reference ('Usual care'), and exit was 0."""
+    work = tmp_path / "w"
+    r = _nma15(work, STAR, "main", env={"NMA_SMALL_VALUES": "desirable"})
+    assert r.returncode == 0, r.stderr[-2000:]
+
+    r = _nma16(work)
+    assert r.returncode == 0, r.stdout[-500:] + r.stderr[-2000:]
+    pred = _rows(work / "tables" / "bayes_prediction_main.csv")
+    assert {row["comparator"] for row in pred} == {"Usual care"}
+    assert {row["contrast"] for row in pred} == {"Intervention A", "Zeta B"}
+    absolute = {row["treatment"]: row for row in _rows(work / "tables" / "bayes_absolute_main.csv")}
+    assert absolute["Usual care"]["diff_per_1000"] == "0"
+    run = _run_field(work / "tables" / "bayes_robustness_run_main.csv")
+    assert run["reference"] == "Usual care" and run["reference source"] == "saved fit"
+    assert run["small_values"] == "desirable" and run["small_values source"] == "saved fit"
+    assert run["ume model"] == "ok"
+    # lower is better here: the arm with the fewest events ranks first, as in the primary analysis
+    ranks = _rows(work / "tables" / "bayes_rank_ci_main.csv")
+    assert ranks[0]["treatment"] == "Usual care", ranks
+
+    # a deliberate override is used, announced and recorded next to the primary value
+    r = _nma16(work, env={"NMA_REF_TREAT": "Zeta B"})
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "overrides the primary analysis" in r.stderr
+    run = _run_field(work / "tables" / "bayes_robustness_run_main.csv")
+    assert run["reference"] == "Zeta B" and run["reference source"].startswith("OVERRIDE")
+    assert run["primary reference"] == "Usual care"
+    assert {row["comparator"] for row in _rows(work / "tables" / "bayes_prediction_main.csv")} == {"Zeta B"}
+
+    # a treatment that is not in the network is an error, not a silent fallback
+    r = _nma16(work, env={"NMA_REF_TREAT": "Usual Care"})
+    assert r.returncode != 0 and "is not one of" in r.stderr, r.stderr[-1500:]
+
+    # a fit saved before the run record existed: the reference comes from its summary, and the
+    # direction, which nothing recorded, has to be given
+    old = '''f <- readRDS("bayes_fit_main.rds"); f$meta <- NULL; saveRDS(f, "bayes_fit_main.rds")
+             s <- readLines("bayes_summary_main.txt"); writeLines(s[!grepl("^Small values:", s)], "bayes_summary_main.txt")'''
+    assert _r(old, work).returncode == 0
+    r = _nma16(work)
+    assert r.returncode != 0 and "NMA_SMALL_VALUES" in r.stderr, r.stderr[-1500:]
+    r = _nma16(work, env={"NMA_SMALL_VALUES": "desirable"})
+    assert r.returncode == 0, r.stderr[-2000:]
+    run = _run_field(work / "tables" / "bayes_robustness_run_main.csv")
+    assert run["reference"] == "Usual care" and "not recorded" in run["small_values source"]
+
+
+@needs_bayes
+def test_nma16_records_a_failed_ume_fit(tmp_path):
+    """A UME model that did not run left a row of NA and exit 0, with the reason thrown away."""
+    work = tmp_path / "w"
+    assert _nma15(work, STAR, "main").returncode == 0
+    profile = '''mtc.model <- function(..., type = "consistency") {
+  if (identical(type, "ume")) stop("forced UME failure for the test")
+  gemtc::mtc.model(..., type = type)
+}
+'''
+    r = _nma16(work, profile=profile)
+    assert r.returncode != 0 and "did not run" in r.stderr and "forced UME failure" in r.stderr, r.stdout[-500:] + r.stderr[-1500:]
+    ume = {row["model"]: row for row in _rows(work / "tables" / "bayes_ume_main.csv")}
+    assert ume["consistency"]["status"] == "ok"
+    assert ume["UME"]["status"].startswith("FAILED: forced UME failure") and ume["UME"]["DIC"] in ("NA", "")
+    assert _run_field(work / "tables" / "bayes_robustness_run_main.csv")["ume model"].startswith("FAILED")
+    assert (work / "tables" / "bayes_prediction_main.csv").exists()      # the rest is still written
