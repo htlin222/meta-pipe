@@ -226,3 +226,22 @@ def test_nma10_summary_ranks_the_reference_with_the_other_treatments(tmp_path):
     assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
     rows = _rows(tmp_path / "tables" / "nma_summary.csv")
     assert [r["Treatment"] for r in rows] == ["A", "B", "C", "D"] and rows[0]["Rank"] == "1"
+
+
+@needs_tables
+def test_nma10_writes_the_csv_tables_when_the_png_export_fails(tmp_path):
+    """gtsave() needs webshot2 and a browser. Without them nma_10 stopped before writing
+    nma_summary.csv (its last line), and nma_07 ended with an error after its rankings."""
+    _chain(tmp_path)
+    res = _r('''
+      gtsave <- function(...) stop("The package \\"webshot2\\" is required to save gt tables as images.")
+      source("nma_10_tables.R")
+      stopifnot(file.exists("tables/nma_summary.csv"), any(grepl("nma_summary.png", images_not_written)))
+    ''', tmp_path)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    assert "NOT WRITTEN: tables/nma_summary.png" in res.stderr
+    assert "Table images NOT written: tables/nma_summary.png" in res.stdout
+    assert len(_rows(tmp_path / "tables" / "nma_summary.csv")) == 4
+    text = (R_DIR / "nma_07_ranking.R").read_text(encoding="utf-8")
+    call = text.index("gtsave(rank_gt")
+    assert "tryCatch({" in text[call - 60:call] and "NOT WRITTEN" in text[call:call + 400]

@@ -211,6 +211,20 @@ summary_data$Rank <- rank(-unname(pscore[summary_data$Treatment]))
 summary_data <- summary_data[order(summary_data$Rank), ]
 rownames(summary_data) <- NULL
 
+# The CSV is the table of record: write it before any image export.
+write_csv(summary_data, file.path(TBL_DIR, "nma_summary.csv"))
+
+# PNG copies of a table need webshot2 and a headless browser (gt) or a graphics device
+# (flextable). They are optional: a missing browser must not decide whether the script
+# finishes, but every image that was not written is named here and at the end.
+images_not_written <- character(0)
+save_table_image <- function(expr, file) {
+  ok <- tryCatch({ force(expr); TRUE }, error = function(e) {
+    message("NOT WRITTEN: ", file, " (", conditionMessage(e), ")"); FALSE })
+  if (ok) cat("Table image saved to", file, "\n") else images_not_written <<- c(images_not_written, file)
+  invisible(ok)
+}
+
 cat("\n--- NMA Summary Table ---\n")
 print(summary_data)
 
@@ -240,8 +254,8 @@ summary_gt <- summary_data %>%
     locations = cells_column_labels(columns = P_score)
   )
 
-gtsave(summary_gt, file.path(TBL_DIR, "nma_summary.png"), expand = 10)
-cat("Summary table saved to", file.path(TBL_DIR, "nma_summary.png"), "\n")
+save_table_image(gtsave(summary_gt, file.path(TBL_DIR, "nma_summary.png"), expand = 10),
+                 file.path(TBL_DIR, "nma_summary.png"))
 
 # --- 4. Export as flextable (DOCX-compatible) ---
 summary_ft <- flextable(summary_data) %>%
@@ -254,9 +268,12 @@ summary_ft <- flextable(summary_data) %>%
   theme_vanilla() %>%
   autofit()
 
-save_as_image(summary_ft, file.path(TBL_DIR, "nma_summary_ft.png"), res = FIG_DPI)
-cat("Flextable version saved to", file.path(TBL_DIR, "nma_summary_ft.png"), "\n")
+save_table_image(save_as_image(summary_ft, file.path(TBL_DIR, "nma_summary_ft.png"), res = FIG_DPI),
+                 file.path(TBL_DIR, "nma_summary_ft.png"))
 
-# --- 5. Save all tables as CSV ---
-write_csv(summary_data, file.path(TBL_DIR, "nma_summary.csv"))
-cat("\nAll NMA tables exported to", TBL_DIR, "\n")
+# --- 5. Report ---
+cat("\nNMA tables (CSV) exported to", TBL_DIR, "\n")
+if (length(images_not_written)) {
+  cat("Table images NOT written:", paste(images_not_written, collapse = ", "), "\n")
+  cat("Install webshot2 (and Chrome/Chromium) and rerun if the PNG tables are needed.\n")
+}
