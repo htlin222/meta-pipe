@@ -104,6 +104,8 @@ LOO_REFERENCE = '''
       ref <- function(drop) {
         m <- rma(ai = c(5, 8, 0)[-drop], n1i = c(100, 120, 300)[-drop], ci = c(10, 15, 6)[-drop],
                  n2i = c(100, 118, 100)[-drop], measure = "RR", method = "REML", test = "knha")
+        z <- update(m, test = "z")        # round 5: never narrower than the conventional interval
+        if (m$ci.ub - m$ci.lb < z$ci.ub - z$ci.lb) m <- z
         c(as.numeric(m$b), m$ci.lb, m$ci.ub)
       }
       same_as_primary_model <- function(inf) all(sapply(1:3, function(i)
@@ -130,7 +132,7 @@ def test_influence_diagnostics_draw_the_plot_and_use_the_primary_model(tmp_path)
     assert (work / "figures" / "influence_binary.png").stat().st_size > 5000
     assert (work / "figures" / "baujat_binary.png").stat().st_size > 5000
     text = (work / "tables" / "influence_summary.txt").read_text()
-    assert "Random effects model (HK)" in text and "Common effect model" not in text and "FAILED" not in text
+    assert "Random effects model (HK" in text and "Common effect model" not in text and "FAILED" not in text
 
 
 @BASE
@@ -272,7 +274,8 @@ def test_robustness_leaves_out_and_names_a_double_zero_trial(tmp_path):
     assert "left out of every analysis below: Z0" in res.stderr
     res = _r((ELEVEN % "") + '''
       out <- read.csv("tables/robustness_main.csv")
-      stopifnot(abs(log(out$est[1]) - as.numeric(ref$b)) < 1e-6, abs(log(out$hi[1]) - ref$ci.ub) < 1e-6)
+      z <- update(ref, test = "z")        # round 5: never narrower than the conventional interval
+      stopifnot(abs(log(out$est[1]) - as.numeric(ref$b)) < 1e-6, abs(log(out$hi[1]) - max(ref$ci.ub, z$ci.ub)) < 1e-6)
     ''', work)
     assert res.returncode == 0, res.stderr[-2500:]
 

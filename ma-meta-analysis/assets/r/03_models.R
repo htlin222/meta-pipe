@@ -7,7 +7,42 @@ library(metafor)
 #   method.tau = "REML"  -> replaces DerSimonian-Laird for tau² estimation
 #   method.random.ci = "HK" -> Hartung-Knapp-Sidik-Jonkman adjustment for CIs/p-values
 #                             (`hakn = TRUE` is the deprecated spelling: meta 8 warns)
-#   test = "knha"           -> metafor equivalent
+#   adhoc.hakn.ci = "ci"    -> the reported interval is never narrower than the conventional
+#                             (Wald) random-effects interval; see below
+#   common = FALSE          -> print(), summary() and forest() show the random-effects model,
+#                             the primary one, with no common-effect row, weights or diamond
+#                             next to it (meta's default is common = TRUE)
+#   test = "knha"           -> metafor's Hartung-Knapp (without the guard: see 10_robustness.R)
+#
+# Hartung-Knapp interval narrower than the conventional one. The Hartung-Knapp variance is
+# the conventional variance times q, a scaled Q statistic. When the trials agree more closely
+# than their standard errors predict, q is far below 1 and the interval collapses: five
+# trials with SMD -0.50, -0.51, -0.49, -0.505, -0.50 (SE 0.2 to 0.5) gave -0.511 to -0.493,
+# P = 9e-09, where the conventional interval is -0.726 to -0.278. Agreement between a few
+# trials is not evidence of that precision. The sources:
+#   [wiksten2016]   (abstract) with very homogeneous results the method gives narrower
+#                   intervals and smaller P values than the classic one; a sensitivity
+#                   analysis is recommended.
+#   [jackson2017]   (full text) names this the most serious genuine concern, describes the
+#                   convention of presenting the wider of the two intervals ("hybrid method
+#                   2") and recommends a conventional random-effects analysis as a
+#                   sensitivity analysis.
+#   [vanaert2019]   (full text) the one concrete recommendation where caution is wanted:
+#                   present the wider of the conventional and the Hartung-Knapp interval,
+#                   in preference to the older constraint q >= 1.
+#   [rover2015]     (full text) recommends the constraint q* = max(1, q) ("mKH",
+#                   adhoc.hakn.ci = "se" in meta) for few studies of unequal precision; it
+#                   is very conservative with few studies, and it also widens intervals
+#                   that are already wider than the conventional one.
+# All four support a correction; they differ on which. The pipeline uses the wider of the two
+# intervals (adhoc.hakn.ci = "ci"), which changes a result only when the Hartung-Knapp
+# interval is the narrower one; that choice between the two published corrections is a
+# pipeline setting. MA_HK_ADHOC=se selects mKH, MA_HK_ADHOC=none the unmodified method.
+# tables/primary_interval.csv holds the unmodified Hartung-Knapp, the conventional and the
+# reported interval for every model, on every run: the sensitivity analysis of [jackson2017].
+HK_ADHOC <- tolower(Sys.getenv("MA_HK_ADHOC", "ci"))
+if (!HK_ADHOC %in% c("ci", "se", "none")) stop("MA_HK_ADHOC must be ci, se or none (found '", HK_ADHOC, "').")
+HK_ADHOC_META <- if (HK_ADHOC == "none") "" else HK_ADHOC
 
 if (exists("cont_es")) {
   cont_model <- metagen(
@@ -16,7 +51,9 @@ if (exists("cont_es")) {
     studlab = cont_es$slab,
     sm = "SMD",
     method.tau = "REML",
-    method.random.ci = "HK"
+    method.random.ci = "HK",
+    adhoc.hakn.ci = HK_ADHOC_META,
+    common = FALSE
   )
 }
 
@@ -27,8 +64,52 @@ if (exists("bin_es")) {
     studlab = bin_es$slab,
     sm = "RR",
     method.tau = "REML",
-    method.random.ci = "HK"
+    method.random.ci = "HK",
+    adhoc.hakn.ci = HK_ADHOC_META,
+    common = FALSE
   )
+}
+
+# One row per model: what Hartung-Knapp alone gives, what the conventional method gives, and
+# what is reported. Computed from the standard errors, not read back from the reported
+# interval, so a meta version in which adhoc.hakn.ci did nothing would stop here.
+primary_interval_row <- function(model, outcome) {
+  k <- model$k
+  crit_z <- qnorm(1 - (1 - model$level.ma) / 2)
+  hk <- if (k >= 2) model$TE.random + c(-1, 1) * qt(1 - (1 - model$level.ma) / 2, k - 1) * model$seTE.hakn.ci else c(NA_real_, NA_real_)
+  conv <- model$TE.random + c(-1, 1) * crit_z * model$seTE.classic
+  narrower <- k >= 2 && diff(hk) < diff(conv)
+  expected <- if (k < 2 || (narrower && HK_ADHOC == "ci")) conv else if (HK_ADHOC == "se") {
+    model$TE.random + c(-1, 1) * qt(1 - (1 - model$level.ma) / 2, k - 1) * max(model$seTE.hakn.ci, model$seTE.classic)
+  } else hk
+  got <- c(model$lower.random, model$upper.random)
+  if (!isTRUE(all.equal(got, expected, tolerance = 1e-6))) {
+    stop("The ", outcome, " model reports ", signif(got[1], 5), " to ", signif(got[2], 5), " where MA_HK_ADHOC=", HK_ADHOC,
+         " should give ", signif(expected[1], 5), " to ", signif(expected[2], 5), " (meta ", as.character(packageVersion("meta")),
+         "): the Hartung-Knapp setting did not take effect.")
+  }
+  reported <- if (k < 2) "conventional (one study)" else if (narrower && HK_ADHOC == "ci") {
+    "conventional: the Hartung-Knapp interval was narrower"
+  } else if (HK_ADHOC == "se" && model$seTE.hakn.ci < model$seTE.classic) {
+    "Hartung-Knapp with the variance not below the conventional one (mKH)"
+  } else if (narrower) "Hartung-Knapp, NARROWER than the conventional interval (MA_HK_ADHOC=none)" else "Hartung-Knapp"
+  if (narrower) {
+    message("Hartung-Knapp interval narrower than the conventional one (", outcome, ", k = ", k, "): ",
+            sprintf("%.3f to %.3f against %.3f to %.3f", hk[1], hk[2], conv[1], conv[2]), " on the ",
+            if (model$sm %in% c("RR", "OR", "HR")) paste("log", model$sm) else model$sm, " scale. Reported: ", reported,
+            ". See tables/primary_interval.csv.")
+  }
+  data.frame(outcome = outcome, measure = model$sm, scale = if (model$sm %in% c("RR", "OR", "HR")) paste("log", model$sm) else model$sm,
+             k = k, estimate = model$TE.random, hk_ci_low = hk[1], hk_ci_high = hk[2],
+             conventional_ci_low = conv[1], conventional_ci_high = conv[2],
+             reported_ci_low = got[1], reported_ci_high = got[2], p_reported = model$pval.random,
+             reported_interval = reported, hk_adhoc = HK_ADHOC)
+}
+primary_interval <- rbind(if (exists("cont_model")) primary_interval_row(cont_model, "continuous"),
+                          if (exists("bin_model")) primary_interval_row(bin_model, "binary"))
+if (!is.null(primary_interval)) {
+  dir.create("tables", showWarnings = FALSE)
+  write.csv(primary_interval, "tables/primary_interval.csv", row.names = FALSE)
 }
 
 # Example metafor model
@@ -42,7 +123,8 @@ if (exists("cont_es")) {
 # biases the pooled estimate and, because it pulls the corrected studies towards each
 # other, the Hartung-Knapp interval can come out far too narrow (six trials with 4/1420
 # vs 27/710 events: RR 0.10, 0.07 to 0.14, against 0.07, 0.03 to 0.21 by Mantel-Haenszel
-# without correction) [sweeting2004; bradburn2007; tsujimoto2024]. The module's rule for
+# without correction; with the guard above the primary row is now 0.04 to 0.25)
+# [sweeting2004; bradburn2007; tsujimoto2024]. The module's rule for
 # rare events (SKILL.md, step 12) was never applied by any template, and nothing told the
 # reader that a correction had been made.
 #

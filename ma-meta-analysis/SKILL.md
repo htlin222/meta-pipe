@@ -40,9 +40,16 @@ Analyze extracted data using standard meta-analysis methods and produce validate
 All models must use **REML + Hartung-Knapp** (Cochrane mandate, July 2025):
 
 ```r
-# meta:    metagen(..., method.tau = "REML", method.random.ci = "HK")
-# metafor: rma(..., method = "REML", test = "knha")
+# meta:    metagen(..., method.tau = "REML", method.random.ci = "HK", adhoc.hakn.ci = "ci")
+# metafor: rma(..., method = "REML", test = "knha"), then the wider of this and the test = "z" interval
 ```
+
+**The reported interval is never narrower than the conventional random-effects interval.** When a few trials
+agree more closely than their standard errors predict, the Hartung-Knapp interval collapses (five trials:
+−0.51 to −0.49 against −0.73 to −0.28). `03_models.R`, `10_robustness.R` and `10_hakn_prediction.R` then report
+the conventional interval, print a message, and write both intervals to `tables/primary_interval.csv`; report
+that table as a sensitivity analysis. `MA_HK_ADHOC=se` selects the stricter published constraint,
+`MA_HK_ADHOC=none` the unmodified method. Sources and what each supports: `references/methods-audit.md`, round 5.
 
 Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is the primary result.
 
@@ -59,7 +66,7 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
    - Effects are intervention vs comparator. The script finds the comparator from an `arm_role` column, `MA_CONTROL_ARM` or the arm label, and pools one outcome (`MA_OUTCOME_ID` when the sheet has several); it stops when either is unclear.
    - A study with no events in either arm is left out of the risk-ratio model and listed in `tables/excluded_double_zero.csv` (report it); a study with no computable SMD stops the script.
 4. Fit primary models using `meta` and/or `metafor` with REML + Hartung-Knapp defaults.
-   - In `06_analysis/03_models.R` (L10-30: metagen(..., method.tau = "REML", method.random.ci = "HK"))
+   - In `06_analysis/03_models.R` (`metagen(..., method.tau = "REML", method.random.ci = "HK", adhoc.hakn.ci = "ci")`); writes `tables/primary_interval.csv`
 5. Assess heterogeneity (I2, Q, tau2) and subgroups in `06_analysis/04_subgroups_meta_regression.R`.
    The subgroup column is `MA_SUBGROUP` (default `design`), one value per study in `extraction.csv`; the script stops when it is missing.
    One τ² is pooled across subgroups when any subgroup has fewer than 5 studies. Output: `tables/subgroup_<type>.csv`.
@@ -79,20 +86,24 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
    - In `06_analysis/07_export_tables.R`
    - Write to `06_analysis/tables/*.png`, `06_analysis/tables/*.html`, `06_analysis/tables/*.docx`
 10. **Robustness set** (always, after the primary model): `Rscript 10_robustness.R [infile] [tag]`.
-    Bayesian posterior probabilities against the protocol MID (`MA_MID`, half-normal τ priors 0.5 / 1.0),
+    Bayesian posterior probabilities against the protocol MID (`MA_MID`, half-normal τ priors 0.5 / 1.0; for a
+    mean difference set `MA_TAU_SCALE` in the outcome's unit, or the Bayesian analysis is not run),
     TSA as a supplement (`TSA_RRR`, `TSA_PC`; package `tsaskill`), and the publication-bias set (PET-PEESE,
     selection model, limit meta-analysis, trim-and-fill for comparison). Pair it with a ROB-ME judgement.
     Guide: `references/robustness-analyses.md`.
 11. **Dose-response** (only when exposure is graded): `Rscript 11_dose_response.R [infile] [tag]`.
     One-stage restricted cubic spline (Crippa 2019) primary, two-stage sensitivity; GRADE Guidance 38 for the
     gradient. Guide: `references/dose-response.md`.
-12. **Rare events** (any arm with < 5 events): binomial GLMM (`metafor::rma.glmm(model = "UM.FS")`) or
-    beta-binomial as primary, MH without continuity correction as sensitivity; keep double-zero studies.
-    `03_models.R` checks this on every run and writes `tables/rare_events_sensitivity.csv`: the template's
-    model (inverse variance, 0.5 added to zero cells) next to Mantel-Haenszel without correction and the
-    GLMM whenever an arm has fewer than 5 events (`MA_RARE_EVENTS`) or a study has a zero cell. Report the
-    table; where the rows disagree, rely on the analyses without a correction. The 5-event threshold is a
-    pipeline setting (`references/methods-audit.md`).
+12. **Rare events** (any arm with < 5 events, `MA_RARE_EVENTS`, or a study with a zero cell): `03_models.R`
+    checks this on every run and writes `tables/rare_events_sensitivity.csv`: the template's model (inverse
+    variance, 0.5 added to zero cells) next to Mantel-Haenszel without continuity correction and a binomial
+    GLMM (`metafor::rma.glmm(model = "UM.FS")`). Report the table; where the rows disagree, rely on the
+    analyses without a correction. The 5-event threshold is a pipeline setting (`references/methods-audit.md`).
+    **A study with no events in either arm is in none of the three rows**: the risk-ratio model leaves it out
+    (`tables/excluded_double_zero.csv`), Mantel-Haenszel gives it weight 0, and `rma.glmm()` drops it from the
+    fit (7 studies in, `k` = 6, the same estimate as without it). No template keeps such studies. Name them in
+    the report; if they could matter (many of them, or very unequal arms), add a model that uses them, such as
+    a risk difference or a beta-binomial model, as a sensitivity analysis written for the project.
 13. Summarize key results and decisions in `06_analysis/validation.md`.
     - Write to `06_analysis/validation.md`
 

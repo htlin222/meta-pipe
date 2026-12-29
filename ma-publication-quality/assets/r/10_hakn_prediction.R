@@ -84,9 +84,18 @@ pi_line <- function(row) {
 }
 pred_df <- NULL
 
+# update() with method.random.ci drops the model's adhoc.hakn.ci (meta 8.2.1), so the guard of
+# 03_models.R (an interval never narrower than the conventional one [jackson2017; vanaert2019])
+# is set again here, from the same MA_HK_ADHOC (ci, se or none; default ci). Without it this
+# file reported -0.511 to -0.493 for five trials whose primary model, and conventional
+# interval, is -0.726 to -0.278.
+HK_ADHOC <- tolower(Sys.getenv("MA_HK_ADHOC", "ci"))
+if (!HK_ADHOC %in% c("ci", "se", "none")) stop("MA_HK_ADHOC must be ci, se or none (found '", HK_ADHOC, "').")
+HK_ADHOC_META <- if (HK_ADHOC == "none") "" else HK_ADHOC
+
 if (exists("cont_model")) {
   # prediction = FALSE: the summary must not print meta's default interval next to ours.
-  cont_model_hakn <- update(cont_model, method.random.ci = "HK", prediction = FALSE)
+  cont_model_hakn <- update(cont_model, method.random.ci = "HK", adhoc.hakn.ci = HK_ADHOC_META, prediction = FALSE)
   cont_row <- pred_row(cont_model_hakn, "continuous")
   lines <- c(lines, "\n## Continuous outcomes (HK)")
   lines <- c(lines, capture.output(summary(cont_model_hakn)), pi_line(cont_row))
@@ -95,7 +104,7 @@ if (exists("cont_model")) {
 
 if (exists("bin_model")) {
   # prediction = FALSE: the summary must not print meta's default interval next to ours.
-  bin_model_hakn <- update(bin_model, method.random.ci = "HK", prediction = FALSE)
+  bin_model_hakn <- update(bin_model, method.random.ci = "HK", adhoc.hakn.ci = HK_ADHOC_META, prediction = FALSE)
   bin_row <- pred_row(bin_model_hakn, "binary")
   lines <- c(lines, "\n## Binary outcomes (HK)")
   lines <- c(lines, capture.output(summary(bin_model_hakn)), pi_line(bin_row))
