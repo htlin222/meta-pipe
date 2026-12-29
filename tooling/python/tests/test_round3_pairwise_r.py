@@ -98,3 +98,24 @@ def test_study_without_a_computable_smd_stops_instead_of_vanishing(tmp_path):
     (tmp_path / "05_extraction" / "extraction.csv").write_text(HEADER + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
     res = _r(MODELS + "; stopifnot(cont_model$k == 3)", work)
     assert res.returncode == 0, res.stderr[-2500:]
+
+
+LOO_REFERENCE = '''
+      ref <- function(drop) {
+        m <- rma(ai = c(5, 8, 0)[-drop], n1i = c(100, 120, 300)[-drop], ci = c(10, 15, 6)[-drop],
+                 n2i = c(100, 118, 100)[-drop], measure = "RR", method = "REML", test = "knha")
+        c(as.numeric(m$b), m$ci.lb, m$ci.ub)
+      }
+      same_as_primary_model <- function(inf) all(sapply(1:3, function(i)
+        max(abs(c(inf$TE[i], inf$lower[i], inf$upper[i]) - ref(i))) < 1e-4))
+'''
+
+
+@BASE
+def test_leave_one_out_uses_the_random_effects_hartung_knapp_model(tmp_path):
+    """metainf() pooled with the common-effect model: its intervals were not those of the primary analysis."""
+    work = _project(tmp_path, SPARSE)
+    res = _r(MODELS + f'; source("{PAIRWISE}/07_sensitivity.R")' + LOO_REFERENCE + '''
+      stopifnot(bin_inf$pooled == "random", same_as_primary_model(bin_inf))
+    ''', work)
+    assert res.returncode == 0, res.stderr[-2500:]
