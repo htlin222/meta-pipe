@@ -155,15 +155,19 @@ def suggest_legacy(row: Dict[str, str], default_start: str) -> Tuple[str, str]:
 class DomainSuggestion:
     """Container for a per-domain computed GRADE suggestion."""
 
-    __slots__ = ("domain", "computed", "downgrade", "rationale")
+    __slots__ = ("domain", "computed", "downgrade", "rationale", "assessed")
 
     def __init__(
-        self, domain: str, computed: str, downgrade: int, rationale: str
+        self, domain: str, computed: str, downgrade: int, rationale: str,
+        assessed: bool = True,
     ) -> None:
         self.domain = domain
         self.computed = computed
         self.downgrade = downgrade
         self.rationale = rationale
+        # False when nothing was judged (no data, no test possible, human judgment needed).
+        # Such a domain is labelled "Not assessed": "Not serious" would read as a rating.
+        self.assessed = assessed
 
     @property
     def label(self) -> str:
@@ -171,6 +175,8 @@ class DomainSuggestion:
             return "Very serious"
         if self.downgrade == -1:
             return "Serious"
+        if not self.assessed:
+            return "Not assessed"
         return "Not serious"
 
 
@@ -207,7 +213,8 @@ def _suggest_inconsistency(stats: Dict[str, Any]) -> DomainSuggestion:
 
     if i2 is None:
         return DomainSuggestion(
-            "inconsistency", computed, 0, "Insufficient data to assess"
+            "inconsistency", computed, 0, "NOT ASSESSED: insufficient data to assess",
+            assessed=False,
         )
 
     # The null is 1 for ratio measures and 0 for differences. With the measure unknown
@@ -279,6 +286,7 @@ def _suggest_imprecision(stats: Dict[str, Any]) -> DomainSuggestion:
             return DomainSuggestion(
                 "imprecision", computed, 0,
                 "NOT ASSESSED: effect measure unknown, so the null value is unknown",
+                assessed=False,
             )
         ci_crosses_null = ci_lower <= null_value <= ci_upper
 
@@ -315,7 +323,8 @@ def _suggest_imprecision(stats: Dict[str, Any]) -> DomainSuggestion:
 
     if ci_lower is None or ci_upper is None:
         return DomainSuggestion(
-            "imprecision", computed, 0, "NOT ASSESSED: no confidence interval"
+            "imprecision", computed, 0, "NOT ASSESSED: no confidence interval",
+            assessed=False,
         )
     if total_events is None:
         return DomainSuggestion(
@@ -361,16 +370,7 @@ def _suggest_publication_bias(stats: Dict[str, Any]) -> DomainSuggestion:
             f"NOT ASSESSED by test: {k} studies, fewer than the 10 an asymmetry test needs "
             "(Sterne et al. 2011, PMID: 21784880). Judge from trial registries, "
             "search coverage and ROB-ME (Guyatt et al. 2011, PMID: 21802904)",
-        )
-
-    if egger_p is not None and egger_p < 0.10:
-        return DomainSuggestion(
-            "publication_bias",
-            computed,
-            -1,
-            f"Funnel-plot asymmetry test significant (p={egger_p:.3f}) "
-            "(Sterne et al. 2011, PMID: 21784880); asymmetry has causes other than "
-            "publication bias",
+            assessed=False,
         )
 
     if egger_p is None:
@@ -378,7 +378,34 @@ def _suggest_publication_bias(stats: Dict[str, Any]) -> DomainSuggestion:
             "publication_bias",
             computed,
             0,
-            "Egger's test data not available; assess via funnel plot",
+            "NOT ASSESSED: Egger's test data not available; assess via funnel plot",
+            assessed=False,
+        )
+
+    if k is None:
+        # Without the number of studies the 10-study rule above cannot be applied, so the
+        # P value is not read in either direction (Sterne et al. 2011, PMID: 21784880).
+        # It used to be read as if 10 or more studies were present.
+        return DomainSuggestion(
+            "publication_bias",
+            computed,
+            0,
+            f"NOT ASSESSED by test: the number of studies is unknown, so the Egger P value "
+            f"(p={egger_p:.3f}) cannot be interpreted; an asymmetry test needs about 10 studies "
+            "(Sterne et al. 2011, PMID: 21784880). Add the study count to the statistics, or "
+            "judge from trial registries, search coverage and ROB-ME "
+            "(Guyatt et al. 2011, PMID: 21802904)",
+            assessed=False,
+        )
+
+    if egger_p < 0.10:
+        return DomainSuggestion(
+            "publication_bias",
+            computed,
+            -1,
+            f"Funnel-plot asymmetry test significant (p={egger_p:.3f}) "
+            "(Sterne et al. 2011, PMID: 21784880); asymmetry has causes other than "
+            "publication bias",
         )
 
     return DomainSuggestion(
@@ -391,19 +418,34 @@ def _suggest_publication_bias(stats: Dict[str, Any]) -> DomainSuggestion:
 
 
 def _suggest_risk_of_bias(rob_summary: Dict[str, Any]) -> DomainSuggestion:
-    """Risk of bias: RoB 2 per-study assessments."""
+    """Risk of bias: RoB 2 per-study assessments.
+
+    GRADE rates down when most of the relevant evidence comes from studies at high risk
+    of bias, without averaging across studies (Guyatt et al. 2011, PMID: 21247734); Core
+    GRADE classifies each study as low or high risk and decides from the weights of the
+    two groups and whether their results differ (Guyatt et al. 2025, PMID: 40360206).
+    The shares below are counts of studies, not weights, and the 25% and 50% cut-offs are
+    this pipeline's heuristics for a first suggestion.
+    """
     if not rob_summary:
         return DomainSuggestion(
-            "risk_of_bias", "No RoB data", 0, "RoB 2 assessment data not available"
+            "risk_of_bias", "No RoB data", 0,
+            "NOT ASSESSED: RoB 2 assessment data not available", assessed=False,
         )
 
-    n = rob_summary.get("n_studies", 0)
-    n_high = rob_summary.get("n_high_risk", 0)
-    n_some = rob_summary.get("n_some_concerns", 0)
-    n_low = rob_summary.get("n_low_risk", 0)
-    pct_high = rob_summary.get("pct_high_risk", 0)
+    n = rob_summary.get("n_studies", 0) or 0
+    n_high = rob_summary.get("n_high_risk", 0) or 0
+    n_some = rob_summary.get("n_some_concerns", 0) or 0
+    n_low = rob_summary.get("n_low_risk", 0) or 0
+    pct_high = rob_summary.get("pct_high_risk", 0) or 0
 
     computed = f"{n_high}/{n} high risk, {n_some}/{n} some concerns, {n_low}/{n} low"
+
+    if n <= 0:
+        return DomainSuggestion(
+            "risk_of_bias", computed, 0,
+            "NOT ASSESSED: the risk-of-bias summary holds no study", assessed=False,
+        )
 
     if pct_high > 50:
         return DomainSuggestion(
@@ -411,7 +453,7 @@ def _suggest_risk_of_bias(rob_summary: Dict[str, Any]) -> DomainSuggestion:
             computed,
             -2,
             f">50% of studies at high risk of bias ({pct_high:.0f}%) "
-            "(Sterne et al. 2019, PMID: 31462531)",
+            "(pipeline heuristic by study count; Guyatt et al. 2011, PMID: 21247734)",
         )
     if pct_high > 25:
         return DomainSuggestion(
@@ -419,18 +461,34 @@ def _suggest_risk_of_bias(rob_summary: Dict[str, Any]) -> DomainSuggestion:
             computed,
             -1,
             f">25% of studies at high risk of bias ({pct_high:.0f}%) "
-            "(Sterne et al. 2019, PMID: 31462531)",
+            "(pipeline heuristic by study count; Guyatt et al. 2011, PMID: 21247734)",
         )
     if n_high > 0:
         return DomainSuggestion(
             "risk_of_bias",
             computed,
             0,
-            f"{n_high}/{n} studies at high risk ({pct_high:.0f}%) \u2014 below 25% threshold, "
-            "but review specific domains",
+            f"{n_high}/{n} studies at high risk ({pct_high:.0f}%) \u2014 below 25% threshold "
+            "(pipeline heuristic), but review specific domains and the weight of these studies",
         )
+    if n_low * 2 > n:
+        return DomainSuggestion(
+            "risk_of_bias", computed, 0,
+            f"Majority of studies at low risk of bias ({n_low}/{n}), none at high risk",
+        )
+    # No study at high risk, but low-risk studies are not the majority. "Some concerns"
+    # is not "low": this case used to be reported as "Majority of studies at low risk of
+    # bias" even with 0 of 5 studies at low risk.
     return DomainSuggestion(
-        "risk_of_bias", computed, 0, "Majority of studies at low risk of bias"
+        "risk_of_bias",
+        computed,
+        0,
+        f"NOT DECIDED: no study at high risk, but only {n_low}/{n} at low risk of bias "
+        f"({n_some}/{n} with some concerns). 'Some concerns' is not low risk: classify each "
+        "of these studies as low or high risk and judge by their weight and by whether "
+        "their results differ from the low-risk studies (Core GRADE 4, Guyatt et al. 2025, "
+        "PMID: 40360206). No downgrade is suggested until that is done",
+        assessed=False,
     )
 
 
@@ -443,6 +501,7 @@ def _suggest_indirectness() -> DomainSuggestion:
         "Indirectness cannot be computed automatically. "
         "Assess whether study populations, interventions, comparators, and outcomes "
         "match the target PICO (Guyatt et al. 2011, PMID: 21802903)",
+        assessed=False,
     )
 
 
@@ -559,6 +618,9 @@ def write_detailed_md(
             lines.append("")
 
         final_label = level_to_label(final_level) if final_level else "Not assessed"
+        open_domains = [d for d in DOMAIN_COLUMNS if not domains[d].assessed]
+        if final_level and open_domains:
+            final_label += f" (upper bound; not assessed: {', '.join(open_domains)})"
         final_sym = SYMBOLS.get(final_level, "")
         lines.append(f"**Suggested overall certainty**: {final_sym} **{final_label}**")
         lines.append("")
@@ -648,6 +710,7 @@ def main() -> None:
             level = start_level(row, args.default_start)
             total_downgrade = 0
             reasons: list[str] = []
+            unassessed = [d for d in DOMAIN_COLUMNS if not domains[d].assessed]
 
             for domain_key in DOMAIN_COLUMNS:
                 ds = domains[domain_key]
@@ -686,6 +749,11 @@ def main() -> None:
             note = f"Computed from analysis stats; start={start_label}"
             if reasons:
                 note += f"; {', '.join(reasons)}"
+            if unassessed and matched:
+                # The level counts only the domains that were assessed, so it is a ceiling.
+                label = f"{label} (upper bound)"
+                note += ("; NOT ASSESSED (no downgrade counted, so the suggestion is an upper "
+                         f"bound): {', '.join(unassessed)}")
             if not matched:
                 note += "; WARNING: no matching analysis data found for this outcome"
 
