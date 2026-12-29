@@ -94,13 +94,16 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 11. **Dose-response** (only when exposure is graded): `Rscript 11_dose_response.R [infile] [tag]`.
     One-stage restricted cubic spline (Crippa 2019) primary, two-stage sensitivity; GRADE Guidance 38 for the
     gradient. Guide: `references/dose-response.md`.
-12. **Rare events** (any arm with < 5 events): binomial GLMM (`metafor::rma.glmm(model = "UM.FS")`) or
-    beta-binomial as primary, MH without continuity correction as sensitivity; keep double-zero studies.
-    `03_models.R` checks this on every run and writes `tables/rare_events_sensitivity.csv`: the template's
-    model (inverse variance, 0.5 added to zero cells) next to Mantel-Haenszel without correction and the
-    GLMM whenever an arm has fewer than 5 events (`MA_RARE_EVENTS`) or a study has a zero cell. Report the
-    table; where the rows disagree, rely on the analyses without a correction. The 5-event threshold is a
-    pipeline setting (`references/methods-audit.md`).
+12. **Rare events** (any arm with < 5 events, `MA_RARE_EVENTS`, or a study with a zero cell): `03_models.R`
+    checks this on every run and writes `tables/rare_events_sensitivity.csv`: the template's model (inverse
+    variance, 0.5 added to zero cells) next to Mantel-Haenszel without continuity correction and a binomial
+    GLMM (`metafor::rma.glmm(model = "UM.FS")`). Report the table; where the rows disagree, rely on the
+    analyses without a correction. The 5-event threshold is a pipeline setting (`references/methods-audit.md`).
+    **A study with no events in either arm is in none of the three rows**: the risk-ratio model leaves it out
+    (`tables/excluded_double_zero.csv`), Mantel-Haenszel gives it weight 0, and `rma.glmm()` drops it from the
+    fit (7 studies in, `k` = 6, the same estimate as without it). No template keeps such studies. Name them in
+    the report; if they could matter (many of them, or very unequal arms), add a model that uses them, such as
+    a risk difference or a beta-binomial model, as a sensitivity analysis written for the project.
 13. Summarize key results and decisions in `06_analysis/validation.md`.
     - Write to `06_analysis/validation.md`
 

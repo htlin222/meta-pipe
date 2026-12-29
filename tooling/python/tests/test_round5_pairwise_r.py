@@ -262,3 +262,32 @@ def test_methods_paragraph_with_two_trials_names_no_bias_method(tmp_path):
     methods = (tmp_path / "manuscript_snippets" / "robustness_t_methods.md").read_text(encoding="utf-8")
     before_not_run = methods.split("Planned but not run")[0]
     assert "small-study" not in before_not_run and "ROB-ME" not in methods and "funnel" not in methods
+
+
+# --------------------------------------------------------------------------------------
+# 5. Instructions that promise "keep double-zero studies" from a model that drops them
+# --------------------------------------------------------------------------------------
+# Six sparse trials and G, with no events in either arm.
+RARE = (_binary("A", 0, 200, 4, 100) + _binary("B", 1, 150, 5, 75) + _binary("C", 0, 300, 3, 150)
+        + _binary("D", 2, 250, 7, 125) + _binary("E", 0, 120, 2, 60) + _binary("F", 1, 400, 6, 200)
+        + _binary("G", 0, 80, 0, 300))
+
+
+@BASE
+def test_no_rare_events_analysis_keeps_a_double_zero_study_and_the_docs_say_so(tmp_path):
+    work = _project(tmp_path, RARE)
+    res = _r(MODELS + '''
+      # metafor itself: the GLMM the instructions name drops the study, whatever it is given
+      d <- rbind(bin_arms, bin_double_zero)
+      with_g <- suppressWarnings(metafor::rma.glmm(measure = "OR", ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = d, model = "UM.FS"))
+      without <- suppressWarnings(metafor::rma.glmm(measure = "OR", ai = ai, n1i = n1i, ci = ci, n2i = n2i, data = bin_arms, model = "UM.FS"))
+      stopifnot(nrow(d) == 7, with_g$k == 6, abs(with_g$b[1] - without$b[1]) < 1e-8)
+    ''', work)
+    assert res.returncode == 0, res.stderr
+    rows = _rows(work / "tables" / "rare_events_sensitivity.csv")
+    assert [r["k"] for r in rows] == ["6", "6", "6"]                      # seven studies in the sheet
+    assert [r["study"] for r in _rows(work / "tables" / "excluded_double_zero.csv")] == ["G"]
+    for doc in (REPO / "ma-meta-analysis" / "SKILL.md", REPO / "ma-end-to-end" / "references" / "methods-best-practices.md"):
+        text = " ".join(doc.read_text(encoding="utf-8").split())
+        assert "keep double-zero studies" not in text, doc
+        assert "in none of" in text and "drops it from the fit" in text, doc
