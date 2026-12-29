@@ -389,3 +389,35 @@ def test_length_lint_counts_the_text_of_included_files(tmp_path):
     _put(tmp_path, "03_results.qmd", "# Results\n\n" + words(40) + "\n\n{{< include _generated/missing.md >}}\n")
     done = _run(LENGTH_LINT, "--dir", tmp_path, "--json", out)
     assert done.returncode == 2 and "missing.md" in done.stderr
+
+
+# ------------------------------------------------------------------ 12. PDF layout audit
+
+PDF_AUDIT = REPO / "ma-publication-quality" / "scripts" / "pdf_layout_audit.py"
+
+
+def test_pdf_layout_audit_does_not_pass_a_pdf_without_text(tmp_path):
+    """Every check reads glyph boxes. A PDF of page images has none, and was reported as PASS."""
+    from PIL import Image, ImageDraw
+
+    page = Image.new("RGB", (612, 792), "white")
+    ImageDraw.Draw(page).text((40, 40), "Table 1 (a picture of text)", fill="black")
+    pdf = tmp_path / "index.pdf"
+    page.save(pdf, save_all=True, append_images=[page.copy()])
+    report = tmp_path / "audit.json"
+    done = _run(PDF_AUDIT, "--pdf", pdf, "--json", report)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "PDF layout audit: FAIL" in done.stdout and "no text" in done.stdout
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["status"] == "FAIL" and data["fail"] >= 1
+
+    # the Stage 10 report reads the same audit
+    sys.path.insert(0, str(REPO / "ma-end-to-end" / "scripts"))
+    sys.path.insert(0, str(REPO / "ma-publication-quality" / "scripts"))
+    import final_qa_report
+
+    project = tmp_path / "project"
+    (project / "07_manuscript").mkdir(parents=True)
+    pdf.rename(project / "07_manuscript/index.pdf")
+    issues = final_qa_report.pdf_layout_issues(project)
+    assert len(issues) == 1 and "no text could be read" in issues[0]
