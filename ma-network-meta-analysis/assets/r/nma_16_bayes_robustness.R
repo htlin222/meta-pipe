@@ -23,6 +23,8 @@
 #   and held to the same criteria (R-hat < 1.05, effective sample size >= 400: pipeline settings);
 #   one that misses them gets a diagnostics file and a NOT CONVERGED record, no result table,
 #   and the script ends with an error.
+# infile must be the file the saved fit was fitted to: the baseline risk and the number of data
+#   points come from the fitted data, and a different file stops the script.
 # Environment: NMA_LABELS (as nma_15), NMA_SEED,
 #   NMA_PAIRS       extra contrasts for PrI, "A:B,C:D" (A vs B), default none
 #   NMA_TURNER      "yes" (default) to fit the empirical-prior models; "no" to skip
@@ -84,6 +86,19 @@ if (!main_conv$ok) {
        "re-run nma_15_bayes_armlevel.R with a larger NMA_ITER / NMA_ADAPT first.", call. = FALSE)
 }
 d0 <- read_csv(infile, show_col_types = FALSE)
+# The baseline risk (absolute effects) and the number of data points (UME table) describe the data
+# the model was fitted to. They were read from infile, whose default is the main input: called with
+# a sensitivity tag and the main file, the script gave 25 data points for a model fitted to 16 arms
+# and a baseline risk from trials that were not in the model.
+fitted_arms <- data.frame(study = as.character(net$data.ab$study), treatment = map_orig(net$data.ab$treatment),
+                          event = as.numeric(net$data.ab$responders), n = as.numeric(net$data.ab$sampleSize))
+arm_key <- function(z) sort(paste(z$study, z$treatment, z$event, z$n, sep = "\r"))
+if (!all(c("study", "treatment", "event", "n") %in% names(d0)) ||
+    !identical(arm_key(fitted_arms), arm_key(data.frame(study = as.character(d0$study), treatment = as.character(d0$treatment),
+                                                         event = as.numeric(d0$event), n = as.numeric(d0$n))))) {
+  stop(infile, " is not the data bayes_fit_", tag, ".rds was fitted to (", nrow(fitted_arms), " arms in the fit, ", nrow(d0),
+       " rows in the file, or different counts). Pass the input file of that run: Rscript nma_16_bayes_robustness.R <infile> ", tag, call. = FALSE)
+}
 trts <- map_orig(net$treatments$id)
 lab <- setNames(trts, trts)
 lf <- Sys.getenv("NMA_LABELS", "")
@@ -243,7 +258,7 @@ ume <- fits$ume
 dev <- function(r) c(Dbar = unname(r$deviance$Dbar), pD = unname(r$deviance$pD), DIC = unname(r$deviance$DIC))
 inc <- data.frame(model = c("consistency", "UME"),
                   rbind(dev(res), if (!is.null(ume)) dev(ume) else c(NA, NA, NA)),
-                  data_points = sum(!is.na(d0$event)),
+                  data_points = nrow(fitted_arms),
                   status = c("ok", RUN[["ume model"]]))
 # comparisons that node-splitting can test; every other comparison involving a node reached only
 # through one trial (degree-1 in the trial graph) cannot be checked for inconsistency

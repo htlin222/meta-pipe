@@ -168,6 +168,27 @@ def test_nma16_holds_the_ume_and_prior_models_to_the_convergence_criteria(tmp_pa
     assert (work / "tables" / "bayes_or_vs_ref_turner15.csv").exists()
 
 
+@needs_bayes
+def test_nma16_stops_when_the_input_file_is_not_the_fitted_data(tmp_path):
+    """Called with a sensitivity tag and the main input file (the default), the script reported the
+    main file's 14 arms as the data points of a model fitted to 10 and took the baseline risk from
+    trials that were not in the model."""
+    work = tmp_path / "w"
+    assert _nma15(work, ARMS_SUBSET, "lowrob", LONG).returncode == 0
+    (work / "arms_main.csv").write_text(ARMS, encoding="utf-8")
+
+    r = _nma16(work, "arms_main.csv", "lowrob", LONG)
+    assert r.returncode != 0 and "is not the data" in r.stderr, r.stdout[-500:] + r.stderr[-1500:]
+    assert not (work / "tables" / "bayes_absolute_lowrob.csv").exists()
+    assert not (work / "tables" / "bayes_ume_lowrob.csv").exists()
+
+    r = _nma16(work, "arms_lowrob.csv", "lowrob", LONG)
+    assert r.returncode == 0, r.stdout[-500:] + r.stderr[-1500:]
+    assert {row["data_points"] for row in _rows(work / "tables" / "bayes_ume_lowrob.csv")} == {"10"}
+    # baseline: the Usual care arms of the fitted trials, (30 + 28 + 31 + 29) / 400 = 295 per 1000
+    assert {row["baseline_per_1000"] for row in _rows(work / "tables" / "bayes_absolute_lowrob.csv")} == {"295"}
+
+
 @needs_figures
 def test_no_figures_from_a_fit_that_did_not_converge(tmp_path):
     work = tmp_path / "w"
