@@ -184,3 +184,31 @@ def test_llm_extract_cli_asks_for_every_field_and_reports_what_it_could_not_read
     row = json.loads((tmp_path / "out.jsonl").read_text().splitlines()[0])
     assert r.returncode == 0 and row["source_note"].startswith("SOURCE CUT: only the first 2,000 of ")
     assert "MARKER-LATE-RESULT" not in (tmp_path / "prompt.txt").read_text()
+
+
+# --------------------------------------------------------------------------- included.bib holds every advancing record
+
+def test_a_record_that_advances_without_a_corpus_entry_stops_the_resolver(tmp_path):
+    """Three records advance to full text and one has no entry in dedupe.bib (decisions made on another corpus,
+    a key changed by a re-dedupe): included.bib was written with two records, one WARNING line, exit 0, and
+    full-text retrieval never saw the third."""
+    proj = tmp_path / "projects" / "p"
+    (proj / "02_search/round-01").mkdir(parents=True)
+    (proj / "03_screening/round-01").mkdir(parents=True)
+    bib = proj / "02_search/round-01/dedupe.bib"
+    bib.write_text("".join(f"@article{{{r},\n  title = {{Report {r}}}\n}}\n" for r in ("r1", "r3", "r4")))
+    decisions = ("RecordID,Reviewer1_Decision,Reviewer2_Decision,Final_Decision,Final_Reason\n"
+                 "r1,include,include,,\nr2,include,maybe,,\nr3,maybe,exclude,,\nr4,exclude,exclude,,\n")
+    dec = proj / "03_screening/round-01/decisions.csv"
+    dec.write_text(decisions)
+    args = (HERE / "resolve_screening_conflicts.py", "--project", "p")
+
+    r = _run(*args, env={"MA_PIPE_ROOT": str(tmp_path)})
+    assert r.returncode != 0 and "r2" in r.stderr and "no entry" in r.stderr
+    assert not (dec.parent / "included.bib").exists() and dec.read_text() == decisions
+
+    bib.write_text(bib.read_text() + "@article{r2,\n  title = {Report r2}\n}\n")
+    r = _run(*args, env={"MA_PIPE_ROOT": str(tmp_path)})
+    assert r.returncode == 0, r.stderr
+    out = (dec.parent / "included.bib").read_text()
+    assert all(f"{{{rid}," in out for rid in ("r1", "r2", "r3")) and "{r4," not in out

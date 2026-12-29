@@ -134,6 +134,35 @@ def main() -> None:
             r["Final_Reason"] = f"Conflict ({r1} vs {r2}) resolved to the more inclusive: {winner}"
             stats[f"conflict->{winner}"] += 1
 
+    # ---- included.bib must hold every record that advances ----
+    # A record that advances and has no entry in the corpus used to be left out of
+    # included.bib under a one-line WARNING and exit 0: full-text retrieval then
+    # never saw it, and nothing downstream counts it. Check before anything is
+    # written.
+    advance = {r["RecordID"] for r in rows if (r.get("Final_Decision") or "") in ("include", "unclear", "maybe")}
+    out_bib = round_dir / "included.bib"
+
+    import bibtexparser
+
+    with open(in_bib, encoding="utf-8") as fh:
+        entries = bibtexparser.load(fh).entries
+    keep = [e for e in entries if e.get("ID", "") in advance]
+    kept_ids = [e.get("ID", "") for e in keep]
+    absent = sorted(advance - set(kept_ids))
+    twice = sorted({i for i in kept_ids if kept_ids.count(i) > 1})
+    if absent or twice:
+        parts = []
+        if absent:
+            parts.append(f"{len(absent)} record(s) that advance to full text have no entry in {in_bib}: "
+                         f"{', '.join(absent[:10])}{' ...' if len(absent) > 10 else ''}")
+        if twice:
+            parts.append(f"{len(twice)} advancing RecordID(s) appear more than once in {in_bib}: {', '.join(twice[:10])}")
+        sys.exit(
+            "ERROR: " + "; ".join(parts) + ". included.bib would not hold exactly the records that advance. "
+            "Is this the corpus the decisions were made on (--in-bib, --round)? decisions.csv and included.bib "
+            "were not changed."
+        )
+
     with open(dec_csv, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()
@@ -149,16 +178,7 @@ def main() -> None:
     for k, v in final.most_common():
         print(f"  {k or '(blank)':20s} {v}")
 
-    # ---- included.bib: everything advancing to full text ----
-    advance = {r["RecordID"] for r in rows if (r.get("Final_Decision") or "") in ("include", "unclear", "maybe")}
-    out_bib = round_dir / "included.bib"
-
-    import bibtexparser
-
-    with open(in_bib, encoding="utf-8") as fh:
-        entries = bibtexparser.load(fh).entries
-    keep = [e for e in entries if e.get("ID", "") in advance]
-
+    # ---- included.bib: everything advancing to full text (checked above) ----
     from bibtexparser.bwriter import BibTexWriter
     from bibtexparser import loads
 
@@ -170,11 +190,6 @@ def main() -> None:
     out_bib.write_text(writer.write(db), encoding="utf-8")
 
     print(f"\nincluded.bib: {len(keep)} records advancing to full text -> {out_bib}")
-    if len(keep) != len(advance):
-        print(
-            f"  WARNING: {len(advance) - len(keep)} advancing RecordIDs had no matching "
-            f"bib entry in {in_bib.name}"
-        )
 
 
 if __name__ == "__main__":
