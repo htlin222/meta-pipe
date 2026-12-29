@@ -30,6 +30,7 @@
 #                       -2 for MD (default: 0.90 for ratios, none for differences)
 #   TSA_RRR             anticipated relative risk reduction for TSA (default 0.20; binary only)
 #   TSA_PC              control event proportion for TSA (default "observed")
+#   MA_HK_ADHOC         ci (default: primary interval never narrower than the conventional one) | se | none
 #   MA_SEED             RNG seed (default 20260101)
 # Outputs: tables/robustness_<tag>.csv, figures/robustness_<tag>.png,
 #          figures/tsa_<tag>.png (binary), robustness_<tag>.md,
@@ -91,6 +92,31 @@ ran <- function(pattern) any(vapply(rows, function(r) r$status == "fitted" && gr
 
 # --- primary: REML + Hartung-Knapp, with prediction interval ------------------
 m <- rma(yi, vi, data = es, method = "REML", test = if (k >= 2) "knha" else "z")
+m_conv <- rma(yi, vi, data = es, method = "REML", test = "z")
+# The reported interval is never narrower than the conventional (Wald) one: the same rule as
+# 03_models.R (adhoc.hakn.ci = "ci" in meta), where the sources are set out [wiksten2016;
+# jackson2017; vanaert2019; rover2015]. When trials agree more closely than their standard
+# errors predict, the Hartung-Knapp variance collapses (five trials: -0.51 to -0.49 against
+# -0.73 to -0.28). metafor has no option for the wider of the two intervals (test = "adhoc"
+# is the stricter constraint of [rover2015]), so the rule is applied here. MA_HK_ADHOC=se
+# selects that stricter constraint, MA_HK_ADHOC=none the unmodified method. The conventional
+# interval is always a row of its own, the sensitivity analysis [jackson2017] recommends.
+HK_ADHOC <- tolower(env("MA_HK_ADHOC", "ci"))
+if (!HK_ADHOC %in% c("ci", "se", "none")) stop("MA_HK_ADHOC must be ci, se or none (found '", HK_ADHOC, "').")
+hk_narrower <- k >= 2 && (m$ci.ub - m$ci.lb) < (m_conv$ci.ub - m_conv$ci.lb)
+prim <- c(m$ci.lb, m$ci.ub); prim_note <- ""
+if (k >= 2 && HK_ADHOC == "se" && m$se < m_conv$se) {
+  prim <- m$b[1] + c(-1, 1) * qt(0.975, k - 1) * m_conv$se
+  prim_note <- sprintf("; Hartung-Knapp variance below the conventional one: interval from the conventional variance with t(k-1) (unmodified %s to %s)", fmt(m$ci.lb), fmt(m$ci.ub))
+} else if (hk_narrower && HK_ADHOC == "ci") {
+  prim <- c(m_conv$ci.lb, m_conv$ci.ub)
+  prim_note <- sprintf("; Hartung-Knapp interval (%s to %s) was narrower than the conventional one, which is reported", fmt(m$ci.lb), fmt(m$ci.ub))
+} else if (hk_narrower) {
+  prim_note <- "; WARNING: narrower than the conventional interval (MA_HK_ADHOC=none)"
+}
+if (hk_narrower) message("Hartung-Knapp interval narrower than the conventional one: ", fmt(m$ci.lb), " to ", fmt(m$ci.ub),
+                         " against ", fmt(m_conv$ci.lb), " to ", fmt(m_conv$ci.ub), ". Reported for the primary model: ",
+                         fmt(prim[1]), " to ", fmt(prim[2]), " (MA_HK_ADHOC=", HK_ADHOC, ").")
 # Prediction interval: estimate +/- t(k - 2) * sqrt(tau^2 + Var(estimate)) [higgins2009], with
 # Var(estimate) the larger of the conventional and the Hartung-Knapp variance (the "HK2"
 # interval of [partlett2017]); the same rule as ma-publication-quality/assets/r/10_hakn_prediction.R.
@@ -99,15 +125,17 @@ m <- rma(yi, vi, data = es, method = "REML", test = if (k >= 2) "knha" else "z")
 # conventional variance alone: the two scripts gave two intervals for one model, each of which
 # could come out narrower than it should. Fewer than 3 studies: no interval.
 pr <- if (k >= 3) {
-  se_conv <- rma(yi, vi, data = es, method = "REML", test = "z")$se
+  se_conv <- m_conv$se
   half <- qt(0.975, k - 2) * sqrt(m$tau2 + max(se_conv, m$se)^2)
   list(pi.lb = m$b[1] - half, pi.ub = m$b[1] + half)
 } else list(pi.lb = NA_real_, pi.ub = NA_real_)
 qp <- tryCatch(confint(m)$random["tau", 2:3], error = function(e) c(NA, NA))   # Q-profile CI (Cochrane Handbook v6.5)
-add("Primary: REML + Hartung-Knapp", m$b[1], m$ci.lb, m$ci.ub,
-    sprintf("I2 %.0f%%, tau %.2f (Q-profile 95%% CI %.2f to %.2f); 95%% PI %s",
+add("Primary: REML + Hartung-Knapp", m$b[1], prim[1], prim[2],
+    sprintf("I2 %.0f%%, tau %.2f (Q-profile 95%% CI %.2f to %.2f); 95%% PI %s%s",
             m$I2, sqrt(m$tau2), qp[1], qp[2],
-            if (k >= 3) paste(fmt(pr$pi.lb), "to", fmt(pr$pi.ub)) else "not estimable (fewer than 3 studies)"))
+            if (k >= 3) paste(fmt(pr$pi.lb), "to", fmt(pr$pi.ub)) else "not estimable (fewer than 3 studies)", prim_note))
+add("Sensitivity: REML, conventional (Wald) interval", m_conv$b[1], m_conv$ci.lb, m_conv$ci.ub,
+    "the interval without the Hartung-Knapp adjustment, for comparison (Jackson 2017)")
 
 # --- Bayesian random effects --------------------------------------------------
 bayes <- NULL
@@ -261,6 +289,7 @@ methods <- paste0(
 r1 <- res[1, ]
 results <- paste0(
   sprintf("The primary estimate was %s %.2f (95%% CI %.2f to %.2f). ", SM, r1$est, r1$lo, r1$hi),
+  if (hk_narrower && HK_ADHOC == "ci") sprintf("The Hartung-Knapp interval (%s to %s) was narrower than the conventional random-effects interval, so the conventional interval is reported. ", fmt(m$ci.lb), fmt(m$ci.ub)) else "",
   if (!is.null(bayes)) sprintf("Bayesian analysis gave a posterior median of %.2f (95%% CrI %.2f to %.2f), with a %.0f%% probability of any benefit%s. ",
                                tr(bayes$med), tr(bayes$lo), tr(bayes$hi), 100 * bayes$p_benefit,
                                if (!is.na(bayes$p_mid)) sprintf(" and %.0f%% probability of an effect beyond the minimal important difference", 100 * bayes$p_mid) else "") else "",

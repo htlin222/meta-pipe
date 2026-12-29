@@ -1,0 +1,146 @@
+"""Fifth audit round, pairwise R templates: the script ran and the result was wrong or never computed.
+
+Each test runs the template on a small fixture and compares the key number with an
+independent calculation. Skipped when R or a package is missing.
+"""
+
+from __future__ import annotations
+
+import csv
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+RSCRIPT = shutil.which("Rscript")
+PAIRWISE = REPO / "ma-meta-analysis" / "assets" / "r"
+PUBQ = REPO / "ma-publication-quality" / "assets" / "r"
+HEADER = "study_id,outcome_id,arm_label,n,mean,sd,events,total,outcome_type"
+
+
+def _has_r_pkgs(*pkgs: str) -> bool:
+    if not RSCRIPT:
+        return False
+    expr = "q(status = as.integer(!all(sapply(c(%s), requireNamespace, quietly = TRUE))))" % ",".join(
+        f'"{p}"' for p in pkgs
+    )
+    return subprocess.run([RSCRIPT, "-e", expr], capture_output=True).returncode == 0
+
+
+BASE = pytest.mark.skipif(not _has_r_pkgs("meta", "metafor", "dplyr", "readr"), reason="R packages not available")
+ROBUST = pytest.mark.skipif(not _has_r_pkgs("meta", "metafor", "ggplot2"), reason="R packages not available")
+
+
+def _r(code: str, cwd: Path, env: dict | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run([RSCRIPT, "-e", code], cwd=cwd, capture_output=True, text=True,
+                          timeout=300, env={**os.environ, **(env or {})})
+
+
+def _rscript(script: Path, args: list[str], cwd: Path, env: dict | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run([RSCRIPT, str(script), *args], cwd=cwd, capture_output=True, text=True,
+                          timeout=300, env={**os.environ, **(env or {})})
+
+
+def _project(tmp_path: Path, rows: list[str], header: str = HEADER) -> Path:
+    (tmp_path / "05_extraction").mkdir()
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(header + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    return work
+
+
+def _binary(study: str, e1: int, n1: int, e2: int, n2: int) -> list[str]:
+    return [f"{study},dth,Drug,,,,{e1},{n1},binary", f"{study},dth,Placebo,,,,{e2},{n2},binary"]
+
+
+def _rows(path: Path) -> list[dict]:
+    with path.open(newline="", encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+MODELS = f'source("{PAIRWISE}/02_effect_sizes.R"); source("{PAIRWISE}/03_models.R")'
+
+# --------------------------------------------------------------------------------------
+# 1. Hartung-Knapp interval narrower than the conventional one
+# --------------------------------------------------------------------------------------
+# CLOSE: five trials that agree far more closely than their standard errors predict. The
+# Hartung-Knapp interval was -0.511 to -0.493 (P = 9e-09); the conventional one is -0.726 to
+# -0.278. SPREAD: heterogeneous trials, where Hartung-Knapp is the wider one and must stay.
+CLOSE = "yi <- c(-0.50, -0.51, -0.49, -0.505, -0.50); se <- c(0.2, 0.25, 0.3, 0.22, 0.5)"
+SPREAD = "yi <- c(-0.9, -0.1, -0.5, 0.2, -0.7); se <- c(0.2, 0.25, 0.3, 0.22, 0.5)"
+# Independent of the templates: metafor, both intervals, the wider one.
+WIDER = """
+  conv <- metafor::rma(yi, sei = se, method = "REML", test = "z")
+  hk <- metafor::rma(yi, sei = se, method = "REML", test = "knha")
+  expected <- if (hk$ci.ub - hk$ci.lb < conv$ci.ub - conv$ci.lb) c(conv$ci.lb, conv$ci.ub) else c(hk$ci.lb, hk$ci.ub)
+"""
+
+
+@BASE
+@pytest.mark.parametrize("data,narrower", [(CLOSE, True), (SPREAD, False)])
+def test_primary_interval_is_never_narrower_than_the_conventional_one(tmp_path, data, narrower):
+    code = f"""
+      suppressMessages({{library(meta); library(metafor)}})
+      {data}
+      {WIDER}
+      cont_es <- data.frame(yi = yi, vi = se^2, slab = paste0("S", seq_along(yi)))
+      source("{PAIRWISE}/03_models.R")
+      stopifnot(isTRUE(all.equal(c(cont_model$lower.random, cont_model$upper.random), expected, tolerance = 1e-6)))
+      # the files written downstream carry the same interval
+      source("{PUBQ}/10_hakn_prediction.R")
+      p <- read.csv("tables/prediction_intervals.csv")
+      stopifnot(isTRUE(all.equal(c(p$ci_low, p$ci_high), expected, tolerance = 1e-6)))
+      stopifnot(p$pi_low <= p$ci_low, p$pi_high >= p$ci_high)
+      source("{PAIRWISE}/07_sensitivity.R")
+      conv1 <- metafor::rma(yi[-1], sei = se[-1], method = "REML", test = "z")
+      stopifnot((cont_inf$upper[1] - cont_inf$lower[1]) >= (conv1$ci.ub - conv1$ci.lb) - 1e-8)
+      t <- read.csv("tables/primary_interval.csv")
+      stopifnot(isTRUE(all.equal(c(t$hk_ci_low, t$hk_ci_high), c(hk$ci.lb, hk$ci.ub), tolerance = 1e-6)),
+                isTRUE(all.equal(c(t$conventional_ci_low, t$conventional_ci_high), c(conv$ci.lb, conv$ci.ub), tolerance = 1e-6)),
+                isTRUE(all.equal(c(t$reported_ci_low, t$reported_ci_high), expected, tolerance = 1e-6)))
+      cat("REPORTED:", t$reported_interval, "\\n")
+    """
+    res = _r(code, tmp_path)
+    assert res.returncode == 0, res.stderr
+    warned = "Hartung-Knapp interval narrower than the conventional one" in res.stderr
+    assert warned == narrower, res.stderr
+    assert ("REPORTED: conventional" in res.stdout) == narrower, res.stdout
+
+
+@BASE
+def test_hk_adhoc_setting_is_checked_and_can_be_switched_off(tmp_path):
+    code = f"""
+      suppressMessages({{library(meta); library(metafor)}})
+      {CLOSE}
+      cont_es <- data.frame(yi = yi, vi = se^2, slab = paste0("S", seq_along(yi)))
+      source("{PAIRWISE}/03_models.R")
+      cat(sprintf("WIDTH %.4f\\n", cont_model$upper.random - cont_model$lower.random))
+      cat("REPORTED:", primary_interval$reported_interval, "\\n")
+    """
+    off = _r(code, tmp_path, env={"MA_HK_ADHOC": "none"})
+    assert off.returncode == 0, off.stderr
+    assert "WIDTH 0.0171" in off.stdout and "NARROWER than the conventional interval" in off.stdout, off.stdout
+    mkh = _r(code, tmp_path, env={"MA_HK_ADHOC": "se"})      # q* = max(1, q): conventional variance, t(k - 1)
+    assert mkh.returncode == 0 and "WIDTH 0.6337" in mkh.stdout, mkh.stdout + mkh.stderr
+    bad = _r(code, tmp_path, env={"MA_HK_ADHOC": "yes"})
+    assert bad.returncode != 0 and "MA_HK_ADHOC must be" in bad.stderr
+
+
+@ROBUST
+def test_robustness_primary_row_is_never_narrower_than_the_conventional_row(tmp_path):
+    (tmp_path / "in.csv").write_text(
+        "study,yi,sei\nA,-0.50,0.2\nB,-0.51,0.25\nC,-0.49,0.3\nD,-0.505,0.22\nE,-0.50,0.5\n", encoding="utf-8")
+    res = _rscript(PAIRWISE / "10_robustness.R", ["in.csv", "t"], tmp_path, env={"MA_MEASURE": "SMD"})
+    assert res.returncode == 0, res.stderr
+    rows = _rows(tmp_path / "tables" / "robustness_t.csv")
+    primary, conventional = rows[0], rows[1]
+    assert primary["analysis"].startswith("Primary") and conventional["analysis"].startswith("Sensitivity: REML, conventional")
+    assert abs(float(conventional["lo"]) - -0.7257) < 1e-3 and abs(float(conventional["hi"]) - -0.2783) < 1e-3
+    assert float(primary["lo"]) <= float(conventional["lo"]) + 1e-9
+    assert float(primary["hi"]) >= float(conventional["hi"]) - 1e-9
+    assert "was narrower than the conventional one" in primary["note"]
+    results = (tmp_path / "manuscript_snippets" / "robustness_t_results.md").read_text(encoding="utf-8")
+    assert "95% CI -0.73 to -0.28" in results and "so the conventional interval is reported" in results

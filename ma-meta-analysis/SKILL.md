@@ -40,9 +40,16 @@ Analyze extracted data using standard meta-analysis methods and produce validate
 All models must use **REML + Hartung-Knapp** (Cochrane mandate, July 2025):
 
 ```r
-# meta:    metagen(..., method.tau = "REML", method.random.ci = "HK")
-# metafor: rma(..., method = "REML", test = "knha")
+# meta:    metagen(..., method.tau = "REML", method.random.ci = "HK", adhoc.hakn.ci = "ci")
+# metafor: rma(..., method = "REML", test = "knha"), then the wider of this and the test = "z" interval
 ```
+
+**The reported interval is never narrower than the conventional random-effects interval.** When a few trials
+agree more closely than their standard errors predict, the Hartung-Knapp interval collapses (five trials:
+−0.51 to −0.49 against −0.73 to −0.28). `03_models.R`, `10_robustness.R` and `10_hakn_prediction.R` then report
+the conventional interval, print a message, and write both intervals to `tables/primary_interval.csv`; report
+that table as a sensitivity analysis. `MA_HK_ADHOC=se` selects the stricter published constraint,
+`MA_HK_ADHOC=none` the unmodified method. Sources and what each supports: `references/methods-audit.md`, round 5.
 
 Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is the primary result.
 
@@ -59,7 +66,7 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
    - Effects are intervention vs comparator. The script finds the comparator from an `arm_role` column, `MA_CONTROL_ARM` or the arm label, and pools one outcome (`MA_OUTCOME_ID` when the sheet has several); it stops when either is unclear.
    - A study with no events in either arm is left out of the risk-ratio model and listed in `tables/excluded_double_zero.csv` (report it); a study with no computable SMD stops the script.
 4. Fit primary models using `meta` and/or `metafor` with REML + Hartung-Knapp defaults.
-   - In `06_analysis/03_models.R` (L10-30: metagen(..., method.tau = "REML", method.random.ci = "HK"))
+   - In `06_analysis/03_models.R` (`metagen(..., method.tau = "REML", method.random.ci = "HK", adhoc.hakn.ci = "ci")`); writes `tables/primary_interval.csv`
 5. Assess heterogeneity (I2, Q, tau2) and subgroups in `06_analysis/04_subgroups_meta_regression.R`.
    The subgroup column is `MA_SUBGROUP` (default `design`), one value per study in `extraction.csv`; the script stops when it is missing.
    One τ² is pooled across subgroups when any subgroup has fewer than 5 studies. Output: `tables/subgroup_<type>.csv`.

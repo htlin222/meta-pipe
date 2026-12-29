@@ -49,3 +49,8 @@ that is not installed, no arm-level counts for the TSA) is a row with `status` "
 paragraph, which lists only the analyses that produced a result. Resolve each one or delete it from the
 paragraph on purpose. The primary row's prediction interval uses k − 2 degrees of freedom and is "not
 estimable" with fewer than 3 trials (`references/methods-audit.md`).
+
+The primary row's confidence interval is the Hartung-Knapp interval unless that is narrower than the
+conventional (Wald) random-effects interval; then the conventional one is reported and the row's note and the
+Results paragraph say so (`MA_HK_ADHOC`: `ci` default, `se`, `none`). The conventional interval is always the
+second row of the table, the sensitivity analysis Jackson 2017 recommends.
