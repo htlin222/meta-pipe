@@ -194,3 +194,32 @@ def test_reporting_checklist_passes_when_every_item_is_located(tmp_path):
     # an incomplete MOOSE checklist fails on its own
     _put(tmp_path, "moose.md", _checklist({2: ("Methods", "Partial", "")}, items=range(1, 6)))
     assert _run(CHECKLIST, "--prisma", prisma, "--moose", moose, "--out", out).returncode == 2
+
+
+# ------------------------------------------------------------------ 6. claim audit
+
+CLAIM_AUDIT = REPO / "ma-publication-quality" / "scripts" / "claim_audit.py"
+claim_audit = _load("claim_audit_r4", CLAIM_AUDIT)
+
+
+@pytest.mark.parametrize("rating, level", [
+    ("(⊕⊕◯◯)", 2), ("⊕○○○", 1), ("⊕⊕⊕⊝", 3), ("⊕⊕⊖⊖", 2),
+    ("low-certainty evidence", 2), ("Very low certainty", 1), ("the certainty of evidence was low", 2),
+    ("quality of the evidence was rated as very low", 1), ("GRADE: moderate", 3), ("certainty (low)", 2),
+])
+def test_claim_audit_reads_certainty_written_as_other_glyphs_or_in_words(rating, level):
+    """Only ⊕ followed by ⊖ was a rating: '⊕⊕◯◯ ... conclusive and robust' raised nothing."""
+    assert [found[1] for found in claim_audit.find_grade_ratings(rating)] == [level]
+    text = f"Survival improved; {rating}. These findings are conclusive.\n"
+    issues = claim_audit.check_grade_consistency(text, "", "")
+    assert [i["type"] for i in issues] == ["GRADE_INCONSISTENCY"] and issues[0]["location"] == "Abstract"
+
+
+@pytest.mark.parametrize("text", [
+    "High-certainty evidence (⊕⊕⊕⊕) gives conclusive and robust results.",
+    "Risk of bias was low and heterogeneity was low; the certainty was high. Results were robust.",
+    "The confidence interval was moderate in width; conclusive trials are needed.",
+])
+def test_claim_audit_does_not_take_other_words_for_a_low_rating(text):
+    assert claim_audit.find_grade_ratings(text) == []
+    assert claim_audit.check_grade_consistency(text, "", "") == []
