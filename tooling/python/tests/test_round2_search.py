@@ -314,3 +314,80 @@ def test_low_max_records_is_named_as_the_limit():
     res = scan(registry_client(unrelated({2026: 300})), max_records=100)
     assert res.decision == "UNKNOWN"
     assert any("raise --max-records" in r and "1000" in r for r in res.reasons)
+
+
+# --------------------------------------------------------------------------- #97 Scopus placeholder / repeated records
+
+
+def scopus_entry(n: int, doi: bool = True) -> dict:
+    entry = {"dc:title": f"Trial {n}", "dc:creator": f"Author{n} A.", "prism:publicationName": "Journal",
+             "prism:coverDate": "2025-01-01", "eid": f"2-s2.0-{85000000000 + n}",
+             "dc:identifier": f"SCOPUS_ID:{85000000000 + n}"}
+    if doi:
+        entry["prism:doi"] = f"10.1000/trial.{n}"
+    return entry
+
+
+def run_scopus(tmp_path, monkeypatch, pages, total):
+    """Replay scopus_fetch.py as run_multi_db_search.py runs it (--strict-cap), then audit the round."""
+    import scopus_fetch
+    import search_audit
+
+    round_dir = tmp_path / "02_search/round-01"
+    queue = iter(pages)
+    monkeypatch.setattr(scopus_fetch, "fetch_page", lambda *a, **k: {
+        "search-results": {"opensearch:totalResults": str(total), "entry": next(queue)}})
+    monkeypatch.setattr(scopus_fetch.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sys, "argv", [
+        "scopus_fetch.py", "--query", "q", "--api-key", "k", "--strict-cap",
+        "--out-json", str(round_dir / "scopus.json"), "--out-bib", str(round_dir / "scopus.bib"),
+        "--out-log", str(round_dir / "scopus.log")])
+    try:
+        scopus_fetch.main()
+        code = 0
+    except SystemExit as stop:
+        code = stop.code
+    return code, round_dir, search_audit.evidence_for_source(round_dir, "scopus", "q")
+
+
+def test_scopus_placeholder_record_is_not_a_complete_search(tmp_path, monkeypatch):
+    code, round_dir, evidence = run_scopus(
+        tmp_path, monkeypatch, [[scopus_entry(1), {"error": "Record unavailable"}]], total=2)
+    assert code not in (0, None) and "1 unusable" in str(code)
+    log = (round_dir / "scopus.log").read_text()
+    assert "complete: False" in log and "unusable_records: 1" in log
+    bib = (round_dir / "scopus.bib").read_text()
+    assert bib.count("@article") == 1 and "title = {Trial 1}" in bib      # no titleless record in the corpus
+    assert evidence["status"] != "complete"
+
+
+def test_scopus_repeated_record_is_not_a_complete_search(tmp_path, monkeypatch):
+    first_page = [scopus_entry(n) for n in range(1, 26)]
+    code, round_dir, evidence = run_scopus(
+        tmp_path, monkeypatch, [first_page, [scopus_entry(1, doi=False)]], total=26)
+    assert code not in (0, None) and "1 repeated" in str(code)
+    log = (round_dir / "scopus.log").read_text()
+    assert "complete: False" in log and "retrieved: 26" in log and "repeated_records: 1" in log
+    assert (round_dir / "scopus.bib").read_text().count("@article") == 25   # 25 unique records, not 26
+    assert evidence["status"] != "complete"
+
+
+def test_scopus_complete_search_keeps_eid_and_audits_complete(tmp_path, monkeypatch):
+    pages = [[scopus_entry(n) for n in range(1, 26)], [scopus_entry(26, doi=False)]]
+    code, round_dir, evidence = run_scopus(tmp_path, monkeypatch, pages, total=26)
+    assert code == 0
+    assert "complete: True" in (round_dir / "scopus.log").read_text()
+    bib = (round_dir / "scopus.bib").read_text()
+    assert bib.count("@article") == 26 and "eid = {2-s2.0-85000000026}" in bib
+    assert evidence["status"] == "complete"
+
+
+def test_search_audit_flags_a_repeated_eid_in_an_archived_export(tmp_path):
+    import search_audit
+
+    round_dir = tmp_path / "02_search/round-01"
+    round_dir.mkdir(parents=True)
+    (round_dir / "scopus.bib").write_text("@article{a1, title={A}, eid={2-s2.0-1}}\n@article{a2, title={A}, eid={2-s2.0-1}}\n")
+    (round_dir / "scopus.log").write_text("date: 2026-12-11\nquery: q\ntotal_available: 2\nretrieved: 2\ncomplete: True\n")
+    evidence = search_audit.evidence_for_source(round_dir, "scopus", "q")
+    assert evidence["status"] == "partial" and "Repeated" in evidence["issue"]
