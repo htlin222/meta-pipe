@@ -13,15 +13,15 @@
 | ------------------------------------------------------------------------- | --------------------------- | -------------------------------- | -------------------------------------------------- | ----------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 |                                                                           |                             | **Risk with chemotherapy alone** | **Risk difference with ICI + chemo**               |                               |                                                                 |                                                                                             |
 | **Pathologic Complete Response** Follow-up: at time of definitive surgery | 2402 (5 RCTs)               | 466 per 1000                     | **138 more per 1000** (75 more to 172 more)        | RR 1.26 (1.16 to 1.37)        | ⊕⊕⊕⊕ **HIGH**                                                   | Robust evidence of benefit. NNT=7.                                                          |
-| **Event-Free Survival (5-year)** Follow-up: median 36-75 months           | 1681 (3 RCTs)               | 722 per 1000                     | **92 more per 1000** (37 more to 124 more)         | HR 0.66 (0.51 to 0.86)        | ⊕⊕⊕◯ **MODERATE**<br/>Due to imprecision¹                       | Consistent benefit across trials. NNT=11.                                                   |
-| **Overall Survival (5-year)** Follow-up: median 36-75 months              | 1348 (2 RCTs)               | 817 per 1000                     | **49 more per 1000** (KEYNOTE-522)                 | HR 0.48† (0.00 to 128.74)     | ⊕⊕◯◯ **LOW**<br/>Due to serious imprecision² and inconsistency³ | Both individual trials showed significant benefit (p<0.01). Pooled estimate limited by k=2. |
+| **Event-Free Survival** Follow-up: median 39-86 months | 1681 (3 RCTs) | 722 per 1000 (5 years) | **90 more per 1000** (KEYNOTE-522) | HR 0.66 (0.51 to 0.85) | ⊕⊕◯◯ **LOW**<br/>Due to imprecision¹ and missing evidence⁷ | NNT=11 in KEYNOTE-522. |
+| **Overall Survival** Follow-up: median 39-86 months | 1681 (3 RCTs) | 817 per 1000 (5 years) | **49 more per 1000** (KEYNOTE-522) | HR 0.60† (0.33 to 1.11) | ⊕⊕◯◯ **LOW**<br/>Due to very serious imprecision² | The confidence interval includes no effect. NNT=20 in KEYNOTE-522. |
 | **Serious Adverse Events** During neoadjuvant treatment                   | 774 (2 RCTs)                | 196 per 1000                     | **99 more per 1000** (25 more to 192 more)         | RR 1.50 (1.13 to 1.98)        | ⊕⊕◯◯ **LOW**<br/>Due to indirectness⁴ and imprecision⁵          | NNH=10. Most events reversible with management.                                             |
 | **Grade 3+ Immune-Related Adverse Events** During neoadjuvant treatment   | 1174 (1 RCT)                | 15 per 1000                      | **115 more per 1000** (estimated from KEYNOTE-522) | RR ~8.5 (estimated)           | ⊕⊕◯◯ **LOW**<br/>Due to indirectness⁴ and imprecision⁵          | NNH=9. Real-world data corroborate similar rates (12-13.6%).                                |
 | **Fatal Adverse Events** During neoadjuvant and adjuvant treatment        | 1615 (2 RCTs)               | 0 per 1000                       | **4 more per 1000** (0 to 7 more)                  | Not estimable                 | ⊕⊕◯◯ **LOW**<br/>Due to very serious imprecision⁶               | NNH=250. Rare events (4 deaths in ICI arms, 0 in control).                                  |
 
 \*The risk in the intervention group (and its 95% confidence interval) is based on the assumed risk in the comparison group and the relative effect of the intervention (and its 95% CI).
 
-†Pooled HR 0.48 has extremely wide CI due to Hartung-Knapp adjustment with k=2 trials. Both individual trials showed significant OS benefit: KEYNOTE-522 HR 0.66 (95% CI 0.50-0.87, p=0.0015), GeparNuevo HR 0.26 (95% CI 0.09-0.79, p=0.0076).
+†KEYNOTE-522 HR 0.66 (95% CI 0.50-0.87), IMpassion031 HR 0.56 (0.30-1.04), GeparNuevo HR 0.33 (0.14-0.79).
 
 ---
 
@@ -44,45 +44,45 @@
 | GRADE Domain                         | Rating                   | Justification                                                                                                                                             |
 | ------------------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Study Limitations (Risk of Bias)** | No serious limitations   | All 5 trials at low or some concerns for bias. Four trials double-blind. Sensitivity analysis excluding NeoTRIPaPDL1 (open-label) showed similar results. |
-| **Inconsistency**                    | No serious inconsistency | I² = 0%, Cochran's Q p=0.85. Remarkably consistent effect across different ICI agents, chemotherapy regimens, and patient populations.                    |
-| **Indirectness**                     | No serious indirectness  | Direct comparison of ICI + chemo vs chemo alone in target population (stage II-III TNBC). pCR is FDA-validated surrogate endpoint.                        |
+| **Inconsistency**                    | No serious inconsistency | I² = 0%, Cochran's Q p=0.71. Remarkably consistent effect across different ICI agents, chemotherapy regimens, and patient populations.                    |
+| **Indirectness**                     | No serious indirectness  | Direct comparison of ICI + chemo vs chemo alone in target population (stage II-III TNBC).                        |
 | **Imprecision**                      | No serious imprecision   | Large sample (N=2402), narrow 95% CI (1.16-1.37), highly significant (p=0.0015). Optimal information size exceeded.                                       |
-| **Publication Bias**                 | Undetected               | Egger's test p=0.713. Comprehensive search including conference abstracts. All registered trials reported results.                                        |
+| **Publication Bias**                 | Undetected               | Egger's test p=0.713. Comprehensive search including conference abstracts. GeparDouze, published after the search, is not included (Supplementary Table 5).                                        |
 | **Overall Certainty**                | ⊕⊕⊕⊕ **HIGH**            | No reasons to downgrade. Consistent evidence of benefit.                                                                                                  |
 
-**Clinical Impact**: For every 7 patients treated with ICI + chemotherapy (vs chemotherapy alone), 1 additional patient achieves pCR. pCR is validated as surrogate for improved survival in TNBC.
+**Clinical Impact**: For every 7 patients treated with ICI + chemotherapy (vs chemotherapy alone), 1 additional patient achieves pCR.
 
 ---
 
-### 2. Event-Free Survival (5-year)
+### 2. Event-Free Survival
 
-| GRADE Domain                         | Rating                   | Justification                                                                                                                        |
-| ------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Study Limitations (Risk of Bias)** | No serious limitations   | All 3 trials at low risk of bias. Double-blind, adequate randomization and allocation concealment.                                   |
-| **Inconsistency**                    | No serious inconsistency | I² = 0%, consistent direction of effect across all 3 trials (HRs: 0.65, 0.76, 0.54).                                                 |
-| **Indirectness**                     | No serious indirectness  | Direct measurement of recurrence, second cancer, or death in target population.                                                      |
-| **Imprecision**                      | Serious imprecision¹     | Confidence interval crosses clinical decision threshold (HR 0.51-0.86). Follow-up duration varies (36-75 months). Downgrade 1 level. |
-| **Publication Bias**                 | Undetected               | Funnel plot asymmetry not detected. Only 2 of 5 trials have immature EFS data (median follow-up <24 months).                         |
-| **Overall Certainty**                | ⊕⊕⊕◯ **MODERATE**        | Downgraded 1 level for imprecision. True effect likely close to estimate but CI includes both moderate and large benefits.           |
+| GRADE Domain | Rating | Justification |
+| --- | --- | --- |
+| **Study Limitations (Risk of Bias)** | No serious limitations | All 3 trials at low risk of bias. |
+| **Inconsistency** | No serious inconsistency | I² = 0% (HRs: 0.65, 0.76, 0.56). |
+| **Indirectness** | No serious indirectness | Direct measurement in the target population. GeparNuevo reported invasive disease-free survival. |
+| **Imprecision** | Serious imprecision¹ | HR 0.51-0.85 spans moderate and large effects; leave-one-out intervals include 1. Downgrade 1 level. |
+| **Publication Bias** | Serious⁷ | NeoTRIPaPDL1 (HR 1.08) could not be pooled; with it the HR is 0.72 (0.49-1.08). Downgrade 1 level. |
+| **Overall Certainty** | ⊕⊕◯◯ **LOW** | Downgraded 2 levels (imprecision, missing evidence). |
 
-**Clinical Impact**: For every 11 patients treated with ICI + chemotherapy, 1 additional patient remains alive and disease-free at 5 years.
+**Clinical Impact**: In KEYNOTE-522, 1 additional patient was event-free at 5 years for every 11 treated.
 
 ---
 
-### 3. Overall Survival (5-year)
+### 3. Overall Survival
 
-| GRADE Domain                         | Rating                    | Justification                                                                                                                                                                       |
-| ------------------------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Study Limitations (Risk of Bias)** | No serious limitations    | Both trials (KEYNOTE-522, GeparNuevo) at low risk of bias.                                                                                                                          |
-| **Inconsistency**                    | Serious inconsistency³    | I² = 62.3%. Moderate statistical heterogeneity between KEYNOTE-522 (HR 0.66) and GeparNuevo (HR 0.26). Downgrade 1 level.                                                           |
-| **Indirectness**                     | No serious indirectness   | Direct measurement of death from any cause in target population.                                                                                                                    |
-| **Imprecision**                      | Very serious imprecision² | Extremely wide 95% CI (0.00-128.74) due to Hartung-Knapp adjustment with k=2, df=1. Only 2 trials with mature OS data. Downgrade 2 levels.                                          |
-| **Publication Bias**                 | Unassessable              | Cannot assess with k=2 trials. Funnel plot not interpretable.                                                                                                                       |
-| **Overall Certainty**                | ⊕⊕◯◯ **LOW**              | Downgraded 3 levels total (1 for inconsistency, 2 for imprecision). However, both individual trials highly significant (p<0.01). |
+| GRADE Domain | Rating | Justification |
+| --- | --- | --- |
+| **Study Limitations (Risk of Bias)** | No serious limitations | All 3 trials at low risk of bias. |
+| **Inconsistency** | No serious inconsistency | I² = 13.8% (HRs: 0.66, 0.56, 0.33); all favor ICI. |
+| **Indirectness** | No serious indirectness | Direct measurement of death from any cause in target population. |
+| **Imprecision** | Very serious imprecision² | HR 0.33-1.11 includes a large benefit and no effect. Downgrade 2 levels. |
+| **Publication Bias** | Unassessable | k=3. NeoTRIPaPDL1 and CamRelief have not reported OS. |
+| **Overall Certainty** | ⊕⊕◯◯ **LOW** | Downgraded 2 levels for very serious imprecision. |
 
-**Clinical Impact**: In KEYNOTE-522, 1 additional patient was alive at 5 years for every 20 treated. The pooled estimate is too imprecise to interpret.
+**Clinical Impact**: In KEYNOTE-522, 1 additional patient was alive at 5 years for every 20 treated.
 
-**Note**: GRADE certainty will likely increase to MODERATE or HIGH when 3 additional trials (IMpassion031, NeoTRIPaPDL1, CamRelief) report mature OS data, enabling pooled analysis with k=5 and reduced imprecision.
+**Note**: GeparDouze (N=1550), published after the search, is not rated here. Adding it weakens the pCR, EFS and OS estimates (Supplementary Table 5).
 
 ---
 
@@ -136,8 +136,8 @@
 ### Magnitude of Benefits
 
 - **pCR**: HIGH certainty, NNT=7 (1 in 7 achieve additional pCR)
-- **EFS**: MODERATE certainty, NNT=11 (1 in 11 avoid recurrence/death at 5 years)
-- **OS**: LOW certainty, NNT=20 in KEYNOTE-522 (1 in 20 additional alive at 5 years), both individual trials significant
+- **EFS**: LOW certainty, NNT=11 in KEYNOTE-522 (1 in 11 avoid recurrence/death at 5 years)
+- **OS**: LOW certainty, NNT=20 in KEYNOTE-522 (1 in 20 additional alive at 5 years)
 
 ### Magnitude of Harms
 
@@ -151,7 +151,7 @@ The **benefit-risk profile strongly favors ICI plus chemotherapy**:
 
 - Curative potential (NNT=7-11) substantially outweighs manageable toxicity (NNH=9-10)
 - Fatal events are rare (NNH=250) and within acceptable range for cancer therapy
-- pCR improvement translates to durable survival benefits (validating surrogate endpoint)
+- EFS also improved; an OS benefit is not established by the pooled data
 - Most adverse events are reversible with established management protocols
 
 ### Guideline Recommendations
@@ -165,17 +165,17 @@ The **benefit-risk profile strongly favors ICI plus chemotherapy**:
 
 ## Footnotes
 
-¹**Imprecision (EFS)**: Confidence interval spans both moderate (HR 0.86, ~6% absolute benefit) and large (HR 0.51, ~15% absolute benefit) clinical effects. Follow-up duration varies across trials (36-75 months), and late recurrences beyond 5 years may modify estimates.
+¹**Imprecision (EFS)**: The confidence interval spans moderate (HR 0.85) and large (HR 0.51) effects.
 
-²**Very serious imprecision (OS)**: Hartung-Knapp adjustment with k=2 trials (df=1) produces extremely wide confidence interval (0.00-128.74) as statistical penalty for small number of studies. This does not negate the highly significant individual trial results (both p<0.01) or the biological plausibility from concordance with pCR and EFS.
-
-³**Inconsistency (OS)**: Statistical heterogeneity I²=62.3% reflects different magnitude of effect between KEYNOTE-522 (HR 0.66, 5-year benefit 4.9%) and GeparNuevo (HR 0.26, 5-year benefit 12.0%). Heterogeneity may be due to GeparNuevo's smaller sample (N=174), more stringent pCR definition (ypT0 vs ypT0/Tis), or chance.
+²**Very serious imprecision (OS)**: The confidence interval (0.33-1.11) includes both a large benefit and no effect.
 
 ⁴**Indirectness (Safety)**: Serious adverse event definitions varied between trials. Grade 3+ irAE data reported in detail by only 1 trial (KEYNOTE-522), limiting generalizability. However, real-world cohorts corroborate similar rates.
 
 ⁵**Imprecision (Safety)**: Limited number of trials (k=1-2) and moderate sample sizes for safety outcomes. Confidence intervals include both small and large harms. Real-world data provide external validation but not pooled precision.
 
 ⁶**Very serious imprecision (Fatal AE)**: Extremely rare events (4 deaths among 1006 ICI-treated patients) preclude precise effect estimation. Absolute excess risk 0.40% is consistent with ICI therapy in other cancer types but confidence interval cannot be calculated.
+
+⁷**Missing evidence (EFS)**: NeoTRIPaPDL1 reported EFS at a conference only, without a confidence interval, and found no benefit.
 
 ---
 

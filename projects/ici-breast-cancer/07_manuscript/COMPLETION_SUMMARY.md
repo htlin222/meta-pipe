@@ -44,7 +44,7 @@
 7. **Supplementary Table 4: GRADE Evidence Profile**
    - File: `tables/SupplementaryTable4_GRADE_Profile.md`
    - Content: Summary of Findings table with detailed GRADE assessments
-   - Certainty ratings: pCR (HIGH), EFS (MODERATE), OS (LOW), Safety (LOW)
+   - Certainty ratings: pCR (HIGH), EFS (LOW), OS (LOW), Safety (LOW)
 
 ---
 
@@ -122,8 +122,8 @@
 ### Efficacy
 
 - **pCR**: RR 1.26 (1.16–1.37), p=0.0015, I²=0%, +13.8%, NNT=7 (HIGH certainty ⊕⊕⊕⊕)
-- **EFS**: HR 0.66 (0.51–0.86), p=0.021, I²=0%, +9.0% in KEYNOTE-522, NNT=11 (MODERATE certainty ⊕⊕⊕◯)
-- **OS**: HR 0.48, both trials p<0.01, +4.9% in KEYNOTE-522, NNT=20 (LOW certainty ⊕⊕◯◯)
+- **EFS**: HR 0.66 (0.51–0.85), p=0.020, I²=0%, +9.0% in KEYNOTE-522, NNT=11 (LOW certainty ⊕⊕◯◯)
+- **OS**: HR 0.60 (0.33–1.11), p=0.070, 3 trials, +4.9% in KEYNOTE-522, NNT=20 (LOW certainty ⊕⊕◯◯)
 
 ### Safety
 

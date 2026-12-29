@@ -12,10 +12,10 @@
 Forest plot showing risk ratios for pCR (ypT0/Tis ypN0) across 5 randomized controlled trials (N=2402 patients). ICI plus chemotherapy significantly improved pCR rates compared with chemotherapy alone (pooled RR 1.26, 95% CI 1.16–1.37, p=0.0015; I²=0%). Horizontal lines represent 95% confidence intervals for individual trials; diamond represents pooled effect estimate with random-effects meta-analysis using Mantel-Haenszel method with Hartung-Knapp adjustment. Vertical dashed line at RR=1.0 indicates no treatment effect. Squares are sized proportional to study weight.
 
 **Panel B. Event-Free Survival (EFS)**
-Forest plot showing hazard ratios for 5-year EFS across 3 trials with mature follow-up data (N=1681 patients). ICI plus chemotherapy significantly reduced the risk of disease recurrence, second cancer, or death (pooled HR 0.66, 95% CI 0.51–0.86, p=0.021; I²=0%). Random-effects meta-analysis using generic inverse-variance method with Hartung-Knapp adjustment. Hazard ratios <1.0 favor ICI plus chemotherapy.
+Forest plot showing hazard ratios for EFS across 3 trials (N=1681 patients). ICI plus chemotherapy reduced the risk of recurrence or death (pooled HR 0.66, 95% CI 0.51–0.85, p=0.020; I²=0%). Random-effects meta-analysis using generic inverse-variance method with Hartung-Knapp adjustment. GeparNuevo reported invasive disease-free survival. Hazard ratios <1.0 favor ICI plus chemotherapy.
 
 **Panel C. Overall Survival (OS)**
-Forest plot showing hazard ratios for 5-year OS across 2 trials with mature follow-up data (N=1348 patients). Both individual trials demonstrated statistically significant OS improvements (KEYNOTE-522: HR 0.66, 95% CI 0.50–0.87, p=0.0015; GeparNuevo: HR 0.26, 95% CI 0.09–0.79, p=0.0076). The pooled estimate (HR 0.48) has an extremely wide confidence interval (95% CI 0.00–128.74, p=0.346) due to the conservative Hartung-Knapp adjustment with only 2 trials (df=1). Despite statistical non-significance of the pooled estimate, the concordant individual trial results and alignment of absolute OS benefit (+9.3%) with EFS benefit (+9.2%) support biological plausibility of OS improvement.
+Forest plot showing hazard ratios for OS across 3 trials (N=1681 patients): KEYNOTE-522 (HR 0.66, 95% CI 0.50–0.87), IMpassion031 (HR 0.56, 0.30–1.04) and GeparNuevo (HR 0.33, 0.14–0.79). The pooled estimate (HR 0.60, 95% CI 0.33–1.11, p=0.070; I²=13.8%) does not exclude no effect.
 
 **Abbreviations**: CI, confidence interval; df, degrees of freedom; EFS, event-free survival; HR, hazard ratio; ICI, immune checkpoint inhibitor; OS, overall survival; pCR, pathologic complete response; RR, risk ratio.
 
@@ -54,10 +54,10 @@ Funnel plot for pCR outcome showing standard error (y-axis) versus log risk rati
 ### Supplementary Figure 1. Sensitivity Analyses: Leave-One-Out Meta-Analysis
 
 **Panel A. EFS Leave-One-Out Analysis**
-Influence diagnostics showing pooled hazard ratios for event-free survival when sequentially omitting each of the 3 trials. Horizontal bars represent 95% confidence intervals for each leave-one-out analysis. The narrow range of pooled estimates (HR 0.63–0.67) demonstrates robustness of the EFS finding to exclusion of any single trial. No individual trial exerted undue influence on the pooled estimate. The consistent direction and magnitude of effect across all sensitivity analyses supports the reliability of the primary EFS finding (HR 0.66, 95% CI 0.51–0.86).
+Pooled hazard ratios for event-free survival when omitting each of the 3 trials in turn. Point estimates ranged from 0.63 to 0.67; with two trials remaining, all 95% confidence intervals included 1.
 
 **Panel B. OS Leave-One-Out Analysis**
-Influence diagnostics showing pooled hazard ratios for overall survival when sequentially omitting each of the 2 trials. Because only 2 trials reported OS data, leave-one-out analysis is equivalent to showing individual trial estimates. Both trials demonstrated significant OS improvements independently: KEYNOTE-522 (HR 0.66, 95% CI 0.50–0.87, p=0.0015) and GeparNuevo (HR 0.26, 95% CI 0.09–0.79, p=0.0076). The concordant direction of effect in both trials, despite heterogeneity in magnitude (I²=62.3%), supports biological plausibility of OS benefit even though the pooled estimate has wide confidence intervals due to the Hartung-Knapp adjustment with k=2.
+Pooled hazard ratios for overall survival when omitting each of the 3 trials in turn. Point estimates ranged from 0.47 to 0.64; with two trials remaining, the 95% confidence intervals were very wide.
 
 **Abbreviations**: CI, confidence interval; EFS, event-free survival; HR, hazard ratio; OS, overall survival.
 
@@ -69,9 +69,9 @@ Influence diagnostics showing pooled hazard ratios for overall survival when seq
 Funnel plot for pathologic complete response outcome (5 trials, N=2402 patients). Standard error (y-axis) versus log risk ratio (x-axis). Vertical line represents pooled effect estimate (log RR = 0.23). Triangular region represents 95% confidence limits. Studies are approximately symmetrically distributed around the pooled estimate. Egger's regression test: p=0.713, indicating no evidence of small-study effects or publication bias. All 5 studies fall within the funnel, with no obvious outliers or asymmetry.
 
 **Panel B. EFS Publication Bias**
-Funnel plot for event-free survival outcome (3 trials, N=1681 patients). Standard error (y-axis) versus log hazard ratio (x-axis). Vertical line represents pooled effect estimate (log HR = -0.42). Studies are distributed within the 95% confidence limits with no obvious asymmetry. Egger's test cannot be reliably interpreted with k=3 trials (underpowered). Visual inspection shows no evidence of publication bias, though the small number of studies limits definitive assessment. The consistent direction of effect across all 3 trials (HRs: 0.65, 0.76, 0.54) and minimal heterogeneity (I²=0%) support the validity of the pooled estimate despite limited power to detect publication bias.
+Funnel plot for event-free survival outcome (3 trials, N=1681 patients). Standard error (y-axis) versus log hazard ratio (x-axis). Vertical line represents pooled effect estimate (log HR = -0.42). With 3 trials (HRs: 0.65, 0.76, 0.56) asymmetry cannot be assessed.
 
-**Note**: Publication bias assessment is limited by the small number of trials (k=3–5). However, comprehensive literature search including conference abstracts, trial registry searches, and contact with trialists identified no unpublished negative studies. All registered phase 2–3 trials of neoadjuvant ICI plus chemotherapy in TNBC have reported pCR results.
+**Note**: Publication bias assessment is limited by the small number of trials (k=3–5). However, comprehensive literature search including conference abstracts, trial registry searches, did not capture NSABP B-59/GeparDouze, which was published after the search (Supplementary Table 5).
 
 **Abbreviations**: CI, confidence interval; EFS, event-free survival; HR, hazard ratio; pCR, pathologic complete response; RR, risk ratio.
 

@@ -405,8 +405,8 @@ cat("╚════════════════════════
 
 cat("BENEFITS (from efficacy meta-analyses):\n")
 cat("  pCR:  RR 1.26 → +13.8% absolute benefit, NNT=7\n")
-cat("  EFS:  HR 0.66 → +9.2% absolute benefit at 5 years, NNT=11\n")
-cat("  OS:   HR 0.48 (individual trials HR 0.26-0.66, both p<0.01)\n\n")
+cat("  EFS:  HR 0.66 (0.51-0.85); 5-year benefit in KEYNOTE-522 +9.0%, NNT=11\n")
+cat("  OS:   HR 0.60 (0.33-1.11); 5-year benefit in KEYNOTE-522 +4.9%, NNT=20\n\n")
 
 cat("HARMS (from safety meta-analysis):\n")
 if (exists("meta_irae")) {

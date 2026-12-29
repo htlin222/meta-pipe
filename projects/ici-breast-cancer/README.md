@@ -4,8 +4,9 @@
 **Status**: 99% Complete
 **Last Updated**: 2026-12-28
 
-> ⚠️ **Known data issue**: the secondary outcomes use superseded GeparNuevo results and omit the IMpassion031 OS hazard ratio.
-> The primary outcome (pCR) is not affected. Details and re-computed values: [`09_qa/source_check.md`](09_qa/source_check.md).
+> ⚠️ **Update needed**: NSABP B-59/GeparDouze (N=1550), published in September 2026, is eligible but not in the main analysis.
+> Adding it lowers the pCR risk ratio from 1.26 to 1.20 and weakens the EFS and OS estimates.
+> See [`09_qa/source_check.md`](09_qa/source_check.md).
 
 ---
 
@@ -54,10 +55,10 @@
 
 | Outcome      | Effect (95% CI)         | p-value | I²  | Quality       | Absolute Benefit | NNT |
 | ------------ | ----------------------- | ------- | --- | ------------- | ---------------- | --- |
-| **EFS (5y)** | HR 0.66 (0.51-0.86)     | 0.021   | 0%  | ⊕⊕⊕◯ MODERATE | +9.0% (KEYNOTE-522) | 11  |
-| **OS (5y)**  | HR 0.48\* (0.00-128.74) | 0.346   | -   | ⊕⊕◯◯ LOW      | +4.9% (KEYNOTE-522) | 20  |
+| **EFS**      | HR 0.66 (0.51-0.85)     | 0.020   | 0%  | ⊕⊕◯◯ LOW      | +9.0% (KEYNOTE-522) | 11  |
+| **OS**       | HR 0.60\* (0.33-1.11)   | 0.070   | 14% | ⊕⊕◯◯ LOW      | +4.9% (KEYNOTE-522) | 20  |
 
-\*k=2 trials, both individually significant (p<0.01)
+\*k=3 trials; the confidence interval includes no effect
 
 ### Safety Profile
 
@@ -93,10 +94,10 @@ projects/ici-breast-cancer/
 ├── 02_search/        # 122 records: round-01_pubmed.bib, round-01_dedupe.bib, report
 ├── 03_screening/     # round-01_decisions.csv (blank form), round-01_decisions_screened.csv (decisions)
 ├── 04_fulltext/      # round-01_fulltext_subset.bib, round-01_include_list.txt
-├── 05_extraction/    # round-01_extraction.csv (main data), round-01_safety_data.csv,
+├── 05_extraction/    # round-01_extraction.csv (pCR), round-02_extraction.csv (EFS, OS), round-01_safety_data.csv,
 │                     # pairwise_input.csv + study_covariates.csv (derived, for meta-regression)
-├── 06_analysis/      # 01-05 R scripts, run_meta_regression.sh, reports, tables/
-├── 07_manuscript/    # five sections, references.bib, tables/ (3 main + 4 supplementary)
+├── 06_analysis/      # 01-06 R scripts, run_meta_regression.sh, reports, tables/
+├── 07_manuscript/    # five sections, references.bib, tables/ (3 main + 5 supplementary)
 └── 09_qa/            # doi_verification_report.md, source_check.md (open data questions)
 ```
 
@@ -106,8 +107,9 @@ projects/ici-breast-cancer/
 cd projects/ici-breast-cancer
 Rscript 06_analysis/01_pCR_meta_analysis.R        # 01 and 02 run from the project root
 Rscript 06_analysis/02_PDL1_subgroup_analysis.R
-cd 06_analysis                                    # 03 to 05 run from 06_analysis/
+cd 06_analysis                                    # 03 to 06 run from 06_analysis/
 Rscript 03_EFS_meta_analysis.R; Rscript 04_OS_meta_analysis.R; Rscript 05_safety_meta_analysis.R
+Rscript 06_sensitivity_later_evidence.R          # GeparDouze, NeoTRIPaPDL1, earlier GeparNuevo data
 bash run_meta_regression.sh                       # 5 trials: recorded as not estimable
 ```
 
@@ -131,7 +133,7 @@ Figures are written to `06_analysis/figures/` and are not tracked by git.
 ### Manuscript Quality
 
 1. `07_manuscript/COMPLETION_SUMMARY.md` - Progress and metrics
-2. `07_manuscript/references.bib` - All 31 citations
+2. `07_manuscript/references.bib` - All 34 citations
 3. `07_manuscript/CITATION_MAPPING.md` - Superscripts → BibTeX keys
 
 ---
@@ -202,8 +204,8 @@ Figures are written to `06_analysis/figures/` and are not tracked by git.
 | **Patients analyzed**       | N=2402                       |
 | **Primary outcome quality** | ⊕⊕⊕⊕ HIGH                    |
 | **Manuscript word count**   | 4,921 words                  |
-| **References**              | 31 citations                 |
-| **Tables**                  | 7 (3 main + 4 supplementary) |
+| **References**              | 34 citations                 |
+| **Tables**                  | 8 (3 main + 5 supplementary) |
 | **Figures planned**         | 5 (3 main + 2 supplementary) |
 
 ---

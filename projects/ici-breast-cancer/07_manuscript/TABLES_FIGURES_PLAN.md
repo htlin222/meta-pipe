@@ -26,10 +26,10 @@
 | Outcome | Trials (N) | ICI Group | Control Group | Effect Estimate | 95% CI | p-value | I² | Absolute Benefit | NNT |
 |---------|-----------|-----------|---------------|-----------------|--------|---------|-----|------------------|-----|
 | pCR | 5 (2402) | 60.3% | 46.6% | RR 1.26 | 1.16-1.37 | 0.0015 | 0% | +13.8% | 7 |
-| EFS (5-year) | 3 (1681) | — | — | HR 0.66 | 0.51-0.86 | 0.021 | 0% | +9.0% (KEYNOTE-522) | 11 |
-| OS (5-year) | 2 (1348) | — | — | HR 0.48\* | 0.00-128.74 | 0.346 | 62.3% | +4.9% (KEYNOTE-522) | 20 |
+| EFS | 3 (1681) | — | — | HR 0.66 | 0.51-0.85 | 0.020 | 0% | +9.0% (KEYNOTE-522) | 11 |
+| OS | 3 (1681) | — | — | HR 0.60 | 0.33-1.11 | 0.070 | 13.8% | +4.9% (KEYNOTE-522) | 20 |
 
-\*Both individual trials significant (KEYNOTE-522 p=0.0015, GeparNuevo p=0.0076)
+OS confidence interval includes no effect; see Supplementary Table 5 for later evidence
 
 **Source**:
 
@@ -71,13 +71,13 @@
 
 - Source: `06_analysis/figures/forest_plot_EFS.png`
 - Status: ✅ Generated
-- Shows: 3 trials, pooled HR 0.66 (0.51-0.86), I²=0%
+- Shows: 3 trials, pooled HR 0.66 (0.51-0.85), I²=0%
 
 **Panel C: OS Meta-Analysis** (Optional, may move to supplement due to wide CI)
 
 - Source: `06_analysis/figures/forest_plot_OS.png`
 - Status: ✅ Generated
-- Shows: 2 trials, individual both significant, pooled HR 0.48 (wide CI)
+- Shows: 3 trials, pooled HR 0.60 (0.33-1.11)
 
 **Action needed**: Combine into multi-panel figure
 
@@ -168,12 +168,12 @@
 | Outcome | Quality of Evidence | Risk of Bias | Inconsistency | Indirectness | Imprecision | Publication Bias |
 |---------|---------------------|--------------|---------------|--------------|-------------|------------------|
 | pCR | ⊕⊕⊕⊕ (HIGH) | Low | Low | Low | Low | Undetected |
-| EFS | ⊕⊕⊕◯ (MODERATE) | Low | Low | Low | Serious\* | Undetected |
-| OS | ⊕⊕◯◯ (LOW) | Low | Serious** | Low | Very serious\*** | Unassessable |
+| EFS | ⊕⊕◯◯ (LOW) | Low | Low | Low | Serious\* | Serious (NeoTRIPaPDL1 missing) |
+| OS | ⊕⊕◯◯ (LOW) | Low | Low | Low | Very serious\* | Unassessable |
 | Safety (SAE) | ⊕⊕◯◯ (LOW) | Low | Low | Serious\*\*\*\* | Serious | Unassessable |
 
 \*Limited follow-up (<5 years)
-**I²=62.3% \***Wide CI (k=2, Hartung-Knapp)
+\*See Supplementary Table 4
 \*\*\*\*Heterogeneous definitions
 
 **Status**: ⚠️ Needs creation
@@ -194,7 +194,7 @@
 
 **Panel A: pCR** - Source: `06_analysis/figures/funnel_plot_pCR.png` ✅
 **Panel B: EFS** - Source: `06_analysis/figures/funnel_plot_EFS.png` ✅
-**Panel C: OS** - Not applicable (k=2)
+**Panel C: OS** - Not applicable (k=3)
 
 ---
 

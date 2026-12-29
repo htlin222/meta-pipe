@@ -98,7 +98,7 @@ pandoc manuscript.md --bibliography=references.bib --csl=lancet.csl -o manuscrip
 
 ## Citation Integrity Checklist
 
-- [x] All 31 citations have corresponding BibTeX entries
+- [x] All 34 citations have corresponding BibTeX entries
 - [x] All BibTeX entries have DOI for verification
 - [x] Primary trial citations (refs 17-21) include update notes
 - [ ] Verify all DOIs resolve correctly
@@ -120,12 +120,13 @@ pandoc manuscript.md --bibliography=references.bib --csl=lancet.csl -o manuscrip
 
 2. **IMpassion031** (ref18_impassion031)
    - Mittendorf EA, et al. Lancet. 2020;396:1090-1100 (pCR)
-   - Mittendorf EA, et al. Lancet Oncol. 2025 (EFS update, in press)
+   - Mittendorf EA, et al. Nat Med. 2025;31:2397-2404 (final EFS and OS; ref33_impassion031_final)
    - DOI: 10.1016/S0140-6736(20)31953-X
 
 3. **GeparNuevo** (ref19_geparnuevo)
    - Loibl S, et al. Ann Oncol. 2019;30:1279-1288 (pCR)
-   - Loibl S, et al. Ann Oncol. 2022;33:382-390 (OS update)
+   - Loibl S, et al. Ann Oncol. 2022;33:1149-1158 (43.7 months)
+   - Loibl S, et al. J Clin Oncol. 2026;44:1580-1586 (86.4 months; ref32_geparnuevo_longterm)
    - DOI: 10.1093/annonc/mdz158
 
 4. **NeoTRIPaPDL1** (ref20_neotripaPDL1)
@@ -136,12 +137,14 @@ pandoc manuscript.md --bibliography=references.bib --csl=lancet.csl -o manuscrip
    - Chen X, et al. Lancet. 2024;403:2371-2383
    - DOI: 10.1016/S0140-6736(24)00526-8
 
+Sensitivity analysis only: **NSABP B-59/GeparDouze** (ref34_gepardouze), Loibl S, et al. Nat Med. 2026;32:3801-3811.
+
 ---
 
 ## Status
 
 - **BibTeX file created**: ✅ `<repo-root>/07_manuscript/references.bib`
-- **Citation mapping complete**: ✅ All 31 citations mapped
+- **Citation mapping complete**: ✅ All 34 citations mapped
 - **Ready for journal formatting**: ⏳ Requires conversion to target journal style
 - **Next step**: Apply Lancet Oncology CSL style using Pandoc or reference manager
 

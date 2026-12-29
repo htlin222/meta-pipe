@@ -28,7 +28,7 @@
    - **Panels**:
      - A: pCR forest plot (5 trials, RR 1.26)
      - B: EFS forest plot (3 trials, HR 0.66)
-     - C: OS forest plot (2 trials, HR 0.48)
+     - C: OS forest plot (3 trials, HR 0.60)
 
 2. **Figure 2: PD-L1 Subgroup Analysis**
    - **File**: `Figure2_PDL1_Subgroup.png`
@@ -51,8 +51,8 @@
    - **Dimensions**: 3000×4040 pixels (300 DPI)
    - **File size**: 240 KB
    - **Panels**:
-     - A: EFS leave-one-out (HR range 0.63–0.67)
-     - B: OS leave-one-out (both trials significant)
+     - A: EFS leave-one-out (HR range 0.63–0.67; CIs include 1)
+     - B: OS leave-one-out (3 trials)
 
 5. **Supplementary Figure 2: Publication Bias**
    - **File**: `SupplementaryFigure2_PublicationBias.png`

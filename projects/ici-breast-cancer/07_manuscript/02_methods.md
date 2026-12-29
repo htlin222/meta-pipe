@@ -12,7 +12,7 @@ We performed a comprehensive literature search of PubMed from database inception
 
 Studies were included if they met the following criteria: (1) randomized controlled trial design; (2) participants with histologically confirmed early-stage or locally advanced TNBC (defined as <1% estrogen receptor, <1% progesterone receptor, and HER2-negative by immunohistochemistry or fluorescence in situ hybridization); (3) neoadjuvant treatment comparing ICI plus chemotherapy versus chemotherapy alone (with or without placebo); and (4) reported at least one of the following outcomes: pathologic complete response, event-free survival, overall survival, or safety endpoints.
 
-Trials were excluded if they: (1) were single-arm or non-randomized; (2) included mixed breast cancer subtypes without separate TNBC-specific data; (3) used ICI only in the adjuvant phase; or (4) provided insufficient data for meta-analysis. When multiple publications reported results from the same trial, we used the most recent and complete data.
+Trials were excluded if they: (1) were single-arm or non-randomized; (2) included mixed breast cancer subtypes without separate TNBC-specific data; (3) used ICI only in the adjuvant phase; or (4) provided insufficient data for meta-analysis. When multiple publications reported results from the same trial, we used the most recent and complete data. We checked for later reports of the included trials on December 29, 2026, and used the 86.4-month report of GeparNuevo³² and the final report of IMpassion031.³³ GeparNuevo reported invasive disease-free survival, which we pooled as EFS.
 
 ## Outcome Definitions
 
@@ -58,6 +58,8 @@ Heterogeneity was quantified using the I² statistic (percentage of variability 
 We performed pre-specified subgroup analyses stratified by PD-L1 expression status (positive vs negative, using trial-specific cutoffs: CPS≥1, IC≥1%, or PD-L1+ as defined by investigators). To assess whether PD-L1 is a predictive biomarker (differential treatment effect) versus a prognostic biomarker (overall risk factor), we tested for statistical interaction using Cochran's Q test for subgroup differences.
 
 Sensitivity analyses included leave-one-out analysis (sequential omission of each trial to assess influence on pooled estimates) and influential case diagnostics using DFBETAS and Cook's distance from the metafor package.²⁷
+
+In sensitivity analyses added after the main analysis, we replaced the GeparNuevo results with those at 43.7 months,¹⁹ added NeoTRIPaPDL1 (EFS reported only at a conference, with the confidence interval derived from the P value), and added NSABP B-59/GeparDouze, a phase 3 trial published in September 2026.³⁴ GeparDouze meets our eligibility criteria but appeared in full after our search; it was not screened or assessed for risk of bias and is therefore not part of the main analysis.
 
 Meta-regression was considered in the protocol only if at least 10 trials were available. The covariates (PD-L1-positive proportion, platinum-containing backbone and publication year) were specified after the analysis, with a minimum of 10 trials per coefficient.
 

@@ -2,7 +2,7 @@
 
 ## Study Selection
 
-Our systematic search identified 5 randomized controlled trials meeting inclusion criteria: KEYNOTE-522,¹⁷ IMpassion031,¹⁸ GeparNuevo,¹⁹ NeoTRIPaPDL1,²⁰ and CamRelief.²¹ These trials enrolled 2402 patients with early-stage or locally advanced triple-negative breast cancer (Table 1). All trials compared immune checkpoint inhibitor plus chemotherapy versus chemotherapy alone (with or without placebo) in the neoadjuvant setting. Median follow-up ranged from 14.4 to 75.1 months.
+Our systematic search identified 5 randomized controlled trials meeting inclusion criteria: KEYNOTE-522,¹⁷ IMpassion031,¹⁸ GeparNuevo,¹⁹ NeoTRIPaPDL1,²⁰ and CamRelief.²¹ These trials enrolled 2402 patients with early-stage or locally advanced triple-negative breast cancer (Table 1). All trials compared immune checkpoint inhibitor plus chemotherapy versus chemotherapy alone (with or without placebo) in the neoadjuvant setting. Median follow-up ranged from 14.4 to 86.4 months.
 
 ## Trial Characteristics
 
@@ -20,17 +20,17 @@ Individual trial results were concordant: KEYNOTE-522 (64.8% vs 51.2%), IMpassio
 
 ## Event-Free Survival
 
-Three trials (KEYNOTE-522, IMpassion031, GeparNuevo; N=1681 patients) reported event-free survival with median follow-up of 36–75 months. ICI plus chemotherapy significantly reduced the risk of disease recurrence or death by 34% (hazard ratio 0.66, 95% CI 0.51–0.86, p=0.021; I²=0%; Figure 1B).
+Three trials (KEYNOTE-522, IMpassion031, GeparNuevo; N=1681 patients) contributed to the event-free survival analysis, with median follow-up of 39–86 months. ICI plus chemotherapy reduced the risk of recurrence or death by 34% (hazard ratio 0.66, 95% CI 0.51–0.85, p=0.020; I²=0%; Figure 1B).
 
-Individual trial hazard ratios were: KEYNOTE-522 (HR 0.65, 95% CI 0.51–0.83), IMpassion031 (HR 0.76, 95% CI 0.47–1.21), and GeparNuevo (HR 0.54, 95% CI 0.27–1.09). In KEYNOTE-522, 5-year EFS improved from 72.2% to 81.2% (absolute benefit +9.0%, number needed to treat 11); in GeparNuevo, 3-year rates were 76.9% and 84.9% (+8.0%). Heterogeneity was minimal (I²=0%, p=0.71), and leave-one-out analysis showed stable pooled estimates (HR range 0.64–0.68).
+Individual trial hazard ratios were 0.65 (95% CI 0.51–0.83) in KEYNOTE-522, 0.76 (0.47–1.21) in IMpassion031,³³ and 0.56 (0.32–0.99) in GeparNuevo.³² In KEYNOTE-522, 5-year EFS improved from 72.2% to 81.2% (absolute benefit +9.0%, number needed to treat 11). Leave-one-out estimates ranged from 0.63 to 0.67, but with two trials remaining their confidence intervals all included 1. NeoTRIPaPDL1 reported 5-year EFS of 70.6% with atezolizumab and 74.9% without it (HR 1.08, p=0.76) at a conference only, without a confidence interval, and was not pooled.
 
 ## Overall Survival
 
-Two trials (KEYNOTE-522, GeparNuevo; N=1348 patients) reported overall survival with median follow-up of 36–75 months. Both trials individually demonstrated statistically significant OS benefit: KEYNOTE-522 (HR 0.66, 95% CI 0.50–0.87, p=0.0015) and GeparNuevo (HR 0.26, 95% CI 0.09–0.79, p=0.0076; Table 2).
+The same three trials reported overall survival: KEYNOTE-522 (HR 0.66, 95% CI 0.50–0.87, p=0.0015), IMpassion031 (HR 0.56, 0.30–1.04)³³ and GeparNuevo (HR 0.33, 0.14–0.79, p=0.0085).³² The pooled hazard ratio was 0.60 (95% CI 0.33–1.11, p=0.070; I²=13.8%; Table 2). The estimate favored ICI, but the confidence interval did not exclude no effect. In KEYNOTE-522, 5-year OS improved from 81.7% to 86.6% (absolute benefit +4.9%, number needed to treat 20).
 
-In KEYNOTE-522, 5-year OS improved from 81.7% to 86.6% (absolute benefit +4.9%). This corresponds to a number needed to treat of 20 patients. In GeparNuevo, 3-year OS improved from 83.1% to 95.1% (absolute benefit +12.0%).
+## Sensitivity to Later Evidence
 
-Random-effects meta-analysis yielded a pooled hazard ratio of 0.48 (95% CI 0.00–128.74, p=0.346), with moderate heterogeneity (I²=62.3%). The extremely wide confidence interval reflects the conservative Hartung-Knapp adjustment applied when only two trials are available (degrees of freedom=1). We therefore interpret the two trial results individually and draw no conclusion from the pooled estimate.
+Using GeparNuevo at 43.7 months changed little (EFS HR 0.65, 95% CI 0.46–0.92; OS HR 0.59, 0.26–1.32). Other evidence weakened the estimates (Supplementary Table 5). Adding NeoTRIPaPDL1 gave an EFS HR of 0.72 (0.49–1.08). Adding GeparDouze (N=1550; EFS HR 0.80, OS HR 0.86, pCR 63.3% vs 57.0%)³⁴ gave an EFS HR of 0.71 (0.57–0.88), an OS HR of 0.67 (0.41–1.08) and a pCR risk ratio of 1.20 (1.10–1.32). With both trials the EFS HR was 0.74 (0.58–0.95).
 
 ## PD-L1 Subgroup Analysis
 
@@ -67,8 +67,8 @@ Integrating efficacy and safety findings, the benefit-risk profile favors ICI pl
 - Study selection and characteristics
 - Risk of bias (low across all trials)
 - **Primary outcome**: pCR (RR 1.26, p=0.0015, NNT=7)
-- **Key secondary**: EFS (HR 0.66, p=0.021, NNT=11)
-- **Long-term**: OS (both trials p<0.01; pooled estimate not interpretable)
+- **Key secondary**: EFS (HR 0.66, p=0.020, NNT=11)
+- **Long-term**: OS (HR 0.60, 0.33–1.11, p=0.070, 3 trials)
 - **Biomarker**: PD-L1 prognostic not predictive (interaction p=0.169)
 - **Safety**: SAE RR 1.50 (p=0.034, NNH=10), fatal AE 0.4%
 - **Benefit-risk**: Favorable (curative benefits outweigh manageable toxicity)
@@ -77,5 +77,5 @@ Integrating efficacy and safety findings, the benefit-risk profile favors ICI pl
 
 - pCR: RR 1.26, +13.8%, NNT=7
 - EFS: HR 0.66; +9.0% at 5y in KEYNOTE-522, NNT=11
-- OS: +4.9% at 5y in KEYNOTE-522, NNT=20 (individual trials both p<0.01)
+- OS: +4.9% at 5y in KEYNOTE-522, NNT=20; pooled HR 0.60 (0.33–1.11)
 - Safety: SAE NNH=10, Grade 3+ irAE NNH=9, fatal 0.4%

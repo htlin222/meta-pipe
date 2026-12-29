@@ -1,5 +1,7 @@
 # 資料萃取摘要報告
 
+> **Superseded for GeparNuevo and IMpassion031 survival (2026-12-29).** The current EFS and OS data are in `round-02_extraction.csv`; pCR and safety are unchanged.
+
 **生成日期**: 2026-02-07
 **方法**: 網路搜尋輔助萃取（Claude AI）
 **資料來源**: PubMed、期刊網站、學術會議報告

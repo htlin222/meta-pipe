@@ -69,7 +69,7 @@
 
 ### KEYNOTE-522 (Largest Trial, 53% of Total Weight)
 
-- **Strengths**: Largest sample (N=1174), longest follow-up (75.1 months), only trial with adjuvant ICI, reported OS benefit
+- **Strengths**: Largest sample (N=1174), 75.1 months of follow-up, only trial with adjuvant ICI, reported OS benefit
 - **pCR Findings**: Absolute benefit +13.6% (64.8% vs 51.2%), highly significant (p<0.001)
 - **Survival**: EFS HR 0.65 (p<0.001), OS HR 0.66 (p=0.0015)
 - **Unique Feature**: 2:1 randomization to maximize ICI exposure
@@ -78,28 +78,28 @@
 
 - **Strengths**: Double-blind, Phase 3, mature EFS data (39 months)
 - **pCR Findings**: Absolute benefit +16.5% (57.6% vs 41.1%), significant (p=0.0044)
-- **Survival**: EFS HR 0.76 (not statistically significant individually)
+- **Survival**: EFS HR 0.76 (0.47-1.21), OS HR 0.56 (0.30-1.04)
 - **Unique Feature**: Used atezolizumab (PD-L1 inhibitor) with nab-paclitaxel without platinum
 
 ### GeparNuevo (Phase 2 Trial)
 
-- **Strengths**: Only trial using durvalumab, reported OS data (36 months)
+- **Strengths**: Only trial using durvalumab, longest follow-up (86.4 months)
 - **pCR Findings**: Absolute benefit +9.2% (53.4% vs 44.2%), not significant (p=0.224)
-- **Survival**: EFS HR 0.54 (p=0.056, borderline), OS HR 0.26 (p=0.0076, significant)
+- **Survival** (86.4 months): iDFS HR 0.56 (p=0.043), OS HR 0.33 (p=0.0085)
 - **Limitation**: Smallest sample (N=174), Phase 2 design, ypT0 ypN0 definition (more stringent)
 
 ### NeoTRIPaPDL1 (Only Open-Label Trial)
 
 - **Strengths**: Used carboplatin with nab-paclitaxel throughout taxane phase
 - **pCR Findings**: Absolute benefit +4.2% (48.6% vs 44.4%), not significant (p=0.48)
-- **Limitation**: Open-label design (some concerns for bias), no survival data yet, lowest pCR rates
+- **Limitation**: Open-label design (some concerns for bias), EFS reported at a conference only (HR 1.08, p=0.76), lowest pCR rates
 - **Note**: Shortest chemotherapy duration (17-18 weeks vs 24 weeks for others)
 
 ### CamRelief (Most Recent Trial)
 
 - **Strengths**: Used camrelizumab (first PD-1 inhibitor from China), double-blind Phase 3
 - **pCR Findings**: Absolute benefit +12.1% (56.8% vs 44.7%), significant (p=0.004)
-- **Limitation**: Shortest follow-up (14.4 months), no survival data yet
+- **Limitation**: Shortest follow-up (14.4 months), EFS reported at a conference only (HR 1.08, p=0.76)
 - **Unique Feature**: Only other trial using carboplatin throughout (like KEYNOTE-522)
 
 ---

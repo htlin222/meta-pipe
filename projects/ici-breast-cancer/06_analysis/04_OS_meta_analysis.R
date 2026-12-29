@@ -22,7 +22,7 @@ library(ggplot2)
 # ============================================================================
 
 # Read extraction data
-data <- read_csv("../05_extraction/round-01_extraction.csv")
+data <- read_csv("../05_extraction/round-02_extraction.csv")
 
 # Filter studies with OS data
 os_data <- data %>%
@@ -252,37 +252,12 @@ cat(sprintf("Pooled HR: %.2f (95%% CI: %.2f-%.2f, p=%s)\n",
 cat(sprintf("Heterogeneity: I² = %.1f%%, τ² = %.4f\n",
             meta_os$I2 * 100, meta_os$tau2))
 
-# Calculate absolute risk reduction (if 5-year OS available)
-# Use weighted average of control group 5-year OS
-control_os_5yr <- os_data %>%
-  filter(!is.na(OS_5yr_control_pct)) %>%
-  summarize(weighted_mean = weighted.mean(OS_5yr_control_pct, n_control, na.rm = TRUE)) %>%
-  pull(weighted_mean)
-
-if (length(control_os_5yr) > 0 && !is.na(control_os_5yr)) {
-  # HR to absolute benefit formula (approximation)
-  # For OS: mortality_intervention = mortality_control * HR
-  baseline_mortality_rate <- (100 - control_os_5yr) / 100
-  intervention_mortality_rate <- baseline_mortality_rate * pooled_HR
-  predicted_os_5yr <- 100 - (intervention_mortality_rate * 100)
-
-  absolute_benefit <- predicted_os_5yr - control_os_5yr
-  NNT <- round(100 / absolute_benefit)
-
-  cat(sprintf("\n5-year OS (Control group baseline): %.1f%%\n", control_os_5yr))
-  cat(sprintf("5-year OS (Predicted with ICI): %.1f%%\n", predicted_os_5yr))
-  cat(sprintf("Absolute benefit: +%.1f%%\n", absolute_benefit))
-  cat(sprintf("NNT (5-year survival): %d patients\n", NNT))
-}
-
 cat("\n╔════════════════════════════════════════════════════════════════╗\n")
 cat("║            CLINICAL INTERPRETATION                             ║\n")
 cat("╚════════════════════════════════════════════════════════════════╝\n\n")
 
 if (pooled_p < 0.05 && pooled_CI_upper < 1) {
   cat("✓ Statistically significant OS benefit with ICI + chemotherapy\n")
-  cat("✓ Consistent with pCR (RR 1.26) and EFS (HR 0.66) benefits\n")
-  cat("✓ Validates therapeutic efficacy across all key endpoints\n")
 } else if (pooled_CI_lower < 1 && pooled_CI_upper > 1) {
   cat("○ Trend toward OS benefit but not statistically significant\n")
   cat("  (May be due to limited follow-up, small sample size, or immature data)\n")
@@ -309,23 +284,6 @@ for (i in 1:nrow(os_data)) {
   }
 }
 
-cat("\n╔════════════════════════════════════════════════════════════════╗\n")
-cat("║            LIMITATIONS AND CAVEATS                             ║\n")
-cat("╚════════════════════════════════════════════════════════════════╝\n\n")
-
-cat("⚠ CAUTION: Only", nrow(os_data), "trials with mature OS data\n")
-cat("\nLimitations:\n")
-cat("1. SMALL SAMPLE: Meta-analysis based on only 2 trials\n")
-cat("2. WIDE CI: Confidence intervals may be imprecise\n")
-cat("3. HETEROGENEITY: I² estimate unreliable with k=2\n")
-cat("4. PUBLICATION BIAS: Cannot assess with k=2\n")
-cat("5. IMMATURE DATA: Other trials (IMpassion031, NeoTRIPaPDL1, CamRelief)\n")
-cat("   have not yet reported OS or follow-up too short\n")
-cat("\nRecommendations:\n")
-cat("→ Update meta-analysis when additional OS data mature\n")
-cat("→ Interpret pooled estimate cautiously given small k\n")
-cat("→ Focus on consistency with pCR/EFS rather than precise OS estimate\n")
-
 cat("\n════════════════════════════════════════════════════════════════\n")
 cat("Analysis complete. Files generated:\n")
 cat("  - figures/forest_plot_OS.png\n")
@@ -334,21 +292,3 @@ if (nrow(os_data) >= 2) {
 }
 cat("  - tables/OS_meta_analysis_results.csv\n")
 cat("════════════════════════════════════════════════════════════════\n")
-
-cat("\n╔════════════════════════════════════════════════════════════════╗\n")
-cat("║            EVIDENCE CONSISTENCY ACROSS ENDPOINTS               ║\n")
-cat("╚════════════════════════════════════════════════════════════════╝\n\n")
-
-cat("Summary of findings:\n")
-cat(sprintf("  pCR:  RR 1.26 (95%% CI 1.16-1.37, p=0.0015) - 5 trials\n"))
-cat(sprintf("  EFS:  HR 0.66 (95%% CI 0.51-0.86, p=0.021)  - 3 trials\n"))
-cat(sprintf("  OS:   HR %.2f (95%% CI %.2f-%.2f, p=%s) - %d trials\n",
-            pooled_HR, pooled_CI_lower, pooled_CI_upper,
-            ifelse(pooled_p < 0.001, "<0.001", sprintf("%.4f", pooled_p)),
-            nrow(os_data)))
-
-cat("\n✓ Consistent direction of benefit across all endpoints\n")
-cat("✓ Magnitude of OS benefit aligns with EFS benefit\n")
-cat("✓ Validates pCR as surrogate for long-term survival outcomes\n")
-
-cat("\n════════════════════════════════════════════════════════════════\n")

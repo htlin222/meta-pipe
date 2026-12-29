@@ -21,7 +21,7 @@ library(ggplot2)
 # ============================================================================
 
 # Read extraction data
-data <- read_csv("../05_extraction/round-01_extraction.csv")
+data <- read_csv("../05_extraction/round-02_extraction.csv")
 
 # Filter studies with EFS data
 # KEYNOTE-522, IMpassion031, GeparNuevo have complete HR data
@@ -257,41 +257,12 @@ cat(sprintf("Pooled HR: %.2f (95%% CI: %.2f-%.2f, p=%s)\n",
 cat(sprintf("Heterogeneity: I² = %.1f%%, τ² = %.4f\n",
             meta_efs$I2 * 100, meta_efs$tau2))
 
-# Calculate absolute risk reduction (if 5-year EFS available)
-# Use weighted average of control group 5-year EFS
-control_efs_5yr <- efs_data %>%
-  filter(!is.na(EFS_5yr_control_pct)) %>%
-  summarize(weighted_mean = weighted.mean(EFS_5yr_control_pct, n_control, na.rm = TRUE)) %>%
-  pull(weighted_mean)
-
-if (!is.na(control_efs_5yr)) {
-  # HR to absolute benefit formula (approximation)
-  # EFS_intervention ≈ EFS_control^HR
-  predicted_efs_5yr <- control_efs_5yr^pooled_HR
-
-  # For HR < 1 (benefit), we need: EFS_intervention = 1 - (1 - EFS_control) * HR
-  # This is more accurate for survival outcomes
-  baseline_event_rate <- (100 - control_efs_5yr) / 100
-  intervention_event_rate <- baseline_event_rate * pooled_HR
-  predicted_efs_5yr <- 100 - (intervention_event_rate * 100)
-
-  absolute_benefit <- predicted_efs_5yr - control_efs_5yr
-  NNT <- round(100 / absolute_benefit)
-
-  cat(sprintf("\n5-year EFS (Control group baseline): %.1f%%\n", control_efs_5yr))
-  cat(sprintf("5-year EFS (Predicted with ICI): %.1f%%\n", predicted_efs_5yr))
-  cat(sprintf("Absolute benefit: +%.1f%%\n", absolute_benefit))
-  cat(sprintf("NNT (5-year EFS benefit): %d patients\n", NNT))
-}
-
 cat("\n╔════════════════════════════════════════════════════════════════╗\n")
 cat("║            CLINICAL INTERPRETATION                             ║\n")
 cat("╚════════════════════════════════════════════════════════════════╝\n\n")
 
 if (pooled_p < 0.05 && pooled_CI_upper < 1) {
   cat("✓ Statistically significant EFS benefit with ICI + chemotherapy\n")
-  cat("✓ Consistent with pCR improvement (RR 1.26)\n")
-  cat("✓ Validates pCR as surrogate endpoint for long-term survival\n")
 } else if (pooled_CI_lower < 1 && pooled_CI_upper > 1) {
   cat("○ Trend toward EFS benefit but not statistically significant\n")
   cat("  (May be due to limited follow-up or small sample size)\n")

@@ -1,5 +1,7 @@
 # 快速統計參考
 
+> **Superseded for GeparNuevo and IMpassion031 survival (2026-12-29).** The current EFS and OS data are in `round-02_extraction.csv`; pCR and safety are unchanged.
+
 **生成日期**: 2026-02-07
 
 ---

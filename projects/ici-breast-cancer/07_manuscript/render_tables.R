@@ -59,7 +59,7 @@ tbl2 <- data.frame(
   Trials = c(
     paste0("5 (N=", pooled_pcr$N_Total, ")"),
     paste0("3 (N=", pooled_efs$N_Total, ")"),
-    paste0("2 (N=", pooled_os$N_Total, ")")
+    paste0("3 (N=", pooled_os$N_Total, ")")
   ),
   ICI = c(
     paste0(sum(as.numeric(extraction$pCR_intervention_n), na.rm = TRUE),
@@ -78,8 +78,8 @@ tbl2 <- data.frame(
   ),
   CI_95 = c(pooled_pcr$CI_95, pooled_efs$CI_95, pooled_os$CI_95),
   p = c(format(as.numeric(pooled_pcr$P_value), digits = 4), pooled_efs$P_value, pooled_os$P_value),
-  I2 = c("0%", "0%", "62.3%"),
-  NNT = c("7", "11", "11"),
+  I2 = c("0%", "0%", "13.8%"),
+  NNT = c("7", "11", "20"),
   stringsAsFactors = FALSE
 ) |>
   gt() |>
@@ -192,7 +192,7 @@ tbl_os <- os_results |>
     style = cell_text(weight = "bold"),
     locations = cells_body(columns = Trial, rows = grepl("Pooled", Trial))
   ) |>
-  tab_source_note("HR = hazard ratio; OS = overall survival. Wide CI reflects Hartung-Knapp with k=2.")
+  tab_source_note("HR = hazard ratio; OS = overall survival. Random effects with Hartung-Knapp adjustment.")
 
 gtsave(tbl_os, file.path(out_dir, "supptable3_os.png"), vwidth = 1100, vheight = 350, zoom = 2)
 

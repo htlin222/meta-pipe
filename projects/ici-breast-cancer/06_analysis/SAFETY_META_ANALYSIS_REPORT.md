@@ -1,9 +1,5 @@
 # Safety Meta-Analysis Report
 
-> **Corrected 2026-12-28.** The absolute benefits in this report (EFS +9.2%, OS +9.3%) are modelled by applying the pooled HR to an
-> average of 5-year (KEYNOTE-522) and 3-year (GeparNuevo) control rates; they are not observed, and their similarity does not validate
-> pCR as a surrogate. The manuscript reports the KEYNOTE-522 5-year rates instead. See [`09_qa/source_check.md`](../09_qa/source_check.md).
-
 ## Neoadjuvant Immunotherapy + Chemotherapy vs Chemotherapy Alone in TNBC
 
 **Generated**: 2026-02-07
@@ -130,7 +126,7 @@
 - ⚠️ Rare but serious: <0.5% fatal AE rate
 - All deaths in ICI arm (0 in control), suggests ICI-attributable
 - Comparable to fatal AE rates in metastatic ICI trials (0.3–0.8%)
-- **Benefit-risk still favorable** given survival benefits (OS HR 0.48)
+- **Benefit-risk still favorable** given the EFS benefit (HR 0.66)
 
 ---
 
@@ -141,8 +137,8 @@
 | Outcome | Effect             | Absolute Benefit | NNT | Quality of Evidence |
 | ------- | ------------------ | ---------------- | --- | ------------------- |
 | **pCR** | RR 1.26 (p=0.0015) | +13.8%           | 7   | ⊕⊕⊕⊕ (HIGH)         |
-| **EFS** | HR 0.66 (p=0.021)  | +9.2% at 5y      | 11  | ⊕⊕⊕◯ (MODERATE)     |
-| **OS**  | HR 0.48–0.66       | +9.3% at 5y      | 11  | ⊕⊕◯◯ (LOW, k=2)     |
+| **EFS** | HR 0.66 (p=0.020)  | +9.0% at 5y (KEYNOTE-522) | 11  | ⊕⊕◯◯ (LOW) |
+| **OS**  | HR 0.60 (0.33–1.11) | +4.9% at 5y (KEYNOTE-522) | 20  | ⊕⊕◯◯ (LOW) |
 
 ### Harms (from Safety Meta-Analysis)
 
@@ -178,7 +174,7 @@
 
 | Cancer Type  | Setting         | Grade 3+ irAE | Fatal AE  | Benefit                  |
 | ------------ | --------------- | ------------- | --------- | ------------------------ |
-| **TNBC**     | **Neoadjuvant** | **13%**       | **<0.5%** | **pCR +14%, OS HR 0.48** |
+| **TNBC**     | **Neoadjuvant** | **13%**       | **<0.5%** | **pCR +14%, EFS HR 0.66** |
 | Melanoma     | Adjuvant        | 15–20%        | 0.5–1%    | RFS HR 0.57              |
 | Lung (NSCLC) | Adjuvant        | 10–15%        | 0.3–0.6%  | DFS HR 0.66              |
 | Lung (NSCLC) | Metastatic      | 10–20%        | 0.5–1%    | OS HR 0.73               |
@@ -212,7 +208,7 @@
 
 ### 4. Short Follow-Up for Late Toxicities
 
-- Median follow-up 36–75 months
+- Median follow-up 14–86 months
 - Late immune-related toxicities (thyroid dysfunction, adrenal insufficiency) may not be captured
 - Real-world data suggest ongoing irAEs beyond trial follow-up
 

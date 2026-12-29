@@ -11,7 +11,7 @@
 
 **Research Question**: Does adding immune checkpoint inhibitors to neoadjuvant chemotherapy improve outcomes in triple-negative breast cancer (TNBC)?
 
-**Answer**: ✅ **YES** - Significant improvements in pCR, EFS, and OS with favorable benefit-risk profile
+**Answer**: ✅ **YES** - Improvements in pCR and EFS; OS not established, with favorable benefit-risk profile
 
 ---
 
@@ -22,10 +22,10 @@
 | Outcome          | Effect    | 95% CI      | p-value    | Absolute Benefit | NNT    | Quality        |
 | ---------------- | --------- | ----------- | ---------- | ---------------- | ------ | -------------- |
 | **pCR**          | RR 1.26   | 1.16-1.37   | **0.0015** | +13.8%           | **7**  | ⊕⊕⊕⊕ HIGH      |
-| **EFS (5-year)** | HR 0.66   | 0.51-0.86   | **0.021**  | +9.0% (KEYNOTE-522) | **11** | ⊕⊕⊕◯ MODERATE  |
-| **OS (5-year)**  | HR 0.48\* | 0.00-128.74 | 0.346      | +4.9% (KEYNOTE-522) | **20** | ⊕⊕◯◯ LOW (k=2) |
+| **EFS**          | HR 0.66   | 0.51-0.85   | **0.020**  | +9.0% (KEYNOTE-522) | **11** | ⊕⊕◯◯ LOW       |
+| **OS**           | HR 0.60\* | 0.33-1.11   | 0.070      | +4.9% (KEYNOTE-522) | **20** | ⊕⊕◯◯ LOW (k=3) |
 
-\*Both individual trials highly significant (KEYNOTE-522 p=0.0015, GeparNuevo p=0.0076)
+\*The confidence interval includes no effect. Adding GeparDouze (published after the search) weakens pCR (RR 1.20), EFS (HR 0.71) and OS (HR 0.67); see `09_qa/source_check.md`
 
 ### Safety Results
 
@@ -55,8 +55,8 @@
 
 ### 1. pCR, EFS and OS Point the Same Way (Surrogacy Not Shown)
 
-- pCR improvement (RR 1.26) → EFS benefit (HR 0.66) → OS benefit (HR 0.48)
-- Two or three trials with survival data cannot validate a surrogate; see `09_qa/source_check.md`
+- pCR improvement (RR 1.26) → EFS benefit (HR 0.66) → OS (HR 0.60, not significant)
+- Three trials with survival data cannot validate a surrogate; see `09_qa/source_check.md`
 
 ### 2. PD-L1 is Prognostic, NOT Predictive
 
@@ -107,7 +107,7 @@
 #### 6.3 EFS Meta-Analysis ✅
 
 - **Script**: `06_analysis/03_EFS_meta_analysis.R`
-- **Result**: HR 0.66 (0.51-0.86), p=0.021, I²=0%
+- **Result**: HR 0.66 (0.51-0.85), p=0.020, I²=0%
 - **Outputs**:
   - Forest plot: `figures/forest_plot_EFS.png`
   - Leave-one-out: `figures/efs_leave_one_out.png`
@@ -118,7 +118,7 @@
 #### 6.4 OS Meta-Analysis ✅
 
 - **Script**: `06_analysis/04_OS_meta_analysis.R`
-- **Result**: HR 0.48 (0.00-128.74), p=0.346 (k=2 limitation, both individual trials p<0.01)
+- **Result**: HR 0.60 (0.33-1.11), p=0.070, 3 trials
 - **Outputs**:
   - Forest plot: `figures/forest_plot_OS.png`
   - Leave-one-out: `figures/os_leave_one_out.png`
@@ -171,11 +171,11 @@
 | Outcome          | Quality         | Justification                                     |
 | ---------------- | --------------- | ------------------------------------------------- |
 | **pCR**          | ⊕⊕⊕⊕ (HIGH)     | 5 RCTs, low RoB, I²=0%, precise, funnel symmetric |
-| **EFS**          | ⊕⊕⊕◯ (MODERATE) | 3 RCTs, low RoB, I²=0%, downgrade for limited f/u |
-| **OS**           | ⊕⊕◯◯ (LOW)      | 2 RCTs, low RoB, I²=62%, very wide CI (k=2)       |
+| **EFS**          | ⊕⊕◯◯ (LOW)      | 3 RCTs, low RoB, I²=0%, imprecision, NeoTRIPaPDL1 result missing |
+| **OS**           | ⊕⊕◯◯ (LOW)      | 3 RCTs, low RoB, I²=14%, CI includes no effect    |
 | **Safety (SAE)** | ⊕⊕◯◯ (LOW)      | 2 RCTs, low RoB, I²=0%, downgrade for k=2         |
 
-**Overall**: HIGH quality evidence for pCR, MODERATE-LOW for survival, supports strong recommendations
+**Overall**: HIGH quality evidence for pCR, LOW for survival
 
 ---
 
@@ -229,8 +229,8 @@
 
 ### 1. Mature OS Data (High Priority)
 
-- **When**: IMpassion031, NeoTRIPaPDL1, CamRelief report OS (2026-2028)
-- **Action**: Update OS meta-analysis (expect k=5, narrower CI)
+- **When**: now for GeparDouze (published September 2026); later for NeoTRIPaPDL1 and CamRelief
+- **Action**: Update OS meta-analysis after an updated search
 
 ### 2. Individual Patient Data (IPD) Meta-Analysis
 
@@ -306,7 +306,7 @@
 
 ### Scientific Impact
 
-- ✅ **Validates pCR as OS surrogate** (FDA pathway support)
+- pCR, EFS and OS point the same way (surrogacy not shown)
 - ✅ **Clarifies PD-L1 role** (prognostic not predictive)
 - ✅ **Demonstrates class effect** (PD-1 & PD-L1 inhibitors)
 - ✅ **Quantifies benefit-risk** (NNT vs NNH)
@@ -387,7 +387,7 @@
 
 ### For Clinicians
 
-> "ICI + chemotherapy improves cure rates in TNBC. For every 7 patients treated, 1 additional patient achieves pCR; for every 11 patients, 1 life is saved at 5 years. PD-L1 testing is not needed—both positive and negative patients benefit."
+> "ICI + chemotherapy improves cure rates in TNBC. For every 7 patients treated, 1 additional patient achieves pCR; for every 11 patients, 1 fewer has a recurrence or dies within 5 years (KEYNOTE-522). PD-L1 testing is not needed—both positive and negative patients benefit."
 
 ### For Patients
 
@@ -395,7 +395,7 @@
 
 ### For Regulatory Agencies
 
-> "pCR is a validated surrogate endpoint for OS in neoadjuvant TNBC trials with ICI. The concordance between pCR (RR 1.26) and OS (HR 0.48, both individual trials p<0.01) supports accelerated approval pathways."
+> "pCR, EFS and OS point the same way, but three trials with survival data cannot validate pCR as a surrogate for OS (pooled OS HR 0.60, 95% CI 0.33-1.11)."
 
 ### For Researchers
 

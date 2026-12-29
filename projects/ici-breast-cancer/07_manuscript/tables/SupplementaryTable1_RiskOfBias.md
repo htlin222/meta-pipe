@@ -40,7 +40,7 @@
 
 **IMpassion031**: Low risk. pCR data available for 99.4% of participants (331/333). EFS data available for all participants with median follow-up of 39 months.
 
-**GeparNuevo**: Low risk. pCR data available for 100% of participants (174/174). EFS and OS data complete with median follow-up of 36 months.
+**GeparNuevo**: Low risk. pCR data available for 100% of participants (174/174). EFS and OS reported with median follow-up of 86.4 months.
 
 **NeoTRIPaPDL1**: Low risk. pCR data available for 100% of participants (280/280). No long-term survival data reported yet (median follow-up 54 months insufficient for OS).
 
