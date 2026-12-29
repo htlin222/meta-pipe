@@ -18,9 +18,13 @@
 #   NMA_OUTCOME       outcome label for axes, e.g. "pCR" (default "event")
 #   NMA_LABELS        optional CSV with columns treatment,label for display names
 #   NMA_SEED          RNG seed (default 20260101)
+#   NMA_ADAPT, NMA_ITER, NMA_THIN, NMA_NODESPLIT_ITER   chain lengths (5000, 50000, 10, 30000)
 # Notes:
 #   - Keep labels ASCII: some ggplot devices render arrows/en dashes as "...".
 #   - Heterogeneity priors: unif2 = sd ~ U(0, 2); hn05 = sd ~ half-normal(0, 0.5).
+#     Any other model or prior name stops the run. The summary, tables/bayes_run_<tag>.csv and
+#     the saved fit record the distribution the model was fitted with, the reference, the
+#     direction and what happened to node-splitting.
 #   - Run nma_15_run_sensitivity.sh for the standard sensitivity set.
 # =============================================================================
 suppressPackageStartupMessages({
@@ -53,9 +57,25 @@ tag    <- if (length(args) >= 2) args[2] else "main"
 lm     <- if (length(args) >= 3) args[3] else "random"
 prior  <- if (length(args) >= 4) args[4] else "unif2"
 OUT    <- env("NMA_OUTCOME", "event")
-DIRN   <- if (env("NMA_SMALL_VALUES", "undesirable") == "desirable") -1 else 1
-HY <- if (prior == "hn05") mtc.hy.prior("std.dev", "dhnorm", 0, 4) else
-  mtc.hy.prior("std.dev", "dunif", 0, 2)
+# A name that is not one of the choices stops here. Before, "hn50" fitted U(0, 2) and the summary
+# said "hn50"; "randm" fitted a random-effects model; "desireable" ranked in the opposite direction.
+one_of <- function(value, choices, what) {
+  if (!value %in% choices) stop(what, " must be one of ", paste(choices, collapse = ", "), "; got '", value, "'", call. = FALSE)
+  value
+}
+lm    <- one_of(lm, c("random", "fixed"), "model (3rd argument)")
+prior <- one_of(prior, c("unif2", "hn05"), "heterogeneity prior (4th argument)")
+SMALL <- one_of(env("NMA_SMALL_VALUES", "undesirable"), c("undesirable", "desirable"), "NMA_SMALL_VALUES")
+DIRN  <- if (SMALL == "desirable") -1 else 1
+# Priors for the between-study SD of log odds ratios. A uniform prior on the SD is the vague
+# choice of the NICE evidence-synthesis series [dias2013]; a half-normal prior is the weakly
+# informative family examined for few-study meta-analyses in [rover2021]. The upper bound 2 and
+# the scale 0.5 are this pipeline's settings: state them in the protocol. JAGS's dhnorm takes a
+# precision: 1 / 0.5^2 = 4. Empirical priors [turner2015] are fitted by nma_16_bayes_robustness.R.
+HY <- switch(prior, hn05 = mtc.hy.prior("std.dev", "dhnorm", 0, 4), unif2 = mtc.hy.prior("std.dev", "dunif", 0, 2))
+# The distribution as the fitted model holds it, in JAGS notation
+hy_text <- function(h) sprintf("%s ~ %s(%s)%s", h$type, h$distr, paste(format(unlist(h$args)), collapse = ", "),
+                               if (h$distr %in% c("dhnorm", "dnorm", "dlnorm")) " [2nd argument is a precision]" else "")
 dir.create("tables", showWarnings = FALSE); dir.create("figures", showWarnings = FALSE)
 
 .gemtc_id_map <- function(trts) {
@@ -134,6 +154,9 @@ if (is.finite(max_rhat) && max_rhat > 1.05) {
   warning(sprintf("MCMC convergence warning (%s): max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing NMA_ITER / NMA_ADAPT.", tag, max_rhat), call. = FALSE)
 }
 
+# What was fitted, read back from the fitted model (not from the argument that asked for it)
+if (res$model$linearModel != lm) stop("fitted model is ", res$model$linearModel, ", asked for ", lm)
+HY_TEXT <- if (lm == "fixed") "none (fixed effect)" else hy_text(res$model$hy.prior)
 diagnostics <- data.frame(parameter = rownames(gd$psrf), rhat = gd$psrf[, 1],
                           ess = unname(effectiveSize(res$samples)[rownames(gd$psrf)]))
 write_csv(diagnostics, sprintf("tables/bayes_diagnostics_%s.csv", tag))
@@ -142,8 +165,9 @@ writeLines(c(capture.output(sessionInfo()), paste("JAGS", rjags::jags.version())
 
 sink(sprintf("bayes_summary_%s.txt", tag))
 cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")
+cat("Prior distribution:", HY_TEXT, "\n")
 cat("Data:", infile, "\nStudies:", length(unique(dat$study)), " Arms:", nrow(dat),
-    " Patients:", sum(dat$sampleSize), "\nReference:", REF, "\n\n")
+    " Patients:", sum(dat$sampleSize), "\nReference:", REF, "\nSmall values:", SMALL, "\n\n")
 print(summary(res))
 cat("\nGelman-Rubin PSRF (multivariate):", gd$mpsrf, "\n")
 print(gd)
@@ -180,19 +204,39 @@ for (i in trts) for (j in trts) {
 }
 write.csv(M, sprintf("tables/bayes_league_%s.csv", tag))
 
-# Node-splitting (main run only; silently skipped when the network has no closed loops)
+# Node-splitting (main random-effects run only). Three outcomes that used to look the same
+# (no output file) are told apart and recorded:
+#   not_applicable  no comparison has both direct and independent indirect evidence, so there is
+#                   nothing to split [vanvalkenhoef2016]: a star network, or loops made only by multi-arm trials
+#   failed          comparisons could be split and the models did not run: recorded, and the script
+#                   ends with an error after the other outputs are written
+#   done            results in tables/bayes_nodesplit_<tag>.txt
+NS <- list(status = "not_requested", detail = "node-splitting runs for the main random-effects model only")
 if (want_ns) {
-  set.seed(SEED + 1L)   # its own seed: node-splitting results do not depend on what ran before
-  nss <- tryCatch(summary(with_parallel_chains(
-    mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-                  n.adapt = N_ADAPT, n.iter = 30000, thin = N_THIN, hy.prior = HY))),
-    error = function(e) NULL)
-  if (!is.null(nss)) {
-    sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
-    saveRDS(nss, sprintf("bayes_nodesplit_%s_summary.rds", tag))   # read by nma_15_bayes_figures.R
+  ns_comp <- mtc.nodesplit.comparisons(net)
+  if (!nrow(ns_comp)) {
+    NS <- list(status = "not_applicable", detail = "no comparison has both direct and independent indirect evidence")
+  } else {
+    set.seed(SEED + 1L)   # its own seed: node-splitting results do not depend on what ran before
+    nss <- tryCatch(summary(with_parallel_chains(
+      mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
+                    n.adapt = N_ADAPT, n.iter = as.integer(env("NMA_NODESPLIT_ITER", "30000")), thin = N_THIN, hy.prior = HY))),
+      error = function(e) e)
+    if (inherits(nss, "error")) {
+      NS <- list(status = "failed", detail = gsub("\\s+", " ", conditionMessage(nss)))
+    } else {
+      NS <- list(status = "done", detail = sprintf("%d comparison(s) split", nrow(ns_comp)))
+      sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
+      saveRDS(nss, sprintf("bayes_nodesplit_%s_summary.rds", tag))   # read by nma_15_bayes_figures.R
+    }
   }
 }
-saveRDS(list(res = res, net = net, id_map = id_map), sprintf("bayes_fit_%s.rds", tag))  # gitignore *.rds
+# Run record: read by nma_16_bayes_robustness.R (reference, direction) and validate_nma_outputs.py
+run_meta <- list(model = lm, prior = if (lm == "fixed") "none" else prior, prior_distribution = HY_TEXT,
+                 reference = REF, small_values = SMALL, nodesplit = NS$status, nodesplit_detail = NS$detail)
+write_csv(data.frame(field = names(run_meta), value = unlist(run_meta, use.names = FALSE)),
+          sprintf("tables/bayes_run_%s.csv", tag))
+saveRDS(list(res = res, net = net, id_map = id_map, meta = run_meta), sprintf("bayes_fit_%s.rds", tag))  # gitignore *.rds
 
 # Figures are drawn by nma_15_bayes_figures.R from the files saved above (never by refitting),
 # so the figures and tables always show the same draws. Re-run it alone to restyle figures.
@@ -202,4 +246,8 @@ if (file.exists(figs)) {
   st <- system2("Rscript", c(shQuote(figs), tag))
   if (st != 0) warning("nma_15_bayes_figures.R failed for ", tag)
 } else message("nma_15_bayes_figures.R not found next to this script: run it to draw the figures")
+if (NS$status == "failed") {
+  stop("node-splitting failed (", NS$detail, "). The other outputs are written; the failure is recorded in tables/bayes_run_",
+       tag, ".csv. Inconsistency has not been assessed.", call. = FALSE)
+}
 cat("done", tag, "\n")

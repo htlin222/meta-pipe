@@ -46,6 +46,10 @@
   lab
 }
 
+# The heterogeneity prior as the fitted model holds it, in JAGS notation
+.hy_text <- function(h) sprintf("%s ~ %s(%s)%s", h$type, h$distr, paste(format(unlist(h$args)), collapse = ", "),
+                                if (h$distr %in% c("dhnorm", "dnorm", "dlnorm")) " [2nd argument is a precision]" else "")
+
 .gemtc_id_map <- function(trts) {
   trts <- unique(as.character(trts))
   if (!any(!grepl("^[A-Za-z0-9_]+$", trts))) {
@@ -71,7 +75,8 @@
 #' @param model "random" or "fixed". @param prior heterogeneity prior: "unif2" (sd ~ U(0, 2)) or "hn05" (half-normal(0, 0.5)).
 #' @param labels named vector c(id = "display name") or a CSV with columns treatment,label.
 #' @param nodesplit run node-splitting (random-effects only). @param parallel run chains in parallel.
-#' @return an object of class mp_bayes: or_vs_ref, sucra, league, nodesplit, summary_text, fit, network.
+#' @return an object of class mp_bayes: or_vs_ref, sucra, league, nodesplit, nodesplit_status
+#'   (done, not_applicable, failed or not_requested), summary_text, fit, network.
 mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable", "desirable"),
                          model = c("random", "fixed"), prior = c("unif2", "hn05"), labels = NULL,
                          outcome = "event", seed = 20260101L, n_adapt = 5000, n_iter = 50000, thin = 10,
@@ -104,8 +109,9 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
     ref_safe <- unname(id_map$to_safe[ref])
     lab <- .read_labels(labels, trts)
     dirn <- if (small_values == "desirable") -1 else 1
-    hy <- if (prior == "hn05") gemtc::mtc.hy.prior("std.dev", "dhnorm", 0, 4) else
-      gemtc::mtc.hy.prior("std.dev", "dunif", 0, 2)
+    # as in the script: uniform [dias2013] or half-normal [rover2021] prior on the SD; dhnorm takes a precision
+    hy <- switch(prior, hn05 = gemtc::mtc.hy.prior("std.dev", "dhnorm", 0, 4),
+                 unif2 = gemtc::mtc.hy.prior("std.dev", "dunif", 0, 2))
     mod <- if (model == "fixed") {
       gemtc::mtc.model(net, likelihood = "binom", link = "logit", linearModel = "fixed", n.chain = n_chain)
     } else {
@@ -120,10 +126,13 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
       warning(sprintf("MCMC convergence warning: max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing n_iter / n_adapt.", max_rhat), call. = FALSE)
     }
 
+    if (res$model$linearModel != model) stop("fitted model is ", res$model$linearModel, ", asked for ", model)
+    hy_text <- if (model == "fixed") "none (fixed effect)" else .hy_text(res$model$hy.prior)
     summary_text <- utils::capture.output({
       cat("Model:", model, " Heterogeneity prior:", if (model == "fixed") "none" else prior, "\n")
+      cat("Prior distribution:", hy_text, "\n")
       cat("Data:", data_label, "\nStudies:", length(unique(dat$study)), " Arms:", nrow(dat),
-          " Patients:", sum(dat$sampleSize), "\nReference:", ref, "\n\n")
+          " Patients:", sum(dat$sampleSize), "\nReference:", ref, "\nSmall values:", small_values, "\n\n")
       print(summary(res))
       cat("\nGelman-Rubin PSRF (multivariate):", gd$mpsrf, "\n")
       print(gd)
@@ -155,18 +164,32 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
       }
     }
 
+    # Node-splitting: "nothing to split" [vanvalkenhoef2016], "failed" and "done" are told apart
+    # and recorded (as in the script); a failure is a warning here, since the fit is still returned.
     nss <- NULL
+    ns <- list(status = "not_requested", detail = "node-splitting runs for the main random-effects model only")
     if (nodesplit && model == "random") {
-      set.seed(as.integer(seed) + 1L)   # its own seed: node-splitting does not depend on what ran before
-      nss <- tryCatch(summary(with_parallel_chains(
-        gemtc::mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-                             n.adapt = n_adapt, n.iter = nodesplit_iter, thin = thin, hy.prior = hy),
-        parallel = parallel)), error = function(e) NULL)
+      ns_comp <- gemtc::mtc.nodesplit.comparisons(net)
+      if (!nrow(ns_comp)) {
+        ns <- list(status = "not_applicable", detail = "no comparison has both direct and independent indirect evidence")
+      } else {
+        set.seed(as.integer(seed) + 1L)   # its own seed: node-splitting does not depend on what ran before
+        nss <- tryCatch(summary(with_parallel_chains(
+          gemtc::mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
+                               n.adapt = n_adapt, n.iter = nodesplit_iter, thin = thin, hy.prior = hy),
+          parallel = parallel)), error = function(e) e)
+        if (inherits(nss, "error")) {
+          ns <- list(status = "failed", detail = gsub("\\s+", " ", conditionMessage(nss)))
+          nss <- NULL
+          warning("node-splitting failed (", ns$detail, "): inconsistency has not been assessed", call. = FALSE)
+        } else ns <- list(status = "done", detail = sprintf("%d comparison(s) split", nrow(ns_comp)))
+      }
     }
   })
-  structure(list(or_vs_ref = fx, sucra = rk, league = M, nodesplit = nss, summary_text = summary_text,
+  structure(list(or_vs_ref = fx, sucra = rk, league = M, nodesplit = nss, nodesplit_status = ns, summary_text = summary_text,
                  fit = res, network = net, reference = ref, labels = lab, id_map = id_map,
-                 settings = list(model = model, prior = prior, small_values = small_values, outcome = outcome,
+                 settings = list(model = model, prior = prior, prior_distribution = hy_text,
+                                 small_values = small_values, outcome = outcome,
                                  seed = seed, n_adapt = n_adapt, n_iter = n_iter, thin = thin, data = data_label)),
             class = "mp_bayes")
 }
@@ -207,7 +230,13 @@ mp_write <- function(x, dir = ".", tag = "main") {
     writeLines(utils::capture.output(print(x$nodesplit)), file.path(dir, "tables", sprintf("bayes_nodesplit_%s.txt", tag)))
     saveRDS(x$nodesplit, file.path(dir, sprintf("bayes_nodesplit_%s_summary.rds", tag)))
   }
-  saveRDS(list(res = x$fit, net = x$network, id_map = x$id_map), file.path(dir, sprintf("bayes_fit_%s.rds", tag)))
+  s <- x$settings
+  run_meta <- list(model = s$model, prior = if (s$model == "fixed") "none" else s$prior,
+                   prior_distribution = s$prior_distribution, reference = x$reference, small_values = s$small_values,
+                   nodesplit = x$nodesplit_status$status, nodesplit_detail = x$nodesplit_status$detail)
+  readr::write_csv(data.frame(field = names(run_meta), value = unlist(run_meta, use.names = FALSE)),
+                   file.path(dir, "tables", sprintf("bayes_run_%s.csv", tag)))
+  saveRDS(list(res = x$fit, net = x$network, id_map = x$id_map, meta = run_meta), file.path(dir, sprintf("bayes_fit_%s.rds", tag)))
   invisible(file.path(dir, c(sprintf("bayes_summary_%s.txt", tag), file.path("tables", sprintf(
     c("bayes_sucra_%s.csv", "bayes_or_vs_ref_%s.csv", "bayes_league_%s.csv"), tag)))))
 }

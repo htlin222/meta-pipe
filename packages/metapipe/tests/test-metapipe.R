@@ -30,12 +30,18 @@ if (all(vapply(c("gemtc", "rjags", "coda", "readr"), requireNamespace, logical(1
   check("bayes: one row per non-reference treatment", nrow(x1$or_vs_ref) == nrow(x1$sucra) - 1)
   check("bayes: SUCRA within [0, 1]", all(x1$sucra$SUCRA >= 0 & x1$sucra$SUCRA <= 1))
   check("bayes: node-splitting ran", !is.null(x1$nodesplit))
+  check("bayes: node-splitting status recorded", identical(x1$nodesplit_status$status, "done"))
+  check("bayes: fitted prior recorded", identical(x1$settings$prior_distribution, "std.dev ~ dunif(0, 2)"))
+  check("bayes: unknown prior name -> error", inherits(tryCatch(mp_bayes_nma(mp_example("tdxd_pcr"), prior = "hn50"), error = identity), "error"))
   x3 <- fast(seed = 7)
   check("bayes: another seed -> other draws", !identical(x1$or_vs_ref$OR, x3$or_vs_ref$OR))
   check("bayes: gemtc's mtc.run restored", identical(get("mtc.run", asNamespace("gemtc")), metapipe:::.mtc_run_orig()))
   check("bayes: rjags tracer removed", !inherits(get("jags.model", asNamespace("rjags")), "functionWithTrace"))
   f <- mp_write(x1, file.path(td, "bayes"), "t")
   check("bayes: tables written", all(file.exists(f)))
+  run <- utils::read.csv(file.path(td, "bayes", "tables", "bayes_run_t.csv"))
+  check("bayes: run record written", identical(run$value[run$field == "reference"], x1$reference) &&
+          identical(readRDS(file.path(td, "bayes", "bayes_fit_t.rds"))$meta$nodesplit, "done"))
   if (requireNamespace("patchwork", quietly = TRUE)) {
     g <- mp_bayes_figures(x1, file.path(td, "bayes"), "t")
     check("bayes: 4 figures x 2 formats", length(g) == 8)

@@ -99,3 +99,97 @@ def test_nmakit_rejects_fractional_event_counts(tmp_path):
     for code in (ok, cont, contrast):
         r = _r(code + PREP, tmp_path)
         assert "OK A|B|C" in r.stdout, r.stdout + r.stderr[-2000:]
+
+
+# --------------------------------------------------------------------------------------
+# Arm-level Bayesian NMA (nma_15) and its robustness script (nma_16)
+# --------------------------------------------------------------------------------------
+
+needs_bayes = pytest.mark.skipif(not _has_r_pkgs("gemtc", "rjags", "coda", "dplyr", "readr", "ggplot2"),
+                                 reason="R with gemtc/rjags (JAGS) needed")
+TINY = {"NMA_ADAPT": "200", "NMA_ITER": "600", "NMA_THIN": "1", "NMA_NODESPLIT_ITER": "300", "NMA_PARALLEL": "no"}
+# A star network whose reference ("Usual care") is not first in the alphabet
+STAR = """study,treatment,event,n
+s1,Usual care,10,50
+s1,Intervention A,18,50
+s2,Usual care,12,60
+s2,Intervention A,22,60
+s3,Usual care,9,45
+s3,Zeta B,15,45
+s4,Usual care,14,70
+s4,Zeta B,20,70
+"""
+# The same with one closed loop of two-arm trials: three comparisons can be split
+LOOP = STAR + "s5,Intervention A,17,55\ns5,Zeta B,16,55\n"
+
+
+def _run_field(path: Path) -> dict:
+    with path.open(newline="", encoding="utf-8") as f:
+        return {row["field"]: row["value"] for row in csv.DictReader(f)}
+
+
+def _nma15(work: Path, data: str, *args: str, env: dict | None = None, profile: str | None = None) -> subprocess.CompletedProcess:
+    """Run nma_15 in work/ (figures script left out: the tables are what is tested)."""
+    work.mkdir(exist_ok=True)
+    shutil.copy(R_DIR / "nma_15_bayes_armlevel.R", work)
+    (work / "arms.csv").write_text(data, encoding="utf-8")
+    extra = {**TINY, "NMA_REF_TREAT": "Usual care", **(env or {})}
+    if profile:   # code run before the script, in the global environment the script runs in
+        (work / "profile.R").write_text(profile, encoding="utf-8")
+        extra["R_PROFILE_USER"] = str(work / "profile.R")
+    return subprocess.run([RSCRIPT, "nma_15_bayes_armlevel.R", "arms.csv", *args], cwd=work, capture_output=True,
+                          text=True, timeout=300, env={**os.environ, **extra})
+
+
+@needs_bayes
+def test_nma15_stops_on_unknown_prior_model_or_direction(tmp_path):
+    """#88: 'hn50' fitted U(0, 2) and the summary said 'hn50'; 'randm' fitted a random-effects model."""
+    for args, env, word in ((("typo", "random", "hn50"), {}, "hn50"),
+                            (("typo", "randm", "unif2"), {}, "randm"),
+                            (("typo",), {"NMA_SMALL_VALUES": "desireable"}, "desireable")):
+        r = _nma15(tmp_path / "bad", STAR, *args, env=env)
+        assert r.returncode != 0 and "must be one of" in r.stderr and word in r.stderr, r.stderr[-1500:]
+        assert not list((tmp_path / "bad").glob("bayes_*")), "nothing may be written for a run that was not understood"
+
+
+@needs_bayes
+def test_nma15_records_the_prior_that_was_fitted(tmp_path):
+    """#88: the recorded distribution is read back from the fitted model."""
+    work = tmp_path / "hn"
+    r = _nma15(work, STAR, "hn05", "random", "hn05", env={"NMA_SMALL_VALUES": "desirable"})
+    assert r.returncode == 0, r.stderr[-2000:]
+    meta = _run_field(work / "tables" / "bayes_run_hn05.csv")
+    assert meta["model"] == "random" and meta["prior"] == "hn05"
+    assert meta["prior_distribution"].startswith("std.dev ~ dhnorm(0, 4)")
+    assert meta["reference"] == "Usual care" and meta["small_values"] == "desirable"
+    assert meta["nodesplit"] == "not_requested"          # node-splitting belongs to the main run
+    summary = (work / "bayes_summary_hn05.txt").read_text()
+    assert "Prior distribution: std.dev ~ dhnorm(0, 4)" in summary and "Small values: desirable" in summary
+    fitted = _r('f <- readRDS("bayes_fit_hn05.rds"); h <- f$res$model$hy.prior; '
+                'cat(h$distr, unlist(h$args), f$meta$prior_distribution, f$meta$reference, sep = "|")', work)
+    assert fitted.stdout.startswith("dhnorm|0|4|std.dev ~ dhnorm(0, 4)") and fitted.stdout.endswith("|Usual care"), fitted.stdout + fitted.stderr
+
+
+@needs_bayes
+def test_nma15_node_splitting_not_applicable_done_and_failed_are_told_apart(tmp_path):
+    """A failed node-splitting run used to leave the same trace as a star network: no file."""
+    star = tmp_path / "star"
+    r = _nma15(star, STAR, "main")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert _run_field(star / "tables" / "bayes_run_main.csv")["nodesplit"] == "not_applicable"
+    assert not (star / "tables" / "bayes_nodesplit_main.txt").exists()
+
+    loop = tmp_path / "loop"
+    r = _nma15(loop, LOOP, "main")
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert _run_field(loop / "tables" / "bayes_run_main.csv")["nodesplit"] == "done"
+    assert (loop / "tables" / "bayes_nodesplit_main.txt").stat().st_size > 0
+
+    broken = tmp_path / "broken"
+    r = _nma15(broken, LOOP, "main", profile='mtc.nodesplit <- function(...) stop("forced failure for the test")\n')
+    assert r.returncode != 0 and "node-splitting failed" in r.stderr, r.stdout[-500:] + r.stderr[-1500:]
+    meta = _run_field(broken / "tables" / "bayes_run_main.csv")
+    assert meta["nodesplit"] == "failed" and "forced failure" in meta["nodesplit_detail"]
+    assert (broken / "tables" / "bayes_or_vs_ref_main.csv").exists() and (broken / "bayes_fit_main.rds").exists()
+    assert not (broken / "tables" / "bayes_nodesplit_main.txt").exists()
+
