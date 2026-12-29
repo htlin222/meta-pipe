@@ -76,7 +76,18 @@ MID_SHOW <- if (is.na(MID)) NA else if (RATIO) round(exp(mid_t), 2) else mid_t
 good <- function(x) if (LIB) x < null else x > null   # direction of benefit on the analysis scale
 rows <- list()
 add <- function(analysis, est, lo, hi, note = "") rows[[length(rows) + 1]] <<-
-  data.frame(analysis = analysis, est = tr(est), lo = tr(lo), hi = tr(hi), note = note)
+  data.frame(analysis = analysis, est = tr(est), lo = tr(lo), hi = tr(hi), status = "fitted", note = note)
+# An analysis of the set that did not run is a row with its reason, never a missing row.
+# Before, a failed selection model (its optimiser often does not converge with few trials)
+# or a missing package left no trace, and the Methods paragraph below still said the
+# analysis had been done.
+skip <- function(analysis, reason) {
+  reason <- gsub("\\s+", " ", reason)
+  message("NOT RUN: ", analysis, ": ", reason)
+  rows[[length(rows) + 1]] <<- data.frame(analysis = analysis, est = NA_real_, lo = NA_real_, hi = NA_real_,
+                                          status = "not run", note = reason)
+}
+ran <- function(pattern) any(vapply(rows, function(r) r$status == "fitted" && grepl(pattern, r$analysis), logical(1)))
 
 # --- primary: REML + Hartung-Knapp, with prediction interval ------------------
 m <- rma(yi, vi, data = es, method = "REML", test = if (k >= 2) "knha" else "z")
@@ -114,6 +125,8 @@ if (requireNamespace("bayesmeta", quietly = TRUE)) {
                 if (is.na(p_mid)) "" else sprintf("; P(benefit beyond MID %s) %.1f%%; P(harm beyond MID) %.1f%%", MID_SHOW, 100 * p_mid, 100 * p_harm_mid)))
     if (sc == 0.5) bayes <- list(p_benefit = p_benefit, p_mid = p_mid, med = med, lo = q[1], hi = q[2])
   }
+} else {
+  skip("Bayesian RE", "R package bayesmeta is not installed")
 }
 
 # --- small-study effects / publication bias ----------------------------------
@@ -137,26 +150,43 @@ if (k >= 3) {
   add(if (use_peese) "PET-PEESE (PEESE selected)" else "PET-PEESE (PET selected)",
       pp$b, pp$lo, pp$hi, paste0("conditional estimator, WLS with t interval (Stanley & Doucouliagos 2014)", caveat))
 } else {
-  message("PET-PEESE needs at least 3 studies: skipped.")
+  skip("PET-PEESE", sprintf("needs at least 3 studies (k = %d)", k))
 }
 sel <- tryCatch(selmodel(rma(yi, vi, data = es, method = "ML"), type = "stepfun",
                          steps = c(0.025), alternative = if (LIB) "less" else "greater"),
-                error = function(e) NULL)
-if (!is.null(sel)) add("3-parameter selection model (p < 0.025 one-sided)", sel$b[1], sel$ci.lb, sel$ci.ub,
-                       sprintf("LRT for selection P = %s%s", format.pval(sel$LRTp, digits = 2), caveat))
-if (requireNamespace("metasens", quietly = TRUE) && requireNamespace("meta", quietly = TRUE) && k >= 3) {
-  mg <- meta::metagen(es$yi, sqrt(es$vi), studlab = es$slab, common = FALSE, random = TRUE)
-  lm_ <- tryCatch(metasens::limitmeta(mg), error = function(e) NULL)
-  if (!is.null(lm_)) add("Limit meta-analysis (Rucker)", lm_$TE.adjust, lm_$lower.adjust, lm_$upper.adjust,
-                         paste0("effect expected in a study of infinite precision", caveat))
+                error = function(e) conditionMessage(e))
+if (is.character(sel)) {
+  skip("3-parameter selection model (p < 0.025 one-sided)", sel)
+} else if (!all(is.finite(c(sel$b[1], sel$ci.lb, sel$ci.ub)))) {
+  skip("3-parameter selection model (p < 0.025 one-sided)", "the model returned no finite estimate and interval")
+} else {
+  add("3-parameter selection model (p < 0.025 one-sided)", sel$b[1], sel$ci.lb, sel$ci.ub,
+      sprintf("LRT for selection P = %s%s", format.pval(sel$LRTp, digits = 2), caveat))
 }
-tf <- tryCatch(trimfill(rma(yi, vi, data = es, method = "REML")), error = function(e) NULL)
-if (!is.null(tf)) add("Trim-and-fill (for comparison only)", tf$b[1], tf$ci.lb, tf$ci.ub,
-                      sprintf("%d studies imputed; not recommended as a correction", tf$k0))
+if (k < 3) {
+  skip("Limit meta-analysis (Rucker)", sprintf("needs at least 3 studies (k = %d)", k))
+} else if (!requireNamespace("metasens", quietly = TRUE) || !requireNamespace("meta", quietly = TRUE)) {
+  skip("Limit meta-analysis (Rucker)", "R packages metasens and meta are needed")
+} else {
+  mg <- meta::metagen(es$yi, sqrt(es$vi), studlab = es$slab, common = FALSE, random = TRUE)
+  lm_ <- tryCatch(metasens::limitmeta(mg), error = function(e) conditionMessage(e))
+  if (is.character(lm_)) skip("Limit meta-analysis (Rucker)", lm_) else
+    add("Limit meta-analysis (Rucker)", lm_$TE.adjust, lm_$lower.adjust, lm_$upper.adjust,
+        paste0("effect expected in a study of infinite precision", caveat))
+}
+tf <- tryCatch(trimfill(rma(yi, vi, data = es, method = "REML")), error = function(e) conditionMessage(e))
+if (is.character(tf)) skip("Trim-and-fill (for comparison only)", tf) else
+  add("Trim-and-fill (for comparison only)", tf$b[1], tf$ci.lb, tf$ci.ub,
+      sprintf("%d studies imputed; not recommended as a correction", tf$k0))
 
 # --- trial sequential analysis --------------------------------------------------
 tsa <- NULL
-if (binary && SM %in% c("RR", "OR") && requireNamespace("tsaskill", quietly = TRUE)) {
+if (!(binary && SM %in% c("RR", "OR"))) {
+  skip("TSA-adjusted CI", "trial sequential analysis here needs arm-level counts (eI, nI, eC, nC) and MA_MEASURE RR or OR")
+} else if (!requireNamespace("tsaskill", quietly = TRUE)) {
+  skip("TSA-adjusted CI", "R package tsaskill is not installed")
+  message("Install: R CMD INSTALL <clone of htlin222/trial-sequential-analysis-skill>")
+} else {
   pc <- env("TSA_PC", "observed"); if (pc != "observed") pc <- as.numeric(pc)
   tri <- data.frame(study = d$study, year = if ("year" %in% names(d)) d$year else seq_len(nrow(d)),
                     eI = d$eI, nI = d$nI, eC = d$eC, nC = d$nC)
@@ -170,23 +200,24 @@ if (binary && SM %in% c("RR", "OR") && requireNamespace("tsaskill", quietly = TR
     sens <- tsaskill::tsa_sensitivity(tr_, st)
     write.csv(sens, file.path("tables", paste0("tsa_sensitivity_", tag, ".csv")), row.names = FALSE)
     list(fit = f, sens = sens)
-  }, error = function(e) { message("TSA skipped: ", conditionMessage(e)); NULL })
-  if (!is.null(tsa)) {
+  }, error = function(e) conditionMessage(e))
+  if (is.character(tsa)) {
+    skip("TSA-adjusted CI", tsa); tsa <- NULL
+  } else {
     f <- tsa$fit
     rows[[length(rows) + 1]] <- data.frame(analysis = "TSA-adjusted CI", est = f$estimate$est,
-      lo = f$estimate$tsa_lo, hi = f$estimate$tsa_hi,
+      lo = f$estimate$tsa_lo, hi = f$estimate$tsa_hi, status = "fitted",
       note = sprintf("RIS %s; %.0f%% accrued; %s", format(round(f$ris), big.mark = ","), 100 * f$t_final, f$conclusion$status))
   }
-} else if (binary) {
-  message("tsaskill not installed: TSA skipped. Install: R CMD INSTALL <clone of htlin222/trial-sequential-analysis-skill>")
 }
 
 res <- do.call(rbind, rows)
 write.csv(res, file.path("tables", paste0("robustness_", tag, ".csv")), row.names = FALSE)
 
 # --- figure: every estimate side by side ---------------------------------------
-res$analysis <- factor(res$analysis, levels = rev(res$analysis))
-g <- ggplot(res, aes(est, analysis)) +
+fig <- res[res$status == "fitted", ]
+fig$analysis <- factor(fig$analysis, levels = rev(fig$analysis))
+g <- ggplot(fig, aes(est, analysis)) +
   geom_vline(xintercept = if (RATIO) 1 else 0, colour = "grey50") +
   { if (!is.na(MID)) geom_vline(xintercept = MID_SHOW, linetype = 2, colour = "grey60") } +
   geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y", na.rm = TRUE) +
@@ -195,21 +226,38 @@ g <- ggplot(res, aes(est, analysis)) +
   labs(x = sprintf("%s (95%% CI or CrI)%s", SM, if (!is.na(MID)) sprintf("; dashed line = MID %s", MID_SHOW) else ""), y = NULL,
        title = "Robustness of the pooled estimate", subtitle = sprintf("%d trials", k)) +
   theme_minimal(base_size = 9) + theme(plot.title.position = "plot")
-ggsave(file.path("figures", paste0("robustness_", tag, ".png")), g, width = 7.2, height = 1.4 + 0.38 * nrow(res), dpi = 300, bg = "white")
+ggsave(file.path("figures", paste0("robustness_", tag, ".png")), g, width = 7.2, height = 1.4 + 0.38 * nrow(fig), dpi = 300, bg = "white")
 
 # --- report + manuscript snippets -----------------------------------------------
 tab <- c("| Analysis | Estimate (95% interval) | Note |", "|---|---|---|",
-         sprintf("| %s | %.2f (%.2f to %.2f) | %s |", res$analysis, res$est, res$lo, res$hi, res$note))
+         ifelse(res$status == "fitted",
+                sprintf("| %s | %.2f (%.2f to %.2f) | %s |", res$analysis, res$est, res$lo, res$hi, res$note),
+                sprintf("| %s | NOT RUN | %s |", res$analysis, res$note)))
 writeLines(c(sprintf("# Robustness analyses (%s)", tag), "", tab), paste0("robustness_", tag, ".md"))
 
+# The Methods paragraph lists the analyses that produced a result in this run, and says which
+# of the set did not. It used to be fixed text: "in three ways. First ... Third ..." when the
+# TSA had not run, and "adjusted the estimate with PET-PEESE, a three-parameter selection
+# model and limit meta-analysis" when the selection model had failed.
+adjusters <- c(if (ran("^PET-PEESE")) "PET-PEESE", if (ran("selection model")) "a three-parameter selection model",
+               if (ran("^Limit meta-analysis")) "limit meta-analysis")
+listing <- function(x) if (length(x) < 2) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+parts <- c(
+  if (!is.null(bayes)) sprintf("we fitted Bayesian random-effects models with a vague normal prior on the pooled effect and half-normal priors on the between-trial standard deviation (scale 0.5 and 1.0), and report posterior probabilities of any benefit%s",
+                               if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID_SHOW) else ""),
+  if (!is.null(tsa)) sprintf("as a supplementary analysis (Cochrane Handbook chapter 22 advises against sequential methods for the main conclusions), we performed trial sequential analysis with Lan-DeMets O'Brien-Fleming monitoring and non-binding futility boundaries (two-sided alpha 5%%, power 80%%), an anticipated relative risk reduction of %.0f%%, the observed control event proportion and a diversity-adjusted required information size; results were checked across a range of anticipated effects and heterogeneity corrections",
+                         100 * as.numeric(env("TSA_RRR", "0.20"))),
+  paste0("we judged the risk of bias due to missing evidence with ROB-ME and examined small-study effects with contour-enhanced funnel plots",
+         if (length(adjusters)) paste0(" and adjusted the estimate with ", listing(adjusters)) else "",
+         if (ran("^Trim-and-fill")) ", with trim-and-fill shown for comparison only" else "",
+         if (few) "; with fewer than ten trials these methods have low power and were interpreted cautiously" else ""))
+ordinal <- c("First", "Second", "Third")
+not_run <- res[res$status == "not run", ]
 methods <- paste0(
-  "As sensitivity analyses we assessed the robustness of the pooled estimate in three ways. ",
-  if (!is.null(bayes)) sprintf("First, we fitted Bayesian random-effects models with a vague normal prior on the pooled effect and half-normal priors on the between-trial standard deviation (scale 0.5 and 1.0), and report posterior probabilities of any benefit%s. ",
-                               if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID_SHOW) else "") else "",
-  if (!is.null(tsa)) sprintf("Second, as a supplementary analysis (Cochrane Handbook chapter 22 advises against sequential methods for the main conclusions), we performed trial sequential analysis with Lan-DeMets O'Brien-Fleming monitoring and non-binding futility boundaries (two-sided alpha 5%%, power 80%%), an anticipated relative risk reduction of %.0f%%, the observed control event proportion and a diversity-adjusted required information size; results were checked across a range of anticipated effects and heterogeneity corrections. ",
-                         100 * as.numeric(env("TSA_RRR", "0.20"))) else "",
-  "Third, we judged the risk of bias due to missing evidence with ROB-ME and examined small-study effects with contour-enhanced funnel plots and adjusted the estimate with PET-PEESE, a three-parameter selection model and limit meta-analysis, with trim-and-fill shown for comparison only",
-  if (few) "; with fewer than ten trials these methods have low power and were interpreted cautiously" else "", ".")
+  if (length(parts) == 1) paste0("As a sensitivity analysis of the pooled estimate, ", parts, ".") else paste0(
+    sprintf("As sensitivity analyses we assessed the robustness of the pooled estimate in %s ways. ", c("two", "three")[length(parts) - 1]),
+    paste0(ordinal[seq_along(parts)], ", ", parts, ".", collapse = " ")),
+  if (nrow(not_run)) paste0(" Planned but not run: ", paste(sprintf("%s (%s)", not_run$analysis, sub("\\.$", "", not_run$note)), collapse = "; "), ".") else "")
 r1 <- res[1, ]
 results <- paste0(
   sprintf("The primary estimate was %s %.2f (95%% CI %.2f to %.2f). ", SM, r1$est, r1$lo, r1$hi),

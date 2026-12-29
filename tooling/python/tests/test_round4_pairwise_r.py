@@ -258,3 +258,59 @@ def test_dose_response_names_a_fit_that_did_not_converge_and_labels_each_model(t
     methods = (tmp_path / "manuscript_snippets" / "dose_response_t_methods.md").read_text(encoding="utf-8")
     assert "The primary model was a one-stage" not in methods
     assert "the linear trend is from a one-stage and the spline from a two-stage" in methods
+
+
+# --------------------------------------------------------------------------------------
+# 4. Robustness set: an analysis that did not run left no row, and the Methods text claimed it
+# --------------------------------------------------------------------------------------
+ROBUST = pytest.mark.skipif(not _has_r_pkgs("metafor", "ggplot2"), reason="R packages not available")
+ROBUST_SET = ["PET-PEESE", "selection model", "Limit meta-analysis", "Trim-and-fill", "TSA-adjusted CI"]
+
+
+@ROBUST
+def test_robustness_records_every_analysis_that_did_not_run(tmp_path):
+    # Two trials with generic input: no bias-adjustment method can be fitted, and there are no counts for a TSA.
+    (tmp_path / "in.csv").write_text("study,yi,sei\nA,-0.4,0.2\nB,-0.1,0.3\n", encoding="utf-8")
+    run = _rscript(PAIRWISE / "10_robustness.R", ["in.csv", "t"], tmp_path, {"MA_MEASURE": "HR"})
+    assert run.returncode == 0, run.stderr
+    rows = _rows(tmp_path / "tables" / "robustness_t.csv")
+    assert rows[0]["status"] == "fitted" and "not estimable" in rows[0]["note"]     # the prediction interval, k = 2
+    for name in ROBUST_SET:
+        match = [r for r in rows if name in r["analysis"]]
+        assert len(match) == 1, name
+        assert match[0]["status"] == "not run" and match[0]["note"] and match[0]["est"] in ("NA", ""), match[0]
+        assert f"NOT RUN: {match[0]['analysis']}" in run.stderr
+    report = (tmp_path / "robustness_t.md").read_text(encoding="utf-8")
+    assert report.count("| NOT RUN |") == len(ROBUST_SET) and "NA (NA to NA)" not in report
+
+    methods = (tmp_path / "manuscript_snippets" / "robustness_t_methods.md").read_text(encoding="utf-8")
+    done, planned = methods.split("Planned but not run:") if "Planned but not run:" in methods else (methods, "")
+    # The text used to say "in three ways. First ... Third ..." and "adjusted the estimate with
+    # PET-PEESE, a three-parameter selection model and limit meta-analysis".
+    for claim in ("PET-PEESE", "selection model", "limit meta-analysis", "trim-and-fill", "trial sequential analysis"):
+        assert claim not in done, claim
+    assert "three ways" not in done and "Third," not in done
+    ways = sum(word in done for word in ("First,", "Second,", "Third,"))
+    assert {0: "As a sensitivity analysis" in done, 2: "two ways" in done}.get(ways, False), done
+    for name in ("PET-PEESE", "selection model", "Limit meta-analysis", "Trim-and-fill", "TSA-adjusted CI"):
+        assert name in planned, name
+
+
+@ROBUST
+def test_robustness_methods_text_lists_the_analyses_that_ran(tmp_path):
+    rows_in = ["study,yi,sei"] + [f"S{i},{y},{s}" for i, (y, s) in enumerate(
+        [(-0.51, 0.34), (-0.41, 0.22), (-0.09, 0.46), (-0.34, 0.17), (-0.82, 0.51), (-0.2, 0.12), (-0.6, 0.4),
+         (0.05, 0.15), (-0.45, 0.3), (-0.3, 0.25), (-0.7, 0.45)])]
+    (tmp_path / "in.csv").write_text("\n".join(rows_in) + "\n", encoding="utf-8")
+    run = _rscript(PAIRWISE / "10_robustness.R", ["in.csv", "t"], tmp_path, {"MA_MEASURE": "HR"})
+    assert run.returncode == 0, run.stderr
+    rows = {r["analysis"]: r for r in _rows(tmp_path / "tables" / "robustness_t.csv")}
+    methods = (tmp_path / "manuscript_snippets" / "robustness_t_methods.md").read_text(encoding="utf-8")
+    done = methods.split("Planned but not run:")[0]
+    claims = {"PET-PEESE": "PET-PEESE", "selection model": "selection model", "Limit meta-analysis": "limit meta-analysis",
+              "Trim-and-fill": "trim-and-fill"}
+    for key, claim in claims.items():
+        row = next(r for a, r in rows.items() if key in a)
+        assert (claim in done) == (row["status"] == "fitted"), (key, row["status"])
+    assert any(r["status"] == "fitted" for a, r in rows.items() if "PET-PEESE" in a)   # the fixture does exercise the claim
+    assert "trial sequential analysis" not in done                                      # no counts: no TSA
