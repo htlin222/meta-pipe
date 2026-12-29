@@ -222,3 +222,51 @@ def test_no_figures_from_a_fit_that_did_not_converge(tmp_path):
     assert (work / "figures" / "bayes_trace_main_NOT_CONVERGED.pdf").exists()
     r = subprocess.run([RSCRIPT, "nma_15_bayes_figures.R", "main"], cwd=work, capture_output=True, text=True, timeout=300, env=_env({}))
     assert r.returncode != 0 and "did not converge" in r.stderr, r.stderr[-1500:]
+
+
+# --------------------------------------------------------------------------------------
+# map_network_nodes.py: the node vocabulary is the project's own
+# --------------------------------------------------------------------------------------
+
+DECISIONS = (
+    "RecordID,Title,Abstract,Final_Decision\n"
+    'r1,"R-CHOP (rituximab, cyclophosphamide, doxorubicin) versus Pola-R-CHP in DLBCL",abstract,include\n'
+    'r2,"Lenalidomide plus R-CHOP chemotherapy in DLBCL",abstract,include\n'
+    'r3,"Tafasitamab in DLBCL",abstract,include\n'
+)
+
+
+def _map_nodes(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(REPO / "tooling" / "python" / "map_network_nodes.py"), "--project", "lymph", *args],
+                          capture_output=True, text=True, timeout=60, env={**os.environ, "MA_PIPE_ROOT": str(root)})
+
+
+def test_map_network_nodes_has_no_default_vocabulary(tmp_path):
+    """Every project was mapped to the ten HER2 regimen classes of one breast cancer network: a
+    lymphoma review got two trials under 'N1 Chemotherapy alone' beside nine empty HER2 nodes,
+    exit 0, in a node_triage.json that named no source for the nodes."""
+    rnd = tmp_path / "projects" / "lymph" / "03_screening" / "round-01"
+    rnd.mkdir(parents=True)
+    (rnd / "decisions.csv").write_text(DECISIONS, encoding="utf-8")
+
+    r = _map_nodes(tmp_path)
+    assert r.returncode != 0 and "no node vocabulary" in r.stderr, r.stdout[-800:] + r.stderr[-800:]
+    assert "Trastuzumab" not in r.stdout and not (rnd / "node_triage.json").exists()
+
+    nodes = tmp_path / "nodes.tsv"
+    nodes.write_text("# code, label, regex\nRCHOP\tR-CHOP\tr-chop\nPOLA\tPola-R-CHP\tpola\nLEN\tLenalidomide + R-CHOP\tlenalidomide\n", encoding="utf-8")
+    r = _map_nodes(tmp_path, "--nodes-file", str(nodes))
+    assert r.returncode == 0, r.stderr[-800:]
+    out = json.loads((rnd / "node_triage.json").read_text())
+    assert out["node_counts"] == {"RCHOP": 2, "POLA": 1, "LEN": 1}
+    assert out["unmapped_record_ids"] == ["r3"] and out["multi_node_records"] == 2
+    assert out["vocabulary"].startswith("--nodes-file") and out["node_labels"]["POLA"] == "Pola-R-CHP"
+
+    # the built-in vocabulary still exists, by name
+    r = _map_nodes(tmp_path, "--builtin", "her2-neoadjuvant")
+    assert r.returncode == 0 and json.loads((rnd / "node_triage.json").read_text())["vocabulary"] == "--builtin her2-neoadjuvant"
+
+    for bad in ("RCHOP\tR-CHOP\n", "A\tx\t(unclosed\n", "A\tx\ta\nA\ty\tb\n"):
+        nodes.write_text(bad, encoding="utf-8")
+        r = _map_nodes(tmp_path, "--nodes-file", str(nodes))
+        assert r.returncode != 0 and "ERROR" in r.stderr, bad
