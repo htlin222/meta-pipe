@@ -301,6 +301,19 @@ def generate_audit_report(abstract_path: Path, results_path: Path,
     # Run all overclaim checks
     all_issues = []
 
+    # A number the abstract reports and the Results do not is an issue, not a footnote: it
+    # was listed under "Numeric Consistency" while the summary said "Total Issues: 0" and
+    # "No overclaims detected", and the readiness score reads the total.
+    if missing_numbers:
+        all_issues.append({
+            "type": "NUMERIC_MISMATCH",
+            "severity": "HIGH",
+            "pattern": ", ".join(missing_numbers[:12]) + (" ..." if len(missing_numbers) > 12 else ""),
+            "location": "Abstract",
+            "snippet": f"{len(missing_numbers)} number(s) in the Abstract do not appear in the Results",
+            "explanation": "Every number in the Abstract must appear in the Results - correct whichever is wrong"
+        })
+
     # Check each section for overclaims
     all_issues.extend(check_overclaims(abstract_text, "Abstract"))
     all_issues.extend(check_overclaims(results_text, "Results"))

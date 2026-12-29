@@ -337,3 +337,41 @@ def test_collector_does_not_give_one_test_the_p_value_of_another():
     stats = mod.parse_report("Cochran's Q was not computed. Funnel plot: Egger's test p=0.04; Begg's p = 0.30.")
     assert "q_p_value" not in stats and stats["egger_p"] == 0.04
     assert mod.parse_report("- **Cochran's Q = 0.67** (df=2, p=0.714)")["q_p_value"] == 0.714
+
+
+# ------------------------------------------------------------------ 7. claim audit: abstract vs results
+
+
+def test_abstract_numbers_missing_from_results_are_issues_and_cost_points(tmp_path):
+    """Abstract HR 0.50 (0.40 to 0.62), Results HR 0.65 (0.51 to 0.83): 'Total Issues: 0', 15/15."""
+    readiness = _load("publication_readiness_score", READINESS)
+    root = tmp_path / "p"
+    manuscript = root / "07_manuscript"
+    manuscript.mkdir(parents=True)
+    (manuscript / "00_abstract.qmd").write_text("Survival improved (HR 0.50, 95% CI 0.40 to 0.62).\n", encoding="utf-8")
+    (manuscript / "03_results.qmd").write_text("Survival improved (HR 0.65, 95% CI 0.51 to 0.83).\n", encoding="utf-8")
+    out = root / "09_qa" / "claim_audit.md"
+    args = ("--abstract", str(manuscript / "00_abstract.qmd"), "--results", str(manuscript / "03_results.qmd"),
+            "--out", str(out))
+    assert _run(CLAIM_AUDIT, *args).returncode == 0
+    report = out.read_text(encoding="utf-8")
+    assert "**Total Issues**: 1" in report and "NUMERIC_MISMATCH" in report and "No overclaims detected" not in report
+    score, _, issues = readiness.check_claim_audit(root)
+    assert score == 8 and len(issues) == 2, (score, issues)  # one issue (-2) and a mismatch (-5)
+
+    (manuscript / "00_abstract.qmd").write_text("Survival improved (HR 0.65, 95% CI 0.51 to 0.83).\n", encoding="utf-8")
+    assert _run(CLAIM_AUDIT, *args).returncode == 0
+    assert "**Total Issues**: 0" in out.read_text(encoding="utf-8")
+    assert readiness.check_claim_audit(root) == (15, 15, [])
+
+
+def test_readiness_score_sees_the_mismatch_types_the_claim_audit_writes(tmp_path):
+    r"""'\bMISMATCH' never matched HETEROGENEITY_MISMATCH: '_' is a word character."""
+    readiness = _load("publication_readiness_score", READINESS)
+    root = tmp_path / "p"
+    (root / "09_qa").mkdir(parents=True)
+    (root / "09_qa" / "claim_audit.md").write_text(
+        "# Enhanced Claim Audit Report\n\n- **Total Issues**: 1\n\n### ⚠️ Issue #1: HETEROGENEITY_MISMATCH\n",
+        encoding="utf-8")
+    score, _, issues = readiness.check_claim_audit(root)
+    assert score == 8 and "Evidence-claim inconsistencies detected" in issues

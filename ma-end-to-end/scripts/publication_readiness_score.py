@@ -259,7 +259,9 @@ def check_claim_audit(project_root: Path) -> Tuple[int, int, List[str]]:
 
     # An explicit mismatch section, not the word appearing anywhere in prose
     # (the report's own "Best Practices" section discusses inconsistency).
-    if re.search(r"^.*\bMISMATCH\b", content, re.M) or re.search(
+    # No \b before MISMATCH: the audit's issue types are HETEROGENEITY_MISMATCH, P_VALUE_MISMATCH
+    # and NUMERIC_MISMATCH, and "_" is a word character, so "\bMISMATCH" matched none of them.
+    if re.search(r"^.*MISMATCH\b", content, re.M) or re.search(
         r"^#+.*inconsisten", content, re.M | re.I
     ):
         issues.append("Evidence-claim inconsistencies detected")
