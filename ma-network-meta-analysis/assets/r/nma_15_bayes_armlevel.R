@@ -26,6 +26,10 @@
 #     the saved fit record the distribution the model was fitted with, the reference, the
 #     direction and what happened to node-splitting.
 #   - Run nma_15_run_sensitivity.sh for the standard sensitivity set.
+#   - Convergence: every monitored parameter needs R-hat < 1.05 and an effective sample size of
+#     at least 400 (pipeline settings, the ones validate_nma_outputs.py checks). A run that misses
+#     them writes the diagnostics, the summary (headed NOT CONVERGED), the saved fit, the run
+#     record and a trace plot, writes NO result table or figure, and ends with an error.
 # =============================================================================
 suppressPackageStartupMessages({
   library(gemtc); library(coda); library(dplyr); library(ggplot2); library(readr)
@@ -148,26 +152,39 @@ N_THIN  <- as.integer(env("NMA_THIN", "10"))
 want_ns <- tag == "main" && lm == "random"
 res <- mtc_run_par(mod, n.adapt = N_ADAPT, n.iter = N_ITER, thin = N_THIN)
 
+# Convergence. The potential scale reduction factor compares the variance between chains with the
+# variance within them and approaches 1 as the chains reach the same distribution [brooks1998];
+# the effective sample size says how many independent draws the autocorrelated chains are worth,
+# which bounds the Monte Carlo error of the reported quantiles [vehtari2021]. The cut-offs
+# (R-hat < 1.05 and effective sample size >= 400 for every monitored parameter) are this
+# pipeline's settings, the same ones validate_nma_outputs.py applies to the diagnostics file.
+# Before, R-hat > 1.05 was a console warning: a run with R-hat 1.31 and an effective sample size
+# of 24 wrote the same tables and figures as a converged one, printed "done" and exited 0.
 gd <- gelman.diag(res$samples, autoburnin = FALSE)
-max_rhat <- max(gd$psrf[, 1], na.rm = TRUE)
-if (is.finite(max_rhat) && max_rhat > 1.05) {
-  warning(sprintf("MCMC convergence warning (%s): max Gelman-Rubin R-hat = %.3f > 1.05; consider increasing NMA_ITER / NMA_ADAPT.", tag, max_rhat), call. = FALSE)
-}
+RHAT_BELOW <- 1.05; ESS_MIN <- 400
+rhat <- gd$psrf[, 1]
+ess  <- unname(effectiveSize(res$samples)[rownames(gd$psrf)])
+CONV_OK <- all(is.finite(rhat) & rhat < RHAT_BELOW) && all(is.finite(ess) & ess >= ESS_MIN)
+CONV_TEXT <- sprintf("max R-hat %.3f, min effective sample size %.0f; needed: R-hat < %g and effective sample size >= %g for every parameter",
+                     max(rhat, na.rm = TRUE), min(ess, na.rm = TRUE), RHAT_BELOW, ESS_MIN)
+CONV <- if (CONV_OK) "converged" else "NOT CONVERGED"
 
 # What was fitted, read back from the fitted model (not from the argument that asked for it)
 if (res$model$linearModel != lm) stop("fitted model is ", res$model$linearModel, ", asked for ", lm)
 HY_TEXT <- if (lm == "fixed") "none (fixed effect)" else hy_text(res$model$hy.prior)
-diagnostics <- data.frame(parameter = rownames(gd$psrf), rhat = gd$psrf[, 1],
-                          ess = unname(effectiveSize(res$samples)[rownames(gd$psrf)]))
+diagnostics <- data.frame(parameter = rownames(gd$psrf), rhat = rhat, ess = ess)
 write_csv(diagnostics, sprintf("tables/bayes_diagnostics_%s.csv", tag))
 writeLines(c(capture.output(sessionInfo()), paste("JAGS", rjags::jags.version())),
            sprintf("session_info_%s.txt", tag))
 
 sink(sprintf("bayes_summary_%s.txt", tag))
+if (!CONV_OK) cat("NOT CONVERGED (", CONV_TEXT, ").\nThe posterior summary below is kept for diagnosis only. ",
+                  "No results are reported from this run: rerun with a larger NMA_ITER / NMA_ADAPT.\n\n", sep = "")
 cat("Model:", lm, " Heterogeneity prior:", if (lm == "fixed") "none" else prior, "\n")
 cat("Prior distribution:", HY_TEXT, "\n")
 cat("Data:", infile, "\nStudies:", length(unique(dat$study)), " Arms:", nrow(dat),
-    " Patients:", sum(dat$sampleSize), "\nReference:", REF, "\nSmall values:", SMALL, "\n\n")
+    " Patients:", sum(dat$sampleSize), "\nReference:", REF, "\nSmall values:", SMALL,
+    "\nConvergence:", CONV, paste0("(", CONV_TEXT, ")"), "\n\n")
 print(summary(res))
 cat("\nGelman-Rubin PSRF (multivariate):", gd$mpsrf, "\n")
 print(gd)
@@ -175,6 +192,29 @@ cat("\nEffective sample sizes:\n"); print(effectiveSize(res$samples))
 cat("\nResidual deviance (compare Dbar with the number of arms):\n")
 print(res$deviance[c("Dbar", "pD", "DIC")])
 sink()
+
+# A run that has not converged leaves no result table or figure behind: only the files needed to
+# see why (diagnostics, summary, saved fit, run record, trace plot). Tables and figures of an
+# earlier run with this tag are removed, as a finished run would have overwritten them: they
+# would otherwise sit next to a saved fit they do not belong to.
+if (!CONV_OK) {
+  stale <- c(sprintf("tables/bayes_%s_%s.csv", c("sucra", "or_vs_ref", "league"), tag),
+             sprintf("tables/bayes_nodesplit_%s.txt", tag), sprintf("bayes_nodesplit_%s_summary.rds", tag),
+             as.vector(outer(sprintf("figures/bayes_%s_%s", c("forest", "rankogram", "nodesplit", "trace"), tag), c(".png", ".pdf"), paste0)))
+  stale <- stale[file.exists(stale)]
+  if (length(stale)) { file.remove(stale); message("Removed results of an earlier run: ", paste(stale, collapse = ", ")) }
+  run_meta <- list(model = lm, prior = if (lm == "fixed") "none" else prior, prior_distribution = HY_TEXT,
+                   reference = REF, small_values = SMALL, nodesplit = "not_run",
+                   nodesplit_detail = "the model did not converge", convergence = CONV, convergence_detail = CONV_TEXT)
+  write_csv(data.frame(field = names(run_meta), value = unlist(run_meta, use.names = FALSE)),
+            sprintf("tables/bayes_run_%s.csv", tag))
+  saveRDS(list(res = res, net = net, id_map = id_map, meta = run_meta), sprintf("bayes_fit_%s.rds", tag))
+  pdf(sprintf("figures/bayes_trace_%s_NOT_CONVERGED.pdf", tag), width = 8, height = 10); plot(res$samples); invisible(dev.off())
+  stop("MCMC did not converge (", CONV_TEXT, "). No result table or figure was written. For diagnosis: tables/bayes_diagnostics_",
+       tag, ".csv, bayes_summary_", tag, ".txt, figures/bayes_trace_", tag, "_NOT_CONVERGED.pdf and the saved fit. ",
+       "Rerun with a larger NMA_ITER / NMA_ADAPT.", call. = FALSE)
+}
+unlink(sprintf("figures/bayes_trace_%s_NOT_CONVERGED.pdf", tag))
 
 # Relative effects vs reference
 s  <- summary(relative.effect(res, t1 = REF_SAFE, preserve.extra = FALSE))$summaries$quantiles
@@ -233,7 +273,8 @@ if (want_ns) {
 }
 # Run record: read by nma_16_bayes_robustness.R (reference, direction) and validate_nma_outputs.py
 run_meta <- list(model = lm, prior = if (lm == "fixed") "none" else prior, prior_distribution = HY_TEXT,
-                 reference = REF, small_values = SMALL, nodesplit = NS$status, nodesplit_detail = NS$detail)
+                 reference = REF, small_values = SMALL, nodesplit = NS$status, nodesplit_detail = NS$detail,
+                 convergence = CONV, convergence_detail = CONV_TEXT)
 write_csv(data.frame(field = names(run_meta), value = unlist(run_meta, use.names = FALSE)),
           sprintf("tables/bayes_run_%s.csv", tag))
 saveRDS(list(res = res, net = net, id_map = id_map, meta = run_meta), sprintf("bayes_fit_%s.rds", tag))  # gitignore *.rds

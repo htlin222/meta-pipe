@@ -13,6 +13,7 @@
 # Usage: Rscript nma_15_bayes_figures.R [tag]          (default tag: main)
 # Configuration (environment variables, as for nma_15_bayes_armlevel.R):
 #   NMA_REF_TREAT, NMA_LABELS, NMA_OUTCOME, NMA_SMALL_VALUES
+# A saved fit that did not converge gets no figures (see nma_15_bayes_armlevel.R).
 #   NMA_CI_SEP     interval separator: " to " (BMJ, default) or "-" (en dash, Lancet)
 #   NMA_FIG_WIDTH  figure width in inches (default 7.1 = BMJ/Lancet two-column width)
 #   NMA_FONT       font family (default "sans")
@@ -30,6 +31,9 @@ num_bmj <- function(b) {
   ifelse(is.na(b), NA, paste0(ifelse(b < 0, "\u2212", ""), out))
 }
 OUT   <- env("NMA_OUTCOME", "event")
+fit <- readRDS(sprintf("bayes_fit_%s.rds", tag))
+if (identical(fit$meta$convergence, "NOT CONVERGED"))
+  stop("bayes_fit_", tag, ".rds did not converge (", fit$meta$convergence_detail, "): no figures are drawn from it.", call. = FALSE)
 DIRN  <- if (env("NMA_SMALL_VALUES", "undesirable") == "desirable") -1 else 1
 SEP   <- env("NMA_CI_SEP", " to "); if (SEP == "-") SEP <- "–"
 W     <- as.numeric(env("NMA_FIG_WIDTH", "7.1")); FONT <- env("NMA_FONT", "sans")
@@ -101,7 +105,6 @@ g <- wrap_plots(txt_col("lab", "Regimen"), p_for, txt_col("est", "Odds ratio (95
 save(g, "bayes_forest", W, 0.24 * ny + 0.85)
 
 # ---- 2. Rankograms (ordered by SUCRA, cumulative curve overlaid) -------------
-fit <- readRDS(sprintf("bayes_fit_%s.rds", tag))
 map_orig <- function(x) {
   x <- as.character(x)
   if (!is.null(fit$id_map) && isTRUE(fit$id_map$changed)) unname(fit$id_map$to_orig[x]) else x
