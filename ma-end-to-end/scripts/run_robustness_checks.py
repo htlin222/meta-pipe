@@ -38,26 +38,14 @@ def main() -> None:
 
     a_vals = dual_review_agreement.read_column(decisions_csv, args.col_a)
     b_vals = dual_review_agreement.read_column(decisions_csv, args.col_b)
-    po, kappa, matrix, labels, n = dual_review_agreement.compute_agreement(a_vals, b_vals)
-
-    lines = [
-        "# Dual-Review Agreement",
-        "",
-        f"Records analyzed: {n}",
-        f"Percent agreement: {po:.3f}",
-        f"Cohen's kappa: {kappa:.3f}",
-        "",
-        "## Confusion Matrix",
-        "",
-    ]
-    header = "| Reviewer A \\ Reviewer B | " + " | ".join(labels) + " |"
-    sep = "| --- | " + " | ".join(["---"] * len(labels)) + " |"
-    lines.append(header)
-    lines.append(sep)
-    for label_a in labels:
-        row = [str(matrix[label_a][label_b]) for label_b in labels]
-        lines.append(f"| {label_a} | " + " | ".join(row) + " |")
-    agreement_out.write_text("\n".join(lines) + "\n")
+    stats = dual_review_agreement.agreement_stats(a_vals, b_vals)
+    agreement_out.write_text("\n".join(dual_review_agreement.report_lines(stats)) + "\n", encoding="utf-8")
+    one_sided = stats["only_a"] + stats["only_b"]
+    if one_sided:
+        raise SystemExit(
+            f"{one_sided} record(s) in {decisions_csv} have a decision from only one reviewer "
+            f"(see {agreement_out}); complete the dual review first"
+        )
 
     prisma_out = root / "07_manuscript" / "prisma_flow.md"
     prisma_svg = root / "07_manuscript" / "prisma_flow.svg"
