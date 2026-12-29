@@ -245,3 +245,27 @@ def test_nma10_writes_the_csv_tables_when_the_png_export_fails(tmp_path):
     text = (R_DIR / "nma_07_ranking.R").read_text(encoding="utf-8")
     call = text.index("gtsave(rank_gt")
     assert "tryCatch({" in text[call - 60:call] and "NOT WRITTEN" in text[call:call + 400]
+
+
+@pytest.mark.skipif(not _has_r_pkgs("netmeta", "meta", "readr", "dplyr", "tidyr", "ggplot2"), reason="R with netmeta/dplyr needed")
+def test_nma03_counts_studies_not_contrast_rows(tmp_path):
+    """Two three-arm trials: the node summary gave A 20 studies and C 21 (netmeta: 19 and 19),
+    and a comparison written in both orders was listed as two edges."""
+    _chain(tmp_path)
+    data = (tmp_path / "nma_02_data_prep.R").read_text(encoding="utf-8")
+    # write every second two-arm contrast the other way round: same data, same network
+    data += '''
+flip <- seq_len(nrow(nma_data)) %% 2 == 0 & !nma_data$studlab %in% c("S1", "S2")
+nma_data[flip, c("treat1", "treat2")] <- nma_data[flip, c("treat2", "treat1")]; nma_data$TE[flip] <- -nma_data$TE[flip]
+'''
+    (tmp_path / "nma_02_data_prep.R").write_text(data, encoding="utf-8")
+    res = _r('''
+      source("nma_03_network_graph.R")
+      net <- netmeta(TE, seTE, treat1, treat2, studlab, data = nma_data, sm = "OR")
+      nodes <- setNames(node_counts$n_studies, node_counts$treatment)
+      stopifnot(identical(as.numeric(nodes[net$trts]), as.numeric(net$k.trts[net$trts])), nodes[["A"]] == 19, nodes[["C"]] == 19)
+      A <- net$A.matrix
+      stopifnot(nrow(edge_counts) == sum(A[upper.tri(A)] > 0),
+                all(mapply(function(a, b, n) A[a, b] == n, edge_counts$treat1, edge_counts$treat2, edge_counts$n_studies)))
+    ''', tmp_path)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
