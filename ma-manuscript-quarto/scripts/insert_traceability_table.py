@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import csv
 import re
+import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -46,7 +47,11 @@ def count_decisions(path: Path, column: str) -> Dict[str, int]:
         return {}
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
-        if not reader.fieldnames or column not in reader.fieldnames:
+        # Same lookup as prisma_flow.py: the dual-review sheet writes "Final_Decision", the
+        # single-pass screener "final_decision"; the default must find both (#86).
+        headers = {name.casefold(): name for name in reader.fieldnames or []}
+        column = headers.get(column.casefold(), "")
+        if not column:
             return {}
         counts: Dict[str, int] = {}
         for row in reader:
@@ -71,6 +76,39 @@ def count_fulltext(path: Path) -> Optional[int]:
         return count
 
 
+FULLTEXT_DECISIONS = "04_fulltext/fulltext_decisions.csv"
+
+
+def count_final_studies(root: Path) -> Tuple[Optional[int], str]:
+    """Studies in the synthesis: full-text includes, mapped report -> study (as prisma_flow.py).
+
+    A title/abstract include is a report sent to full-text assessment, not an included study:
+    reports are still lost there (not retrieved, excluded) and several reports can describe one
+    study (#86). Returns (None, reason) when the count cannot be established.
+    """
+    scripts = Path(__file__).resolve().parent
+    for directory in (scripts, scripts.parents[1] / "ma-end-to-end" / "scripts"):
+        if str(directory) not in sys.path:
+            sys.path.insert(0, str(directory))
+    from prisma_flow import mapping_problems, study_ids_for_reports
+    from validate_stage_transition import load_fulltext_decisions
+
+    path = root / FULLTEXT_DECISIONS
+    fulltext, issues = load_fulltext_decisions(path)
+    if not fulltext:
+        return None, "; ".join(issues) or f"no rows in {FULLTEXT_DECISIONS}"
+    unresolved = sorted(rid for rid, decision in fulltext.items()
+                        if decision not in {"include", "exclude", "not_retrieved"})
+    if unresolved:
+        return None, f"{len(unresolved)} full-text decision(s) not final, e.g. {', '.join(unresolved[:5])}"
+    included = {rid for rid, decision in fulltext.items() if decision == "include"}
+    studies = study_ids_for_reports(root, included)
+    if studies is None:
+        return None, ("included reports lack one study_id each in 05_extraction/extraction.csv or "
+                      "study_map.csv (" + mapping_problems(root, included) + ")")
+    return len(studies), ""
+
+
 def build_table(root: Path, round_name: str, decisions_column: str) -> tuple[str, List[tuple]]:
     protocol_dir = root / "01_protocol"
     search_dir = root / "02_search" / round_name
@@ -82,6 +120,9 @@ def build_table(root: Path, round_name: str, decisions_column: str) -> tuple[str
     screened_total = sum(decisions.values()) if decisions else None
     included = decisions.get("include") if decisions else None
     fulltext = count_fulltext(root / "04_fulltext" / "manifest.csv")
+    studies, studies_problem = count_final_studies(root)
+    if studies is None:
+        print(f"WARN Studies included: NA ({studies_problem})", file=sys.stderr)
 
     def fmt(value: Optional[int]) -> str:
         return str(value) if value is not None else "NA"
@@ -94,7 +135,7 @@ def build_table(root: Path, round_name: str, decisions_column: str) -> tuple[str
         ("Screening", "Records screened", fmt(screened_total), f"03_screening/{round_name}/decisions.csv"),
         ("Screening", "Records included", fmt(included), f"03_screening/{round_name}/decisions.csv"),
         ("Inclusion", "Reports assessed (full text)", fmt(fulltext), "04_fulltext/manifest.csv"),
-        ("Inclusion", "Studies included", fmt(included), f"03_screening/{round_name}/decisions.csv"),
+        ("Inclusion", "Studies included", fmt(studies), FULLTEXT_DECISIONS),
     ]
 
     lines = [

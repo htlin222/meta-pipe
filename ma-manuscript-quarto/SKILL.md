@@ -626,7 +626,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 - `scripts/init_result_claims.py` seeds a results-to-evidence table for drafting.
 - `scripts/build_result_paragraphs.py` creates paragraph stubs and a summary table for Results writing.
 - `scripts/build_study_characteristics.py` generates the study characteristics table from extraction.
-- `scripts/insert_traceability_table.py` inserts a protocol→search→screening→inclusion table into Methods.
+- `scripts/insert_traceability_table.py` inserts a protocol→search→screening→inclusion table into Methods. "Studies included" is counted from the final full-text decisions and the report-to-study mapping (the same count as `prisma_flow.py`), never from title/abstract includes; it is `NA` with a warning when that count cannot be established.
 - The traceability narrative is auto-inserted into `02_methods.qmd` near Study Selection.
 - `scripts/assemble_results.py` injects result paragraphs into `03_results.qmd`.
 - `scripts/results_consistency_report.py` checks claim/output/citation consistency.

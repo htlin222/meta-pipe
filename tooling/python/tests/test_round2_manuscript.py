@@ -245,3 +245,55 @@ def test_review_digest_covers_nmakit_tables_and_figures(tmp_path):
     # Preview rasters in a hidden folder are scratch files, not results.
     preview.write_text("preview v2")
     assert digest() == changed_figure
+
+
+def test_traceability_counts_final_studies_from_fulltext_dispositions(tmp_path):
+    """#86: the table reported the title/abstract includes as the studies in the final synthesis."""
+    records = [f"r{n:02d}" for n in range(1, 25)]
+    advancing, included = records[:18], records[:13]  # r18 not retrieved, r14-r17 excluded at full text
+    biblio = "".join(f"@article{{{rid}, title={{Report {rid}}}}}\n" for rid in records)
+    search = tmp_path / "02_search/round-01"
+    put(search, "dedupe.bib", biblio)
+    put(search, "results.bib", biblio)
+    put(search, "queries.txt", "[pubmed]\nfixture\n")
+    put(search, "log.md", "query: fixture\ndate: 2025-01-02\nretrieved: 24\ntotal_available: 24\n")
+    put(search, "db_counts.csv", "database,retrieved\npubmed,24\ntotal,24\n")
+    put(search, "dedupe.log", "deduped_records: 24\n")
+    cli(SEARCH / "search_audit.py", "--root", tmp_path, "--round", "round-01")
+    # The repository's dual-screening sheet: Final_Decision, and one advancing record without an abstract.
+    put(tmp_path, "03_screening/round-01/decisions.csv", "RecordID,Abstract,Reviewer1_Decision,Reviewer2_Decision,Final_Decision\n"
+        + "".join(f"{rid},{'' if rid == 'r18' else 'text'},{d},{d},{d}\n"
+                  for rid in records for d in ["include" if rid in advancing else "exclude"]))
+    put(tmp_path, "04_fulltext/manifest.csv", "record_id,file_path\n"
+        + "".join(f"{rid},{'' if rid == 'r18' else rid + '.pdf'}\n" for rid in advancing))
+    put(tmp_path, "04_fulltext/fulltext_decisions.csv", "record_id,FT_Final_Decision,FT_Exclusion_Code\n"
+        + "".join(f"{rid},include,NONE\n" for rid in included)
+        + "".join(f"{rid},exclude,P1\n" for rid in advancing[13:17]) + "r18,not_retrieved,NOT_RETRIEVED\n")
+    # 13 included reports of 12 studies: r12 and r13 report the same trial.
+    put(tmp_path, "05_extraction/extraction.csv", "record_id,study_id\n"
+        + "".join(f"{rid},s{min(n, 12)}\n" for n, rid in enumerate(included, 1)))
+    methods = put(tmp_path, "07_manuscript/02_methods.qmd", "## Study Selection\n\nText.\n")
+
+    flow = tmp_path / "flow.md"
+    cli(MANUSCRIPT / "prisma_flow.py", "--strict", "--root", tmp_path, "--out", flow)
+    assert "- Reports assessed for eligibility: 17" in flow.read_text()
+    assert "- Studies included: 12" in flow.read_text()
+
+    cli(MANUSCRIPT / "insert_traceability_table.py", "--root", tmp_path)  # documented call, default column
+    text = methods.read_text()
+    assert "| Screening | Records screened | 24 |" in text  # Final_Decision found by the default lookup
+    assert "| Screening | Records included | 18 |" in text
+    assert "| Inclusion | Reports assessed (full text) | 17 |" in text
+    assert "| Inclusion | Studies included | 12 |" in text
+    assert "We included 12 studies in the final synthesis." in text
+    assert "We included 18 studies" not in text
+
+    # Without a report-to-study link the final count is unknown: say so, never fall back to screening.
+    (tmp_path / "05_extraction/extraction.csv").unlink()
+    result = subprocess.run([sys.executable, str(MANUSCRIPT / "insert_traceability_table.py"), "--root", tmp_path],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "Studies included" in result.stderr
+    text = methods.read_text()
+    assert "| Inclusion | Studies included | NA |" in text
+    assert "studies in the final synthesis" not in text
