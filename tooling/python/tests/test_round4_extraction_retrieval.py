@@ -269,3 +269,20 @@ def test_llm_extract_an_answer_that_is_not_json_is_not_ok(tmp_path, monkeypatch)
     assert code == 1
     log = (tmp_path / "out.log").read_text()
     assert "errors: 2" in log and "skipped: 1" in log
+
+
+def test_llm_extract_sends_the_results_pages_by_default(tmp_path, monkeypatch):
+    """With the default --max-pages 5 the loop over "pages 6 onwards with Results or Table" was empty, so the
+    prompt said "intro/methods and results sections" and held the first five pages only."""
+    pages = [FILLER + f"page {i + 1}" for i in range(9)]
+    pages[7] = "Table 2. Results: 12 events among 60 patients in the intervention arm."
+    code, rows, prompts = _llm_extract(tmp_path, monkeypatch, {"S1": '{"events": 12, "total": 60}'}, {"S1": _pdf(pages)})
+    assert code == 0
+    assert "12 events among 60 patients" in prompts["S1"]
+    assert rows["S1"]["text_chars_sent"] == rows["S1"]["text_chars"]
+
+    # a prompt cut at --max-chars says so in the record
+    code, rows, prompts = _llm_extract(tmp_path, monkeypatch, {"S1": '{"events": 12, "total": 60}'}, {"S1": _pdf(pages)},
+                                       "--max-chars", "500")
+    assert "12 events among 60 patients" not in prompts["S1"]
+    assert rows["S1"]["text_chars_sent"] == 500 < rows["S1"]["text_chars"]

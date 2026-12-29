@@ -89,8 +89,11 @@ def extract_pdf_text_targeted(pdf_path: Path, max_total_pages: int = 20) -> str:
     try:
         import pdfplumber
     except Exception:
-        # Fallback to simple extraction if pdfplumber not available
-        return extract_pdf_text(pdf_path, max_pages=max_total_pages)
+        # Without pdfplumber: the first pages through pypdf (the call here named a function that did not exist)
+        text = extract_text_with_pypdf(pdf_path, max_total_pages)
+        if text is None:
+            raise SystemExit("No PDF parser: install pdfplumber or pypdf (uv add pdfplumber)")
+        return text
 
     target_keywords = ["result", "table", "outcome", "finding", "figure", "conclusion"]
     selected_pages = []
@@ -98,7 +101,7 @@ def extract_pdf_text_targeted(pdf_path: Path, max_total_pages: int = 20) -> str:
     with pdfplumber.open(str(pdf_path)) as pdf:
         num_pages = len(pdf.pages)
         # Always take the first 5 pages (usually Intro/Methods)
-        for i in range(min(5, num_pages)):
+        for i in range(min(5, num_pages, max_total_pages)):
             selected_pages.append(pdf.pages[i].extract_text() or "")
 
         # Search for keywords in subsequent pages
@@ -205,7 +208,9 @@ def main() -> None:
         "--limit", type=int, default=None, help="Max records to process"
     )
     parser.add_argument(
-        "--max-pages", type=int, default=5, help="Max PDF pages to parse"
+        "--max-pages", type=int, default=20,
+        help="Pages read per PDF: the first 5, then those up to this page that mention results, tables or "
+             "outcomes (default 20; at 5 or below no results page is read)",
     )
     parser.add_argument(
         "--max-chars", type=int, default=12000, help="Max text characters per prompt"
@@ -253,6 +258,7 @@ def main() -> None:
     processed = 0
     skipped = 0
     errors = 0
+    truncated = 0
 
     with out_jsonl.open("w", encoding="utf-8") as handle:
 
@@ -335,6 +341,8 @@ def main() -> None:
                 "file_path": file_path,
                 "model": model,
                 "prompt_hash": prompt_hash,
+                "text_chars": len(text),
+                "text_chars_sent": min(len(text), args.max_chars),
                 "status": status,
                 "parse_error": parse_error,
                 "response_text": response_text,
@@ -342,6 +350,7 @@ def main() -> None:
             }
             handle.write(json.dumps(record) + "\n")
             processed += 1
+            truncated += len(text) > args.max_chars
 
     out_log = Path(args.out_log)
     out_log.parent.mkdir(parents=True, exist_ok=True)
@@ -352,10 +361,14 @@ def main() -> None:
         f"processed: {processed}",
         f"skipped: {skipped}",
         f"errors: {errors}",
+        f"truncated_at_max_chars: {truncated}",
         f"dry_run: {args.dry_run}",
         f"model: {model}",
     ]
     out_log.write_text("\n".join(log_lines) + "\n")
+    if truncated:
+        print(f"WARNING: {truncated} of {processed} prompt(s) were cut at --max-chars {args.max_chars}; the model "
+              "did not see the rest of those papers (text_chars_sent < text_chars in the output).", file=sys.stderr)
     if errors:
         raise SystemExit(
             f"ERROR: {errors} of {processed} record(s) have no usable answer (status error / parse_error in "
