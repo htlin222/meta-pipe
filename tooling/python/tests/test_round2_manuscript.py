@@ -217,3 +217,31 @@ def test_render_rejects_empty_and_unsupported_format_lists(build, formats):
     assert "--formats" in result.stderr
     assert not build.receipt().exists()
     assert not list(build.manuscript.rglob("index.pdf"))
+
+
+def test_review_digest_covers_nmakit_tables_and_figures(tmp_path):
+    """#84: only nmakit/summary.json was fingerprinted, so a changed estimate kept the reviewed digest."""
+    put(tmp_path, "06_analysis/nmakit/summary.json", '{"reference": "placebo"}\n')
+    table = put(tmp_path, "06_analysis/nmakit/tables/effects_vs_reference.csv", "treatment,estimate\nA,0.83\n")
+    figure = put(tmp_path, "06_analysis/nmakit/figures/forest.png", "png bytes v1")
+    preview = put(tmp_path, "06_analysis/nmakit/figures/.preview/forest.png", "preview v1")
+    digest = lambda: cli(END / "hash_artifacts.py", "--root", tmp_path, "--review-digest").strip()
+    manifest = tmp_path / "09_qa/artifact_hashes.json"
+    cli(END / "hash_artifacts.py", "--root", tmp_path)
+    recorded = json.loads(manifest.read_text())["files"]["analysis"]
+    assert {"06_analysis/nmakit/tables/effects_vs_reference.csv", "06_analysis/nmakit/figures/forest.png"} <= set(recorded)
+    reviewed = digest()
+
+    table.write_text("treatment,estimate\nA,8.30\n")
+    changed_table = digest()
+    assert changed_table != reviewed
+    assert "Changed artifact: 06_analysis/nmakit/tables/effects_vs_reference.csv" in cli(
+        END / "hash_artifacts.py", "--root", tmp_path, "--verify", manifest, expected=1)
+
+    figure.write_text("png bytes v2")
+    changed_figure = digest()
+    assert changed_figure != changed_table
+
+    # Preview rasters in a hidden folder are scratch files, not results.
+    preview.write_text("preview v2")
+    assert digest() == changed_figure
