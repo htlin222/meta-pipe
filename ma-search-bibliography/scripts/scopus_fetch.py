@@ -18,7 +18,9 @@ from env_utils import load_dotenv
 
 SCOPUS_ENDPOINT = "https://api.elsevier.com/content/search/scopus"
 
-DEFAULT_FIELDS = "dc:title,dc:creator,prism:publicationName,prism:coverDate,dc:description,prism:doi"
+# eid / dc:identifier are the stable Scopus record identifiers: they are what tells a repeated
+# record (a pagination shift) from a new one when a record has no DOI.
+DEFAULT_FIELDS = "dc:title,dc:creator,prism:publicationName,prism:coverDate,dc:description,prism:doi,eid,dc:identifier"
 
 
 def sanitize_key(text: str) -> str:
@@ -41,7 +43,21 @@ def extract_year(value: str) -> str:
     return match.group(0) if match else ""
 
 
+def record_id(entry: Dict[str, Any]) -> str:
+    """Stable Scopus identifier of a search entry: the EID, else dc:identifier (SCOPUS_ID:...)."""
+    return str(entry.get("eid") or "").strip() or str(entry.get("dc:identifier") or "").strip()
+
+
+def is_usable(entry: Any) -> bool:
+    """False for a placeholder such as {"error": "Record unavailable"} or a record without a title."""
+    if not isinstance(entry, dict) or entry.get("error"):
+        return False
+    return bool(str(entry.get("dc:title") or entry.get("title") or "").strip())
+
+
 def build_bib_entry(entry: Dict[str, Any], note: str, index: int) -> Optional[str]:
+    if not is_usable(entry):
+        return None
     title = entry.get("dc:title", "") or entry.get("title", "")
     journal = entry.get("prism:publicationName", "") or entry.get("publicationName", "")
     doi = entry.get("prism:doi", "") or entry.get("doi", "")
@@ -63,6 +79,7 @@ def build_bib_entry(entry: Dict[str, Any], note: str, index: int) -> Optional[st
         "journal": journal,
         "year": year,
         "doi": doi,
+        "eid": record_id(entry),
         "note": note,
     }
 
@@ -163,6 +180,8 @@ def main() -> None:
     if not api_key:
         raise SystemExit("Missing SCOPUS_API_KEY")
 
+    # The EID is always requested: without it a repeated record cannot be told from a new one.
+    fields = args.fields if "eid" in [f.strip() for f in args.fields.split(",")] else args.fields + ",eid"
     start = args.start
     total_fetched = 0
     total_available = None
@@ -171,7 +190,7 @@ def main() -> None:
 
     while True:
         try:
-            data = fetch_page(api_key, inst_token, args.query, start, args.count, args.fields,
+            data = fetch_page(api_key, inst_token, args.query, start, args.count, fields,
                               timeout=args.timeout, retries=args.retries, backoff=args.backoff)
         except FetchFailed as exc:
             # Keep what was fetched and say where to resume, instead of writing nothing.
@@ -233,11 +252,29 @@ def main() -> None:
         )
     )
 
+    # Only usable, distinct records are exported. A placeholder, a record repeated across pages or a
+    # record without a stable identifier means the hit total is not reconciled: the search is incomplete.
     bib_entries = []
+    seen_ids = set()
+    unusable = repeated = unidentified = 0
     for idx, entry in enumerate(entries, start=1):
         bib_entry = build_bib_entry(entry, args.note, idx)
-        if bib_entry:
-            bib_entries.append(bib_entry)
+        if not bib_entry:
+            unusable += 1
+            continue
+        identifier = record_id(entry)
+        if not identifier:
+            unidentified += 1
+        elif identifier in seen_ids:
+            repeated += 1
+            continue
+        seen_ids.add(identifier)
+        bib_entries.append(bib_entry)
+    problems = [f"{n} {label}" for n, label in ((unusable, "unusable (placeholder or titleless)"),
+                                                (repeated, "repeated"),
+                                                (unidentified, "without a Scopus identifier")) if n]
+    complete = (not error and args.start == 0 and not cap_hit and not problems
+                and len(bib_entries) == total_available)
 
     out_bib = Path(args.out_bib)
     out_bib.parent.mkdir(parents=True, exist_ok=True)
@@ -251,17 +288,22 @@ def main() -> None:
         f"total_available: {total_available}",
         f"retrieved: {total_fetched}",
         f"cap_hit: {cap_hit}",
-        f"complete: {not error and args.start == 0 and not cap_hit and len(bib_entries) == total_available}",
+        f"exported: {len(bib_entries)}",
+        f"unusable_records: {unusable}",
+        f"repeated_records: {repeated}",
+        f"unidentified_records: {unidentified}",
+        f"complete: {complete}",
         f"start: {args.start}",
         f"count: {args.count}",
         f"max_records: {args.max_records or ''}",
-        f"fields: {args.fields}",
+        f"fields: {fields}",
     ]
     if error:
         log_lines += [f"error: {error}", f"next_start: {start}"]
     out_log.write_text("\n".join(log_lines) + "\n")
 
-    complete = not error and args.start == 0 and not cap_hit and len(bib_entries) == total_available
+    if problems:
+        print(f"WARNING: Scopus returned {', '.join(problems)} record(s); the search is not complete.")
     if error:
         raise SystemExit(
             f"Scopus retrieval stopped after {total_fetched} records: {error}. Partial export and log "
@@ -270,7 +312,8 @@ def main() -> None:
     if not complete and args.strict_cap:
         raise SystemExit(
             f"Incomplete Scopus retrieval: {len(bib_entries)} of {total_available} "
-            f"records exported (start={args.start}, max_records={args.max_records})."
+            f"records exported (start={args.start}, max_records={args.max_records})"
+            + (f"; {', '.join(problems)} record(s)." if problems else ".")
         )
 
 
