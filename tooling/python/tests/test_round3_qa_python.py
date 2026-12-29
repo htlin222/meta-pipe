@@ -137,3 +137,46 @@ def test_readiness_score_reads_the_findings_of_the_crossref_report(tmp_path):
     assert mod.check_crossreference_validation(root) == (10, 10, [])
     (root / "09_qa" / "crossref_report.md").write_text("# Cross-Reference Report\n", encoding="utf-8")
     assert mod.check_crossreference_validation(root)[0] == 0
+
+
+# ------------------------------------------------------------------ 3. readiness: GRADE table
+
+
+def test_readiness_score_reads_the_grade_table_the_pipeline_writes(tmp_path):
+    """init_grade_summary.py writes `certainty`/`notes`; the score read `quality_rating`/`explanation`."""
+    mod = _load("publication_readiness_score", READINESS)
+    extraction = _write_csv(tmp_path / "extraction.csv", [
+        {"study_id": "s1", "outcome_id": "os", "outcome_name": "Overall survival"},
+        {"study_id": "s1", "outcome_id": "pfs", "outcome_name": "Progression-free survival"},
+    ])
+    root = tmp_path / "p"
+    grade = root / "08_reviews" / "grade_summary.csv"
+    grade.parent.mkdir(parents=True)
+    done = _run(REPO / "ma-peer-review" / "scripts" / "init_grade_summary.py", "--extraction", str(extraction),
+                "--out-csv", str(grade), "--out-md", str(grade.with_suffix(".md")))
+    assert done.returncode == 0, done.stderr
+
+    # the untouched template is not a finished assessment
+    score, _, issues = mod.check_grade_assessment(root)
+    assert score == 7 and len(issues) == 2
+
+    with grade.open(newline="", encoding="utf-8") as handle:
+        rows = list(csv.DictReader(handle))
+    for row in rows:
+        row.update(risk_of_bias="Not serious", inconsistency="Not serious", indirectness="Not serious",
+                   imprecision="Serious", publication_bias="Not serious", certainty="Moderate",
+                   notes="Downgraded one level for imprecision: the interval crosses the MID")
+    _write_csv(grade, rows)
+    assert mod.check_grade_assessment(root) == (15, 15, [])  # was 7/15, "2 outcomes missing quality rating"
+
+
+def test_readiness_score_rejects_placeholder_ratings(tmp_path):
+    """A table holding 'TBD', 'TODO' and an observational 'High' scored 15/15."""
+    mod = _load("publication_readiness_score", READINESS)
+    root = tmp_path / "p"
+    _write_csv(root / "08_reviews" / "grade_summary.csv", [
+        {"outcome": "Overall survival", "quality_rating": "TBD", "explanation": "TODO", "study_design": "observational"},
+        {"outcome": "PFS", "quality_rating": "High", "explanation": "<insert reason>", "study_design": "Observational"},
+    ])
+    score, _, issues = mod.check_grade_assessment(root)
+    assert score == 5 and len(issues) == 3, issues
