@@ -291,3 +291,68 @@ def test_nma09_leave_one_out_records_every_study_it_could_not_refit(tmp_path):
     assert "Leave-one-out: 8 of 10 studies could be removed and the network refitted" in res.stdout
     report = (tmp_path / "nma_sensitivity_report.txt").read_text(encoding="utf-8")
     assert "8 of 10 studies" in report and "simulated failure of the refit" in report
+
+
+# --------------------------------------------------------------------------------------
+# nma_02: a contrast without a usable effect is not left out of the network without a record
+# --------------------------------------------------------------------------------------
+
+EXTRACTION = """study_id,treatment_1,treatment_2,effect_estimate,standard_error
+T1,B,A,-0.2,0.2
+T2,B,A,-0.3,0.25
+T3,C,A,-0.4,0.2
+T4,C,A,-0.5,
+T5,C,B,-0.1,0.25
+T6,D,C,-0.6,
+"""
+
+
+def _prep_chain(tmp_path: Path, setup_extra: str = "") -> Path:
+    """06_analysis/ with the real nma_02 (Option A uncommented, as the template tells the user to) and nma_03."""
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    (tmp_path / "05_extraction").mkdir()
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(EXTRACTION, encoding="utf-8")
+    (work / "nma_01_setup.R").write_text(CHAIN_SETUP + setup_extra, encoding="utf-8")
+    text = (R_DIR / "nma_02_data_prep.R").read_text(encoding="utf-8")
+    start = text.index("# nma_data <- extraction %>%")
+    end = text.index("\n\n", start)
+    block = "\n".join(line[2:] if line.startswith("# ") else line for line in text[start:end].splitlines())
+    (work / "nma_02_data_prep.R").write_text(text[:start] + block + text[end:], encoding="utf-8")
+    shutil.copy(R_DIR / "nma_03_network_graph.R", work / "nma_03_network_graph.R")
+    return work
+
+
+@needs_chain
+def test_nma02_stops_on_a_contrast_without_a_standard_error(tmp_path):
+    """Two of six trials had no standard error, one of them the only trial of treatment D. The
+    Option A template filtered them out before the missing-data check ("Missing seTE: 0"), and
+    without the filter the check only warned: either way nma_prepared_data.csv was written and the
+    network had three treatments where the extraction has four."""
+    work = _prep_chain(tmp_path)
+    template = (R_DIR / "nma_02_data_prep.R").read_text(encoding="utf-8")
+    assert "filter(!is.na(TE), !is.na(seTE))" not in template
+    res = _r('source("nma_02_data_prep.R")', work)
+    assert res.returncode != 0
+    assert "2 contrast(s) cannot be analysed" in res.stderr and "T6 (D vs C)" in res.stderr
+    assert "Without them D would not be in the network" in res.stderr
+    assert not (work / "nma_prepared_data.csv").exists()
+
+
+@needs_chain
+def test_nma02_excludes_incomplete_contrasts_only_on_request_and_on_the_record(tmp_path):
+    work = _prep_chain(tmp_path, "NMA_DROP_INCOMPLETE <- TRUE\n")
+    res = _r('''
+      source("nma_03_network_graph.R")      # sources nma_02; a network without a multi-arm trial
+      stopifnot(nrow(nma_data) == 4, is.numeric(nma_data$TE), nc$n == 3, file.exists("figures/network_graph.png"))
+    ''', work)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    assert "EXCLUDED 2 contrast(s)" in res.stderr and "Treatment(s) no longer in the network: D" in res.stderr
+    excluded = _rows(work / "nma_excluded_contrasts.csv")
+    assert [(r["studlab"], r["reason"]) for r in excluded] == [("T4", "seTE missing or not a number"), ("T6", "seTE missing or not a number")]
+    assert len(_rows(work / "nma_prepared_data.csv")) == 4
+    # complete data: the list of exclusions is written empty, so an old one cannot stay behind
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(EXTRACTION.replace("-0.5,\n", "-0.5,0.3\n").replace("-0.6,\n", "-0.6,0.3\n"), encoding="utf-8")
+    res = _r('source("nma_02_data_prep.R"); stopifnot(nrow(nma_data) == 6)', work)
+    assert res.returncode == 0, res.stderr[-1500:]
+    assert _rows(work / "nma_excluded_contrasts.csv") == []
