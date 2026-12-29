@@ -22,6 +22,7 @@
 #   DTA_TARGET    target condition label (default "the target condition")
 # Outputs: tables/dta_pooled_<tag>.csv, tables/dta_per1000_<tag>.csv,
 #          figures/dta_sroc_<tag>_<test>.png, figures/dta_forest_<tag>_<test>.png,
+#          tables/dta_not_pooled_<tag>.csv (tests with one study: listed, not pooled),
 #          dta_<tag>.md, manuscript_snippets/dta_<tag>_{methods,results}.md
 # =============================================================================
 suppressPackageStartupMessages({ library(lme4); library(ggplot2) })
@@ -97,10 +98,26 @@ ellipse_pts <- function(mu, S, level = 0.95, n = 200) {
   data.frame(sens = plogis(e[, 1]), fpr = 1 - plogis(e[, 2]))
 }
 
+# A test with one study cannot be pooled. It is still a result of the review: it goes
+# into tables/dta_not_pooled_<tag>.csv, the report and the Results paragraph, with the
+# study's own counts. (It used to be dropped with a console message only.) When no test
+# has two studies there is nothing to pool and the script stops before writing anything.
+n_by_test <- table(factor(d$test, levels = unique(d$test)))
+single <- d[d$test %in% names(n_by_test)[n_by_test < 2], ]
+if (all(n_by_test < 2)) {
+  stop("No test has 2 or more studies (", paste(sprintf("%s: %d", names(n_by_test), as.integer(n_by_test)), collapse = "; "),
+       "): there is nothing to pool. Report the single studies narratively. No output was written.")
+}
+NP <- data.frame(test = single$test, study = single$study, participants = single$TP + single$FP + single$FN + single$TN,
+                 TP = single$TP, FP = single$FP, FN = single$FN, TN = single$TN,
+                 sens = single$TP / (single$TP + single$FN), spec = single$TN / (single$TN + single$FP),
+                 reason = rep("one study: not pooled", nrow(single)))
+write.csv(NP, file.path("tables", paste0("dta_not_pooled_", tag, ".csv")), row.names = FALSE)
+
 pooled <- list(); per1000 <- list()
 for (tt in unique(d$test)) {
   x <- d[d$test == tt, ]
-  if (nrow(x) < 2) { message("skip ", tt, ": fewer than 2 studies"); next }
+  if (nrow(x) < 2) { message("not pooled, one study: ", tt); next }
   f <- fit_bivariate(x)
   se <- sqrt(diag(f$V)); z <- qnorm(0.975)
   sens <- plogis(f$mu[1] + c(0, -z, z) * se[1]); spec <- plogis(f$mu[2] + c(0, -z, z) * se[2])
@@ -167,6 +184,10 @@ md <- c(sprintf("# Diagnostic accuracy (%s)", tag), "",
         "", "Per 1,000 people tested (GRADE for DTA):", "",
         "| Test | Prevalence | TP | FN | FP | TN | PPV | NPV |", "|---|---|---|---|---|---|---|---|",
         sprintf("| %s | %.0f%% | %d | %d | %d | %d | %.0f%% | %.0f%% |", K$test, 100 * K$prevalence, K$TP, K$FN, K$FP, K$TN, 100 * K$PPV, 100 * K$NPV))
+if (nrow(NP)) md <- c(md, "", "Not pooled (one study each; the study's own counts):", "",
+                      "| Test | Study | n | TP | FP | FN | TN | Sensitivity | Specificity |", "|---|---|---|---|---|---|---|---|---|",
+                      sprintf("| %s | %s | %d | %d | %d | %d | %d | %s | %s |", NP$test, NP$study, NP$participants,
+                              NP$TP, NP$FP, NP$FN, NP$TN, f2(NP$sens), f2(NP$spec)))
 writeLines(md, paste0("dta_", tag, ".md"))
 # Say which model produced each estimate, not which one might have.
 fb <- P[nzchar(P$fallback_reason), ]
@@ -183,8 +204,11 @@ writeLines(paste0(
   sprintf("at prevalences of %s, following GRADE guidance for test accuracy. ", paste0(100 * PREV, "%", collapse = ", ")),
   "Risk of bias and applicability were assessed with QUADAS-3 (QUADAS-C for comparative accuracy), and reporting follows PRISMA-DTA."),
   file.path("manuscript_snippets", paste0("dta_", tag, "_methods.md")))
-writeLines(paste(sprintf("For %s (%d studies, %s participants), summary sensitivity was %s (95%% CI %s to %s) and specificity %s (%s to %s).",
+not_pooled_text <- if (!nrow(NP)) character(0) else sprintf(
+  "%s was evaluated in one study (%s, %s participants: %d of %d with and %d of %d without %s correctly classified), so no summary estimate was calculated.",
+  NP$test, NP$study, format(NP$participants, big.mark = ","), NP$TP, NP$TP + NP$FN, NP$TN, NP$TN + NP$FP, TARGET)
+writeLines(paste(c(sprintf("For %s (%d studies, %s participants), summary sensitivity was %s (95%% CI %s to %s) and specificity %s (%s to %s).",
                          P$test, P$studies, format(P$participants, big.mark = ","), f2(P$sens), f2(P$sens_lo), f2(P$sens_hi),
-                         f2(P$spec), f2(P$spec_lo), f2(P$spec_hi)), collapse = " "),
+                         f2(P$spec), f2(P$spec_lo), f2(P$spec_hi)), not_pooled_text), collapse = " "),
            file.path("manuscript_snippets", paste0("dta_", tag, "_results.md")))
 cat(paste(md, collapse = "\n"), "\n")

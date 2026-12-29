@@ -401,3 +401,59 @@ def test_the_resolver_refuses_a_decision_label_it_does_not_know(tmp_path):
     assert r.returncode == 0, r.stderr
     bib = (rd / "included.bib").read_text()
     assert all(f"{{{rid}," in bib for rid in ("r1", "r2", "r3")) and "{r4," not in bib
+
+
+# --------------------------------------------------------------------------- diagnostic test accuracy (R)
+
+RSCRIPT = __import__("shutil").which("Rscript")
+DTA = REPO / "ma-diagnostic-accuracy" / "assets" / "r"
+
+
+def _has_r_pkgs(*pkgs: str) -> bool:
+    if not RSCRIPT:
+        return False
+    expr = "q(status = as.integer(!all(sapply(c(%s), requireNamespace, quietly = TRUE))))" % ",".join(
+        f'"{p}"' for p in pkgs)
+    return subprocess.run([RSCRIPT, "-e", expr], capture_output=True).returncode == 0
+
+
+def _dta(tmp_path: Path, table: str) -> subprocess.CompletedProcess:
+    (tmp_path / "in.csv").write_text("study,test,TP,FP,FN,TN\n" + textwrap.dedent(table).strip() + "\n", encoding="utf-8")
+    return subprocess.run([RSCRIPT, str(DTA / "dta_01_bivariate.R"), "in.csv", "t"], cwd=tmp_path, capture_output=True,
+                          text=True, timeout=240)
+
+
+@pytest.mark.skipif(not _has_r_pkgs("lme4", "ggplot2"), reason="R packages not available")
+def test_dta_a_test_with_one_study_is_reported_as_not_pooled(tmp_path):
+    """Test B (one study, 300 participants) was skipped with a console message: it was in no table, not in the
+    report and not in the Results paragraph, which read as if the review had found test A only."""
+    r = _dta(tmp_path, """
+        s1,A,45,10,5,90
+        s2,A,30,8,10,72
+        s3,A,60,20,15,105
+        s4,A,25,3,5,67
+        s5,A,80,25,20,175
+        s6,A,18,6,2,54
+        s7,B,95,12,5,188
+        """)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert [x["test"] for x in csv.DictReader((tmp_path / "tables/dta_pooled_t.csv").open())] == ["A"]
+    (row,) = csv.DictReader((tmp_path / "tables/dta_not_pooled_t.csv").open())
+    assert row["test"] == "B" and row["study"] == "s7" and row["participants"] == "300"
+    assert abs(float(row["sens"]) - 0.95) < 1e-9 and abs(float(row["spec"]) - 0.94) < 1e-9
+    results = (tmp_path / "manuscript_snippets/dta_t_results.md").read_text(encoding="utf-8")
+    assert "For A (6 studies" in results
+    assert "B was evaluated in one study (s7, 300 participants: 95 of 100 with and 188 of 200 without" in results
+    assert "no summary estimate" in results
+    assert "| B | s7 | 300 |" in (tmp_path / "dta_t.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(not _has_r_pkgs("lme4", "ggplot2"), reason="R packages not available")
+def test_dta_no_test_with_two_studies_stops_before_writing(tmp_path):
+    """Every test skipped: two tables holding only `""` were written before the script died on an unrelated line."""
+    r = _dta(tmp_path, """
+        s1,A,45,10,5,90
+        s2,B,30,8,10,72
+        """)
+    assert r.returncode != 0 and "nothing to pool" in r.stderr
+    assert not list((tmp_path / "tables").glob("*.csv")) and not (tmp_path / "dta_t.md").exists()
