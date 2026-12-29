@@ -18,6 +18,13 @@
 #   recorded in tables/bayes_robustness_run_<tag>.csv next to the primary analysis' value.
 #   The same file records whether the UME model and each empirical-prior model ran; if one failed,
 #   the script ends with an error after writing the other outputs.
+# Convergence: a saved fit that did not converge is refused. The UME and empirical-prior models
+#   are fitted with the chain lengths of nma_15 (NMA_ADAPT, NMA_ITER, NMA_THIN; 5000, 50000, 10)
+#   and held to the same criteria (R-hat < 1.05, effective sample size >= 400: pipeline settings);
+#   one that misses them gets a diagnostics file and a NOT CONVERGED record, no result table,
+#   and the script ends with an error.
+# infile must be the file the saved fit was fitted to: the baseline risk and the number of data
+#   points come from the fitted data, and a different file stops the script.
 # Environment: NMA_LABELS (as nma_15), NMA_SEED,
 #   NMA_PAIRS       extra contrasts for PrI, "A:B,C:D" (A vs B), default none
 #   NMA_TURNER      "yes" (default) to fit the empirical-prior models; "no" to skip
@@ -26,7 +33,7 @@
 #   NMA_TURNER12    "outcome,comparison" for gemtc::mtc.hy.empirical.lor (default semi-objective,pharma-pharma)
 # State in the protocol which prior is primary BEFORE fitting; if chosen afterwards, report it as post hoc.
 # =============================================================================
-suppressPackageStartupMessages({ library(gemtc); library(dplyr); library(readr) })
+suppressPackageStartupMessages({ library(gemtc); library(coda); library(dplyr); library(readr) })
 args <- commandArgs(trailingOnly = TRUE)
 infile <- if (length(args) >= 1) args[1] else "../05_extraction/nma_input.csv"
 tag    <- if (length(args) >= 2) args[2] else "main"
@@ -61,7 +68,37 @@ map_safe <- function(x) {
   x <- as.character(x)
   if (!is.null(fit$id_map) && isTRUE(fit$id_map$changed)) unname(fit$id_map$to_safe[x]) else x
 }
+# Convergence of a set of chains, by the criteria of nma_15 [brooks1998; vehtari2021]: R-hat < 1.05
+# and effective sample size >= 400 for every monitored parameter (pipeline settings).
+convergence <- function(samples) {
+  gd <- gelman.diag(samples, autoburnin = FALSE, multivariate = FALSE)$psrf
+  tab <- data.frame(parameter = rownames(gd), rhat = gd[, 1], ess = unname(effectiveSize(samples)[rownames(gd)]))
+  list(ok = all(is.finite(tab$rhat) & tab$rhat < 1.05) && all(is.finite(tab$ess) & tab$ess >= 400), table = tab,
+       text = sprintf("max R-hat %.3f, min effective sample size %.0f; needed: R-hat < 1.05 and effective sample size >= 400",
+                      max(tab$rhat, na.rm = TRUE), min(tab$ess, na.rm = TRUE)))
+}
+# Every table below is a summary of the saved draws. Before, a fit that nma_15 had flagged
+# (R-hat 1.31) was summarised into prediction intervals, ranks, absolute effects and GRADE
+# categories all the same, and the script printed "robustness outputs written".
+main_conv <- convergence(res$samples)
+if (!main_conv$ok) {
+  stop("bayes_fit_", tag, ".rds did not converge (", main_conv$text, "). Nothing is written from it: ",
+       "re-run nma_15_bayes_armlevel.R with a larger NMA_ITER / NMA_ADAPT first.", call. = FALSE)
+}
 d0 <- read_csv(infile, show_col_types = FALSE)
+# The baseline risk (absolute effects) and the number of data points (UME table) describe the data
+# the model was fitted to. They were read from infile, whose default is the main input: called with
+# a sensitivity tag and the main file, the script gave 25 data points for a model fitted to 16 arms
+# and a baseline risk from trials that were not in the model.
+fitted_arms <- data.frame(study = as.character(net$data.ab$study), treatment = map_orig(net$data.ab$treatment),
+                          event = as.numeric(net$data.ab$responders), n = as.numeric(net$data.ab$sampleSize))
+arm_key <- function(z) sort(paste(z$study, z$treatment, z$event, z$n, sep = "\r"))
+if (!all(c("study", "treatment", "event", "n") %in% names(d0)) ||
+    !identical(arm_key(fitted_arms), arm_key(data.frame(study = as.character(d0$study), treatment = as.character(d0$treatment),
+                                                         event = as.numeric(d0$event), n = as.numeric(d0$n))))) {
+  stop(infile, " is not the data bayes_fit_", tag, ".rds was fitted to (", nrow(fitted_arms), " arms in the fit, ", nrow(d0),
+       " rows in the file, or different counts). Pass the input file of that run: Rscript nma_16_bayes_robustness.R <infile> ", tag, call. = FALSE)
+}
 trts <- map_orig(net$treatments$id)
 lab <- setNames(trts, trts)
 lf <- Sys.getenv("NMA_LABELS", "")
@@ -171,9 +208,11 @@ write_csv(cls |> select(contrast, OR, CrI_lo, CrI_hi, category), sprintf("tables
 # NMA_PARALLEL=no, or Windows, fits them one after another as before.
 SEED <- as.integer(Sys.getenv("NMA_SEED", "20260101"))
 hy <- res$model$hy.prior
+int_env <- function(k, d) { v <- suppressWarnings(as.integer(Sys.getenv(k, d))); if (is.na(v) || v < 1) stop(k, " must be a positive integer", call. = FALSE); v }
+N_ADAPT <- int_env("NMA_ADAPT", "5000"); N_ITER <- int_env("NMA_ITER", "50000"); N_THIN <- int_env("NMA_THIN", "10")
 jobs <- list(ume = function() mtc.run(mtc.model(net, likelihood = "binom", link = "logit", type = "ume",
                                                 linearModel = res$model$linearModel, n.chain = 4, hy.prior = hy),
-                                      n.adapt = 5000, n.iter = 30000, thin = 10))
+                                      n.adapt = N_ADAPT, n.iter = N_ITER, thin = N_THIN))
 if (tolower(Sys.getenv("NMA_TURNER", "yes")) == "yes" && res$model$linearModel == "random") {
   t15 <- as.numeric(strsplit(Sys.getenv("NMA_TURNER15", "-2.29,1.58"), ",")[[1]])
   t12 <- strsplit(Sys.getenv("NMA_TURNER12", "semi-objective,pharma-pharma"), ",")[[1]]
@@ -182,7 +221,7 @@ if (tolower(Sys.getenv("NMA_TURNER", "yes")) == "yes" && res$model$linearModel =
   for (nm in names(pri)) local({
     p <- pri[[nm]]
     jobs[[nm]] <<- function() mtc.run(mtc.model(net, likelihood = "binom", link = "logit", linearModel = "random",
-                                                n.chain = 4, hy.prior = p), n.adapt = 5000, n.iter = 50000, thin = 10)
+                                                n.chain = 4, hy.prior = p), n.adapt = N_ADAPT, n.iter = N_ITER, thin = N_THIN)
   })
 }
 # A fit that fails is kept as its error, so the reason can be recorded (it used to become NULL:
@@ -202,15 +241,25 @@ why_failed <- function(f) {
 }
 fit_error <- vapply(fits, why_failed, "")
 fits[!is.na(fit_error)] <- list(NULL)
+# A model that ran is not yet a result: its chains are held to the criteria of the primary fit.
+# Before, the UME deviance and the empirical-prior tables (same format as the primary tables) were
+# written whatever the chains looked like; the only trace was a PSRF inside bayes_tau_<tag>.txt.
+not_conv <- setNames(rep(NA_character_, length(fits)), names(fits))
+for (nm in names(fits)) if (!is.null(fits[[nm]])) {
+  cv <- convergence(fits[[nm]]$samples)
+  write_csv(cv$table, sprintf("tables/bayes_diagnostics_%s.csv", if (nm == "ume") paste0("ume_", tag) else nm))
+  if (!cv$ok) { not_conv[[nm]] <- cv$text; fits[nm] <- list(NULL) }
+}
 for (nm in names(fits)) {
-  RUN[[paste(nm, "model")]] <- if (is.na(fit_error[[nm]])) "ok" else paste("FAILED:", fit_error[[nm]])
+  RUN[[paste(nm, "model")]] <- if (!is.na(fit_error[[nm]])) paste("FAILED:", fit_error[[nm]])
+                               else if (!is.na(not_conv[[nm]])) paste("NOT CONVERGED:", not_conv[[nm]]) else "ok"
 }
 ume <- fits$ume
 dev <- function(r) c(Dbar = unname(r$deviance$Dbar), pD = unname(r$deviance$pD), DIC = unname(r$deviance$DIC))
 inc <- data.frame(model = c("consistency", "UME"),
                   rbind(dev(res), if (!is.null(ume)) dev(ume) else c(NA, NA, NA)),
-                  data_points = sum(!is.na(d0$event)),
-                  status = c("ok", if (is.null(ume)) paste("FAILED:", fit_error[["ume"]]) else "ok"))
+                  data_points = nrow(fitted_arms),
+                  status = c("ok", RUN[["ume model"]]))
 # comparisons that node-splitting can test; every other comparison involving a node reached only
 # through one trial (degree-1 in the trial graph) cannot be checked for inconsistency
 splittable <- mtc.nodesplit.comparisons(net)
@@ -240,11 +289,19 @@ write_run <- function(r, newtag) {
   writeLines(sprintf("tau median %.3f (95%% CrI %.3f to %.3f); PSRF %.3f", tq[1], tq[2], tq[3], gelman.diag(r$samples)$mpsrf),
              sprintf("tables/bayes_tau_%s.txt", newtag))
 }
-for (nm in setdiff(names(fits), "ume")) if (!is.null(fits[[nm]])) write_run(fits[[nm]], nm)
+for (nm in setdiff(names(fits), "ume")) {
+  if (!is.null(fits[[nm]])) write_run(fits[[nm]], nm) else {
+    # no table of an earlier run may stand in for a model that failed or did not converge this time
+    old <- c(sprintf("tables/bayes_%s_%s.csv", c("or_vs_ref", "sucra"), nm), sprintf("tables/bayes_tau_%s.txt", nm))
+    file.remove(old[file.exists(old)])
+  }
+}
 write_csv(data.frame(field = names(RUN), value = unlist(RUN, use.names = FALSE)),
           sprintf("tables/bayes_robustness_run_%s.csv", tag))
-if (any(!is.na(fit_error))) {
-  stop("model(s) did not run: ", paste(sprintf("%s (%s)", names(fit_error), fit_error)[!is.na(fit_error)], collapse = "; "),
+if (any(!is.na(fit_error)) || any(!is.na(not_conv))) {
+  stop(if (any(!is.na(fit_error))) paste0("model(s) did not run: ", paste(sprintf("%s (%s)", names(fit_error), fit_error)[!is.na(fit_error)], collapse = "; "), ". "),
+       if (any(!is.na(not_conv))) paste0("model(s) did not converge, rerun with a larger NMA_ITER: ",
+                                         paste(sprintf("%s (%s)", names(not_conv), not_conv)[!is.na(not_conv)], collapse = "; ")),
        ". The other outputs are written; the failure is recorded in tables/bayes_robustness_run_", tag,
        ".csv and tables/bayes_ume_", tag, ".csv.", call. = FALSE)
 }

@@ -12,7 +12,10 @@
 #
 # Usage: Rscript nma_15_bayes_figures.R [tag]          (default tag: main)
 # Configuration (environment variables, as for nma_15_bayes_armlevel.R):
-#   NMA_REF_TREAT, NMA_LABELS, NMA_OUTCOME, NMA_SMALL_VALUES
+#   NMA_REF_TREAT, NMA_LABELS, NMA_OUTCOME
+#   NMA_SMALL_VALUES  only for a fit saved without a run record. The direction of benefit is
+#                     read from the saved fit; a different value here stops the script.
+# A saved fit that did not converge gets no figures (see nma_15_bayes_armlevel.R).
 #   NMA_CI_SEP     interval separator: " to " (BMJ, default) or "-" (en dash, Lancet)
 #   NMA_FIG_WIDTH  figure width in inches (default 7.1 = BMJ/Lancet two-column width)
 #   NMA_FONT       font family (default "sans")
@@ -30,7 +33,21 @@ num_bmj <- function(b) {
   ifelse(is.na(b), NA, paste0(ifelse(b < 0, "\u2212", ""), out))
 }
 OUT   <- env("NMA_OUTCOME", "event")
-DIRN  <- if (env("NMA_SMALL_VALUES", "undesirable") == "desirable") -1 else 1
+# The saved fit says which direction the SUCRA values in the tables were computed for, and whether
+# the run converged. Before, the direction came from NMA_SMALL_VALUES alone: this script run by
+# itself ("re-run it alone to restyle figures") after a lower-is-better analysis drew the rank
+# probabilities and the "Favours" labels for higher-is-better, under the SUCRA values of the tables.
+fit <- readRDS(sprintf("bayes_fit_%s.rds", tag))
+if (identical(fit$meta$convergence, "NOT CONVERGED"))
+  stop("bayes_fit_", tag, ".rds did not converge (", fit$meta$convergence_detail, "): no figures are drawn from it.", call. = FALSE)
+SMALL <- fit$meta$small_values
+asked <- Sys.getenv("NMA_SMALL_VALUES", "")
+if (is.null(SMALL)) SMALL <- if (nzchar(asked)) asked else "undesirable"
+if (!SMALL %in% c("undesirable", "desirable")) stop("NMA_SMALL_VALUES must be undesirable or desirable; got '", SMALL, "'", call. = FALSE)
+if (nzchar(asked) && asked != SMALL)
+  stop("NMA_SMALL_VALUES is '", asked, "' but bayes_fit_", tag, ".rds was fitted and ranked with '", SMALL,
+       "'. Unset it, or re-run nma_15_bayes_armlevel.R with the direction you want.", call. = FALSE)
+DIRN  <- if (SMALL == "desirable") -1 else 1
 SEP   <- env("NMA_CI_SEP", " to "); if (SEP == "-") SEP <- "–"
 W     <- as.numeric(env("NMA_FIG_WIDTH", "7.1")); FONT <- env("NMA_FONT", "sans")
 BASE  <- 8.5; INK <- "#1f3b57"
@@ -101,7 +118,6 @@ g <- wrap_plots(txt_col("lab", "Regimen"), p_for, txt_col("est", "Odds ratio (95
 save(g, "bayes_forest", W, 0.24 * ny + 0.85)
 
 # ---- 2. Rankograms (ordered by SUCRA, cumulative curve overlaid) -------------
-fit <- readRDS(sprintf("bayes_fit_%s.rds", tag))
 map_orig <- function(x) {
   x <- as.character(x)
   if (!is.null(fit$id_map) && isTRUE(fit$id_map$changed)) unname(fit$id_map$to_orig[x]) else x

@@ -19,9 +19,9 @@ check("nma: P-score matches netrank", abs(b$fit$rank$table$Pscore[1] -
 check("nma: all figures pass QC", all(b$figures$qc$pass))
 check("nma: report written", file.exists(file.path(td, "bin", "report.md")))
 
-# Bayesian engine (short chains: these test behaviour, not the published numbers)
+# Bayesian engine (chains just long enough to converge: these test behaviour, not the published numbers)
 if (all(vapply(c("gemtc", "rjags", "coda", "readr"), requireNamespace, logical(1), quietly = TRUE))) {
-  fast <- function(...) suppressMessages(mp_bayes_nma(mp_example("tdxd_pcr"), n_adapt = 500, n_iter = 2000,
+  fast <- function(...) suppressMessages(mp_bayes_nma(mp_example("tdxd_pcr"), n_adapt = 1000, n_iter = 20000,
                                                       nodesplit_iter = 1000, ...))
   x1 <- fast(); x2 <- fast(); xs <- fast(parallel = FALSE)
   check("bayes: same seed -> identical tables", identical(x1$or_vs_ref, x2$or_vs_ref) && identical(x1$league, x2$league))
@@ -46,6 +46,19 @@ if (all(vapply(c("gemtc", "rjags", "coda", "readr"), requireNamespace, logical(1
     g <- mp_bayes_figures(x1, file.path(td, "bayes"), "t")
     check("bayes: 4 figures x 2 formats", length(g) == 8)
   }
+  # a fit that has not converged returns no estimates and writes no result table
+  xn <- suppressWarnings(suppressMessages(mp_bayes_nma(mp_example("tdxd_pcr"), n_adapt = 20, n_iter = 40, thin = 1, nodesplit = FALSE)))
+  check("bayes: converged fit says so", isTRUE(x1$convergence$ok) && identical(x1$convergence$status, "converged"))
+  check("bayes: short chains -> NOT CONVERGED, no estimates", identical(xn$convergence$status, "NOT CONVERGED") &&
+          is.null(xn$or_vs_ref) && is.null(xn$sucra) && is.null(xn$league) && identical(xn$nodesplit_status$status, "not_run"))
+  wn <- tryCatch(mp_write(xn, file.path(td, "bayes_nc"), "t"), error = identity)
+  check("bayes: mp_write stops on a fit that did not converge", inherits(wn, "error") && grepl("did not converge", conditionMessage(wn)))
+  check("bayes: ... and leaves diagnostics but no result table",
+        file.exists(file.path(td, "bayes_nc", "tables", "bayes_diagnostics_t.csv")) &&
+          !file.exists(file.path(td, "bayes_nc", "tables", "bayes_or_vs_ref_t.csv")) &&
+          grepl("^NOT CONVERGED", readLines(file.path(td, "bayes_nc", "bayes_summary_t.txt"))[1]))
+  check("bayes: no figures from a fit that did not converge",
+        inherits(tryCatch(mp_bayes_figures(xn, file.path(td, "bayes_nc"), "t"), error = identity), "error"))
   check("bayes: bad columns -> clear error", inherits(tryCatch(mp_bayes_nma(data.frame(a = 1)), error = identity), "error"))
 } else cat("SKIP bayes tests (gemtc/rjags/coda/readr not installed)\n")
 
