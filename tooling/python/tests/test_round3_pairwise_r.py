@@ -1,0 +1,84 @@
+"""Third audit round, pairwise R templates: the script ran and the result was wrong or never computed.
+
+Each test runs the template on a small fixture and compares the key number with an
+independent calculation (metafor called directly). Skipped when R or a package is missing.
+"""
+
+from __future__ import annotations
+
+import csv
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+RSCRIPT = shutil.which("Rscript")
+PAIRWISE = REPO / "ma-meta-analysis" / "assets" / "r"
+PUBQ = REPO / "ma-publication-quality" / "assets" / "r"
+HEADER = "study_id,outcome_id,arm_label,n,mean,sd,events,total,outcome_type"
+
+
+def _has_r_pkgs(*pkgs: str) -> bool:
+    if not RSCRIPT:
+        return False
+    expr = "q(status = as.integer(!all(sapply(c(%s), requireNamespace, quietly = TRUE))))" % ",".join(
+        f'"{p}"' for p in pkgs
+    )
+    return subprocess.run([RSCRIPT, "-e", expr], capture_output=True).returncode == 0
+
+
+BASE = pytest.mark.skipif(not _has_r_pkgs("meta", "metafor", "dplyr", "readr"), reason="R packages not available")
+
+
+def _r(code: str, cwd: Path, env: dict | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run([RSCRIPT, "-e", code], cwd=cwd, capture_output=True, text=True,
+                          timeout=300, env={**os.environ, **(env or {})})
+
+
+def _project(tmp_path: Path, rows: list[str], header: str = HEADER) -> Path:
+    (tmp_path / "05_extraction").mkdir()
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(header + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    return work
+
+
+def _binary(study: str, e1: int, n1: int, e2: int, n2: int, extra: str = "") -> list[str]:
+    return [f"{study},dth,Drug,,,,{e1},{n1},binary{extra}", f"{study},dth,Placebo,,,,{e2},{n2},binary{extra}"]
+
+
+MODELS = f'source("{PAIRWISE}/02_effect_sizes.R"); source("{PAIRWISE}/03_models.R")'
+
+# A: no events in either arm, unequal arms. B, C: ordinary. D: one empty arm.
+SPARSE = _binary("A", 0, 50, 0, 200) + _binary("B", 5, 100, 10, 100) + _binary("C", 8, 120, 15, 118) + _binary("D", 0, 300, 6, 100)
+
+
+@BASE
+def test_double_zero_study_is_left_out_and_recorded(tmp_path):
+    """0/50 vs 0/200 entered the model as RR 3.94: the 0.5 correction on unequal arms."""
+    work = _project(tmp_path, SPARSE)
+    res = _r(MODELS + '''
+      stopifnot(!"A" %in% bin_es$study, bin_model$k == 3, identical(bin_double_zero$study, "A"))
+      ref <- rma(ai = c(5, 8, 0), n1i = c(100, 120, 300), ci = c(10, 15, 6), n2i = c(100, 118, 100),
+                 measure = "RR", method = "REML", test = "knha")
+      stopifnot(abs(bin_model$TE.random - as.numeric(ref$b)) < 1e-6, abs(bin_model$upper.random - ref$ci.ub) < 1e-6)
+    ''', work)
+    assert res.returncode == 0, res.stderr[-2500:]
+    assert "A" in res.stderr and "no events in either arm" in res.stderr       # said aloud, not only written
+    rows = list(csv.DictReader((work / "tables" / "excluded_double_zero.csv").open()))
+    assert [r["study"] for r in rows] == ["A"] and "not estimable" in rows[0]["reason"]
+
+
+@BASE
+def test_double_zero_record_is_empty_when_nothing_was_left_out_and_all_zero_stops(tmp_path):
+    work = _project(tmp_path, _binary("B", 5, 100, 10, 100) + _binary("C", 8, 120, 15, 118))
+    res = _r(MODELS + "; stopifnot(bin_model$k == 2, nrow(bin_double_zero) == 0)", work)
+    assert res.returncode == 0, res.stderr[-2500:]
+    assert list(csv.DictReader((work / "tables" / "excluded_double_zero.csv").open())) == []
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(
+        HEADER + "\n" + "\n".join(_binary("A", 0, 50, 0, 200) + _binary("E", 0, 80, 0, 90)) + "\n", encoding="utf-8")
+    res = _r(MODELS, work)
+    assert res.returncode != 0 and "cannot be pooled" in res.stderr

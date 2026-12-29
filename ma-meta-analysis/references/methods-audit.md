@@ -20,3 +20,9 @@ Audit of 2026-12-29: each row was a script that ran without an error while the r
 | PET-PEESE is weighted least squares with a t interval | `10_robustness.R` | [@stanley2014] | `rma(method = "FE")` fixes the dispersion at 1: the interval was about a third of the WLS interval on heterogeneous data, and the PET test that chooses PEESE rejected too often. |
 | Weakly informative half-normal prior for τ | `10_robustness.R` | [@rover2021] | Unchanged; reference recorded. |
 | Funnel axis for SMD and MD is not a log scale | `05_plots.R` | [@sterne2011] | The axis was labelled "Log SMD". |
+
+Audit round 3 (2026-12-29), templates not run in the first round. Tests: `tooling/python/tests/test_round3_pairwise_r.py`.
+
+| Decision | Where | Source | What the audit found and changed |
+|---|---|---|---|
+| A study with no events in either arm is left out of the risk-ratio model and named | `02_effect_sizes.R` | [@sweeting2004; @cheng2016] | With 0.5 added to every cell, 0/50 vs 0/200 entered the model as RR 3.94. Sweeting 2004 (abstract): results with a constant correction vary widely when arm sizes are imbalanced. Cheng 2016 (abstract): no consensus on such studies; excluding them was less biased when a true effect existed; reporting both is sensible. Leaving them out and writing `tables/excluded_double_zero.csv` is this pipeline's default. |

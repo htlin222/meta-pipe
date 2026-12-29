@@ -125,6 +125,23 @@ if (nrow(binary) > 0) {
     ci = binary$events[binary$arm_order == 2],
     n2i = binary$total[binary$arm_order == 2]
   )
+  # A study with no events in either arm says nothing about a risk ratio. With the
+  # 0.5 added to every cell its log RR is log((n2 + 0.5) / (n1 + 0.5)): zero only
+  # when the arms are the same size, and a spurious effect otherwise (0/50 vs 0/200
+  # became RR 3.94). Such studies are left out of the ratio model and written to
+  # tables/excluded_double_zero.csv so the report can name them; whether to include
+  # them is a sensitivity analysis on another scale or model [sweeting2004; cheng2016].
+  both_zero <- bin_arms$ai == 0 & bin_arms$ci == 0
+  bin_double_zero <- bin_arms[both_zero, ]
+  dir.create("tables", showWarnings = FALSE)
+  write.csv(cbind(bin_double_zero, reason = rep("no events in either arm: risk ratio not estimable", sum(both_zero))),
+            "tables/excluded_double_zero.csv", row.names = FALSE)
+  if (any(both_zero)) {
+    message("Left out of the risk-ratio model (no events in either arm): ",
+            paste(bin_double_zero$study, collapse = ", "), ". See tables/excluded_double_zero.csv.")
+    bin_arms <- bin_arms[!both_zero, ]
+    if (!nrow(bin_arms)) stop("No study has an event in either arm: a risk ratio cannot be pooled.")
+  }
   bin_es <- escalc(measure = "RR", ai = ai, n1i = n1i, ci = ci, n2i = n2i,
                    data = bin_arms, slab = study)
 }
