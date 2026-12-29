@@ -275,3 +275,24 @@ def test_robustness_leaves_out_and_names_a_double_zero_trial(tmp_path):
       stopifnot(abs(log(out$est[1]) - as.numeric(ref$b)) < 1e-6, abs(log(out$hi[1]) - ref$ci.ub) < 1e-6)
     ''', work)
     assert res.returncode == 0, res.stderr[-2500:]
+
+
+def test_validation_script_fails_a_sheet_the_models_would_refuse(tmp_path):
+    """09_validation.R passed an empty study_id, 150 events of 100, a total of 0 and one-arm studies."""
+    if not RSCRIPT:
+        pytest.skip("R not available")
+    work = _project(tmp_path, [",dth,Drug,,,,150,100,binary", "B,dth,Placebo,,,,-3,0,binary"])
+    res = _r(f'source("{PAIRWISE}/09_validation.R")', work)
+    assert res.returncode != 0
+    for problem in ("study_id is empty (rows 2)", "0 <= events <= total and total > 0 (rows 2, 3)", "not exactly two distinct arms"):
+        assert problem in res.stderr, res.stderr
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(
+        HEADER + "\n" + "\n".join(SPARSE + ["A,qol,Drug,10,5,2,,,continuous", "A,qol,Placebo,10,4,2,,,continuous"]) + "\n",
+        encoding="utf-8")
+    res = _r(f'source("{PAIRWISE}/09_validation.R")', work)
+    assert res.returncode == 0 and "passed validation: 10 rows, 4 studies, 2 outcomes" in res.stdout, res.stderr
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(
+        HEADER + "\nA,qol,Drug,1,5,-2,,,continuous\nA,qol,Placebo,10,x,2,,,continuous\n", encoding="utf-8")
+    res = _r(f'source("{PAIRWISE}/09_validation.R")', work)
+    assert res.returncode != 0 and "sd is negative (rows 2)" in res.stderr and "integer n >= 2 (rows 2)" in res.stderr
+    assert "without numeric n, mean and sd (rows 3)" in res.stderr
