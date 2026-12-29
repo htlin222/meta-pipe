@@ -367,3 +367,37 @@ def test_a_screening_answer_is_one_of_three_labels_or_goes_to_a_person(monkeypat
     assert out[1]["decision"] == "exclude"
     assert out[2]["decision"] == "maybe" and out[2]["reason"].startswith("NEEDS HUMAN REVIEW")
     assert out[3]["decision"] == "maybe" and "no abstract" in out[3]["reason"] and out[3]["exclusion_code"] == "NONE"
+
+
+# --------------------------------------------------------------------------- conflict resolution
+
+def _resolve(tmp_path: Path, decisions: str) -> tuple[subprocess.CompletedProcess, Path]:
+    proj = tmp_path / "projects" / "p"
+    (proj / "02_search/round-01").mkdir(parents=True, exist_ok=True)
+    (proj / "03_screening/round-01").mkdir(parents=True, exist_ok=True)
+    ids = [line.split(",")[0] for line in decisions.strip().splitlines()[1:]]
+    (proj / "02_search/round-01/dedupe.bib").write_text(
+        "".join(f"@article{{{r},\n  title = {{Report {r}}}\n}}\n" for r in ids))
+    (proj / "03_screening/round-01/decisions.csv").write_text(decisions)
+    r = subprocess.run([sys.executable, str(HERE / "resolve_screening_conflicts.py"), "--project", "p"],
+                       env={**os.environ, "MA_PIPE_ROOT": str(tmp_path)}, capture_output=True, text=True, timeout=120)
+    return r, proj / "03_screening/round-01"
+
+
+HEAD = "RecordID,Reviewer1_Decision,Reviewer2_Decision,Final_Decision,Final_Reason\n"
+
+
+def test_the_resolver_refuses_a_decision_label_it_does_not_know(tmp_path):
+    """Two reviewers who both wrote "included" (or "Include.") agreed on a label the advance list does not hold:
+    the record was left out of included.bib. "yes" against "exclude" resolved to exclude. Exit 0 both times."""
+    r, rd = _resolve(tmp_path, HEAD + "r1,include,include,,\nr2,included,included,,\nr3,yes,exclude,,\nr4,exclude,exclude,,\n")
+    assert r.returncode != 0
+    assert "r2" in r.stderr and "r3" in r.stderr and "'included'" in r.stderr and "'yes'" in r.stderr
+    assert not (rd / "included.bib").exists()
+    assert (rd / "decisions.csv").read_text() == HEAD + "r1,include,include,,\nr2,included,included,,\nr3,yes,exclude,,\nr4,exclude,exclude,,\n"
+
+    # known labels in any case still resolve; "unclear" is one of them
+    r, rd = _resolve(tmp_path, HEAD + "r1,Include,include ,,\nr2,maybe,exclude,,\nr3,unclear,unclear,,\nr4,exclude,exclude,,\n")
+    assert r.returncode == 0, r.stderr
+    bib = (rd / "included.bib").read_text()
+    assert all(f"{{{rid}," in bib for rid in ("r1", "r2", "r3")) and "{r4," not in bib
