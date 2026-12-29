@@ -121,3 +121,41 @@ def test_arm_extraction_blanks_numbers_that_cannot_be_reported_counts(tmp_path):
     assert rows["rec3"]["pcr_events"] == "22" and rows["rec3"]["n_randomized"] == "1050"
     assert rows["rec3"]["pcr_derivation"] == "reported_count" and "BLANK" not in rows["rec3"]["extraction_notes"]
     assert r.returncode != 0 and "rec4" in r.stderr  # a report that gave no arms is a failure, after the file is written
+
+
+# --------------------------------------------------------------------------- extraction validator
+
+def _validate(tmp_path: Path, header: str, line: str, data_dict: Path) -> subprocess.CompletedProcess:
+    (tmp_path / "e.csv").write_text(header + "\n" + line + "\n", encoding="utf-8")
+    return subprocess.run([sys.executable, str(HERE / "validate_extraction.py"), "--csv", str(tmp_path / "e.csv"),
+                           "--data-dict", str(data_dict), "--out-md", str(tmp_path / "report.md")],
+                          capture_output=True, text=True, timeout=60, cwd=HERE)
+
+
+def test_validator_reads_the_templates_critical_fields_and_refuses_a_missing_dictionary(tmp_path):
+    """The shipped template lists 11 critical fields under '## ...'; only '### ...' was read, so 1 was checked."""
+    template = REPO / "ma-data-extraction" / "templates" / "prognostic_factor.md"
+    header = ("study_id,record_id,n_total,n_exposed,n_unexposed,events_exposed,events_unexposed,"
+              "effect_estimate,ci_lower,ci_upper,outcome_name")
+    r = _validate(tmp_path, header, "S1,r1,100,50,50,20,10,,,,death", template)
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert r.returncode == 2 and "Critical fields checked**: 11" in report
+    assert "missing critical field 'effect_estimate'" in report
+
+    r = _validate(tmp_path, header, "S1,r1,100,50,50,20,10,1.5,1.1,2.0,death", tmp_path / "no_such_dictionary.md")
+    assert r.returncode != 0 and "not found" in r.stderr
+    (tmp_path / "empty.md").write_text("# Data dictionary\n\n`study_id`\n", encoding="utf-8")
+    r = _validate(tmp_path, header, "S1,r1,100,50,50,20,10,1.5,1.1,2.0,death", tmp_path / "empty.md")
+    assert r.returncode != 0 and "No critical fields" in r.stderr
+
+
+def test_validator_flags_more_events_than_participants(tmp_path):
+    from validate_extraction import validate
+
+    headers = ["study_id", "events_exposed", "n_exposed", "pcr_control_n", "pcr_control_total"]
+    rows = [dict(zip(headers, ["S1", "60", "50", "10", "40"])), dict(zip(headers, ["S2", "20", "50", "41", "40"])),
+            dict(zip(headers, ["S3", "20", "50", "NR", "40"]))]
+    issues = validate(rows, headers, ["study_id"])
+    assert len(issues) == 2
+    assert any(i.startswith("S1") and "events_exposed" in i for i in issues)
+    assert any(i.startswith("S2") and "pcr_control_n" in i for i in issues)
