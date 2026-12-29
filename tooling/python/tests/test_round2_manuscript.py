@@ -35,6 +35,7 @@ BIB = "@article{Page2021,\n  title = {PRISMA 2020},\n  doi = {10.1136/bmj.n71},\
 # Stand-in for `quarto`: `--version`, and `render index.qmd --to <format>` writing index.<ext>
 # into project.output-dir of _quarto.yml (else next to the source), like Quarto does.
 QUARTO_STUB = r'''
+import os
 import sys
 from pathlib import Path
 
@@ -50,6 +51,8 @@ source = Path("index.qmd").read_text()
 config = Path("_quarto.yml")
 project = (yaml.safe_load(config.read_text()) or {}).get("project", {}) if config.is_file() else {}
 out = Path(project.get("output-dir", ".")) / f"index.{ext}"
+if os.environ.get("QUARTO_STUB_NO_OUTPUT"):
+    raise SystemExit(0)
 out.parent.mkdir(parents=True, exist_ok=True)
 body = " ".join(source.split("---", 2)[2].split())
 if ext == "pdf":
@@ -169,3 +172,48 @@ def test_citation_with_locator_is_checked_by_its_key(build):
     result = build.run()
     assert result.returncode != 0 and "- @Page2020" in result.stdout, result.stdout
     assert "Page2020chap" not in result.stdout
+
+
+def test_render_validation_needs_a_fresh_output_in_the_validated_place(build):
+    """#83 (1): a PDF left from an earlier render was validated in place of the new one."""
+    first = build.run("--render", "--formats", "pdf")
+    assert first.returncode == 0 and build.receipt().is_file(), first.stdout + first.stderr
+    accepted = build.manuscript / "index.pdf"
+    stale = accepted.read_bytes()
+
+    # Quarto now writes somewhere the build and the submission gate never look.
+    index = build.manuscript / "index.qmd"
+    index.write_text(index.read_text() + "\nFRESHMARKER appears only in the new render.\n")
+    put(build.manuscript, "_quarto.yml", "project:\n  output-dir: alternate-render\n")
+    result = build.run("--render", "--formats", "pdf")
+    assert result.returncode != 0 and "ALL CHECKS PASSED" not in result.stdout, result.stdout
+    assert "alternate-render" in result.stdout
+    assert not build.receipt().exists()
+    assert accepted.read_bytes() == stale  # the earlier file is neither validated nor destroyed
+
+    # Quarto exits 0 without writing the file: the earlier PDF must not stand in for it.
+    (build.manuscript / "_quarto.yml").unlink()
+    build.env["QUARTO_STUB_NO_OUTPUT"] = "1"
+    result = build.run("--render", "--formats", "pdf")
+    assert result.returncode != 0 and "did not produce" in result.stdout, result.stdout
+    assert not build.receipt().exists()
+    assert accepted.read_bytes() == stale
+
+    # A real render to the configured, inspected directory is validated there, with a receipt.
+    del build.env["QUARTO_STUB_NO_OUTPUT"]
+    put(build.manuscript, "_quarto.yml", "project:\n  output-dir: _manuscript\n")
+    result = build.run("--render", "--formats", "pdf")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert b"FRESHMARKER" in (build.manuscript / "_manuscript/index.pdf").read_bytes()
+    assert json.loads(build.receipt().read_text())["formats"] == ["pdf"]
+
+
+@pytest.mark.parametrize("formats", ["", " , ", "pdf,,html", "pdf,epub", "typst"])
+def test_render_rejects_empty_and_unsupported_format_lists(build, formats):
+    """#83 (2): --formats '' rendered nothing, reported success and wrote a receipt for [""]."""
+    result = build.run("--render", "--formats", formats)
+    assert result.returncode != 0, result.stdout
+    assert "ALL CHECKS PASSED" not in result.stdout
+    assert "--formats" in result.stderr
+    assert not build.receipt().exists()
+    assert not list(build.manuscript.rglob("index.pdf"))

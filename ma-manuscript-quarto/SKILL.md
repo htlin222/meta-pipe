@@ -279,7 +279,7 @@ bash ma-manuscript-quarto/scripts/build_manuscript.sh --project <name> --render 
 | 4 | QMD lint | Run `lint_qmd.py` (15 rules), optional `--fix` |
 | 5 | DOI coverage | Check % of bib entries with DOI fields (target: >=90%) |
 | 6 | File check | Verify all figures/tables referenced in QMD exist on disk |
-| 7 | Render | Quarto render to DOCX, HTML, PDF (each format independent) |
+| 7 | Render | Quarto render to DOCX, HTML, PDF (each format independent). `--formats` takes only `docx`, `html`, `pdf` and at least one. The checked file must be written by this run to `07_manuscript/_manuscript/` or `07_manuscript/`: an earlier render is not accepted, and any other `project.output-dir` in `_quarto.yml` fails the build |
 
 **Exit codes**: 0 = all passed, N = number of errors found.
 
