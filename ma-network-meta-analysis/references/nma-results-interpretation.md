@@ -51,9 +51,9 @@ comparisons, so state uncertainty and quality alongside every claim.
 | heterogeneity | I^2 >= 50% some, >= 75% major | Report tau^2 and PIs; explore with network meta-regression or subgroups |
 | inconsistency_global | design-by-treatment Q (random), p < 0.10 some, < 0.05 major | Do not pool blindly; check transitivity, run netsplit, consider removing designs |
 | inconsistency_local | any netsplit p < 0.10 | Name the loop; check effect modifiers |
-| small_study | Egger on comparison-adjusted funnel, p < 0.10 | Sensitivity analysis excluding small trials |
+| small_study | Egger on comparison-adjusted funnel, p < 0.10; "not assessable" with fewer than 10 studies or when the test could not be run | Sensitivity analysis excluding small trials; when not assessable, say that small-study effects could not be examined |
 | sparse | any treatment in only one study, or density < 0.25 | Down-weight conclusions on those nodes |
-| ranking | top treatment changes in > 10% of leave-one-study-out runs | Report ranking as fragile; name influential studies |
+| ranking | top treatment changes in > 10% of leave-one-study-out runs; "not assessable" when no such run was possible (every study is the only link to a treatment, `loo = FALSE`, or fewer than 4 studies) | Report ranking as fragile; name influential studies; when not assessable, say that the ranking rests on single studies and was not stress-tested |
 
 Transitivity cannot be tested statistically. Before trusting any NMA, compare the distribution of
 effect modifiers (age, severity, baseline risk, dose, follow-up, year) across comparisons; say in the

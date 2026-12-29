@@ -135,6 +135,34 @@ def test_nmakit_reads_rob2_labels_and_refuses_unknown_ones(tmp_path):
     assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
 
 
+@needs_nmakit
+def test_nmakit_checks_that_did_not_run_are_not_reported_as_no_concerns(tmp_path):
+    """Eight trials: no funnel-asymmetry test is done below ten, yet the checklist said
+    "small_study: no concerns". A star of single trials: no leave-one-out run is possible, yet it
+    said "ranking: no concerns" and the draft "remained top-ranked in NaN% of ... analyses"."""
+    res = _r(QUALITY + '''
+      few <- senn[senn$studlab %in% unique(senn$studlab)[1:8], ]
+      q <- quality(few)
+      stopifnot(q$flags[["small_study"]] == "na", grepl("fewer than the 10", q$small_study$note))
+      star <- data.frame(studlab = paste0("T", 1:4), treat1 = c("B", "C", "D", "E"), treat2 = "A",
+                         TE = c(-0.2, -0.3, -0.4, -0.5), seTE = c(0.2, 0.25, 0.2, 0.3), stringsAsFactors = FALSE)
+      r <- nma_run(star, small_values = "desirable", sm = "HR", outdir = "star", formats = "png", dpi = 72, verbose = FALSE,
+                   qc_loop = FALSE, extras = character(0), figures = "forest", nsim = 2000, cache = FALSE)
+      f <- unlist(r$summary$flags)
+      stopifnot(f[["ranking"]] == "na", f[["small_study"]] == "na", f[["heterogeneity"]] == "na",
+                all(is.na(r$fit$quality$ranking$loo_max_shift)))
+      # where the checks can run they still give a verdict
+      full <- utils::modifyList(cfg, list(loo = TRUE)); prep <- nma_prepare(senn, full); net <- nma_fit(prep, full)
+      qa <- nma_quality(net, nma_rank(net, full), prep, full)
+      stopifnot(qa$flags[["small_study"]] %in% c("ok", "some"), qa$flags[["ranking"]] %in% c("ok", "some"), qa$ranking$loo_n > 0)
+    ''', tmp_path)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    report = (tmp_path / "star" / "report.md").read_text(encoding="utf-8")
+    assert "| ranking | not assessable |" in report and "| small_study | not assessable |" in report
+    assert "NaN" not in report and "NA%" not in report and "-Inf" not in report
+    assert "ranking stability could not be examined" in report and "Heterogeneity could not be estimated" in report
+
+
 def test_nmakit_package_copy_has_the_same_quality_code():
     """packages/metapipe/R/nmakit.R mirrors the script: the functions changed in this round are identical."""
     script = NMAKIT.read_text(encoding="utf-8")
