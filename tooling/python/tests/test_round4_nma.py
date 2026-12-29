@@ -105,11 +105,45 @@ def test_nmakit_bmj_forest_is_not_coloured_by_a_certainty_that_was_not_rated(tmp
     assert "reporting bias, indirectness, incoherence were not assessed" in report
 
 
+# --------------------------------------------------------------------------------------
+# nmakit: the reference treatment is not guessed from a substring of a drug name
+# --------------------------------------------------------------------------------------
+
+
+@needs_nmakit
+def test_nmakit_does_not_take_a_drug_for_the_control_because_of_a_substring(tmp_path):
+    """"soc" was found in "Isocarboxazid", "control" in "Controlled-release oxycodone" and
+    "standard" in "Pembrolizumab + standard chemo": each became the reference, with no message."""
+    res = _r(f'''
+      suppressMessages(source("{NMAKIT}"))
+      net3 <- function(t) data.frame(studlab = paste0("S", 1:4), treat1 = c(t, t[2]), treat2 = c(t[-1], t[1], t[3]),
+                                     TE = c(-0.2, -0.1, 0.3, -0.15), seTE = 0.2, stringsAsFactors = FALSE)
+      ref <- function(t) .guess_reference(net3(t))
+      # no control-named treatment: the treatment in the most studies (the second), announced
+      stopifnot(ref(c("Isocarboxazid", "Sertraline", "Venlafaxine")) == "Sertraline",
+                ref(c("Controlled-release oxycodone", "Morphine", "Tapentadol")) == "Morphine",
+                ref(c("Pembrolizumab + standard chemo", "Standard chemo", "Zeta")) == "Standard chemo")
+      # a treatment whose whole name is a control name is still found
+      stopifnot(ref(c("Aspirin", "Non-placebo", "Placebo")) == "Placebo", ref(c("A", "No contact", "Self-help")) == "No contact",
+                ref(c("Drug", "Standard_of-care", "Zeta")) == "Standard_of-care", ref(c("X", "Usual care", "Y")) == "Usual care")
+      # two controls: not chosen between
+      msg <- tryCatch({{ ref(c("Drug", "Placebo", "Usual care")); "ran" }}, error = function(e) conditionMessage(e))
+      stopifnot(grepl("Placebo, Usual care", msg), grepl("set reference", msg))
+      # end to end: the fitted reference, and the message that names it
+      cfg <- utils::modifyList(nma_defaults(), list(small_values = "desirable", sm = "MD"))
+      net <- nma_fit(nma_prepare(net3(c("Isocarboxazid", "Sertraline", "Venlafaxine")), cfg), cfg)
+      stopifnot(net$reference.group == "Sertraline")
+    ''', tmp_path)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    assert "no treatment is named like a control: using 'Sertraline'" in res.stderr
+    assert "reference not set: using 'Placebo' (named like a control)" in res.stderr
+
+
 def test_nmakit_package_copy_is_in_step_with_the_script():
     """packages/metapipe/R/nmakit.R mirrors the script: the functions changed in this round are identical."""
     script = NMAKIT.read_text(encoding="utf-8")
     package = (REPO / "packages" / "metapipe" / "R" / "nmakit.R").read_text(encoding="utf-8")
-    for start in (".cinema_table <- function", ".cinema_confidence <- function"):
+    for start in (".cinema_table <- function", ".cinema_confidence <- function", ".guess_reference <- function", ".control_names <- "):
         a, b = script.index(start), package.index(start)
         end_a, end_b = script.index("\n}\n", a), package.index("\n}\n", b)
         assert script[a:end_a] == package[b:end_b], start

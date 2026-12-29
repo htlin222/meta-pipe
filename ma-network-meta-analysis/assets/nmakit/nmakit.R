@@ -336,13 +336,31 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
 }
 
 # ------------------------------------------------------------------- fit ------
+# Reference treatment when cfg$reference is not set. A treatment is taken as the control only
+# when its WHOLE name is a control name ("Placebo", "Usual care", "No contact", ...). The pattern
+# used to be searched anywhere in the name, so "Isocarboxazid" (i-SOC-arboxazid), "Controlled-release
+# oxycodone" and "Pembrolizumab + standard chemo" were each picked as the reference, without a
+# message. Two control-named treatments are not chosen between: the run stops and asks.
+.control_names <- paste0(
+  "^(placebo|control|controls|usual care|standard care|standard of care|standard treatment|",
+  "treatment as usual|tau|no treatment|no intervention|no contact|sham|vehicle|waiting list|wait list|waitlist|",
+  "best supportive care|supportive care|bsc|soc|observation|",
+  "\u5b89\u6170\u5291|\u5c0d\u7167|\u5e38\u898f\u6cbb\u7642|\u5e38\u898f\u7167\u8b77)(( control)? group|\u7d44)?$")
 .guess_reference <- function(pw) {
   trts <- sort(unique(c(pw$treat1, pw$treat2)))
-  pat <- "placebo|control|usual|standard|no.?treat|no.?contact|sham|vehicle|best.?supportive|bsc|soc|\u5b89\u6170\u5291|\u5c0d\u7167|\u5e38\u898f"
-  hit <- trts[grepl(pat, trts, ignore.case = TRUE)]
-  if (length(hit)) return(hit[1])
+  key <- trimws(gsub("[[:space:]_.-]+", " ", tolower(trts)))
+  hit <- trts[grepl(.control_names, key, perl = TRUE)]
+  if (length(hit) > 1) stop("reference not set and more than one treatment is named like a control (",
+                            paste(hit, collapse = ", "), "): set reference = to one of them.", call. = FALSE)
+  if (length(hit) == 1) {
+    message("reference not set: using '", hit, "' (named like a control). Set reference = to choose another.")
+    return(hit)
+  }
   k <- vapply(trts, function(t) length(unique(pw$studlab[pw$treat1 == t | pw$treat2 == t])), 1)
-  names(which.max(k))[1]
+  ref <- names(which.max(k))[1]
+  message("reference not set and no treatment is named like a control: using '", ref,
+          "', the treatment in the most studies (", max(k), "). Set reference = to choose another.")
+  ref
 }
 
 # netmeta call that works for meta::pairwise objects (keeps n per arm) and plain contrast data
