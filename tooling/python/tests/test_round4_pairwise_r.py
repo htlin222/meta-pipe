@@ -298,7 +298,9 @@ def test_robustness_records_every_analysis_that_did_not_run(tmp_path):
         assert claim not in done, claim
     assert "three ways" not in done and "Third," not in done
     ways = sum(word in done for word in ("First,", "Second,", "Third,"))
-    assert {0: "As a sensitivity analysis" in done, 2: "two ways" in done}.get(ways, False), done
+    # Where bayesmeta is not installed (as in CI) the Bayesian analysis is not run either, and the text says so.
+    one = "As a sensitivity analysis" in done or "None of the planned sensitivity analyses" in done
+    assert {0: one, 2: "two ways" in done}.get(ways, False), done
     for name in ("PET-PEESE", "selection model", "Limit meta-analysis", "Trim-and-fill", "TSA-adjusted CI"):
         assert name in planned, name
 
