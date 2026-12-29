@@ -489,3 +489,41 @@ def test_a_freshly_initialised_project_has_no_completed_stage(tmp_path):
     r = subprocess.run([sys.executable, str(HERE / "project_status.py"), "--project", str(tmp_path / "nowhere")],
                        capture_output=True, text=True, timeout=60)
     assert r.returncode != 0 and "not found" in r.stderr
+
+
+# --------------------------------------------------------------------------- PubMed date limit
+
+def test_pubmed_one_sided_date_limit_is_sent_as_a_closed_range(monkeypatch):
+    """ESearch ignores mindate or maxdate sent alone and returns the unrestricted count without a message, so
+    `--mindate 2024` searched every year while the log said mindate: 2024."""
+    import types
+
+    sys.path.insert(0, str(REPO / "ma-search-bibliography" / "scripts"))
+    calls = []
+
+    class Handle:
+        def __init__(self, data):
+            self.data = data
+
+        def close(self):
+            pass
+
+    def esearch(**kwargs):
+        calls.append(kwargs)
+        return Handle({"Count": "0", "WebEnv": "w", "QueryKey": "1"})
+
+    bio = types.ModuleType("Bio")
+    bio.Entrez = types.SimpleNamespace(esearch=esearch, efetch=None, read=lambda h: h.data)
+    monkeypatch.setitem(sys.modules, "Bio", bio)
+    import pubmed_fetch
+
+    def sent(mindate, maxdate):
+        calls.clear()
+        report = pubmed_fetch.FetchReport()
+        list(pubmed_fetch.fetch_pubmed_records("q", "a@b.c", None, mindate, maxdate, "pdat", 200, report=report))
+        return calls[0].get("mindate"), calls[0].get("maxdate"), report.date_range
+
+    assert sent("2024", None) == ("2024", "3000", ("2024", "3000"))
+    assert sent(None, "2022/12/31") == ("1000", "2022/12/31", ("1000", "2022/12/31"))
+    assert sent("2015", "2020") == ("2015", "2020", ("2015", "2020"))
+    assert sent(None, None) == (None, None, None)
