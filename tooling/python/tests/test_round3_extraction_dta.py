@@ -96,3 +96,28 @@ def test_rob2_overall_follows_the_domains_and_a_missing_domain_is_not_low(tmp_pa
     assert rows["rec5"]["overall"] == "error" and "d3_missing_data" in rows["rec5"]["overall_rationale"]
     assert rows["rec6"]["overall"] == "Low" and rows["rec6"]["d1_randomization"] == "Low"
     assert r.returncode != 0 and "rec2" in r.stderr and "rec3" in r.stderr  # written, then reported as failed
+
+
+# --------------------------------------------------------------------------- arm extraction: impossible numbers
+
+def test_arm_extraction_blanks_numbers_that_cannot_be_reported_counts(tmp_path):
+    """"not reported", 22.5 and 60 events among 50 patients were all written as `reported_count`."""
+    arm = {"arm_label": "A", "node": "N2", "n_randomized": 50}
+    proj = _llm_project(tmp_path, {
+        "rec0": [arm | {"pcr_events": 60, "pcr_pct": 45.0}],                 # more events than patients
+        "rec1": [arm | {"pcr_events": "not reported", "pcr_pct": "45%"}],   # words in a count cell
+        "rec2": [arm | {"pcr_events": 22.5, "pcr_pct": 140}],                # a multiplied-out count, an impossible %
+        "rec3": [arm | {"pcr_events": "22", "n_randomized": "1,050", "pcr_pct": "NR"}],  # a real reported count
+        "rec4": "The report gives no arm-level data.",                      # nothing to parse
+    })
+    r = _run_llm_script(tmp_path, "extract_arms_llm.py")
+    rows = {x["record_id"]: x for x in csv.DictReader((proj / "05_extraction/arms_llm.csv").open(encoding="utf-8"))}
+    assert rows["rec0"]["pcr_events"] == "" and rows["rec0"]["pcr_derivation"] == "pct_only_no_count"
+    assert "exceeds the arm size 50" in rows["rec0"]["extraction_notes"]
+    assert rows["rec1"]["pcr_events"] == "" and rows["rec1"]["pcr_pct"] == "45"
+    assert rows["rec1"]["pcr_derivation"] == "pct_only_no_count"
+    assert rows["rec2"]["pcr_events"] == "" and rows["rec2"]["pcr_pct"] == ""
+    assert rows["rec2"]["pcr_derivation"] == "unavailable" and "not a count" in rows["rec2"]["extraction_notes"]
+    assert rows["rec3"]["pcr_events"] == "22" and rows["rec3"]["n_randomized"] == "1050"
+    assert rows["rec3"]["pcr_derivation"] == "reported_count" and "BLANK" not in rows["rec3"]["extraction_notes"]
+    assert r.returncode != 0 and "rec4" in r.stderr  # a report that gave no arms is a failure, after the file is written
