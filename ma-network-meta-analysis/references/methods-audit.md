@@ -29,3 +29,4 @@ Audit of 2026-12-29, second round (issues 78, 81, 88, 89, 99): the arm-level Bay
 | Decision | Where | Source | What the audit found and changed |
 |---|---|---|---|
 | A treatment node is one label: cleaning a label must not merge two nodes | `assets/nmakit/nmakit.R` (`nma_prepare`) | — | `:` is replaced by `-` because netmeta separates the two treatments of a comparison with `:`. 'A:B' and 'A-B' both became 'A-B' and their trials were pooled as one treatment, with no message. Now a stop that names both labels. |
+| Arm-level events and denominators are whole-number counts (binomial, or Poisson for events per person-time) | `assets/nmakit/nmakit.R` (`nma_prepare`) | [@dias2013] | 10.5 events of 40 gave a finite odds ratio and no issue, while `nma_15` rejected the same data. Now a stop that names the study; continuous outcomes, person-time and contrast-level input are unchanged. |

@@ -70,3 +70,32 @@ def test_nmakit_does_not_pool_two_nodes_that_differ_by_a_colon(tmp_path):
                              event = c(10, 20, 11, 22), n = 40)\n'''
     r = _r(fine + PREP, tmp_path)
     assert "OK A-B|C|Usual care" in r.stdout, r.stdout + r.stderr[-2000:]
+
+
+@needs_nmakit
+def test_nmakit_rejects_fractional_event_counts(tmp_path):
+    """#89: 10.5 events of 40 gave a finite odds ratio and no issue. Counts are whole numbers."""
+    frac = '''d <- data.frame(study = rep(c("one", "two"), each = 2), treatment = c("A", "B", "A", "C"),
+                             event = c(10.5, 20, 11, 22), n = 40)\n'''
+    r = _r(frac + PREP, tmp_path)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert "STOP" in r.stdout and "whole-number counts" in r.stdout and "one" in r.stdout, r.stdout
+    frac_n = frac.replace("10.5", "10").replace("n = 40", "n = c(40.5, 40, 40, 40)")
+    assert "STOP Column 'n'" in _r(frac_n + PREP, tmp_path).stdout
+    # the wide layout goes through the same check
+    wide = '''d <- data.frame(study = c("one", "two"), treat1 = "A", event1 = c(10.5, 11), n1 = 40,
+                             treat2 = c("B", "C"), event2 = c(20, 22), n2 = 40)\n'''
+    assert "whole-number counts" in _r(wide + PREP, tmp_path).stdout
+    # events per person-time: the events are counts, the time is not
+    rate = '''d <- data.frame(study = rep(c("one", "two"), each = 2), treatment = c("A", "B", "A", "C"),
+                             event = c(10, 20, 11, 22), time = c(100.5, 98.2, 77.1, 80))\n'''
+    assert "OK A|B|C" in _r(rate + PREP, tmp_path).stdout
+    assert "whole-number counts" in _r(rate.replace("c(10, 20", "c(10.5, 20") + PREP, tmp_path).stdout
+    # integer counts, continuous outcomes and contrasts are untouched
+    ok = frac.replace("10.5", "10")
+    cont = '''d <- data.frame(study = rep(c("one", "two"), each = 2), treatment = c("A", "B", "A", "C"),
+                             mean = c(1.5, 2.25, 1.1, 2.9), sd = c(1.2, 1.3, 0.9, 1.1), n = 40)\n'''
+    contrast = '''d <- data.frame(study = c("one", "two"), treat1 = c("B", "C"), treat2 = "A", TE = c(0.25, -0.35), seTE = c(0.11, 0.12))\n'''
+    for code in (ok, cont, contrast):
+        r = _r(code + PREP, tmp_path)
+        assert "OK A|B|C" in r.stdout, r.stdout + r.stderr[-2000:]

@@ -265,11 +265,25 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
     need <- switch(fmt, long_binary = c("event", "n"), long_continuous = c("mean", "sd", "n"), long_rate = c("event", "time"))
     miss <- !stats::complete.cases(d[, need, drop = FALSE])
     if (any(miss)) { issues <- c(issues, sprintf("Dropped %d arms with missing %s", sum(miss), paste(need, collapse = "/"))); d <- d[!miss, ] }
+    # Arm-level events are counts: r ~ Binomial(n, p), or Poisson for events per person-time [dias2013].
+    # 10.5 events of 40 is not an observation from either. The odds ratio formula still returns a
+    # number for it, so nothing stopped; nma_15 (the same data, exact likelihood) rejects it.
+    cnt <- intersect(switch(fmt, long_binary = c("event", "n"), long_rate = "event", character(0)), names(d))
+    for (v in cnt) {
+      x <- d[[v]]
+      bad <- if (is.numeric(x)) !is.finite(x) | x != floor(x) else rep(TRUE, nrow(d))
+      if (any(bad)) stop("Column '", v, "' must hold whole-number counts; not so in: ",
+                         paste(unique(d$study[bad]), collapse = ", "),
+                         ". Counts adjusted for clustering or imputed from percentages have to be rounded ",
+                         "explicitly in the extraction sheet, or the trial entered as a contrast (TE, seTE).", call. = FALSE)
+    }
     if (fmt == "long_binary") {
       bad <- d$event < 0 | d$event > d$n | d$n <= 0
       if (any(bad)) stop("Invalid binary data (event > n, negative, or n <= 0) in: ",
                          paste(unique(d$study[bad]), collapse = ", "))
     }
+    if (fmt == "long_rate" && (!is.numeric(d$time) || any(!is.finite(d$time) | d$time <= 0 | d$event < 0)))
+      stop("Invalid rate data (negative events, or person-time missing, non-numeric or <= 0)")
     if (fmt == "long_continuous" && any(d$sd <= 0)) stop("SD <= 0 in: ", paste(unique(d$study[d$sd <= 0]), collapse = ", "))
     dup <- duplicated(d[, c("study", "treatment")])
     if (any(dup)) stop("Duplicated treatment within study (merge arms first): ",
