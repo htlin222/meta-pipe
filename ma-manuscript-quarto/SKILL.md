@@ -216,7 +216,7 @@ Once the outline is approved, write each section following it exactly.
 22. Populate the bibliography and ensure all `[@key]` citations in all QMD files have matching entries in `references.bib`.
 23. **Verify DOI existence** with `scripts/verify_doi.py`:
     ```bash
-    uv run ma-manuscript-quarto/scripts/verify_doi.py \
+    uv run --project tooling/python ma-manuscript-quarto/scripts/verify_doi.py \
       --bib projects/<project>/07_manuscript/references.bib \
       --out projects/<project>/09_qa/doi_verification_report.md \
       --email "your@email.com"
