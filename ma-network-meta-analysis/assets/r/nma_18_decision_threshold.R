@@ -32,12 +32,17 @@
 #   d_hat and tau^2 and uses normal posterior draws for PrI / P(MID).
 #
 # Environment variables:
-#   NMA_REF_TREAT     reference treatment (default: most frequent treat2)
-#   NMA_SMALL_VALUES  "desirable" (default, e.g. HR/OR < 1 better) or "undesirable"
-#   NMA_METRIC        "ratio" (default: exp(TE), e.g. HR/OR/RR) or "diff" (MD/SMD)
-#   NMA_OUTCOME       short outcome label for axis titles (default: "OS HR")
-#   NMA_MID           minimal important difference on natural scale (default: 0.85
-#                     for desirable ratio, 1.15 for undesirable ratio, -0.2/0.2 diff)
+#   NMA_SMALL_VALUES  REQUIRED: "desirable" (lower is better, e.g. HR of death) or
+#                     "undesirable" (higher is better, e.g. OR of response)
+#   NMA_METRIC        REQUIRED: "ratio" (TE is a log ratio: or give HR, OR, RR, IRR) or
+#                     "diff" (TE is a difference: or give MD, SMD, RD)
+#                     Neither has a default: which treatment is "optimal" and whether TE is
+#                     exponentiated depend on them, and a wrong guess gives a normal-looking table.
+#   NMA_REF_TREAT     reference treatment (default: most frequent treat2, announced)
+#   NMA_OUTCOME       short outcome label for axis titles
+#   NMA_MID           minimal important difference on natural scale. Without it a placeholder
+#                     is used (0.85 / 1.15 for a ratio, -0.2 / 0.2 for a difference) and marked
+#                     in the table (mid_source = "placeholder"): give the MID of the protocol.
 #   NMA_LABELS        optional CSV (treatment,label) for display names
 #   NMA_MAX_TRIALS    max trials shown in Panel B threshold forest (default: 8)
 #   NMA_SEED          RNG seed for predictive draws (default: 20260101)
@@ -75,13 +80,36 @@ ext <- ext |>
     study  = as.character(study),
     treat1 = as.character(treat1),
     treat2 = as.character(treat2),
-    TE     = as.numeric(TE),
-    seTE   = as.numeric(seTE)
-  ) |>
-  filter(!is.na(TE) & !is.na(seTE) & seTE > 0)
+    TE     = suppressWarnings(as.numeric(TE)),
+    seTE   = suppressWarnings(as.numeric(seTE))
+  )
+# A contrast without a usable effect or standard error used to be dropped without a word, and the
+# analysis ran on the rest (a trial fewer, or one arm of a multi-arm trial fewer). It stops here.
+bad_row <- !is.finite(ext$TE) | !is.finite(ext$seTE) | ext$seTE <= 0
+if (any(bad_row)) {
+  stop(sum(bad_row), " contrast row(s) with a missing or non-numeric TE, or a missing or non-positive seTE: ",
+       paste(sprintf("%s (%s vs %s)", ext$study[bad_row], ext$treat1[bad_row], ext$treat2[bad_row]), collapse = "; "),
+       ". Complete or remove them in the contrast CSV: the threshold analysis does not drop trials by itself.")
+}
 
-SMALL_GOOD <- tolower(env("NMA_SMALL_VALUES", "desirable")) == "desirable"
-IS_RATIO   <- tolower(env("NMA_METRIC", "ratio")) == "ratio"
+# Direction of benefit and scale are settings of the analysis, stated once and never assumed
+# [rucker2015; salanti2011]. They used to default to "desirable" and "ratio", and any other value
+# (a typo, "HR", "higher") silently meant the opposite: abstinence analysed as lower-is-better named
+# the worst treatment as optimal, and mean differences were exponentiated.
+sv_raw <- tolower(trimws(env("NMA_SMALL_VALUES", "")))
+if (!sv_raw %in% c("desirable", "undesirable")) {
+  stop("NMA_SMALL_VALUES must be set to 'desirable' (lower values are better) or 'undesirable' (higher values are better)",
+       if (nzchar(sv_raw)) paste0("; got '", sv_raw, "'") else "; it is not set", ".")
+}
+SMALL_GOOD <- sv_raw == "desirable"
+metric_raw <- toupper(trimws(env("NMA_METRIC", "")))
+IS_RATIO <- if (metric_raw %in% c("RATIO", "HR", "OR", "RR", "IRR")) TRUE else
+  if (metric_raw %in% c("DIFF", "DIFFERENCE", "MD", "SMD", "RD")) FALSE else
+  stop("NMA_METRIC must be set to 'ratio' (TE is a log ratio; HR, OR, RR, IRR are accepted) or 'diff' ",
+       "(TE is a difference; MD, SMD, RD are accepted)",
+       if (nzchar(metric_raw)) paste0("; got '", metric_raw, "'") else "; it is not set", ".")
+cat(sprintf("Settings: %s values are better (NMA_SMALL_VALUES=%s); TE is a %s (NMA_METRIC=%s)\n",
+            if (SMALL_GOOD) "lower" else "higher", sv_raw, if (IS_RATIO) "log ratio" else "difference", metric_raw))
 OUTCOME    <- env("NMA_OUTCOME", if (IS_RATIO) "Effect ratio" else "Effect difference")
 MAX_TRIALS <- as.integer(env("NMA_MAX_TRIALS", "8"))
 
@@ -90,12 +118,19 @@ default_mid <- if (IS_RATIO) {
 } else {
   if (SMALL_GOOD) -0.20 else 0.20
 }
+MID_SOURCE <- if (nzchar(Sys.getenv("NMA_MID"))) "NMA_MID" else "placeholder"
 MID_NAT   <- as.numeric(env("NMA_MID", as.character(default_mid)))
+if (!is.finite(MID_NAT) || (IS_RATIO && MID_NAT <= 0)) stop("NMA_MID is not a usable number: '", Sys.getenv("NMA_MID"), "'.")
+if (MID_SOURCE == "placeholder") {
+  warning("NMA_MID is not set: P(beyond MID) uses the placeholder ", MID_NAT,
+          ", which is not a minimal important difference for this outcome. Set NMA_MID from the protocol.", call. = FALSE)
+}
 MID_SCALE <- if (IS_RATIO) log(MID_NAT) else MID_NAT
 NULL_VAL  <- if (IS_RATIO) 1.0 else 0.0
 xfrm      <- function(x) if (IS_RATIO) exp(x) else x
 
 REF <- env("NMA_REF_TREAT", names(sort(table(ext$treat2), decreasing = TRUE))[1])
+if (!nzchar(Sys.getenv("NMA_REF_TREAT"))) cat("NMA_REF_TREAT not set: using '", REF, "' (the most frequent treat2) as reference\n", sep = "")
 all_trts <- sort(unique(c(ext$treat1, ext$treat2)))
 if (!REF %in% all_trts) stop("Reference treatment '", REF, "' not found in contrast CSV.")
 
@@ -110,6 +145,7 @@ if (nzchar(lf) && file.exists(lf)) {
 
 # --- 2. Extract posterior draws (gemtc .rds) or frequentist REML fallback ----
 S <- NULL
+d_point <- NULL
 tau_draws <- NULL
 tau2_bar <- NULL
 source_model <- "frequentist_REML"
@@ -196,6 +232,7 @@ if (nzchar(rds_path) && file.exists(rds_path)) {
   n_sim   <- 20000L
   S <- sapply(seq_along(trts_nr), function(j) rnorm(n_sim, d_reml[j], se_reml[j]))
   colnames(S) <- trts_nr
+  d_point <- setNames(as.numeric(d_reml), trts_nr)     # the estimate itself, not the mean of its simulated draws
   tau_draws <- rep(nm$tau, n_sim)
   tau2_bar  <- nm$tau^2
 }
@@ -227,6 +264,7 @@ mid_pri_df <- bind_rows(lapply(trts_nonref, function(tr) {
     p_benefit    = p_ben,
     p_mid        = p_mid,
     mid_value    = MID_NAT,
+    mid_source   = MID_SOURCE,
     source_model = source_model
   )
 })) |>
@@ -324,7 +362,9 @@ if (H_err >= 1e-10) {
 }
 cat(sprintf("Phillippo threshold check: max|H*X - I| = %.2e, E[tau^2] = %.5f\n", H_err, tau2_bar))
 
-d_hat <- colMeans(S)
+# Bayesian fit: posterior means. Frequentist fallback: the REML estimates; the mean of 20,000
+# draws simulated around them, used before, moved every threshold by simulation noise.
+d_hat <- if (is.null(d_point)) colMeans(S) else d_point[trts_nonref]
 trt_names_all <- c(REF, trts_nonref)
 thr <- nma_thresh(
   mean.dk  = d_hat,

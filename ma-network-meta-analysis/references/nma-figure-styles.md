@@ -33,8 +33,10 @@ BMJ-family journals. `heat` is nmakit's continuous-colour exploratory look.
 - Lancet colours markers by **significance**: teal = significantly favours treatment, grey = non-significant,
   red = significantly favours comparator; arrows under the axis, "Favours placebo / Favours active drug".
 - BMJ colours markers by **certainty of evidence** (High purple, Moderate teal, Low red) with a legend
-  below, uses a boxed panel and bold "Favours X" labels under the axis. nmakit uses its automated
-  CINeMA-style pre-assessment here. Say in the legend that the grading is a pre-assessment until a reviewer confirms it.
+  below, uses a boxed panel and bold "Favours X" labels under the axis. nmakit colours by certainty
+  only when every plotted comparison has a confidence rating. Its automated CINeMA-style pre-assessment
+  gives none (reporting bias and indirectness are not assessed), so a BMJ-style forest from nmakit is
+  coloured by significance and the run says so; colour by certainty from the reviewed CINeMA assessment.
 - Rows ordered by effect/ranking, never alphabetically.
 
 ## Beading plot (Chiang 2024)
