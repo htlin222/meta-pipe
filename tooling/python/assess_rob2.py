@@ -109,6 +109,21 @@ def claude(prompt: str, timeout: int = 240) -> str:
     return llm_backend.complete(prompt, timeout=timeout)
 
 
+def pdf_text(pdff: Path, max_pages: int = 14, limit: int = 40000) -> tuple[str, str]:
+    """(text, problem). A PDF that is on disk but cannot be read is a problem to report, not a missing full text."""
+    try:
+        from extract_pdf_text import extract_text_from_pdf
+        res = extract_text_from_pdf(pdff, max_pages=max_pages) or {}
+    except Exception as e:  # noqa: BLE001 - the reason goes into the output row
+        return "", f"{type(e).__name__}: {e}"
+    if res.get("error"):
+        return "", str(res["error"])
+    text = (res.get("text") or "")[:limit]
+    if not text.strip():
+        return "", "no text layer in the first pages (a scanned image?)"
+    return text, ""
+
+
 def xml_text(p: Path, limit: int = 40000) -> str:
     raw = p.read_text(encoding="utf-8", errors="replace")
     raw = re.sub(r"<(ref-list|back)\b.*?</\1>", " ", raw, flags=re.S | re.I)
@@ -171,6 +186,7 @@ def main() -> None:
         """Everything for one record; independent of every other record, so safe in a thread."""
         k, rec = item
         out = []
+        pdf_problem = ""
         rid = rec["record_id"]
         m = man.get(rid, {})
         base = {c: "" for c in COLS} | {
@@ -182,15 +198,20 @@ def main() -> None:
         if xmlf.exists():
             body, tier, src = xml_text(xmlf), "tier3_epmc_fulltext", f"EuropePMC fullTextXML {rid}"
         elif m.get("file_path") and pdff.exists():
-            try:
-                from extract_pdf_text import extract_text_from_pdf
-                body = (extract_text_from_pdf(pdff, max_pages=14) or {}).get("text", "")[:40000]
-            except Exception:
-                body = ""
+            body, pdf_problem = pdf_text(pdff)
             tier, src = "tier3_pdf_fulltext", str(pdff.relative_to(proj))
         else:
             body, tier, src = "", "no_full_text", ""
 
+        if pdf_problem:
+            # The full text was retrieved and could not be read. That is a failure to
+            # fix (replace the file, OCR it), not a trial without a full text.
+            base["source"], base["source_tier"] = src, tier
+            base["overall"] = "error"
+            base["overall_rationale"] = f"assessment error: {src} could not be read: {pdf_problem}"[:300]
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: ERROR (unreadable PDF)")
+            return out
         if not body.strip():
             base["source_tier"] = "no_full_text"
             base["overall"] = "not_assessable"
