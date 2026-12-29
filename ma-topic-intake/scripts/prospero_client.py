@@ -50,6 +50,11 @@ VIEW_URL = "https://www.crd.york.ac.uk/PROSPERO/view/{accession}"
 RETRY_DELAYS_S = (0.35, 1.0, 2.0)
 # Known live record, used as a positive control before trusting a zero-hit result.
 POSITIVE_CONTROL_ACCESSION = "CRD420251083802"
+# search_all() never returns more than this (20 pages of 50, the limit of the bulk search this
+# client ports). A larger max_records is clamped to it, so a caller must compare the returned
+# total with the number of hits and split a larger search (e.g. by first-published year).
+MAX_RECORDS_PER_SEARCH = 1000
+FIRST_REGISTRATION_YEAR = 2011  # PROSPERO opened in February 2011
 FIELDS = {"ALL", "TI", "AN", "PA", "IV", "CM", "OP", "RQ"}
 SORTS = {"title": "ti", "accession": "an", "year": "yr"}
 
@@ -323,8 +328,12 @@ class ProsperoClient:
         return result
 
     def search_all(self, query: str, *, max_records: int = 200, **kwargs: Any) -> tuple[int, list[ProsperoHit]]:
-        """Page through results (port of bulkSearch). Returns (total_hits, unique hits)."""
-        bounded = max(1, min(1000, int(max_records)))
+        """Page through results (port of bulkSearch). Returns (total_hits, unique hits).
+
+        At most min(max_records, MAX_RECORDS_PER_SEARCH) hits are returned. total_hits is the
+        registry's full count: total_hits > len(hits) means the result is TRUNCATED, never complete.
+        """
+        bounded = max(1, min(MAX_RECORDS_PER_SEARCH, int(max_records)))
         page_size = min(50, bounded)
         first = self.search(query, page=1, page_size=page_size, **kwargs)
         pages = [first]
@@ -492,7 +501,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--field", default="ALL", choices=sorted(FIELDS))
     s.add_argument("--year", help="comma list of first-published years, e.g. 2025,2026")
     s.add_argument("--status", action="append", default=[], help="Ongoing / Completed (repeatable)")
-    s.add_argument("--max", type=int, default=50)
+    s.add_argument("--max", type=int, default=50,
+                   help=f"records to return (default 50; capped at {MAX_RECORDS_PER_SEARCH} per search)")
     s.add_argument("--format", default="json", choices=["json", "csv", "ris"])
     args = ap.parse_args(argv)
     client = ProsperoClient()
@@ -507,8 +517,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if hit else 1
         filters = build_filters(review_status=args.status, year_first_published=(args.year.split(",") if args.year else []))
         total, hits = client.search_all(args.query, field=args.field, max_records=args.max, filters=filters)
+        truncated = total > len(hits)
+        if truncated:
+            print(f"TRUNCATED: {len(hits)} of {total} hits returned (--max {args.max}, client cap "
+                  f"{MAX_RECORDS_PER_SEARCH} per search); split the search, e.g. one --year at a time",
+                  file=sys.stderr)
         if args.format == "json":
-            _emit({"query": args.query, "total_hits": total, "returned": len(hits), "hits": [h.to_dict() for h in hits]})
+            _emit({"query": args.query, "total_hits": total, "returned": len(hits), "truncated": truncated,
+                   "max_records_cap": MAX_RECORDS_PER_SEARCH, "hits": [h.to_dict() for h in hits]})
         else:
             sys.stdout.write(export_hits(hits, args.format))
         return 0

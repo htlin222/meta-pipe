@@ -237,3 +237,80 @@ def test_only_still_selects_named_candidates(tmp_path, offline_scan):
     assert code == 0
     results = json.loads((tmp_path / "out/scan.json").read_text())["results"]
     assert [r["id"] for r in results] == ["e2e-02-gout"]
+
+
+# --------------------------------------------------------------------------- #79 PROSPERO 1,000-result cap
+
+
+class ProsperoRegistry:
+    """A PROSPERO replay: pages and year-filters a fixed set of condition-only records."""
+
+    def __init__(self, records):
+        self.records, self.requests = records, []
+
+    def post(self, url, headers=None, data=None, timeout=None):
+        body = json.loads(data)
+        self.requests.append(body)
+        rows = [] if "romiplostim" in body["term"] else self.records
+        for flt in body["filters"]:
+            if flt["name"] == "yearfirstpublished":
+                rows = [r for r in rows if str(r[3]) in flt["value"]]
+        first = (body["page"] - 1) * body["nperpage"]
+        return FakeResponse(prospero_payload(rows[first:first + body["nperpage"]], total=len(rows)))
+
+
+def registry_client(records):
+    return pc.ProsperoClient(session=ProsperoRegistry(records), cache=pc.PublicCache(enabled=False), sleep=lambda s: None)
+
+
+def unrelated(per_year: dict):
+    return [(f"CRD{year}{i:05d}", "Exercise for chemotherapy-induced thrombocytopenia", "Completed", year)
+            for year, n in per_year.items() for i in range(n)]
+
+
+def test_prospero_client_states_its_cap_and_reports_the_full_total():
+    client = registry_client(unrelated({2024: 487, 2025: 487, 2026: 487}))
+    total, hits = client.search_all("x", max_records=1500)
+    assert total == 1461 and len(hits) == pc.MAX_RECORDS_PER_SEARCH == 1000
+    assert client.session.requests[-1]["page"] == 20         # the cap: 20 pages of 50, whatever was asked for
+
+
+def test_search_over_the_cap_is_completed_by_year_partition():
+    """1,461 hits (the fibromyalgia case): raising --max-records could never get past 1,000."""
+    res = scan(registry_client(unrelated({2024: 487, 2025: 487, 2026: 487})), max_records=1500)
+    check = res.checks["prospero"][1]
+    assert check["total_hits"] == check["retrieved"] == 1461 and check["ok"] and not check["truncated"]
+    assert [(p["year"], p["total_hits"], p["retrieved"]) for p in check["partitioned_by_year"]] == [
+        (2024, 487, 487), (2025, 487, 487), (2026, 487, 487)]
+    assert len(res.prospero_hits) == 1461 and res.decision == "GO"
+
+
+def test_competitor_beyond_the_first_thousand_is_found_by_partition():
+    records = unrelated({2024: 487, 2025: 487, 2026: 486}) + [("CRD420261510944", NMA_TITLE, "Ongoing", 2024)]
+    res = scan(registry_client(records), max_records=1500)      # sorted last: record 1,461 of 1,461
+    assert res.decision == "HOLD_OR_REJECT" and res.active_competitors[0]["accession_number"] == "CRD420261510944"
+
+
+def test_year_still_over_the_cap_stays_unknown_with_usable_advice():
+    res = scan(registry_client(unrelated({2024: 100, 2025: 1200, 2026: 100})), max_records=1500)
+    assert res.decision == "UNKNOWN"
+    reason = next(r for r in res.reasons if "truncated" in r)
+    assert "1200 of 1400" in reason and "2025" in reason and "1000" in reason
+    # exclude_terms only reclassifies retrieved titles, and the cap is already reached.
+    assert "exclude_terms" not in reason and "raise --max-records" not in reason
+    assert res.checks["prospero"][1]["truncated"] and not res.checks["prospero"][1]["ok"]
+
+
+def test_partition_that_does_not_reconcile_stays_unknown():
+    records = unrelated({2024: 600, 2025: 600}) + unrelated({None: 50})   # 50 records carry no year
+    condition_only = {**CAND, "pico": {"condition": CAND["pico"]["condition"]}}   # all-years search has no year filter
+    res = scan(registry_client(records), cand=condition_only, max_records=1500)
+    assert res.decision == "UNKNOWN"
+    assert res.checks["prospero"][0]["total_hits"] == 1250 and res.checks["prospero"][0]["retrieved"] == 1200
+    assert any("do not add up" in r for r in res.reasons)
+
+
+def test_low_max_records_is_named_as_the_limit():
+    res = scan(registry_client(unrelated({2026: 300})), max_records=100)
+    assert res.decision == "UNKNOWN"
+    assert any("raise --max-records" in r and "1000" in r for r in res.reasons)
