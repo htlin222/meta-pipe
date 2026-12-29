@@ -109,6 +109,7 @@ uv run ma-screening-quality/scripts/dual_review_agreement.py \
 2. **Human/AI Reviewer 2**: Either run `ai_screen.py --reviewer 2` for dual-AI review, or have a human fill `Reviewer2_Decision` and `Reviewer2_Reason` columns manually.
    - Update `03_screening/round-01/decisions.csv` (adds `Reviewer2_Decision` and `Reviewer2_Reason` columns)
 3. **Compute agreement**: Run `dual_review_agreement.py` to calculate Cohen's kappa (target >= 0.60).
+   - The report gives kappa with a 95% CI ([methods audit](references/methods-audit.md)). Kappa is "undefined" when both reviewers gave every record the same decision. Records with only one reviewer's decision are counted and the script exits 1 (`--allow-incomplete` for a pilot subset).
    - Use `scripts/dual_review_agreement.py`
    - Write to `03_screening/round-01/agreement.md`
 4. **Resolve conflicts**: Review records where Reviewer 1 and 2 disagree; fill `Final_Decision`.
