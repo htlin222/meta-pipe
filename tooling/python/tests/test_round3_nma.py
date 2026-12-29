@@ -343,3 +343,56 @@ def test_nma17_does_not_report_agreement_for_a_treatment_without_direct_evidence
     assert res.returncode == 0, res.stderr[-2500:]
     snippet = (tmp_path / "manuscript_snippets" / "exchangeability_results.md").read_text(encoding="utf-8")
     assert "Direct-only estimates agreed with the contrast-based model for all treatments" in snippet
+
+
+# --------------------------------------------------------------------------------------
+# nma_14: the direction of benefit and the effect measure are never assumed
+# --------------------------------------------------------------------------------------
+
+NMA14_SETUP = '''
+stop("nma_14 must read the settings, not run nma_01_setup.R (renv, package installs)")
+NMA_SM           <- "OR"
+NMA_REF_TREAT    <- NULL
+NMA_SMALL_VALUES <- "undesirable"   # abstinence: higher is better
+'''
+
+
+@pytest.mark.skipif(not _has_r_pkgs("meta", "netmeta", "ggplot2", "ragg", "systemfonts", "jsonlite"), reason="R with nmakit's packages needed")
+def test_nma14_takes_measure_and_direction_from_nma01_and_never_assumes_them(tmp_path):
+    """Run as documented (copied into 06_analysis, Rscript), nma_14 did not see nma_01's settings:
+    smoking cessation (OR, higher is better) was analysed as "HR, lower is better" and the worst
+    treatment, no contact, was ranked first (P-score 0.96), with status ok."""
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    script = (R_DIR / "nma_14_publication_figures.R").read_text(encoding="utf-8")
+    # test speed only: one small raster format
+    script = script.replace('formats      = c("pdf", "png", "tiff")', 'formats      = "png"').replace("dpi          = 600", "dpi          = 72")
+    assert 'formats      = "png"' in script
+    (work / "nma_14_publication_figures.R").write_text(script, encoding="utf-8")
+    res = _r(SMOKING + 'write.csv(data.frame(studlab = full$study, full[c("treat1", "treat2", "TE", "seTE")]), "nma_prepared_data.csv", row.names = FALSE)', work)
+    assert res.returncode == 0, res.stderr[-1500:]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NMA_")}
+    env["NMAKIT_DIR"] = str(NMAKIT.parent)
+
+    def run(extra=None):
+        return subprocess.run([RSCRIPT, "nma_14_publication_figures.R"], cwd=work, capture_output=True, text=True,
+                              timeout=300, env={**env, **(extra or {})})
+
+    # nothing says which direction is better: stop, do not rank
+    res = run()
+    assert res.returncode != 0 and "NMA_SM is not set" in res.stderr
+    res = run({"NMA_SM": "OR"})
+    assert res.returncode != 0 and "NMA_SMALL_VALUES is not set" in res.stderr and "never assumed" in res.stderr
+    assert not (work / "nmakit" / "tables" / "ranking.csv").exists()
+    res = run({"NMA_SM": "OR", "NMA_SMALL_VALUES": "higher"})
+    assert res.returncode != 0 and "must be 'desirable' or 'undesirable'" in res.stderr
+
+    # nma_01_setup.R in the folder is read (not run)
+    (work / "nma_01_setup.R").write_text(NMA14_SETUP, encoding="utf-8")
+    res = run()
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    assert "NMA_SMALL_VALUES = undesirable (from nma_01_setup.R)" in res.stdout
+    ranking = _rows(work / "nmakit" / "tables" / "ranking.csv")
+    assert ranking[0]["treatment"] == "D" and ranking[-1]["treatment"] == "A"   # netmeta: D best, no contact worst
+    summary = (work / "nmakit" / "summary.json").read_text(encoding="utf-8")
+    assert '"small_values": "undesirable"' in summary and '"sm": "OR"' in summary

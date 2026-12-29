@@ -28,12 +28,40 @@ if (!nzchar(nmakit_dir)) {
 if (is.na(nmakit_dir)) stop("nmakit not found: set NMAKIT_DIR to ma-network-meta-analysis/assets/nmakit")
 source(file.path(nmakit_dir, "nmakit.R"))
 
-# --- 2. Settings: reuse the single source of truth from nma_01_setup.R ---------
-# (NMA_SM / NMA_REF_TREAT / NMA_SMALL_VALUES). Define them here only if this script
-# is run on its own.
-if (!exists("NMA_SM"))           NMA_SM           <- "HR"
-if (!exists("NMA_REF_TREAT"))    NMA_REF_TREAT    <- NULL
-if (!exists("NMA_SMALL_VALUES")) NMA_SMALL_VALUES <- "desirable"
+# --- 2. Settings: the single source of truth is nma_01_setup.R ------------------
+# (NMA_SM / NMA_REF_TREAT / NMA_SMALL_VALUES). This script does not source nma_01 (that would
+# run renv and the package installs), so it takes each setting from, in this order:
+#   1. a value already defined in the session (source("nma_01_setup.R") was run before),
+#   2. the environment variable of the same name,
+#   3. the assignment in nma_01_setup.R next to this script, read without running the file.
+# The effect measure and the direction of benefit have no default: run on its own, this script
+# used to analyse every outcome as "HR" with lower values desirable, whatever nma_01 said, and
+# ranked the worst treatment first for an outcome where higher is better.
+nma14_setting <- function(name, setup = "nma_01_setup.R") {
+  if (exists(name, envir = globalenv(), inherits = FALSE)) return(list(value = get(name, envir = globalenv()), from = "session"))
+  v <- Sys.getenv(name, "")
+  if (nzchar(v)) return(list(value = v, from = "environment variable"))
+  if (file.exists(setup)) for (e in as.list(parse(setup, keep.source = FALSE))) {
+    if (is.call(e) && length(e) == 3 && (identical(e[[1]], as.name("<-")) || identical(e[[1]], as.name("="))) &&
+        identical(e[[2]], as.name(name)))
+      return(list(value = eval(e[[3]], envir = globalenv()), from = setup))
+  }
+  NULL
+}
+for (nm in c("NMA_SM", "NMA_REF_TREAT", "NMA_SMALL_VALUES")) {
+  got <- nma14_setting(nm)
+  if (is.null(got)) {
+    if (nm == "NMA_REF_TREAT") { NMA_REF_TREAT <- NULL; next }     # nmakit chooses and reports the reference
+    stop(nm, " is not set. Define it in nma_01_setup.R in this folder, or set the environment variable ", nm,
+         if (nm == "NMA_SMALL_VALUES") " ('desirable' when lower values are better, 'undesirable' when higher values are better)" else " (e.g. OR, RR, HR, MD, SMD)",
+         ". It is never assumed.", call. = FALSE)
+  }
+  assign(nm, got$value)
+  cat(sprintf("%s = %s (from %s)\n", nm, if (is.null(got$value)) "NULL" else as.character(got$value), got$from))
+}
+if (!NMA_SMALL_VALUES %in% c("desirable", "undesirable")) {
+  stop("NMA_SMALL_VALUES must be 'desirable' or 'undesirable', not '", NMA_SMALL_VALUES, "'.", call. = FALSE)
+}
 if (!exists("NMA_FIG_STYLE"))    NMA_FIG_STYLE    <- "lancet"     # "lancet" | "bmj" | "heat"
 if (!exists("NMA_OUTCOME"))      NMA_OUTCOME      <- "Primary outcome"
 if (!exists("NMA_MID"))          NMA_MID          <- NULL         # e.g. 0.8 (HR) or 0.5 (MD) for imprecision
