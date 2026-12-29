@@ -225,11 +225,19 @@ class PubMed:
         if not isinstance(block, dict) or "uids" not in block:
             raise SearchFailed("pubmed", "esummary response missing result.uids")
         records = []
-        for uid in block["uids"]:
-            item = block.get(uid) or {}
+        # Every searched PMID must come back as a usable record: a per-record error, a missing
+        # payload or a blank title cannot be classified, so it is a failed search, not "no overlap".
+        for uid in ids:
+            item = block.get(uid)
+            if not isinstance(item, dict):
+                raise SearchFailed("pubmed", f"esummary returned no record for PMID {uid}")
+            if item.get("error"):
+                raise SearchFailed("pubmed", f"esummary error for PMID {uid}: {item['error']}")
+            if not str(item.get("title") or "").strip():
+                raise SearchFailed("pubmed", f"esummary record for PMID {uid} has no title")
             records.append({
                 "pmid": uid,
-                "title": item.get("title", ""),
+                "title": str(item["title"]),
                 "journal": item.get("source", ""),
                 "pubdate": item.get("sortpubdate") or item.get("pubdate", ""),
                 "url": f"https://pubmed.ncbi.nlm.nih.gov/{uid}/",
