@@ -231,3 +231,47 @@ def test_prediction_interval_file_is_this_runs_models_and_names_its_scale(tmp_pa
                 p$effect_pi_low < p$effect, p$effect < p$effect_pi_high)
     ''', work)
     assert res.returncode == 0, res.stderr[-2500:]
+
+
+def _counts_with_a_double_zero_trial(tmp_path: Path) -> Path:
+    (tmp_path / "05_extraction").mkdir()
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    rows = ["study,eI,nI,eC,nC,year"] + [f"S{i:02d},{10 + i},{100 + 10 * i},{20 + i},{100 + 10 * i},{2000 + i}" for i in range(11)]
+    rows.append("Z0,0,50,0,400,2015")                                  # with 0.5 in every cell: "RR 7.9"
+    (tmp_path / "05_extraction" / "pairwise_input.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return work
+
+
+ELEVEN = '''
+  suppressPackageStartupMessages(library(metafor)); i <- 0:10
+  ref <- rma(ai = 10 + i, n1i = 100 + 10 * i, ci = 20 + i, n2i = 100 + 10 * i, measure = "RR", %s method = "REML", test = "knha")
+'''
+
+
+@pytest.mark.skipif(not _has_r_pkgs("metafor", "yaml"), reason="R packages not available")
+def test_meta_regression_leaves_out_and_names_a_double_zero_trial(tmp_path):
+    work = _counts_with_a_double_zero_trial(tmp_path)
+    res = subprocess.run([RSCRIPT, str(PAIRWISE / "12_meta_regression.R")], cwd=work, capture_output=True, text=True,
+                         timeout=300, env={**os.environ, "MR_COVARIATES": "year:continuous", "MR_PERM": "0"})
+    assert res.returncode == 0, res.stderr[-2500:]
+    assert "left out of every meta-regression: Z0" in res.stderr
+    assert "(Z0) could not enter" in (work / "manuscript_snippets" / "meta_regression_main_results.md").read_text()
+    res = _r((ELEVEN % "mods = ~ I(2000 + i),") + '''
+      out <- read.csv("tables/meta_regression_main.csv")
+      stopifnot(out$status == "fitted", out$k == 11, abs(log(out$estimate) - ref$b[2]) < 1e-6)
+    ''', work)
+    assert res.returncode == 0, res.stderr[-2500:]
+
+
+@pytest.mark.skipif(not _has_r_pkgs("metafor", "ggplot2"), reason="R packages not available")
+def test_robustness_leaves_out_and_names_a_double_zero_trial(tmp_path):
+    work = _counts_with_a_double_zero_trial(tmp_path)
+    res = subprocess.run([RSCRIPT, str(PAIRWISE / "10_robustness.R")], cwd=work, capture_output=True, text=True, timeout=300)
+    assert res.returncode == 0, res.stderr[-2500:]
+    assert "left out of every analysis below: Z0" in res.stderr
+    res = _r((ELEVEN % "") + '''
+      out <- read.csv("tables/robustness_main.csv")
+      stopifnot(abs(log(out$est[1]) - as.numeric(ref$b)) < 1e-6, abs(log(out$hi[1]) - ref$ci.ub) < 1e-6)
+    ''', work)
+    assert res.returncode == 0, res.stderr[-2500:]

@@ -83,13 +83,19 @@ if (!"study" %in% names(d) || anyDuplicated(d$study)) stop(infile, ": expected o
 d <- add_covariates(d, covs)
 if (all(c("eI", "nI", "eC", "nC") %in% names(d))) {
   if (!SM %in% c("RR", "OR")) stop("Arm counts support MA_MEASURE RR or OR; use yi, sei for ", SM)
-  es <- escalc(measure = SM, ai = d$eI, n1i = d$nI, ci = d$eC, n2i = d$nC)
+  # drop00: a study with no events in either arm has no ratio. With 0.5 added to every
+  # cell, 0/50 vs 0/400 would enter as RR 7.9 [sweeting2004; cheng2016].
+  es <- escalc(measure = SM, ai = d$eI, n1i = d$nI, ci = d$eC, n2i = d$nC, drop00 = TRUE)
   d$yi <- as.numeric(es$yi); d$vi <- es$vi
 } else {
   if (!all(c("yi", "sei") %in% names(d))) stop(infile, ": needs eI,nI,eC,nC or yi,sei")
   d$vi <- d$sei^2
 }
-d <- d[is.finite(d$yi) & is.finite(d$vi) & d$vi > 0, ]
+usable <- is.finite(d$yi) & is.finite(d$vi) & d$vi > 0
+# Trials without an estimable effect are named here and in the Results snippet, not dropped in silence.
+no_effect <- as.character(d$study[!usable])
+if (length(no_effect)) message("No estimable effect, left out of every meta-regression: ", paste(no_effect, collapse = ", "))
+d <- d[usable, ]
 
 row <- function(cv, type, status, reason = "", ...) {
   r <- data.frame(covariate = cv$name, type = type, status = status, reason = reason, term = "", per = cv$per,
@@ -165,7 +171,9 @@ res <- c(if (nrow(fit)) vapply(seq_len(nrow(fit)), function(i) { r <- fit[i, ]
   sprintf("For %s (%s; %d trials), the %s was %s (95%% confidence interval %s to %s; Holm-adjusted P%s); between-trial variance was %s without and %s with the covariate.",
           r$covariate, r$term, r$k, if (RATIO) paste("ratio of", c(RR = "risk ratios", OR = "odds ratios", HR = "hazard ratios")[[SM]]) else "difference in effect",
           f2(r$estimate), f2(r$lo), f2(r$hi), fp(r$p_holm), formatC(r$tau2_unadjusted, format = "f", digits = 3), formatC(r$tau2_residual, format = "f", digits = 3)) }, ""),
-  if (nrow(not)) sprintf("Meta-regression on %s was planned but not possible (%s).", not$covariate, not$reason))
+  if (nrow(not)) sprintf("Meta-regression on %s was planned but not possible (%s).", not$covariate, not$reason),
+  if (length(no_effect)) sprintf("%d trial%s without an estimable effect (%s) could not enter any meta-regression.",
+                                 length(no_effect), if (length(no_effect) > 1) "s" else "", paste(no_effect, collapse = ", ")))
 writeLines(paste(res, collapse = " "), sprintf("manuscript_snippets/meta_regression_%s_results.md", tag))
 print(out[c("covariate", "status", "term", "k", "estimate", "lo", "hi", "p_holm", "reason")], digits = 3)
 bad <- out$covariate[out$status %in% c("missing_column", "failed")]
