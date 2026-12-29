@@ -23,3 +23,9 @@ Audit of 2026-12-29. `nma_04_models.R` stopped at its first gemtc call, and `nma
 | CNMA: additivity test and interaction model | `nma_11_cnma.R` | [@rucker2020] | `C.matrix = "full"` is not an option; the error was caught and reported as "insufficient studies", and the Q fields it read do not exist in netmeta 3, so neither test ever ran. With no placebo-like name in the data, the most common single treatment was declared inactive, which fixes an active drug's effect at zero; the model is now fitted without an inactive treatment unless `NMA_CNMA_INACTIVE` names one. |
 | JAGS detection | `nma_01_setup.R` | — | `.jags.version()` does not exist: "JAGS not found" on machines that have it. |
 | A failed check makes the outputs not valid | `scripts/validate_nma_outputs.py` | [@nikolakopoulou2020; @brignardello2018] | Without `--strict` the report said "valid for publication" above a list of failed checks. |
+
+Audit of 2026-12-29, second round (issues 78, 81, 88, 89, 99): the arm-level Bayesian scripts, nmakit's input checks and the output validator. Each row was reproduced on a small network before it was changed; the regression tests are in `tooling/python/tests/test_round2_nma.py`.
+
+| Decision | Where | Source | What the audit found and changed |
+|---|---|---|---|
+| A treatment node is one label: cleaning a label must not merge two nodes | `assets/nmakit/nmakit.R` (`nma_prepare`) | — | `:` is replaced by `-` because netmeta separates the two treatments of a comparison with `:`. 'A:B' and 'A-B' both became 'A-B' and their trials were pooled as one treatment, with no message. Now a stop that names both labels. |
