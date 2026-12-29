@@ -1,0 +1,186 @@
+"""Round 5 audit: search strategy and import, full-text retrieval, the sources sent to the LLM steps.
+
+Each test reproduces a run that finished cleanly with a wrong or missing result, or a
+check that passed on input it should have refused. No network and no live LLM: HTTP is
+replayed from fixtures and the scripted steps run against a `cmd` backend that prints a
+canned answer.
+"""
+
+from __future__ import annotations
+
+import csv
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent.parent
+REPO = HERE.parent.parent
+SEARCH = REPO / "ma-search-bibliography" / "scripts"
+
+sys.path.insert(0, str(HERE))
+
+
+def _load(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _write(path: Path, cols: list[str], rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def _read(path: Path) -> list[dict]:
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _run(script: Path, *args, env: dict | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(script), *map(str, args)], env={**os.environ, **(env or {})},
+                          capture_output=True, text=True, timeout=120, cwd=cwd or HERE)
+
+
+def _pdf(pages: list[str]) -> bytes:
+    """A minimal PDF, one line of Helvetica per page; a page of "" has no text layer (like a scan)."""
+    n = len(pages)
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % (4 + 2 * i) for i in range(n)) + b"] /Count %d >>" % n,
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    for i, text in enumerate(pages):
+        stream = (b"BT /F1 10 Tf 40 700 Td (" + text.replace("(", "[").replace(")", "]").encode("latin-1") + b") Tj ET"
+                  if text else b"0 0 612 792 re f" + b" " * 400)
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> "
+                    b"/Contents %d 0 R >>" % (5 + 2 * i))
+        objs.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+    out, offsets = b"%PDF-1.4\n", []
+    for k, body in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % k + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    return out + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+
+
+FILLER = "Background and methods of the trial, randomisation and follow-up were described here in some detail. "
+
+# --------------------------------------------------------------------------- the source an LLM step is given
+
+PICO = textwrap.dedent(
+    """
+    outcomes:
+      primary: "all-cause mortality at 90 days"
+    analysis_plan:
+      nodes:
+        - "PLA placebo"
+        - "DRUGA drug A, any dose"
+    """
+)
+ROB_LOW = {k: "Low" for k in ("d1_randomization", "d2_deviations", "d3_missing_data", "d4_measurement",
+                              "d5_selective_reporting", "overall")}
+ARMS = [{"arm_label": "A", "node": "DRUGA", "n_randomized": 50, "pcr_events": 5},
+        {"arm_label": "B", "node": "PLA", "n_randomized": 50, "pcr_events": 7}]
+
+
+def _llm_project(tmp_path: Path, rids: list[str], files: dict[str, str] | None = None) -> Path:
+    """Included records; `files` maps a record to its manifest file_path. The fake model writes each prompt to
+    prompts/<rid>.txt and answers a valid RoB 2 object or arm list."""
+    proj = tmp_path / "projects" / "demo"
+    for d in ("01_protocol", "03_screening", "04_fulltext/pdfs", "05_extraction/sources/epmc", "08_reviews"):
+        (proj / d).mkdir(parents=True, exist_ok=True)
+    (proj / "01_protocol/pico.yaml").write_text(PICO, encoding="utf-8")
+    _write(proj / "04_fulltext/fulltext_decisions.csv", ["record_id", "title", "FT_Final_Decision"],
+           [{"record_id": rid, "title": f"{rid} randomised trial", "FT_Final_Decision": "include"} for rid in rids])
+    _write(proj / "04_fulltext/manifest.csv", ["record_id", "file_path", "nctid", "year", "source"],
+           [{"record_id": rid, "file_path": (files or {}).get(rid, ""), "nctid": "", "year": "2024", "source": "pubmed"}
+            for rid in rids])
+    _write(proj / "03_screening/screening-database.csv", ["RecordID", "Abstract"],
+           [{"RecordID": rid, "Abstract": ""} for rid in rids])
+    (tmp_path / "prompts").mkdir(exist_ok=True)
+    (tmp_path / "fake_model.py").write_text(textwrap.dedent(
+        f"""
+        import json, re, sys
+        p = sys.stdin.read()
+        rid = re.search(r"(rec\\d+)", p).group(1)
+        open({str(tmp_path / 'prompts')!r} + "/" + rid + ".txt", "w").write(p)
+        print(json.dumps({ROB_LOW!r} if "RoB 2" in p else {ARMS!r}))
+        """))
+    return proj
+
+
+def _run_llm_script(tmp_path: Path, script: str, **env: str) -> subprocess.CompletedProcess:
+    return _run(HERE / script, "--project", "demo", "--workers", "1",
+                env={"MA_PIPE_ROOT": str(tmp_path), "MA_LLM_BACKEND": "cmd",
+                     "MA_LLM_CMD": f"{sys.executable} {tmp_path / 'fake_model.py'}", **env})
+
+
+def test_the_whole_report_reaches_the_model_and_a_cut_source_is_written_on_the_row(tmp_path):
+    """RoB 2 and arm extraction read the first 14 PDF pages / 40,000 characters and wrote nothing about the rest:
+    a statement on page 18 (or 50,000 characters into a Europe PMC text) never reached the model, and the row
+    looked like any other."""
+    proj = _llm_project(tmp_path, ["rec0", "rec1"], files={"rec0": "pdfs/rec0.pdf"})
+    pages = [f"rec0 page {i}. " + FILLER for i in range(1, 21)]
+    pages[17] = "rec0 page 18. Allocation was concealed by a central web system: MARKER-PAGE-18."
+    (proj / "04_fulltext/pdfs/rec0.pdf").write_bytes(_pdf(pages))
+    (proj / "05_extraction/sources/epmc/rec1.xml").write_text(
+        "<article><body><p>rec1 " + FILLER * 500 + " Table 2: 7 of 50 died, MARKER-LATE-TABLE.</p></body></article>")
+
+    for script, out, col in (("assess_rob2.py", "08_reviews/rob2_assessment.csv", "source_note"),
+                             ("extract_arms_llm.py", "05_extraction/arms_llm.csv", "extraction_notes")):
+        r = _run_llm_script(tmp_path, script)
+        assert r.returncode == 0, r.stderr
+        assert "MARKER-PAGE-18" in (tmp_path / "prompts/rec0.txt").read_text(), script
+        assert "MARKER-LATE-TABLE" in (tmp_path / "prompts/rec1.txt").read_text(), script
+        assert all("SOURCE CUT" not in row[col] for row in _read(proj / out))
+
+        # a source longer than the limit: the model is told, the row says so, the run names the record
+        r = _run_llm_script(tmp_path, script, MA_LLM_SOURCE_CHARS="1000")
+        assert r.returncode == 0, r.stderr
+        prompt = (tmp_path / "prompts/rec0.txt").read_text()
+        assert "MARKER-PAGE-18" not in prompt and "THE SOURCE TEXT STOPS HERE" in prompt
+        rows = _read(proj / out)
+        assert rows and all(row[col].startswith("SOURCE CUT: only the first 1,000 of ") for row in rows), rows
+        assert "part of their source" in r.stdout and "rec0" in r.stdout
+
+
+def test_llm_extract_cli_asks_for_every_field_and_reports_what_it_could_not_read(tmp_path):
+    """llm_extract_cli.py sent the first 8,000 characters of the paper and the first 20 field names, dropped a
+    record whose PDF text could not be read, and called each record a success."""
+    fields = [f"field_{i:02d}" for i in range(1, 31)]
+    (tmp_path / "dd.md").write_text("\n".join(f"- `{f}`: definition of {f}" for f in fields) + "\n")
+    text = "S01 report. " + FILLER * 150 + " Deaths: 7 of 50, MARKER-LATE-RESULT."
+    assert len(text) > 8000
+    (tmp_path / "in.jsonl").write_text(
+        json.dumps({"record_id": "S01", "text": text, "error": None, "extracted_pages": 12, "total_pages": 12}) + "\n"
+        + json.dumps({"record_id": "S02", "text": "", "error": "No /Root object"}) + "\n")
+    (tmp_path / "model.py").write_text(
+        f"import sys\nopen({str(tmp_path / 'prompt.txt')!r}, 'w').write(sys.stdin.read())\nprint('{{\"field_01\": 7}}')\n")
+    r = _run(HERE / "llm_extract_cli.py", "--pdf-jsonl", tmp_path / "in.jsonl", "--data-dict", tmp_path / "dd.md",
+             "--out-jsonl", tmp_path / "out.jsonl", "--cli", "cmd", "--workers", "1",
+             env={"MA_LLM_CMD": f"{sys.executable} {tmp_path / 'model.py'}", "PYTHONIOENCODING": "utf-8"})
+    prompt = (tmp_path / "prompt.txt").read_text()
+    assert "MARKER-LATE-RESULT" in prompt
+    assert "field_30" in prompt.split("**Data Dictionary Reference**")[0] and "definition of field_30" in prompt
+    rows = {x["record_id"]: x for x in map(json.loads, (tmp_path / "out.jsonl").read_text().splitlines())}
+    assert rows["S01"]["status"] == "success" and rows["S01"]["source_note"] == ""
+    assert rows["S01"]["fields_not_returned"] == fields[1:]
+    assert rows["S02"]["status"] == "error" and "No /Root object" in rows["S02"]["error"]
+    assert r.returncode == 1 and "Errors: 1/2" in r.stdout
+
+    r = _run(HERE / "llm_extract_cli.py", "--pdf-jsonl", tmp_path / "in.jsonl", "--data-dict", tmp_path / "dd.md",
+             "--out-jsonl", tmp_path / "out.jsonl", "--cli", "cmd", "--workers", "1", "--limit", "1",
+             env={"MA_LLM_CMD": f"{sys.executable} {tmp_path / 'model.py'}", "PYTHONIOENCODING": "utf-8",
+                  "MA_LLM_SOURCE_CHARS": "2000"})
+    row = json.loads((tmp_path / "out.jsonl").read_text().splitlines()[0])
+    assert r.returncode == 0 and row["source_note"].startswith("SOURCE CUT: only the first 2,000 of ")
+    assert "MARKER-LATE-RESULT" not in (tmp_path / "prompt.txt").read_text()
