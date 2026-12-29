@@ -147,3 +147,50 @@ def test_methods_gate_still_passes_a_rated_grade_table(tmp_path):
          "outcome,comparison,certainty,indirectness\nOS,A vs B,High,Not serious\n")
     done = _run(METHODS_GATE, "--root", tmp_path, "--stage", "08")
     assert done.returncode == 0 and "Certainty ratings — PASS" in done.stdout
+
+
+# ------------------------------------------------------------------ 5. reporting checklist
+
+CHECKLIST = REPO / "ma-publication-quality" / "scripts" / "check_reporting_completion.py"
+CHECKLIST_HEAD = "# PRISMA\n\n| Item # | Checklist Item | Manuscript Location | Status | Notes |\n| --- | --- | --- | --- | --- |\n"
+
+
+def _checklist(rows: dict[int, tuple[str, str, str]] | None = None, items=range(1, 28)) -> str:
+    rows = rows or {}
+    lines = []
+    for n in items:
+        location, status, notes = rows.get(n, ("Methods, paragraph 2", "✅", ""))
+        lines.append(f"| {n} | Item {n} | {location} | {status} | {notes} |")
+    return CHECKLIST_HEAD + "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize("text, expected", [
+    (_checklist({1: ("TBD", "No", ""), 2: ("TODO", "Not reported", "")}), "PRISMA incomplete rows: 1 (status 'No'), 2 (status 'Not reported')"),
+    (_checklist({5: ("TBD", "✅", "")}), "5 (no manuscript location (TBD))"),
+    (_checklist({7: ("", "N/A", "")}), "7 (N/A without a reason)"),
+    (_checklist({27: ("Statements", "⚠️", "")}), "27 (status '⚠️')"),
+    (_checklist(items=range(1, 20)), "PRISMA items not in the checklist: 20, 21, 22, 23, 24, 25, 26, 27"),
+    ("# PRISMA checklist\n\nto do\n", "no table with Status and Location columns"),
+    (CHECKLIST_HEAD, "no checklist items"),
+])
+def test_reporting_checklist_is_not_complete_on_placeholders_or_an_empty_file(tmp_path, text, expected):
+    """Any non-empty cell passed ('TBD', 'No'), and a file without a table was 'complete'."""
+    prisma = _put(tmp_path, "prisma_checklist.md", text)
+    out = tmp_path / "audit.md"
+    done = _run(CHECKLIST, "--prisma", prisma, "--out", out)
+    assert done.returncode == 2, done.stdout + done.stderr
+    report = out.read_text(encoding="utf-8")
+    assert expected in report and "All reporting checklists complete" not in report
+
+
+def test_reporting_checklist_passes_when_every_item_is_located(tmp_path):
+    prisma = _put(tmp_path, "prisma_checklist.md",
+                  _checklist({12: ("", "N/A", "No effect measure for a qualitative outcome"), 3: ("Introduction", "Yes", "")}))
+    moose = _put(tmp_path, "moose.md", _checklist(items=range(1, 6)))
+    out = tmp_path / "audit.md"
+    done = _run(CHECKLIST, "--prisma", prisma, "--moose", moose, "--out", out)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "All reporting checklists complete" in out.read_text(encoding="utf-8")
+    # an incomplete MOOSE checklist fails on its own
+    _put(tmp_path, "moose.md", _checklist({2: ("Methods", "Partial", "")}, items=range(1, 6)))
+    assert _run(CHECKLIST, "--prisma", prisma, "--moose", moose, "--out", out).returncode == 2
