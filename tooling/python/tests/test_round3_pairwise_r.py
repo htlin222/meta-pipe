@@ -144,3 +144,29 @@ def test_influence_diagnostics_record_a_failed_step_and_stop(tmp_path):
     assert (work / "figures" / "influence_binary.png").exists()
     res = _r(f'source("{PUBQ}/11_influence_diagnostics.R")', work)            # no model at all
     assert res.returncode != 0 and "03_models.R" in res.stderr
+
+
+SUBGROUP_HEADER = HEADER + ",design"
+# log RR about -0.9, -0.1, -0.7, 0.2 (RCT), -0.5 (cohort), 0.35 (registry): heterogeneous, two subgroups of one
+SUBGROUP_ROWS = [row for s, e1, n1, e2, n2, g in [
+    ("S1", 40, 400, 98, 400, "RCT"), ("S2", 90, 400, 100, 400, "RCT"), ("S3", 40, 300, 80, 300, "RCT"),
+    ("S4", 110, 350, 90, 350, "RCT"), ("S5", 60, 400, 99, 400, "cohort"), ("S6", 128, 400, 90, 400, "registry"),
+] for row in _binary(s, e1, n1, e2, n2, "," + g)]
+SUBGROUPS = f'; source("{PAIRWISE}/04_subgroups_meta_regression.R")'
+
+
+@BASE
+def test_subgroup_analysis_is_fitted_from_the_extraction_column_or_stops(tmp_path):
+    """The column was looked for in bin_es, where it never is: the script finished having fitted nothing."""
+    work = _project(tmp_path, SUBGROUP_ROWS, SUBGROUP_HEADER)
+    res = _r(MODELS + SUBGROUPS + '; stopifnot(exists("bin_subgroup"), identical(as.integer(bin_subgroup$k.w), c(4L, 1L, 1L)))', work)
+    assert res.returncode == 0, res.stderr[-2500:]
+    rows = list(csv.DictReader((work / "tables" / "subgroup_binary.csv").open()))
+    assert [(r["subgroup"], r["k"]) for r in rows] == [("RCT", "4"), ("cohort", "1"), ("registry", "1")]
+    # a column that is not there, or differs between the arms of a study, stops the script
+    res = _r(MODELS + SUBGROUPS, work, {"MA_SUBGROUP": "region"})
+    assert res.returncode != 0 and "'region' is not in extraction.csv" in res.stderr
+    bad = [SUBGROUP_ROWS[0].replace(",RCT", ",cohort")] + SUBGROUP_ROWS[1:]
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(SUBGROUP_HEADER + "\n" + "\n".join(bad) + "\n", encoding="utf-8")
+    res = _r(MODELS + SUBGROUPS, work)
+    assert res.returncode != 0 and "differs between arms in: S1" in res.stderr
