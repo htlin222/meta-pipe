@@ -57,15 +57,18 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 3. Compute effect sizes with `metafor::escalc` for the outcome type.
    - In `06_analysis/02_effect_sizes.R` (use `metafor::escalc()` function)
    - Effects are intervention vs comparator. The script finds the comparator from an `arm_role` column, `MA_CONTROL_ARM` or the arm label, and pools one outcome (`MA_OUTCOME_ID` when the sheet has several); it stops when either is unclear.
+   - A study with no events in either arm is left out of the risk-ratio model and listed in `tables/excluded_double_zero.csv` (report it); a study with no computable SMD stops the script.
 4. Fit primary models using `meta` and/or `metafor` with REML + Hartung-Knapp defaults.
    - In `06_analysis/03_models.R` (L10-30: metagen(..., method.tau = "REML", method.random.ci = "HK"))
 5. Assess heterogeneity (I2, Q, tau2) and subgroups in `06_analysis/04_subgroups_meta_regression.R`.
+   The subgroup column is `MA_SUBGROUP` (default `design`), one value per study in `extraction.csv`; the script stops when it is missing.
+   One τ² is pooled across subgroups when any subgroup has fewer than 5 studies. Output: `tables/subgroup_<type>.csv`.
    **Meta-regression** (always, for the covariates in `analysis_plan.meta_regression`):
    `Rscript 12_meta_regression.R [infile] [tag] [covariate_csv]`. It writes a row for every planned covariate,
    fitted or not estimable (default: at least 10 trials per coefficient); the Stage 06 gate fails if one is missing.
    Guide: `references/meta-regression.md`.
 6. Conduct sensitivity analyses and publication bias diagnostics.
-   - In `06_analysis/07_sensitivity.R`
+   - In `06_analysis/07_sensitivity.R` (leave-one-out under the primary random-effects Hartung-Knapp model)
    - In `06_analysis/08_bias.R`
 7. Generate forest and funnel plots at 300 dpi.
    - In `06_analysis/05_plots.R`
