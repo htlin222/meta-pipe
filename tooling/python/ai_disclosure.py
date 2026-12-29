@@ -38,28 +38,36 @@ def _root() -> Path:
 
 
 def read_log(proj: Path) -> list[dict]:
+    """The log's entries. A line that is not a JSON object is an AI run that cannot be disclosed:
+    stop rather than leave it out of the table."""
     path = proj / "00_overview" / "ai_use_log.jsonl"
     if not path.exists():
         return []
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         line = line.strip()
         if line:
             try:
-                rows.append(json.loads(line))
+                row = json.loads(line)
             except json.JSONDecodeError:
-                continue
+                row = None
+            if not isinstance(row, dict):
+                raise SystemExit(f"{path}: line {number} is not a JSON object. Each line is one AI run; "
+                                 "repair or remove the line by hand so that no run is left out of the disclosure.")
+            rows.append(row)
     return rows
 
 
 def summarise_log(rows: list[dict]) -> list[dict]:
-    """One row per (step, backend, model): runs, records, first and last date."""
-    groups: dict[tuple, dict] = defaultdict(lambda: {"runs": 0, "records": 0, "dates": []})
+    """One row per (step, backend, model): runs, records with a usable answer, records the
+    model failed on (``n_failed``, written by llm_backend.record_use), first and last date."""
+    groups: dict[tuple, dict] = defaultdict(lambda: {"runs": 0, "records": 0, "failed": 0, "dates": []})
     for r in rows:
         key = (r.get("step", "?"), r.get("backend", "?"), r.get("model", "?"))
         g = groups[key]
         g["runs"] += 1
         g["records"] += int(r.get("n_records") or 0)
+        g["failed"] += int(r.get("n_failed") or 0)
         g["dates"].append((r.get("timestamp") or "")[:10])
     out = []
     for (step, backend, model), g in groups.items():
@@ -71,6 +79,7 @@ def summarise_log(rows: list[dict]) -> list[dict]:
                 "model": model,
                 "runs": g["runs"],
                 "records": g["records"],
+                "failed": g["failed"],
                 "period": f"{dates[0]} to {dates[-1]}" if dates else "unknown",
             }
         )
@@ -158,13 +167,17 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
     ]
     if log:
         md += [
-            "| Task | Interface | Model | Runs | Records | Period |",
-            "|---|---|---|---|---|---|",
+            "| Task | Interface | Model | Runs | Records | Records with no usable AI output | Period |",
+            "|---|---|---|---|---|---|---|",
         ]
         md += [
-            f"| {x['step']} | {x['backend']} | {x['model']} | {x['runs']} | {x['records']} | {x['period']} |"
+            f"| {x['step']} | {x['backend']} | {x['model']} | {x['runs']} | {x['records']} | {x['failed']} | "
+            f"{x['period']} |"
             for x in log
         ]
+        md += ["", "Records = records for which the model returned a usable answer, summed over runs (a record "
+                   "processed in two runs is counted twice). A task with 0 records was attempted and produced "
+                   "nothing: it is listed for completeness and is not a use of AI in this review."]
     else:
         md.append(
             "No AI-use log was found (`00_overview/ai_use_log.jsonl`). Fill this table by hand: task, "
@@ -209,8 +222,9 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
         "(edit if not true).",
     ]
 
-    tasks = ", ".join(sorted({x["step"].split(",")[0] for x in log})) or "[tasks]"
-    models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in log})) or "[model and interface]"
+    used = [x for x in log if x["records"] > 0]  # a step that produced nothing was not a use of AI
+    tasks = ", ".join(sorted({x["step"].split(",")[0] for x in used})) or "[tasks]"
+    models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in used})) or "[model and interface]"
     kap = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr)
     if oversight == "none":
         methods = (
