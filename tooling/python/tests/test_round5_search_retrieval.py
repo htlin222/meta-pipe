@@ -212,3 +212,63 @@ def test_a_record_that_advances_without_a_corpus_entry_stops_the_resolver(tmp_pa
     assert r.returncode == 0, r.stderr
     out = (dec.parent / "included.bib").read_text()
     assert all(f"{{{rid}," in out for rid in ("r1", "r2", "r3")) and "{r4," not in out
+
+
+# --------------------------------------------------------------------------- build_queries.py keeps every concept
+
+def _queries(tmp_path: Path, pico: str, flag: str = "--pico") -> tuple[subprocess.CompletedProcess, str, str]:
+    (tmp_path / "pico.yaml").write_text(textwrap.dedent(pico), encoding="utf-8")
+    r = _run(SEARCH / "build_queries.py", flag, tmp_path / "pico.yaml", "--out", tmp_path / "q.txt")
+    text = (tmp_path / "q.txt").read_text() if (tmp_path / "q.txt").exists() else ""
+    pubmed = text.split("[pubmed]\n")[1].split("\n")[0] if "[pubmed]" in text else ""
+    return r, text, pubmed
+
+
+def test_the_built_query_keeps_mesh_headings_list_items_and_every_pico_element(tmp_path):
+    """`Breast Neoplasms[MeSH]` was written as "Breast Neoplasms[MeSH]" (an All Fields phrase to PubMed: 2 records
+    against 391,625), the list item `Receptor, ErbB-2[mh]` became Receptor[tiab] OR ErbB-2[mh], and the
+    `interventions:` and `comparator:` elements were left out of the query. Exit 0, no message."""
+    r, text, pubmed = _queries(tmp_path, """
+        population:
+          description: Adults with HER2-positive breast cancer
+          terms: ["Breast Neoplasms[MeSH]", "breast cancer", "Receptor, ErbB-2[mh]", "early breast cancer[ti]"]
+        interventions:
+          - name: trastuzumab deruxtecan
+          - name: T-DM1
+        comparator:
+          terms: [treatment as usual, placebo]
+        outcomes:
+          primary:
+            - name: pathological complete response
+        """)
+    assert r.returncode == 0, r.stderr
+    assert pubmed == ('(Breast Neoplasms[MeSH] OR "breast cancer"[tiab] OR Receptor, ErbB-2[mh] OR "early breast cancer"[ti])'
+                      ' AND ("trastuzumab deruxtecan"[tiab] OR T-DM1[tiab]) AND ("treatment as usual"[tiab] OR placebo[tiab])'
+                      ' AND "pathological complete response"[tiab]')
+    assert pubmed.count("(") == pubmed.count(")") and pubmed.count('"') % 2 == 0
+    assert 'TITLE-ABS-KEY("Receptor, ErbB-2")' in text and '"receptor, erbb-2"/exp' in text
+    assert "# Concepts combined with AND: population (4 terms), intervention (2 terms), comparison (2 terms), outcomes (1 term)" in text
+    assert "# Not in the query: none" in text
+
+    # an element that is simply absent is named in the header, not passed over
+    r, text, pubmed = _queries(tmp_path, "population: asthma\nintervention: budesonide; fluticasone\n")
+    assert r.returncode == 0 and pubmed == "asthma[tiab] AND (budesonide[tiab] OR fluticasone[tiab])"
+    assert "# Not in the query: comparison, outcomes" in text and "comparison, outcomes" in r.stdout
+
+    # the expanded-terms file (expand_terms.py writes lists of MeSH labels, which hold commas)
+    r, _, pubmed = _queries(tmp_path, 'population: ["Lymphoma, Large B-Cell, Diffuse[mh]", DLBCL]\nintervention: [polatuzumab]\n',
+                            flag="--expanded")
+    assert r.returncode == 0 and pubmed == "(Lymphoma, Large B-Cell, Diffuse[mh] OR DLBCL[tiab]) AND polatuzumab[tiab]"
+
+
+@pytest.mark.parametrize("pico, said", [
+    # filled in, but with nothing the builder reads as a term: the concept would vanish from the query
+    ("population: asthma\nintervention:\n  agents: [{drug: budesonide}]\n", "'intervention' is filled in but holds no search terms"),
+    ("population: asthma\nintervention: budesonide\ncomparator: placebo\ncomparison: usual care\n", "both given"),
+    # a sentence split on its commas: the stray bracket regroups the Boolean query
+    ("population: Adults with any HER2 expression (positive, low, ultralow), receiving therapy\nintervention: T-DXd\n",
+     "unpaired bracket or quote"),
+])
+def test_the_query_builder_stops_when_a_concept_would_be_lost_or_garbled(tmp_path, pico, said):
+    r, text, _ = _queries(tmp_path, pico)
+    assert r.returncode != 0 and said in r.stderr and text == ""
