@@ -170,3 +170,20 @@ def test_subgroup_analysis_is_fitted_from_the_extraction_column_or_stops(tmp_pat
     (tmp_path / "05_extraction" / "extraction.csv").write_text(SUBGROUP_HEADER + "\n" + "\n".join(bad) + "\n", encoding="utf-8")
     res = _r(MODELS + SUBGROUPS, work)
     assert res.returncode != 0 and "differs between arms in: S1" in res.stderr
+
+
+@BASE
+def test_subgroup_test_pools_tau2_when_a_subgroup_is_too_small_for_its_own(tmp_path):
+    """A one-study subgroup entered with tau² = 0: the 'random effects' subgroup test gave P = 0.00001, not 0.39."""
+    work = _project(tmp_path, SUBGROUP_ROWS, SUBGROUP_HEADER)
+    res = _r(MODELS + SUBGROUPS + '''
+      g <- c("RCT", "RCT", "RCT", "RCT", "cohort", "registry")
+      ref <- rma(yi, vi, mods = ~ g, data = bin_es, method = "REML")        # mixed-effects model, one residual tau²
+      stopifnot(abs(bin_subgroup$Q.b.random - ref$QM) < 0.01, abs(bin_subgroup$pval.Q.b.random - ref$QMp) < 0.001,
+                ref$QMp > 0.3, all(abs(bin_subgroup$tau2.w - ref$tau2) < 1e-4))
+      separate <- update(bin_model, subgroup = g)                           # what the template did
+      stopifnot(separate$pval.Q.b.random < 0.001)
+    ''', work)
+    assert res.returncode == 0, res.stderr[-2500:]
+    rows = list(csv.DictReader((work / "tables" / "subgroup_binary.csv").open()))
+    assert {r["tau2_model"] for r in rows} == {"pooled across subgroups"} and 0.3 < float(rows[0]["p_between"]) < 0.5

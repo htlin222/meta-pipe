@@ -9,8 +9,16 @@ library(meta)
 # sheet as 02 left it). Sourcing this script asks for a subgroup analysis: when the column is
 # missing, empty or differs between the arms of a study, the script stops. It used to look for
 # the column in cont_es / bin_es, where it never is, and finished without fitting anything.
+#
+# Between-study variance: when any subgroup has fewer than 5 studies, one tau² is pooled
+# across subgroups (tau.common = TRUE). A subgroup of one study has no tau² of its own;
+# meta then enters it with tau² = 0 and the "random effects" test for subgroup differences
+# becomes a common-effect test (six studies in subgroups of 4, 1 and 1: P = 0.0002, against
+# P = 0.40 from the mixed-effects model with one residual tau²). The choice of model for
+# comparing subgroups is discussed in [borenstein2013]; the threshold of 5 is a pipeline setting.
 # Output: tables/subgroup_<continuous|binary>.csv
 subgroup_column <- Sys.getenv("MA_SUBGROUP", "design")
+SUBGROUP_MIN_K_OWN_TAU <- 5
 
 subgroup_of <- function(studies) {
   if (!exists("raw") || !subgroup_column %in% names(raw)) {
@@ -31,12 +39,13 @@ subgroup_of <- function(studies) {
 fit_subgroup <- function(model, studies, name) {
   g <- subgroup_of(studies)
   if (length(unique(g)) < 2) stop("Every study has the same '", subgroup_column, "': there are no subgroups to compare.")
-  fit <- update(model, subgroup = g, subgroup.name = subgroup_column)
+  pooled_tau <- min(table(g)) < SUBGROUP_MIN_K_OWN_TAU
+  fit <- update(model, subgroup = g, subgroup.name = subgroup_column, tau.common = pooled_tau)
   out <- data.frame(
     subgroup_column = subgroup_column, subgroup = fit$subgroup.levels, k = as.integer(fit$k.w),
     estimate = fit$TE.random.w, ci_low = fit$lower.random.w, ci_high = fit$upper.random.w,
     scale = if (fit$sm %in% c("RR", "OR", "HR")) paste("log", fit$sm) else fit$sm,
-    tau2 = fit$tau2.w,
+    tau2 = fit$tau2.w, tau2_model = if (pooled_tau) "pooled across subgroups" else "separate per subgroup",
     q_between = fit$Q.b.random, df_between = fit$df.Q.b.random, p_between = fit$pval.Q.b.random,
     row.names = NULL
   )
