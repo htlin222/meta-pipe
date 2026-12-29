@@ -137,3 +137,65 @@ def test_robustness_reports_the_same_prediction_interval(tmp_path, data):
     assert run.returncode == 0, run.stderr
     primary = _rows(tmp_path / "tables" / "robustness_t.csv")[0]
     assert expected.stdout.strip() in primary["note"], primary["note"]
+
+
+# --------------------------------------------------------------------------------------
+# 2. Sparse binary data: the continuity correction was applied without a word
+# --------------------------------------------------------------------------------------
+# 4 events among 1,420 on the drug, 27 among 710 on placebo; three trials with an empty arm;
+# G has no events at all. With 0.5 added to the zero-cell trials the inverse-variance model
+# gives RR 0.10 (0.07 to 0.14); without a correction it is 0.07 (0.03 to 0.21).
+RARE = (_binary("A", 0, 200, 4, 100) + _binary("B", 1, 150, 5, 75) + _binary("C", 0, 300, 3, 150)
+        + _binary("D", 2, 250, 7, 125) + _binary("E", 0, 120, 2, 60) + _binary("F", 1, 400, 6, 200)
+        + _binary("G", 0, 80, 0, 300))
+COMMON = (_binary("A", 30, 200, 45, 200) + _binary("B", 22, 150, 30, 150) + _binary("C", 51, 300, 66, 300))
+
+
+@BASE
+def test_sparse_binary_data_get_an_analysis_without_continuity_correction(tmp_path):
+    work = _project(tmp_path, RARE)
+    out = _r(MODELS, work)
+    assert out.returncode == 0, out.stderr
+    assert "continuity correction" in out.stderr          # the reader is told
+    rows = _rows(work / "tables" / "rare_events_sensitivity.csv")
+    assert [r["status"] for r in rows] == ["fitted"] * 3
+    primary, mh, glmm = rows
+    assert (primary["measure"], mh["measure"], glmm["measure"]) == ("RR", "RR", "OR")
+    assert "3 of 6 studies in the model have a zero cell" in primary["note"]
+    assert "1 left out for no events in either arm" in primary["note"]
+    # Mantel-Haenszel without correction, by hand: sum(a * n2 / N) / sum(c * n1 / N).
+    trials = [(0, 200, 4, 100), (1, 150, 5, 75), (0, 300, 3, 150), (2, 250, 7, 125), (0, 120, 2, 60), (1, 400, 6, 200)]
+    rr_mh = (sum(a * n2 / (n1 + n2) for a, n1, c, n2 in trials)
+             / sum(c * n1 / (n1 + n2) for a, n1, c, n2 in trials))
+    assert abs(float(mh["estimate"]) - rr_mh) < 1e-9
+    # The corrected primary estimate is nearer the null and its interval is under half as
+    # wide on the log scale: the difference the table exists to show.
+    import math
+    width = lambda r: math.log(float(r["ci_high"])) - math.log(float(r["ci_low"]))
+    assert float(primary["estimate"]) > 1.3 * float(mh["estimate"])
+    assert width(primary) < 0.5 * width(mh)
+    assert abs(float(glmm["estimate"]) - float(mh["estimate"])) < 0.01
+
+
+@BASE
+def test_data_that_are_not_sparse_say_so_and_replace_an_old_table(tmp_path):
+    work = _project(tmp_path, COMMON)
+    (work / "tables").mkdir()
+    (work / "tables" / "rare_events_sensitivity.csv").write_text("analysis\nfrom an earlier run\n", encoding="utf-8")
+    out = _r(MODELS, work)
+    assert out.returncode == 0, out.stderr
+    rows = _rows(work / "tables" / "rare_events_sensitivity.csv")
+    assert len(rows) == 1 and "not sparse" in rows[0]["note"]
+    assert "continuity correction" not in out.stderr
+
+
+@BASE
+def test_a_sensitivity_model_that_cannot_be_fitted_is_a_row_not_a_gap(tmp_path):
+    # No event in any control arm: the Mantel-Haenszel risk ratio has a zero denominator.
+    work = _project(tmp_path, _binary("A", 3, 100, 0, 100) + _binary("B", 2, 120, 0, 115) + _binary("C", 4, 90, 0, 95))
+    out = _r(MODELS, work)
+    assert out.returncode == 0, out.stderr
+    rows = _rows(work / "tables" / "rare_events_sensitivity.csv")
+    assert len(rows) == 3
+    mh = rows[1]
+    assert mh["status"] == "not fitted" and mh["note"] and mh["estimate"] in ("NA", "")

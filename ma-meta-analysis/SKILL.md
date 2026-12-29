@@ -88,6 +88,11 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
     gradient. Guide: `references/dose-response.md`.
 12. **Rare events** (any arm with < 5 events): binomial GLMM (`metafor::rma.glmm(model = "UM.FS")`) or
     beta-binomial as primary, MH without continuity correction as sensitivity; keep double-zero studies.
+    `03_models.R` checks this on every run and writes `tables/rare_events_sensitivity.csv`: the template's
+    model (inverse variance, 0.5 added to zero cells) next to Mantel-Haenszel without correction and the
+    GLMM whenever an arm has fewer than 5 events (`MA_RARE_EVENTS`) or a study has a zero cell. Report the
+    table; where the rows disagree, rely on the analyses without a correction. The 5-event threshold is a
+    pipeline setting (`references/methods-audit.md`).
 13. Summarize key results and decisions in `06_analysis/validation.md`.
     - Write to `06_analysis/validation.md`
 
