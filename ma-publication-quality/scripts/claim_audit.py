@@ -19,6 +19,8 @@ Overclaim Patterns:
 - "minimal heterogeneity" when I²>50%
 - Causal language for observational studies
 
+Exit status: 0 = no CRITICAL or HIGH issue; 1 = at least one (the report is still written).
+
 Author: AI-assisted meta-analysis pipeline
 """
 
@@ -528,6 +530,11 @@ Examples:
         print(f"   ⚠️  HIGH: {results['high_count']}")
     if results['moderate_count'] > 0:
         print(f"   ℹ️  MODERATE: {results['moderate_count']}")
+
+    # The report is written first; then a CRITICAL or HIGH issue fails the run. It used to
+    # exit 0 whatever it found, so a script or gate calling it could not tell.
+    if results['critical_count'] or results['high_count']:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

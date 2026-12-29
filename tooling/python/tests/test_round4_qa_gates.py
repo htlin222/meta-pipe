@@ -223,3 +223,26 @@ def test_claim_audit_reads_certainty_written_as_other_glyphs_or_in_words(rating,
 def test_claim_audit_does_not_take_other_words_for_a_low_rating(text):
     assert claim_audit.find_grade_ratings(text) == []
     assert claim_audit.check_grade_consistency(text, "", "") == []
+
+
+def test_claim_audit_exits_non_zero_on_critical_or_high_issues(tmp_path):
+    """'This proves ...' (CRITICAL) was written to the report and the script exited 0."""
+    abstract = _put(tmp_path, "a.qmd", "Survival improved (HR 0.80). Certainty was low (⊕⊕◯◯) but the results are robust.\n")
+    results = _put(tmp_path, "r.qmd", "Survival improved (HR 0.80).\n")
+    out = tmp_path / "audit.md"
+    done = _run(CLAIM_AUDIT, "--abstract", abstract, "--results", results, "--out", out)
+    assert done.returncode == 1, done.stdout + done.stderr
+    report = out.read_text(encoding="utf-8")
+    # "low (⊕⊕◯◯)" is one rating written twice: one issue, not two
+    assert report.count("GRADE_INCONSISTENCY") == 1 and "**High**: 1" in report
+
+    _put(tmp_path, "r.qmd", "Survival improved (HR 0.80). This proves the benefit.\n")
+    _put(tmp_path, "a.qmd", "Survival improved (HR 0.80).\n")
+    done = _run(CLAIM_AUDIT, "--abstract", abstract, "--results", results, "--out", out)
+    assert done.returncode == 1 and "**Critical**: 1" in out.read_text(encoding="utf-8")
+
+    # nothing above MODERATE: exit 0
+    _put(tmp_path, "r.qmd", "Survival improved (HR 0.80), which led to a label change.\n")
+    done = _run(CLAIM_AUDIT, "--abstract", abstract, "--results", results, "--out", out)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "**Moderate**: 1" in out.read_text(encoding="utf-8")
