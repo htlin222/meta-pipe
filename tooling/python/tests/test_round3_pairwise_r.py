@@ -187,3 +187,26 @@ def test_subgroup_test_pools_tau2_when_a_subgroup_is_too_small_for_its_own(tmp_p
     assert res.returncode == 0, res.stderr[-2500:]
     rows = list(csv.DictReader((work / "tables" / "subgroup_binary.csv").open()))
     assert {r["tau2_model"] for r in rows} == {"pooled across subgroups"} and 0.3 < float(rows[0]["p_between"]) < 0.5
+
+
+@pytest.mark.skipif(not _has_r_pkgs("dplyr", "readr", "gtsummary", "gt"), reason="R packages not available")
+def test_study_summary_table_is_written_and_counts_studies_and_participants(tmp_path):
+    """gtsave() was called without gt and stopped; the table behind it counted (study, n) rows, not studies."""
+    rows = (_binary("A", 3, 50, 6, 200) + _binary("B", 5, 100, 10, 100) + [
+        "A,qol,Drug,50,5,2,,,continuous", "A,qol,Placebo,200,4,2,,,continuous",      # unequal arms: was counted twice
+        "B,qol,Drug,100,5,2,,,continuous", "B,qol,Placebo,100,4,2,,,continuous",    # equal arms: was counted once
+        "C,qol,Drug,30,5,2,,,continuous", "C,qol,Placebo,30,4,2,,,continuous"])
+    work = _project(tmp_path, rows)
+    res = _r(f'source("{PAIRWISE}/06_tables.R")', work)
+    assert res.returncode == 0, res.stderr[-2500:]
+    got = {(r["outcome_id"], r["study_id"]): (r["arms"], r["participants"])
+           for r in csv.DictReader((work / "tables" / "study_summary.csv").open())}
+    assert got == {("dth", "A"): ("2", "250"), ("dth", "B"): ("2", "200"),
+                   ("qol", "A"): ("2", "250"), ("qol", "B"): ("2", "200"), ("qol", "C"): ("2", "60")}
+    html = (work / "tables" / "study_summary.html").read_text(encoding="utf-8")
+    assert "studies = 2" in html and "studies = 3" in html and "450" in html and "510" in html
+    # an arm without a size is an error, not an "Unknown" cell
+    rows[0] = "A,dth,Drug,,,,3,,binary"
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(HEADER + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    res = _r(f'source("{PAIRWISE}/06_tables.R")', work)
+    assert res.returncode != 0 and "No arm size" in res.stderr and "A / dth" in res.stderr
