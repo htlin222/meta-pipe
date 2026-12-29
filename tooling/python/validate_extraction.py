@@ -116,6 +116,23 @@ def validate(
                         f"(>5% difference)"
                     )
 
+    # --- 7. More events than participants ---
+    # <stem>_n against <stem>_total, and events_<group> against n_<group>.
+    lower = {h.lower(): h for h in headers}
+    pairs = []
+    for low, h in lower.items():
+        if low.endswith("_n") and low[:-2] + "_total" in lower:
+            pairs.append((h, lower[low[:-2] + "_total"]))
+        if low.startswith("events_") and "n_" + low[7:] in lower:
+            pairs.append((h, lower["n_" + low[7:]]))
+    for ev_col, n_col in pairs:
+        for i, row in enumerate(rows, 1):
+            ev = _try_float(row.get(ev_col, ""))
+            n = _try_float(row.get(n_col, ""))
+            if ev is not None and n is not None and (ev > n or ev < 0):
+                sid = _get_study_label(row, headers, i)
+                issues.append(f"{sid}: '{ev_col}' = {ev:g} is not between 0 and '{n_col}' = {n:g}")
+
     return issues
 
 
@@ -149,13 +166,21 @@ def main() -> None:
     # Load critical fields
     critical: list[str] = []
     if args.data_dict:
+        # A dictionary that was named but cannot be read, or that lists no
+        # critical field, must not shrink the check to study_id alone.
         dd_path = Path(args.data_dict)
-        if dd_path.exists():
-            from extraction_utils import load_critical_fields
+        if not dd_path.exists():
+            raise SystemExit(f"Data dictionary not found: {dd_path}")
+        from extraction_utils import load_critical_fields
 
-            critical = load_critical_fields(dd_path)
-    if not critical:
-        # Fallback: minimal set that every extraction should have
+        critical = load_critical_fields(dd_path)
+        if not critical:
+            raise SystemExit(
+                f"No critical fields found in {dd_path}: it needs a 'Critical Fields (Must Not Be Missing)' "
+                "heading followed by a numbered list of column names."
+            )
+    else:
+        # No dictionary given: the minimal set every extraction should have
         critical = ["study_id"]
 
     # Read CSV

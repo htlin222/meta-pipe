@@ -134,6 +134,53 @@ def parse(text: str) -> list:
         return []
 
 
+COUNT_COLS = ["n_randomized", "n_evaluable", "pcr_events", "cardiac_n", "grade3plus_ae_n", "discontinuation_ae_n"]
+PCT_COLS = ["pcr_pct", "hr_positive_pct", "node_positive_pct"]
+EVENT_COLS = ["pcr_events", "cardiac_n", "grade3plus_ae_n", "discontinuation_ae_n"]
+
+
+def _number(text: str) -> float | None:
+    t = text.replace(",", "").strip().rstrip("%").strip()
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def clean_numbers(r: dict) -> list[str]:
+    """Blank every numeric cell that cannot be the number it claims to be; return what was blanked.
+
+    "A cell is copied from the source or it is blank": a count must be a
+    non-negative whole number (22.5 is a percentage multiplied out, "not
+    reported" is not a count), a percentage lies in 0-100, and nobody can have
+    more events than the arm has patients. Such a cell is not corrected, it is
+    left blank and named, so Stage 06 never pools it as a reported count.
+    """
+    notes = []
+    for c in COUNT_COLS:
+        if r.get(c):
+            x = _number(r[c])
+            if x is None or x < 0 or x != int(x):
+                notes.append(f"{c} {r[c]!r} is not a count")
+                r[c] = ""
+            else:
+                r[c] = str(int(x))
+    for c in PCT_COLS:
+        if r.get(c):
+            x = _number(r[c])
+            if x is None or not 0 <= x <= 100:
+                notes.append(f"{c} {r[c]!r} is not a percentage")
+                r[c] = ""
+            else:
+                r[c] = f"{x:g}"
+    sizes = [int(r[c]) for c in ("n_randomized", "n_evaluable") if r.get(c)]
+    for c in EVENT_COLS:
+        if r.get(c) and sizes and int(r[c]) > max(sizes):
+            notes.append(f"{c} {r[c]} exceeds the arm size {max(sizes)}")
+            r[c] = ""
+    return notes
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
@@ -210,11 +257,14 @@ def main() -> None:
                 v = a.get(c)
                 if v is not None and str(v).strip().upper() != "NR":
                     r[c] = str(v).strip()
+            blanked = clean_numbers(r)
             r["pcr_derivation"] = (
                 "reported_count" if r["pcr_events"] else
                 ("pct_only_no_count" if r["pcr_pct"] else "unavailable")
             )
             r["extraction_notes"] = str(a.get("source_locator", ""))[:120]
+            if blanked:
+                r["extraction_notes"] = ("LEFT BLANK, check the source: " + "; ".join(blanked) + ". " + r["extraction_notes"]).strip()
             out.append(r)
         llm_backend.say(f"[{k}/{len(inc)}] {rid}: {len(arms)} arms ({tier})")
         return out
@@ -234,6 +284,11 @@ def main() -> None:
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
     llm_backend.record_use(proj, "arm-level data extraction", len(rows), str(out_csv))
+    failed = sorted({r["record_id"] for r in rows
+                     if r["extraction_notes"].startswith(("extraction error", "model returned no parsable arms"))})
+    if failed:
+        raise SystemExit(f"ERROR: {len(failed)} report(s) were not extracted (see extraction_notes): "
+                         f"{', '.join(failed[:10])}. Rerun or extract them by hand.")
 
 
 if __name__ == "__main__":

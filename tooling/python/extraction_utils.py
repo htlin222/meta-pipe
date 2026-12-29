@@ -27,15 +27,17 @@ def load_field_names_from_dict(data_dict_path: Path) -> list[str]:
 def load_critical_fields(data_dict_path: Path) -> list[str]:
     """Extract critical field names from 'Critical Fields' section.
 
-    Parses the numbered list under '### Critical Fields (Must Not Be Missing)'.
+    Parses the numbered list under a 'Critical Fields (Must Not Be Missing)'
+    heading of any level (the templates use '##', older dictionaries '###');
+    a field may be written bare, in backticks or in bold.
     """
     text = data_dict_path.read_text(encoding="utf-8")
     match = re.search(
-        r"###\s+Critical Fields.*?\n(.*?)(?=\n###|\n##|\Z)",
+        r"^#{2,}[ \t]+Critical Fields[^\n]*\n(.*?)(?=\n#{2,}[ \t]|\Z)",
         text,
-        re.DOTALL | re.IGNORECASE,
+        re.DOTALL | re.IGNORECASE | re.MULTILINE,
     )
     if not match:
         return []
     section = match.group(1)
-    return re.findall(r"\d+\.\s+(\w+)", section)
+    return re.findall(r"^\s*\d+\.\s+[`*]*(\w+)", section, re.MULTILINE)
