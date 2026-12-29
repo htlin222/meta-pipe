@@ -80,6 +80,12 @@ def _nma15(work: Path, data: str, tag: str, chains: dict, env: dict | None = Non
                           timeout=300, env=_env({"NMA_REF_TREAT": "Usual care", "NMA_NODESPLIT_ITER": "300", **chains, **(env or {})}))
 
 
+def _nma16(work: Path, infile: str, tag: str, env: dict | None = None):
+    shutil.copy(R_DIR / "nma_16_bayes_robustness.R", work)
+    return subprocess.run([RSCRIPT, "nma_16_bayes_robustness.R", infile, tag], cwd=work, capture_output=True, text=True,
+                          timeout=300, env=_env(env or {}))
+
+
 def _rows(path: Path) -> list[dict]:
     with path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
@@ -120,6 +126,46 @@ def test_nma15_run_that_did_not_converge_writes_no_result_table_and_fails(tmp_pa
     diag = _rows(work / "tables" / "bayes_diagnostics_main.csv")
     assert any(float(row["rhat"]) >= 1.05 or float(row["ess"]) < 400 for row in diag)
     assert (work / "bayes_fit_main.rds").exists()
+
+
+# --------------------------------------------------------------------------------------
+# nma_16: summarises converged chains only, its own models included
+# --------------------------------------------------------------------------------------
+
+@needs_bayes
+def test_nma16_refuses_a_saved_fit_that_did_not_converge(tmp_path):
+    """The saved fit of the run above was turned into prediction intervals, ranks, absolute effects
+    and GRADE categories, and the script printed 'robustness outputs written'."""
+    work = tmp_path / "w"
+    r = _nma15(work, ARMS, "main", SHORT)
+    assert (work / "bayes_fit_main.rds").exists(), r.stderr[-1500:]
+    r = _nma16(work, "arms_main.csv", "main", LONG)
+    assert r.returncode != 0 and "did not converge" in r.stderr, r.stdout[-500:] + r.stderr[-1500:]
+    written = sorted(p.name for p in (work / "tables").glob("bayes_*") if p.name.startswith(
+        ("bayes_prediction", "bayes_rank_ci", "bayes_absolute", "bayes_grade", "bayes_ume")))
+    assert not written, written
+
+
+@needs_bayes
+def test_nma16_holds_the_ume_and_prior_models_to_the_convergence_criteria(tmp_path):
+    """The UME deviance and the empirical-prior tables were written whatever their chains looked like."""
+    work = tmp_path / "w"
+    assert _nma15(work, ARMS, "main", LONG).returncode == 0
+    r = _nma16(work, "arms_main.csv", "main", {**SHORT, "NMA_TURNER": "yes"})
+    assert r.returncode != 0 and "did not converge" in r.stderr, r.stdout[-500:] + r.stderr[-1500:]
+    ume = {row["model"]: row for row in _rows(work / "tables" / "bayes_ume_main.csv")}
+    assert ume["UME"]["status"].startswith("NOT CONVERGED") and ume["UME"]["DIC"] in ("", "NA")
+    assert ume["consistency"]["status"] == "ok"
+    run = _fields(work / "tables" / "bayes_robustness_run_main.csv")
+    assert run["ume model"].startswith("NOT CONVERGED") and run["turner15 model"].startswith("NOT CONVERGED")
+    assert not (work / "tables" / "bayes_or_vs_ref_turner15.csv").exists()
+    assert (work / "tables" / "bayes_diagnostics_turner15.csv").exists()      # read by validate_nma_outputs.py
+
+    r = _nma16(work, "arms_main.csv", "main", {**LONG, "NMA_TURNER": "yes"})
+    assert r.returncode == 0, r.stdout[-500:] + r.stderr[-1500:]
+    ume = {row["model"]: row for row in _rows(work / "tables" / "bayes_ume_main.csv")}
+    assert ume["UME"]["status"] == "ok" and float(ume["UME"]["DIC"]) > 0
+    assert (work / "tables" / "bayes_or_vs_ref_turner15.csv").exists()
 
 
 @needs_figures
