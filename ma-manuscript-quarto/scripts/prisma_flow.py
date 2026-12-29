@@ -123,6 +123,39 @@ def id_mismatch(left_label: str, left: set[str], right_label: str, right: set[st
     return "; ".join(parts)
 
 
+def flow_arithmetic(counts: dict) -> list[str]:
+    """Every box of the flow diagram must equal the boxes it splits into.
+
+    PRISMA 2020 item 16a asks for the flow from records identified to studies included, ideally
+    as a flow diagram [page2021]. A reader checks such a diagram by adding its boxes up, so
+    (pipeline layout) database reports and reports found by other methods are two columns, each
+    with its own "sought", "not retrieved" and "assessed" boxes, and a record sent to the
+    registry track leaves the flow at screening in a box of its own.
+    """
+    checks = [
+        ("Records screened", "records_screened",
+         ("records_excluded", "records_registry_track", "reports_sought")),
+        ("Reports sought for retrieval (databases)", "reports_sought",
+         ("reports_not_retrieved_db", "reports_assessed_db")),
+        ("Reports sought for retrieval (other sources)", "reports_other_sources",
+         ("reports_not_retrieved_other", "reports_assessed_other")),
+        ("Reports assessed for eligibility (databases)", "reports_assessed_db",
+         ("reports_excluded_db", "reports_included_db")),
+        ("Reports assessed for eligibility (other sources)", "reports_assessed_other",
+         ("reports_excluded_other", "reports_included_other")),
+    ]
+    problems = []
+    for label, whole, parts in checks:
+        values = [counts.get(key) for key in (whole, *parts)]
+        if None in values:
+            continue
+        if values[0] != sum(values[1:]):
+            problems.append(f"{label} ({values[0]}) is not the sum of its boxes ("
+                            + " + ".join(f"{key} {value}" for key, value in zip(parts, values[1:]))
+                            + f" = {sum(values[1:])})")
+    return problems
+
+
 def build_prisma_summary(
     root: Path,
     round_name: str | None,
@@ -182,6 +215,14 @@ def build_prisma_summary(
     other_sources, other_issues = read_other_sources(root)
     included = {record_id for record_id, decision in fulltext.items() if decision == "include"}
     studies = study_ids_for_reports(root, included) if fulltext_csv.is_file() else None
+    have_ft = fulltext_csv.is_file()
+
+    def n_ft(wanted: set[str], other: bool) -> int | None:
+        """Full-text dispositions of database reports, or of reports from other sources."""
+        if not have_ft:
+            return None
+        return sum(d in wanted and (rid in other_sources) == other for rid, d in fulltext.items())
+
     counts = {
         "records_identified": records_identified,
         "records_after_dedupe": records_after_dedupe,
@@ -195,6 +236,16 @@ def build_prisma_summary(
         "reports_excluded": sum(d == "exclude" for d in fulltext.values()) if fulltext_csv.is_file() else None,
         "reports_included": len(included) if fulltext_csv.is_file() else None,
         "studies_included": len(studies) if studies is not None else None,
+        # Two columns (see flow_arithmetic): a report found outside the database search is
+        # sought, retrieved and assessed in its own column.
+        "reports_not_retrieved_db": n_ft({"not_retrieved"}, False),
+        "reports_assessed_db": n_ft({"include", "exclude"}, False),
+        "reports_excluded_db": n_ft({"exclude"}, False),
+        "reports_included_db": n_ft({"include"}, False),
+        "reports_not_retrieved_other": n_ft({"not_retrieved"}, True),
+        "reports_assessed_other": n_ft({"include", "exclude"}, True),
+        "reports_excluded_other": n_ft({"exclude"}, True),
+        "reports_included_other": n_ft({"include"}, True),
     }
 
     issues = screening_issues + fulltext_issues + other_issues
@@ -215,9 +266,13 @@ def build_prisma_summary(
     missing = [key for key, value in counts.items() if value is None]
     if missing:
         issues.append(f"Missing counts: {', '.join(missing)}")
+    issues.extend(flow_arithmetic(counts))
     if strict and issues:
         raise SystemExit("PRISMA flow failed: " + "; ".join(issues))
     counts = {key: "NA" if value is None else str(value) for key, value in counts.items()}
+    # Read by render_svg: a diagram drawn from counts that do not reconcile says so on its face.
+    counts["unreconciled_issues"] = str(len(issues))
+    registry = counts["records_registry_track"] != "0"
 
     lines = [
         "# PRISMA Flow Summary",
@@ -237,19 +292,36 @@ def build_prisma_summary(
         f"- Reports included: {counts['reports_included']}",
         f"- Studies included: {counts['studies_included']}",
         "",
+        "## Reports by source",
+        "",
+        "The three lines above count every report. The diagram has one column per source:",
+        "",
+        f"- Databases: sought {counts['reports_sought']}, not retrieved {counts['reports_not_retrieved_db']}, "
+        f"assessed {counts['reports_assessed_db']}, excluded {counts['reports_excluded_db']}, "
+        f"included {counts['reports_included_db']}",
+        f"- Other sources: sought {counts['reports_other_sources']}, not retrieved "
+        f"{counts['reports_not_retrieved_other']}, assessed {counts['reports_assessed_other']}, "
+        f"excluded {counts['reports_excluded_other']}, included {counts['reports_included_other']}",
+        "",
         "## Mermaid Diagram",
         "",
+        *(["**These counts do not reconcile (see Notes): do not use this diagram.**", ""] if issues else []),
         "```mermaid",
         "flowchart TD",
         f"A[Records identified (n={counts['records_identified']})] --> B[Records after deduplication (n={counts['records_after_dedupe']})]",
         f"B --> C[Records screened (n={counts['records_screened']})]",
         f"C --> D[Records excluded (n={counts['records_excluded']})]",
+        *([f"C --> R[Records routed to registry track (n={counts['records_registry_track']})]"] if registry else []),
         f"C --> E[Reports sought for retrieval (n={counts['reports_sought']})]",
-        f"E --> H[Reports not retrieved (n={counts['reports_not_retrieved']})]",
-        f"E --> F[Reports assessed for eligibility (n={counts['reports_assessed']})]",
-        f"F --> I[Reports excluded (n={counts['reports_excluded']})]",
-        f"F --> G[Studies included (n={counts['studies_included']})]",
-        *([f"O[Reports from other sources (n={counts['reports_other_sources']})] --> F"] if other_sources else []),
+        f"E --> H[Reports not retrieved (n={counts['reports_not_retrieved_db']})]",
+        f"E --> F[Reports assessed for eligibility (n={counts['reports_assessed_db']})]",
+        f"F --> I[Reports excluded (n={counts['reports_excluded_db']})]",
+        f"F --> G[Studies included (n={counts['studies_included']}); reports included (n={counts['reports_included']})]",
+        *([f"O[Reports sought from other sources (n={counts['reports_other_sources']})] --> "
+           f"OH[Reports not retrieved (n={counts['reports_not_retrieved_other']})]",
+           f"O --> OF[Reports assessed for eligibility (n={counts['reports_assessed_other']})]",
+           f"OF --> OI[Reports excluded (n={counts['reports_excluded_other']})]",
+           "OF --> G"] if other_sources else []),
         "```",
         *(["", "## Other sources", ""] + [f"- {name}: {n}" for name, n in
                                          sorted(Counter(other_sources.values()).items())] if other_sources else []),
@@ -265,55 +337,83 @@ def build_prisma_summary(
 
 
 def render_svg(out_path: Path, counts: dict[str, str]) -> None:
+    """The database column in the middle, what leaves the flow on the right, reports found by
+    other methods (if any) on the left (flow diagram of PRISMA 2020 item 16a [page2021])."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    width = 900
-    height = 900
-    box_w = 360
-    box_h = 60
-    x = (width - box_w) // 2
-    y = 40
-    y_gap = 80
+    get = lambda key: counts.get(key, "NA")  # noqa: E731
+    other = get("reports_other_sources") not in ("0", "NA")
+    # Totals when the per-source split is absent (counts built by an older caller).
+    split = "reports_assessed_db" in counts
+    suffix = "_db" if split else ""
+    box_w, box_h, gap = 300, 56, 34
+    left_x, mid_x, right_x = 20, 340, 660
+    width, top = 980, 50
+    row_y = lambda row: top + row * (box_h + gap)  # noqa: E731
 
-    labels = [
-        ("Records identified", counts.get("records_identified", "NA")),
-        ("Records after deduplication", counts.get("records_after_dedupe", "NA")),
-        ("Records screened", counts.get("records_screened", "NA")),
-        ("Records excluded", counts.get("records_excluded", "NA")),
-        ("Reports sought for retrieval", counts.get("reports_sought", "NA")),
-        ("Reports not retrieved", counts.get("reports_not_retrieved", "NA")),
-        ("Reports assessed for eligibility", counts.get("reports_assessed", "NA")),
-        ("Reports excluded", counts.get("reports_excluded", "NA")),
-        ("Reports included", counts.get("reports_included", "NA")),
-        ("Studies included", counts.get("studies_included", "NA")),
+    main = [
+        ("Records identified", get("records_identified")),
+        ("Records after deduplication", get("records_after_dedupe")),
+        ("Records screened", get("records_screened")),
+        ("Reports sought for retrieval", get("reports_sought")),
+        ("Reports assessed for eligibility", get("reports_assessed" + suffix)),
+        ("Reports included", get("reports_included")),
+        ("Studies included", get("studies_included")),
     ]
+    excluded = f"Records excluded: n={get('records_excluded')}"
+    if get("records_registry_track") not in ("0", "NA"):
+        excluded += f"; registry track: n={get('records_registry_track')}"
+    right = {2: excluded,
+             3: f"Reports not retrieved: n={get('reports_not_retrieved' + suffix)}",
+             4: f"Reports excluded: n={get('reports_excluded' + suffix)}"}
+    left = {}
+    if other and split:
+        left = {3: f"Other sources, reports sought: n={get('reports_other_sources')}; "
+                   f"not retrieved: n={get('reports_not_retrieved_other')}",
+                4: f"Other sources, reports assessed: n={get('reports_assessed_other')}; "
+                   f"excluded: n={get('reports_excluded_other')}"}
+    height = row_y(len(main)) + 10
 
     svg_lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">',
         '<style>',
         '.box { fill: #f7f7f7; stroke: #333; stroke-width: 1; }',
-        '.text { font-family: Arial, sans-serif; font-size: 14px; }',
+        '.text { font-family: Arial, sans-serif; font-size: 13px; }',
+        '.warn { font-family: Arial, sans-serif; font-size: 15px; fill: #b00020; font-weight: bold; }',
         '.line { stroke: #333; stroke-width: 1; }',
         '</style>',
     ]
+    if get("unreconciled_issues") not in ("0", "NA"):
+        svg_lines.append(f'<text class="warn" x="{left_x}" y="24">Counts do not reconcile '
+                         f'({get("unreconciled_issues")} issue(s), see prisma_flow.md): not for publication</text>')
 
-    positions = []
-    for idx, (title, count) in enumerate(labels):
-        box_y = y + idx * y_gap
-        positions.append((x, box_y))
-        svg_lines.append(f'<rect class="box" x="{x}" y="{box_y}" width="{box_w}" height="{box_h}" rx="6" ry="6"/>')
-        svg_lines.append(
-            f'<text class="text" x="{x + 12}" y="{box_y + 24}">{title}</text>'
-        )
-        svg_lines.append(
-            f'<text class="text" x="{x + 12}" y="{box_y + 44}">n={count}</text>'
-        )
+    def side_box(x: int, row: int, text: str) -> None:
+        y = row_y(row)
+        svg_lines.append(f'<rect class="box" x="{x}" y="{y}" width="{box_w}" height="{box_h}" rx="6" ry="6"/>')
+        first, _, rest = text.partition("; ")
+        svg_lines.append(f'<text class="text" x="{x + 10}" y="{y + 24}">{first}</text>')
+        if rest:
+            svg_lines.append(f'<text class="text" x="{x + 10}" y="{y + 44}">{rest}</text>')
 
-        if idx > 0:
-            prev_x, prev_y = positions[idx - 1]
-            svg_lines.append(
-                f'<line class="line" x1="{prev_x + box_w/2}" y1="{prev_y + box_h}" '
-                f'x2="{x + box_w/2}" y2="{box_y}" />'
-            )
+    for row, (title, count) in enumerate(main):
+        y = row_y(row)
+        svg_lines.append(f'<rect class="box" x="{mid_x}" y="{y}" width="{box_w}" height="{box_h}" rx="6" ry="6"/>')
+        svg_lines.append(f'<text class="text" x="{mid_x + 10}" y="{y + 24}">{title}</text>')
+        svg_lines.append(f'<text class="text" x="{mid_x + 10}" y="{y + 44}">n={count}</text>')
+        if row > 0:
+            svg_lines.append(f'<line class="line" x1="{mid_x + box_w / 2}" y1="{y - gap}" '
+                             f'x2="{mid_x + box_w / 2}" y2="{y}" />')
+        if row in right:
+            side_box(right_x, row, right[row])
+            svg_lines.append(f'<line class="line" x1="{mid_x + box_w}" y1="{y + box_h / 2}" '
+                             f'x2="{right_x}" y2="{y + box_h / 2}" />')
+        if row in left:
+            side_box(left_x, row, left[row])
+    if left:
+        # other-source reports join the flow at "Reports included"
+        svg_lines.append(f'<line class="line" x1="{left_x + box_w / 2}" y1="{row_y(3) + box_h}" '
+                         f'x2="{left_x + box_w / 2}" y2="{row_y(4)}" />')
+        svg_lines.append(f'<line class="line" x1="{left_x + box_w / 2}" y1="{row_y(4) + box_h}" '
+                         f'x2="{mid_x}" y2="{row_y(5) + box_h / 2}" />')
 
     svg_lines.append("</svg>")
     out_path.write_text("\n".join(svg_lines) + "\n")
