@@ -1,0 +1,22 @@
+# Methods audit: pairwise meta-analysis (Stage 06a)
+
+Every methods choice below cites a key in [`methods.bib`](methods.bib), in this folder. Entries are fetched from
+PubMed by PMID with `uv run tooling/python/methods_bib.py add`, never typed, and
+`uv run tooling/python/methods_bib.py check` compares each one with PubMed again. A test
+(`tooling/python/tests/test_silent_failures.py`) fails when code cites a PMID or a key that the bib does not hold.
+
+Audit of 2026-12-29: each row was a script that ran without an error while the result was wrong or was never computed.
+
+| Decision | Where | Source | What the audit found and changed |
+|---|---|---|---|
+| The effect is intervention vs comparator, and the comparator is named | `02_effect_sizes.R` | — | The first row of each study was taken as the intervention, so the sign of a study's effect depended on row order. Now from `arm_role`, `MA_CONTROL_ARM` or a comparator-like label; otherwise the script stops. |
+| One model pools one outcome | `02_effect_sizes.R` | — | All outcomes in the sheet went into one model (response and death pooled together). Now `MA_OUTCOME_ID` selects one; several without it stops the script. |
+| REML with Hartung-Knapp intervals; prediction interval reported | `03_models.R`, `ma-publication-quality/assets/r/10_hakn_prediction.R` | [@inthout2014; @inthout2016; @higgins2009] | `hakn = TRUE` is deprecated in meta 8 (`method.random.ci = "HK"`). `10_hakn_prediction.R` called the unexported `update.meta()` and stopped; its prediction intervals were also never written. |
+| Small-study test for binary outcomes: Peters, on the 2×2 counts | `08_bias.R` | [@peters2006; @sterne2000] | Peters' test was asked of a `metagen` object, which has no counts: the script stopped whenever there were 10 or more studies. Now run on a `metabin` object built from the counts. |
+| Small-study test for SMD: regress on √(1/n1 + 1/n2), not on the SE | `08_bias.R` | [@pustejovsky2019; @zwetsloot2017] | The comment called Egger's test "standard for SMD". The SE of an SMD depends on the SMD, which inflates the false-positive rate. |
+| No asymmetry test below 10 studies | `08_bias.R` | [@sterne2011] | With fewer than 10 studies the subtitle was silently empty. It now says the test was not done and why. |
+| The three PMIDs in `08_bias.R` | `08_bias.R` | [@sterne2000; @peters2006; @sterne2011] | 10693471, 16461356 and 21952616 belong to unrelated papers (nursing ethics, T-cell signalling, neuronal growth). Replaced by keys. |
+| MID is a distance from the null, on the side of benefit | `10_robustness.R` | [@zeng2021] | For a higher-is-better ratio outcome the default MID 0.90 gave P(RR > 0.90) under the label "P(beyond MID)". 0.90 and 1.11 are now the same MID, signed by `MA_LOWER_IS_BETTER`. |
+| PET-PEESE is weighted least squares with a t interval | `10_robustness.R` | [@stanley2014] | `rma(method = "FE")` fixes the dispersion at 1: the interval was about a third of the WLS interval on heterogeneous data, and the PET test that chooses PEESE rejected too often. |
+| Weakly informative half-normal prior for τ | `10_robustness.R` | [@rover2021] | Unchanged; reference recorded. |
+| Funnel axis for SMD and MD is not a log scale | `05_plots.R` | [@sterne2011] | The axis was labelled "Log SMD". |

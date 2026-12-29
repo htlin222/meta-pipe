@@ -45,7 +45,9 @@ install.packages(c(
 # --- 3. Verify JAGS installation ---
 jags_ok <- tryCatch({
   library(rjags)
-  cat("JAGS version:", .jags.version(), "\n")
+  # rjags has no .jags.version(); calling it failed inside this tryCatch and reported
+  # "JAGS not found" on machines where JAGS was installed.
+  cat("JAGS version:", as.character(rjags::jags.version()), "\n")
   TRUE
 }, error = function(e) {
   warning("JAGS not found. Install from: https://mcmc-jags.sourceforge.io/")

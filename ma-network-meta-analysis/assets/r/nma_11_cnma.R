@@ -80,17 +80,21 @@ for (candidate in c("placebo", "Placebo", "PLACEBO", "control", "Control",
   }
 }
 
-if (is.null(inactive_treatment)) {
-  # Fall back to single treatment with most studies
-  cat("No placebo/control found. Using most common single treatment as reference.\n")
-  single_counts <- nma_data %>%
-    tidyr::pivot_longer(cols = c(treat1, treat2), values_to = "trt") %>%
-    filter(trt %in% single_treatments) %>%
-    count(trt, sort = TRUE)
-  inactive_treatment <- single_counts$trt[1]
+# Set NMA_CNMA_INACTIVE in nma_01_setup.R to name it yourself (for example "Usual care").
+if (exists("NMA_CNMA_INACTIVE") && !is.null(NMA_CNMA_INACTIVE)) {
+  if (!NMA_CNMA_INACTIVE %in% all_treatments) stop("NMA_CNMA_INACTIVE '", NMA_CNMA_INACTIVE, "' is not a treatment in the data.")
+  inactive_treatment <- NMA_CNMA_INACTIVE
 }
 
-cat("Inactive (reference) treatment:", inactive_treatment, "\n\n")
+if (is.null(inactive_treatment)) {
+  # No fallback to "the most common single treatment": naming an active drug inactive
+  # fixes its effect at zero and shifts every component effect by that amount. The
+  # additive model is fitted without an inactive treatment instead [rucker2020].
+  cat("No placebo or control arm found and NMA_CNMA_INACTIVE is not set:\n")
+  cat("fitting the additive model without an inactive treatment.\n")
+}
+
+cat("Inactive (reference) treatment:", if (is.null(inactive_treatment)) "none" else inactive_treatment, "\n\n")
 
 # =============================================================================
 # SECTION B: FREQUENTIST CNMA — ADDITIVE MODEL (PRIMARY)
@@ -105,7 +109,7 @@ cnma_add <- discomb(
   data      = nma_data,
   sm        = NMA_SM,        # set in nma_01_setup.R
   random    = TRUE,
-  fixed     = TRUE,
+  common    = TRUE,
   inactive  = inactive_treatment
 )
 
@@ -122,9 +126,9 @@ png(file.path(FIG_DIR, "cnma_components_additive.png"),
     width = FIG_WIDTH, height = max(6, length(all_components) * 1.2),
     units = "in", res = FIG_DPI)
 
-forest(cnma_add,
-       leftcols  = c("studlab", "treat1", "treat2"),
-       leftlabs  = c("Study", "Treatment 1", "Treatment 2"))
+# forest() of a discomb object has no study-level columns (asking for "treat1" stops it):
+# it draws each treatment against the reference under the additive model.
+forest(cnma_add, reference.group = if (is.null(inactive_treatment)) net_re$reference.group else inactive_treatment)
 
 dev.off()
 cat("Component forest plot saved to",
@@ -136,16 +140,26 @@ cat("Q_diff (additive model Q - standard NMA Q) tests the additivity assumption.
 cat("If p > 0.05: additive model is adequate.\n")
 cat("If p < 0.05: additivity assumption may not hold; consider interaction model.\n\n")
 
+# netmeta 3 names these Q.additive / Q.standard / Q.diff ($Q and $df.Q do not exist,
+# so the old lines printed empty values). Q.diff is the test of additivity
+# [rucker2020]; it exists only when the standard NMA can be fitted (connected network).
+stopifnot(!is.null(cnma_add$Q.additive))
 cat("Additive CNMA heterogeneity:\n")
-cat("  Q =", cnma_add$Q, "(df =", cnma_add$df.Q, ", p =",
-    format.pval(cnma_add$pval.Q, digits = 4), ")\n")
-cat("  tau² =", round(cnma_add$tau2, 4), "\n")
+cat("  Q =", round(cnma_add$Q.additive, 2), "(df =", cnma_add$df.Q.additive, ", p =",
+    format.pval(cnma_add$pval.Q.additive, digits = 4), ")\n")
+if (!is.null(cnma_add$Q.diff) && !is.na(cnma_add$Q.diff)) {
+  cat("  Test of additivity: Q_diff =", round(cnma_add$Q.diff, 2), "(df =", cnma_add$df.Q.diff,
+      ", p =", format.pval(cnma_add$pval.Q.diff, digits = 4), ")\n")
+} else {
+  cat("  Test of additivity not available (the standard NMA cannot be fitted: disconnected network).\n")
+}
+cat("  tau² =", round(cnma_add$tau^2, 4), "\n")
 cat("  I² =", round(cnma_add$I2 * 100, 1), "%\n\n")
 
 # Compare with standard NMA tau²
 cat("Standard NMA tau²:", round(net_re$tau2, 4), "\n")
-cat("Additive CNMA tau²:", round(cnma_add$tau2, 4), "\n")
-if (cnma_add$tau2 < net_re$tau2) {
+cat("Additive CNMA tau²:", round(cnma_add$tau^2, 4), "\n")
+if (cnma_add$tau^2 < net_re$tau2) {
   cat("→ Additive CNMA reduces heterogeneity (component model explains some variation).\n")
 } else {
   cat("→ Additive CNMA does not reduce heterogeneity.\n")
@@ -157,24 +171,42 @@ if (cnma_add$tau2 < net_re$tau2) {
 
 cat("\n=== Frequentist CNMA: Interaction Model ===\n")
 
-# Fit interaction model (if sufficient data)
-# The interaction model allows synergy/antagonism between components
-cnma_int <- tryCatch({
-  discomb(
+# The interaction model adds one column to the component matrix for each pair of
+# components given together in at least one treatment [rucker2020]. discomb() has no
+# C.matrix = "full" option: C.matrix must be a matrix, and the old call failed inside a
+# tryCatch that reported "insufficient studies", so the interaction test never ran.
+C_add <- as.matrix(cnma_add$C.matrix)
+C_int <- C_add
+for (pr in combn(colnames(C_add), 2, simplify = FALSE)) {
+  v <- C_add[, pr[1]] * C_add[, pr[2]]
+  if (any(v != 0)) {
+    C_int <- cbind(C_int, v)
+    colnames(C_int)[ncol(C_int)] <- paste(pr, collapse = "*")
+  }
+}
+interaction_terms <- setdiff(colnames(C_int), colnames(C_add))
+cnma_int <- NULL
+int_reason <- ""
+if (!length(interaction_terms)) {
+  int_reason <- "no two components are given together in any treatment"
+} else if (qr(C_int)$rank < ncol(C_int)) {
+  int_reason <- paste0("the interaction terms (", paste(interaction_terms, collapse = ", "),
+                       ") cannot be told apart from the component effects in this network")
+} else {
+  cnma_int <- discomb(
     TE, seTE, treat1, treat2, studlab,
     data      = nma_data,
     sm        = NMA_SM,
     random    = TRUE,
-    fixed     = TRUE,
+    common    = TRUE,
     inactive  = inactive_treatment,
-    C.matrix  = "full"  # Full model includes interaction terms
+    C.matrix  = C_int
   )
-}, error = function(e) {
-  cat("Interaction model could not be fitted.\n")
-  cat("Reason:", conditionMessage(e), "\n")
-  cat("This may occur if there are insufficient studies to estimate interactions.\n")
-  NULL
-})
+  if (cnma_add$df.Q.additive - cnma_int$df.Q.additive <= 0) {
+    cnma_int <- NULL
+    int_reason <- "the additive model already fits every treatment freely here (no degree of freedom is left to test an interaction)"
+  }
+}
 
 if (!is.null(cnma_int)) {
   cat("Interaction CNMA summary:\n")
@@ -182,37 +214,35 @@ if (!is.null(cnma_int)) {
 
   # --- Interaction test ---
   cat("\n--- Interaction Test ---\n")
-  cat("Tests whether component effects are purely additive or have interactions.\n")
+  cat("Interaction terms:", paste(interaction_terms, collapse = ", "), "\n")
 
-  # Compare additive vs interaction via Q-difference
-  q_diff   <- cnma_add$Q - cnma_int$Q
-  df_diff  <- cnma_add$df.Q - cnma_int$df.Q
+  # Additive vs interaction model: difference of their Q statistics
+  q_diff   <- cnma_add$Q.additive - cnma_int$Q.additive
+  df_diff  <- cnma_add$df.Q.additive - cnma_int$df.Q.additive
+  stopifnot(length(q_diff) == 1, df_diff > 0)
   p_interaction <- pchisq(q_diff, df = df_diff, lower.tail = FALSE)
 
-  cat("Q_additive:", round(cnma_add$Q, 2), "(df =", cnma_add$df.Q, ")\n")
-  cat("Q_interaction:", round(cnma_int$Q, 2), "(df =", cnma_int$df.Q, ")\n")
+  cat("Q_additive:", round(cnma_add$Q.additive, 2), "(df =", cnma_add$df.Q.additive, ")\n")
+  cat("Q_interaction:", round(cnma_int$Q.additive, 2), "(df =", cnma_int$df.Q.additive, ")\n")
   cat("Q_difference:", round(q_diff, 2), "(df =", df_diff, ")\n")
   cat("p-value for interaction:", format.pval(p_interaction, digits = 4), "\n\n")
 
   if (p_interaction < 0.05) {
-    cat("SIGNIFICANT INTERACTION detected (p < 0.05).\n")
-    cat("The combination effect differs from the sum of individual components.\n")
+    cat("Interaction detected (p < 0.05): the combination effect differs from the sum of its components.\n")
     cat("Report the interaction model results and discuss clinical meaning.\n")
   } else {
-    cat("No significant interaction (p >= 0.05).\n")
-    cat("The additive model is adequate — component effects are approximately additive.\n")
-    cat("Report the additive model as primary.\n")
+    cat("No interaction detected (p >= 0.05). This test has low power: it does not show\n")
+    cat("that effects are additive. Report the additive model as pre-specified and say so.\n")
   }
 
-  # Save interaction test results
   interaction_results <- data.frame(
     Model      = c("Additive", "Interaction", "Difference"),
-    Q          = c(round(cnma_add$Q, 2), round(cnma_int$Q, 2), round(q_diff, 2)),
-    df         = c(cnma_add$df.Q, cnma_int$df.Q, df_diff),
-    p_value    = c(format.pval(cnma_add$pval.Q, digits = 4),
-                   format.pval(cnma_int$pval.Q, digits = 4),
+    Q          = c(round(cnma_add$Q.additive, 2), round(cnma_int$Q.additive, 2), round(q_diff, 2)),
+    df         = c(cnma_add$df.Q.additive, cnma_int$df.Q.additive, df_diff),
+    p_value    = c(format.pval(cnma_add$pval.Q.additive, digits = 4),
+                   format.pval(cnma_int$pval.Q.additive, digits = 4),
                    format.pval(p_interaction, digits = 4)),
-    tau2       = c(round(cnma_add$tau2, 4), round(cnma_int$tau2, 4), NA),
+    tau2       = c(round(cnma_add$tau^2, 4), round(cnma_int$tau^2, 4), NA),
     stringsAsFactors = FALSE
   )
 
@@ -220,7 +250,8 @@ if (!is.null(cnma_int)) {
   cat("Interaction test results saved to",
       file.path(TBL_DIR, "cnma_interaction_test.csv"), "\n")
 } else {
-  cat("Interaction model not available. Reporting additive model only.\n")
+  cat("Interaction model not fitted:", int_reason, ".\n")
+  cat("Additivity is then an untested assumption: report it as a limitation.\n")
 }
 
 # =============================================================================
@@ -340,17 +371,17 @@ cat("\n=== CNMA Output Summary ===\n")
 model_comparison <- data.frame(
   Model     = c("Standard NMA (netmeta)", "Additive CNMA", "Interaction CNMA"),
   tau2      = c(round(net_re$tau2, 4),
-                round(cnma_add$tau2, 4),
-                ifelse(!is.null(cnma_int), round(cnma_int$tau2, 4), NA)),
+                round(cnma_add$tau^2, 4),
+                ifelse(!is.null(cnma_int), round(cnma_int$tau^2, 4), NA)),
   I2_pct    = c(round(net_re$I2 * 100, 1),
                 round(cnma_add$I2 * 100, 1),
                 ifelse(!is.null(cnma_int), round(cnma_int$I2 * 100, 1), NA)),
   Q         = c(round(net_re$Q, 2),
-                round(cnma_add$Q, 2),
-                ifelse(!is.null(cnma_int), round(cnma_int$Q, 2), NA)),
+                round(cnma_add$Q.additive, 2),
+                ifelse(!is.null(cnma_int), round(cnma_int$Q.additive, 2), NA)),
   df        = c(net_re$df.Q,
-                cnma_add$df.Q,
-                ifelse(!is.null(cnma_int), cnma_int$df.Q, NA)),
+                cnma_add$df.Q.additive,
+                ifelse(!is.null(cnma_int), cnma_int$df.Q.additive, NA)),
   stringsAsFactors = FALSE
 )
 

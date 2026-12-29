@@ -100,3 +100,7 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 | Prev | `/ma-peer-review` | 08 Peer Review & GRADE      |
 | Next | `/ma-end-to-end`  | Final QA & orchestration    |
 | All  | `/ma-end-to-end`  | Full pipeline orchestration |
+
+## Methods sources
+
+`references/methods-audit.md` maps each methods choice in this module to its source in `references/methods.bib` (entries fetched from PubMed with `tooling/python/methods_bib.py`).

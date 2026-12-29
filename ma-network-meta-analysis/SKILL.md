@@ -198,3 +198,7 @@ CSV. The R entry point checks the model input before fitting.
 | Next | `/ma-manuscript-quarto` | 07 Manuscript Drafting      |
 | Alt  | `/ma-meta-analysis`     | 06 Pairwise Meta-Analysis   |
 | All  | `/ma-end-to-end`        | Full pipeline orchestration |
+
+## Methods sources
+
+`references/methods-audit.md` maps each methods choice in this module to its source in `references/methods.bib` (entries fetched from PubMed with `tooling/python/methods_bib.py`).

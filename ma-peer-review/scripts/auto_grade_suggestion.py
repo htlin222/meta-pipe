@@ -19,12 +19,18 @@ Outputs
 - CSV / Markdown with per-outcome × per-domain computed values, suggested
   downgrade level, rationale, and reviewer decision placeholder.
 
-References
+References (BibTeX: ma-peer-review/references/methods.bib; every PMID checked on PubMed)
 ----------
-- Cochrane Handbook §14.4.4 (inconsistency)
-- Guyatt et al. 2011 (PMID: 21208779) — imprecision
-- Sterne et al. 2011 (PMID: 21952616) — publication bias
-- Sterne et al. 2019 (PMID: 21208780) — risk of bias
+- Balshem et al. 2011 (PMID: 21208779): rating the quality of evidence, starting levels
+- Guyatt et al. 2011 (PMID: 21803546): inconsistency
+- Guyatt et al. 2011 (PMID: 21839614): imprecision and the optimal information size
+- Guyatt et al. 2011 (PMID: 21802904) and Sterne et al. 2011 (PMID: 21784880): publication bias
+- Guyatt et al. 2011 (PMID: 21802903): indirectness
+- Sterne et al. 2019 (PMID: 31462531): RoB 2
+
+The thresholds below are screening heuristics that produce a first suggestion.
+GRADE itself gives no numeric cut-offs for I-squared or for event counts; where a
+number is this pipeline's own, the rationale says so.
 """
 
 from __future__ import annotations
@@ -54,9 +60,13 @@ def parse_level(value: str) -> int:
     text = value.strip().lower()
     if not text:
         return 0
+    # "Not serious" contains "serious": test the negation first, or every outcome a
+    # reviewer rated "Not serious" loses a level in each domain.
+    if text.startswith(("not ", "no ", "none", "n/a", "na", "undetected", "low")) or text in {"0", "-"}:
+        return 0
     if "very serious" in text or "critical" in text:
         return -2
-    if "serious" in text or "high" in text:
+    if "serious" in text or "high" in text or "suspected" in text:
         return -1
     return 0
 
@@ -81,10 +91,18 @@ def start_level(row: Dict[str, str], default_start: str) -> int:
         if key in row and row[key]:
             design = row[key].lower()
             break
+    # "non-randomised" contains "random": test it first. Non-randomised studies start
+    # at Low (Balshem 2011, PMID: 21208779).
+    non_randomised = (
+        "non-random" in design or "nonrandom" in design or "non random" in design
+        or "quasi" in design or "observational" in design or "cohort" in design
+        or "case-control" in design or "case control" in design or "single-arm" in design
+        or "single arm" in design or "registry" in design
+    )
+    if non_randomised:
+        return 2
     if "random" in design or "rct" in design:
         return 4
-    if "observational" in design or "cohort" in design or "case-control" in design:
-        return 2
     return start_map.get(default_start, 3)
 
 
@@ -156,6 +174,20 @@ class DomainSuggestion:
         return "Not serious"
 
 
+RATIO_MEASURES = {"HR", "RR", "OR", "IRR", "ROR", "DOR"}
+DIFFERENCE_MEASURES = {"MD", "SMD", "RD", "ROM_LOG", "LOGHR", "LOGOR", "LOGRR", "WMD"}
+
+
+def _null_value(measure: str) -> float | None:
+    """1 for ratio measures, 0 for differences, None when the measure is unknown."""
+    m = (measure or "").strip().upper()
+    if m in RATIO_MEASURES:
+        return 1.0
+    if m in DIFFERENCE_MEASURES:
+        return 0.0
+    return None
+
+
 def _suggest_inconsistency(stats: Dict[str, Any]) -> DomainSuggestion:
     """Inconsistency: I-squared, prediction interval, Q-test."""
     i2 = stats.get("i_squared")
@@ -178,19 +210,28 @@ def _suggest_inconsistency(stats: Dict[str, Any]) -> DomainSuggestion:
             "inconsistency", computed, 0, "Insufficient data to assess"
         )
 
+    # The null is 1 for ratio measures and 0 for differences. With the measure unknown
+    # the prediction interval is not used: guessing 1 called every SMD interval that
+    # spans 0 but not 1 "does not cross the null".
+    null_value = _null_value(stats.get("effect_measure", ""))
     pi_crosses_null = False
-    if pi_lower is not None and pi_upper is not None:
-        pi_crosses_null = pi_lower <= 1.0 <= pi_upper
+    if pi_lower is not None and pi_upper is not None and null_value is not None:
+        pi_crosses_null = pi_lower <= null_value <= pi_upper
 
     q_significant = q_p is not None and q_p < 0.10
 
     if i2 > 75:
+        two = pi_crosses_null
         return DomainSuggestion(
             "inconsistency",
             computed,
-            -2,
-            "I\u00b2 >75% indicates substantial unexplained heterogeneity "
-            "(Cochrane Handbook \u00a714.4.4)",
+            -2 if two else -1,
+            "I\u00b2 >75% (considerable heterogeneity, Cochrane Handbook 10.10.2)"
+            + (" and the prediction interval includes the null, so effects in "
+               "opposite directions are plausible" if two else "")
+            + "; pipeline heuristic. GRADE judges inconsistency from how far point "
+            "estimates differ and whether confidence intervals overlap, not from I\u00b2 "
+            "alone (Guyatt et al. 2011, PMID: 21803546)",
         )
     if i2 > 50 and (q_significant or pi_crosses_null):
         reasons = []
@@ -203,7 +244,7 @@ def _suggest_inconsistency(stats: Dict[str, Any]) -> DomainSuggestion:
             computed,
             -1,
             f"I\u00b2 >50% with {' and '.join(reasons)} "
-            "(Cochrane Handbook \u00a714.4.4)",
+            "(pipeline heuristic; Guyatt et al. 2011, PMID: 21803546)",
         )
     return DomainSuggestion(
         "inconsistency",
@@ -231,9 +272,14 @@ def _suggest_imprecision(stats: Dict[str, Any]) -> DomainSuggestion:
 
     computed = ", ".join(parts) if parts else "No data"
 
-    null_value = 1.0 if measure in ("HR", "RR", "OR") else 0.0
+    null_value = _null_value(measure)
     ci_crosses_null = False
     if ci_lower is not None and ci_upper is not None:
+        if null_value is None:
+            return DomainSuggestion(
+                "imprecision", computed, 0,
+                "NOT ASSESSED: effect measure unknown, so the null value is unknown",
+            )
         ci_crosses_null = ci_lower <= null_value <= ci_upper
 
     if total_events is not None and total_events < 100:
@@ -244,8 +290,9 @@ def _suggest_imprecision(stats: Dict[str, Any]) -> DomainSuggestion:
             "imprecision",
             computed,
             -2,
-            f"<100 total events ({total_events}){extra} \u2014 very imprecise "
-            "(Guyatt et al. 2011, PMID: 21208779)",
+            f"<100 total events ({total_events}){extra}: far below any plausible optimal "
+            "information size (the 100-event cut-off is a pipeline heuristic; "
+            "OIS: Guyatt et al. 2011, PMID: 21839614)",
         )
 
     if total_events is not None and total_events < 300 and ci_crosses_null:
@@ -254,7 +301,7 @@ def _suggest_imprecision(stats: Dict[str, Any]) -> DomainSuggestion:
             computed,
             -1,
             f"<300 total events ({total_events}) with CI crossing null "
-            "(Guyatt et al. 2011, PMID: 21208779)",
+            "(300 events is the rule-of-thumb OIS in Guyatt et al. 2011, PMID: 21839614)",
         )
 
     if ci_crosses_null:
@@ -263,16 +310,29 @@ def _suggest_imprecision(stats: Dict[str, Any]) -> DomainSuggestion:
             computed,
             -1,
             f"CI crosses null ({ci_lower}\u2013{ci_upper}); optimal information size may not be met "
-            "(Guyatt et al. 2011, PMID: 21208779)",
+            "(Guyatt et al. 2011, PMID: 21839614)",
         )
 
-    if total_events is None and ci_lower is None:
+    if ci_lower is None or ci_upper is None:
         return DomainSuggestion(
-            "imprecision", computed, 0, "Insufficient data to assess"
+            "imprecision", computed, 0, "NOT ASSESSED: no confidence interval"
+        )
+    if total_events is None:
+        return DomainSuggestion(
+            "imprecision", computed, 0,
+            "CI excludes null, but the event count is unknown: the optimal information "
+            "size was NOT checked (Guyatt et al. 2011, PMID: 21839614)",
+        )
+    if total_events < 300:
+        return DomainSuggestion(
+            "imprecision", computed, 0,
+            f"CI excludes null, but {total_events} events is below the 300-event rule of "
+            "thumb: check the optimal information size before accepting 'not serious' "
+            "(Guyatt et al. 2011, PMID: 21839614)",
         )
 
     return DomainSuggestion(
-        "imprecision", computed, 0, "Adequate events and CI excludes null"
+        "imprecision", computed, 0, "At least 300 events and CI excludes null"
     )
 
 
@@ -289,25 +349,28 @@ def _suggest_publication_bias(stats: Dict[str, Any]) -> DomainSuggestion:
 
     computed = ", ".join(parts) if parts else "No data"
 
-    if egger_p is not None and egger_p < 0.10:
-        caveat = ""
-        if k is not None and k < 10:
-            caveat = f" (caveat: only {k} studies, test underpowered)"
-        return DomainSuggestion(
-            "publication_bias",
-            computed,
-            -1,
-            f"Egger's test significant (p={egger_p:.3f}){caveat} "
-            "(Sterne et al. 2011, PMID: 21952616)",
-        )
-
+    # Asymmetry tests need about 10 studies; with fewer, a P value in either direction
+    # is not evidence (Sterne et al. 2011, PMID: 21784880). So no downgrade and no
+    # reassurance from the test: the judgment rests on search coverage, registries and
+    # ROB-ME (Guyatt et al. 2011, PMID: 21802904).
     if k is not None and k < 10:
         return DomainSuggestion(
             "publication_bias",
             computed,
             0,
-            f"Egger's test not significant but limited power with {k} studies "
-            "(assess visually via funnel plot)",
+            f"NOT ASSESSED by test: {k} studies, fewer than the 10 an asymmetry test needs "
+            "(Sterne et al. 2011, PMID: 21784880). Judge from trial registries, "
+            "search coverage and ROB-ME (Guyatt et al. 2011, PMID: 21802904)",
+        )
+
+    if egger_p is not None and egger_p < 0.10:
+        return DomainSuggestion(
+            "publication_bias",
+            computed,
+            -1,
+            f"Funnel-plot asymmetry test significant (p={egger_p:.3f}) "
+            "(Sterne et al. 2011, PMID: 21784880); asymmetry has causes other than "
+            "publication bias",
         )
 
     if egger_p is None:
@@ -322,7 +385,8 @@ def _suggest_publication_bias(stats: Dict[str, Any]) -> DomainSuggestion:
         "publication_bias",
         computed,
         0,
-        f"No evidence of publication bias (Egger's p={egger_p:.3f})",
+        f"No funnel-plot asymmetry detected (Egger's p={egger_p:.3f}); this does not rule "
+        "out publication bias",
     )
 
 
@@ -378,7 +442,7 @@ def _suggest_indirectness() -> DomainSuggestion:
         0,
         "Indirectness cannot be computed automatically. "
         "Assess whether study populations, interventions, comparators, and outcomes "
-        "match the target PICO (Guyatt et al. 2011, PMID: 21208780)",
+        "match the target PICO (Guyatt et al. 2011, PMID: 21802903)",
     )
 
 
@@ -411,20 +475,15 @@ def match_outcome(
     if outcome_id in analysis_outcomes:
         return analysis_outcomes[outcome_id]
 
-    lower_map = {k.lower(): v for k, v in analysis_outcomes.items()}
-    if outcome_id.lower() in lower_map:
-        return lower_map[outcome_id.lower()]
+    # Only a whole-name match counts (case, spaces and punctuation ignored). The old
+    # fallback took any analysis outcome sharing one substring, so "overall survival"
+    # was graded with the statistics of "event-free survival".
+    def norm(text: str) -> str:
+        return "".join(ch for ch in text.lower() if ch.isalnum())
 
-    search_terms = (outcome_id + " " + outcome_name).lower().split()
-    best_match = None
-    best_score = 0
-    for key, stats in analysis_outcomes.items():
-        key_lower = key.lower()
-        score = sum(1 for t in search_terms if t in key_lower)
-        if score > best_score:
-            best_score = score
-            best_match = stats
-    return best_match if best_score > 0 else None
+    wanted = {norm(outcome_id), norm(outcome_name)} - {""}
+    hits = [stats for key, stats in analysis_outcomes.items() if norm(key) in wanted]
+    return hits[0] if len(hits) == 1 else None
 
 
 # ---------------------------------------------------------------------------
@@ -499,7 +558,7 @@ def write_detailed_md(
             lines.append(f"- **Reviewer decision**: [ ] Accept  [ ] Override to: ___")
             lines.append("")
 
-        final_label = level_to_label(final_level)
+        final_label = level_to_label(final_level) if final_level else "Not assessed"
         final_sym = SYMBOLS.get(final_level, "")
         lines.append(f"**Suggested overall certainty**: {final_sym} **{final_label}**")
         lines.append("")
@@ -549,8 +608,11 @@ def main() -> None:
     analysis_stats: Dict[str, Any] | None = None
     if args.stats:
         stats_path = Path(args.stats)
-        if stats_path.exists():
-            analysis_stats = json.loads(stats_path.read_text(encoding="utf-8"))
+        if not stats_path.exists():
+            # Falling back to text parsing here would print suggestions that look
+            # computed but used none of the analysis.
+            raise SystemExit(f"--stats file not found: {stats_path}")
+        analysis_stats = json.loads(stats_path.read_text(encoding="utf-8"))
 
     use_computed = analysis_stats is not None
     analysis_outcomes = (analysis_stats or {}).get("outcomes", {})
@@ -560,6 +622,8 @@ def main() -> None:
     out_headers = list(headers)
     if use_computed:
         for domain in DOMAIN_COLUMNS:
+            if domain not in out_headers:      # a grade sheet without the domain columns
+                out_headers.append(domain)
             for suffix in ("_computed", "_downgrade", "_rationale"):
                 col = domain + suffix
                 if col not in out_headers:
@@ -614,6 +678,10 @@ def main() -> None:
             final_level = max(1, min(4, level - total_downgrade + upgrade))
             label = level_to_label(final_level)
             start_label = level_to_label(level)
+            if not matched:
+                # No statistics means no domain was assessed. Printing the starting
+                # level (High for trials) would read as a rating.
+                label = "Not assessed"
 
             note = f"Computed from analysis stats; start={start_label}"
             if reasons:
@@ -625,7 +693,7 @@ def main() -> None:
             row_out["suggested_notes"] = note
 
             detailed_outcomes.append(
-                (outcome_id, outcome_name, start_label, domains, final_level)
+                (outcome_id, outcome_name, start_label, domains, final_level if matched else 0)
             )
         else:
             suggestion, notes = suggest_legacy(row, args.default_start)

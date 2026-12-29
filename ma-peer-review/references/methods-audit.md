@@ -1,0 +1,21 @@
+# Methods audit: GRADE suggestions (Stage 08)
+
+Every methods choice below cites a key in [`methods.bib`](methods.bib), in this folder. Entries are fetched from
+PubMed by PMID with `uv run tooling/python/methods_bib.py add`, never typed, and
+`uv run tooling/python/methods_bib.py check` compares each one with PubMed again. A test
+(`tooling/python/tests/test_silent_failures.py`) fails when code cites a PMID or a key that the bib does not hold.
+
+Audit of 2026-12-29 of `scripts/auto_grade_suggestion.py`. It prints a first suggestion; a reviewer decides. Core GRADE [@guyatt2025core1] is the pipeline default.
+
+| Decision | Source | What the audit found and changed |
+|---|---|---|
+| Randomised trials start High, non-randomised studies Low | [@balshem2011; @schunemann2019] | "Non-randomised" contains "random": such studies started High. |
+| "Not serious" is not a downgrade | [@balshem2011] | "Not serious" contains "serious": in the text-parsing mode each such domain took off a level. |
+| Inconsistency: judged from point estimates and interval overlap; I² is a screening number | [@guyatt2011inconsistency; @guyatt2025core3; @higgins2003; @inthout2016] | I² > 75% was a two-level downgrade cited to a Handbook section that gives no such rule. Now one level, two when the prediction interval also includes the null. The null was 1 for every measure; it is 0 for MD and SMD. |
+| Imprecision: confidence interval against the threshold, then optimal information size | [@guyatt2011imprecision; @guyatt2025core2; @zeng2021; @schunemann2022] | A CI excluding the null with no event count was reported as "adequate events". The 100-event rule is labelled as this pipeline's heuristic. |
+| Publication bias: no asymmetry test below 10 studies | [@sterne2011; @guyatt2011pubbias; @guyatt2025core4] | A significant Egger test with 5 studies downgraded. Now "not assessed by test". |
+| Risk of bias from RoB 2 | [@sterne2019; @guyatt2011rob] | Unchanged. |
+| Indirectness is a human judgment | [@guyatt2011indirectness; @guyatt2025core5] | Unchanged; cited PMID corrected. |
+| No statistics for an outcome means not assessed | — | Such an outcome was printed with its starting level ("High" for trials). A missing `--stats` file silently switched to text parsing. An outcome was matched to any analysis sharing a word ("survival"). |
+| PMIDs | [@guyatt2011imprecision; @sterne2011; @guyatt2011indirectness] | 21208780 (a nutrition trial) and 21952616 (neuroscience) were cited for GRADE and for funnel plots; 21208779 is GRADE guidelines 3, not the imprecision paper. |
+| NMA certainty | [@brignardello2018] | Unchanged; reference recorded. |

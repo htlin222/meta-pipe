@@ -507,7 +507,10 @@ def generate_validation_report(project_root: Path, strict: bool = False) -> Dict
         results["checks"][name] = {"passed": passed, "issues": issues}
         results["all_issues"].extend(issues)
 
-        if not passed and strict:
+        # A failed check makes the outputs not valid, with or without --strict.
+        # --strict only decides the exit code. Before this, a run without --strict
+        # printed "NMA outputs valid for publication" above a list of failed checks.
+        if not passed:
             results["valid"] = False
 
     return results
@@ -557,7 +560,9 @@ def format_validation_report(results: Dict) -> str:
     if results["valid"]:
         lines.append("✅ **NMA outputs valid for publication**")
     else:
-        lines.append("❌ **Critical issues found - address before submission**")
+        lines.append(
+            f"❌ **{total_count - passed_count} of {total_count} checks failed - address before submission**"
+        )
 
     lines.extend(
         [

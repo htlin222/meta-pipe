@@ -231,7 +231,7 @@ summary_gt <- summary_data %>%
     locations = cells_column_labels(columns = Estimate)
   ) %>%
   tab_footnote(
-    footnote = "P-score: probability of being the best treatment (0-1)",
+    footnote = "P-score: mean extent of certainty that a treatment is better than each competing treatment (0 to 1); not the probability of being best (Rücker & Schwarzer 2015)",
     locations = cells_column_labels(columns = P_score)
   )
 
