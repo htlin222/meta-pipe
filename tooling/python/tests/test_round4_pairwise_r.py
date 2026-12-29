@@ -314,3 +314,57 @@ def test_robustness_methods_text_lists_the_analyses_that_ran(tmp_path):
         assert (claim in done) == (row["status"] == "fitted"), (key, row["status"])
     assert any(r["status"] == "fitted" for a, r in rows.items() if "PET-PEESE" in a)   # the fixture does exercise the claim
     assert "trial sequential analysis" not in done                                      # no counts: no TSA
+
+
+# --------------------------------------------------------------------------------------
+# 5. Meta-regression: an empty covariate passed the gate as "same value in every trial"
+# --------------------------------------------------------------------------------------
+METAREG = pytest.mark.skipif(not _has_r_pkgs("metafor", "yaml"), reason="R packages not available")
+MR_ENV = {"MR_COVARIATES": "age:continuous:10", "MA_MEASURE": "HR", "MR_PERM": "0"}
+MR_TRIALS = [(-0.42, 0.15), (-0.10, 0.22), (-0.55, 0.18), (-0.31, 0.12), (0.05, 0.25), (-0.61, 0.20), (-0.24, 0.14),
+             (-0.38, 0.28), (-0.02, 0.16), (-0.47, 0.19), (-0.29, 0.11), (-0.66, 0.27)]
+MR_AGE = [48, 61, 44, 52, 68, 41, 57, 50, 66, 46, 55, 40]
+
+
+def _metareg_inputs(tmp_path: Path, label, ages=MR_AGE) -> None:
+    (tmp_path / "in.csv").write_text(
+        "study,yi,sei\n" + "".join(f"Trial {i + 1},{y},{s}\n" for i, (y, s) in enumerate(MR_TRIALS)), encoding="utf-8")
+    (tmp_path / "cov.csv").write_text(
+        "study,age\n" + "".join(f"{label(i + 1)},{'' if a is None else a}\n" for i, a in enumerate(ages)), encoding="utf-8")
+
+
+@METAREG
+def test_meta_regression_stops_when_no_study_label_matches_the_covariate_file(tmp_path):
+    # "trial 1" against "Trial 1": the join found nothing, the table said "no_variation: same value
+    # in every trial" for a covariate that ranges from 40 to 68, and the Stage 06 gate accepts that status.
+    _metareg_inputs(tmp_path, lambda i: f"trial {i}")
+    run = _rscript(PAIRWISE / "12_meta_regression.R", ["in.csv", "t", "cov.csv"], tmp_path, MR_ENV)
+    assert run.returncode != 0
+    assert "labels do not match" in run.stderr
+    assert not (tmp_path / "tables" / "meta_regression_t.csv").exists()
+
+
+@METAREG
+def test_meta_regression_fits_when_labels_match_and_counts_trials_without_a_value(tmp_path):
+    _metareg_inputs(tmp_path, lambda i: f"Trial {i}")
+    run = _rscript(PAIRWISE / "12_meta_regression.R", ["in.csv", "t", "cov.csv"], tmp_path, MR_ENV)
+    assert run.returncode == 0, run.stderr
+    (row,) = _rows(tmp_path / "tables" / "meta_regression_t.csv")
+    assert row["status"] == "fitted" and row["k"] == "12"
+    # Four trials without a value: 8 left, below the 10 needed. The reason says how many are missing.
+    _metareg_inputs(tmp_path, lambda i: f"Trial {i}", ages=MR_AGE[:8] + [None] * 4)
+    run = _rscript(PAIRWISE / "12_meta_regression.R", ["in.csv", "t", "cov.csv"], tmp_path, MR_ENV)
+    assert run.returncode == 0, run.stderr
+    (row,) = _rows(tmp_path / "tables" / "meta_regression_t.csv")
+    assert row["status"] == "too_few_studies" and "4 of 12 trials have no value" in row["reason"]
+
+
+@METAREG
+def test_meta_regression_empty_covariate_column_is_a_failure_not_no_variation(tmp_path):
+    (tmp_path / "in.csv").write_text(
+        "study,yi,sei,age\n" + "".join(f"Trial {i + 1},{y},{s},\n" for i, (y, s) in enumerate(MR_TRIALS)), encoding="utf-8")
+    run = _rscript(PAIRWISE / "12_meta_regression.R", ["in.csv", "t"], tmp_path, MR_ENV)
+    assert run.returncode == 0, run.stderr
+    (row,) = _rows(tmp_path / "tables" / "meta_regression_t.csv")
+    assert row["status"] == "failed" and "no value in any of the 12 trials" in row["reason"]
+    assert "ACTION NEEDED" in run.stderr            # a status the Stage 06 gate does not accept

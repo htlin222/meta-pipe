@@ -32,7 +32,10 @@ Options are listed in each script's header. Without a protocol: `MR_COVARIATES="
 | `fitted` | slope estimated | pass |
 | `too_few_studies`, `no_variation`, `disconnected` | the data cannot support it; report that | pass |
 | `missing_column` | the covariate was never extracted | **fail** |
-| `failed` | wrong type, more than two levels (NMA), no convergence | **fail** |
+| `failed` | wrong type, more than two levels (NMA), no convergence, no value in any trial | **fail** |
+
+A covariate file in which no `study` label matches the outcome file stops both scripts: nothing is written.
+Trials without a value are counted in `k_missing` and in the reason of a `too_few_studies` or `no_variation` row.
 
 ## 3. Read
 
