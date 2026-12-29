@@ -180,3 +180,36 @@ def test_readiness_score_rejects_placeholder_ratings(tmp_path):
     ])
     score, _, issues = mod.check_grade_assessment(root)
     assert score == 5 and len(issues) == 3, issues
+
+
+# ------------------------------------------------------------------ 4. claim audit: I² and p as written
+
+CLAIM_AUDIT = REPO / "ma-publication-quality" / "scripts" / "claim_audit.py"
+
+
+@pytest.mark.parametrize("written", ["I² = 82.5%", "I² = 82%", "*I*^2^ = 82%", "$I^2$ = 82\\%", "I2: 82.0 %", "I²=82%"])
+def test_claim_audit_compares_i_squared_with_its_description_however_written(tmp_path, written):
+    """Only the exact spelling 'I²=82%' was compared: 'low heterogeneity (I² = 82.5%)' passed."""
+    abstract = tmp_path / "a.qmd"
+    results = tmp_path / "r.qmd"
+    out = tmp_path / "audit.md"
+    abstract.write_text("Survival improved (HR 0.66, 95% CI 0.51 to 0.86).\n", encoding="utf-8")
+    results.write_text(
+        f"Survival improved (HR 0.66, 95% CI 0.51 to 0.86). There was low heterogeneity across trials ({written}).\n",
+        encoding="utf-8")
+    done = _run(CLAIM_AUDIT, "--abstract", str(abstract), "--results", str(results), "--out", str(out))
+    assert done.returncode == 0, done.stderr
+    report = out.read_text(encoding="utf-8")
+    assert "HETEROGENEITY_MISMATCH" in report and "**Severity**: HIGH" in report, report
+
+
+def test_claim_audit_reads_markdown_p_values_and_every_occurrence():
+    """'*p* = 0.04' was not a p-value, and of two equal p-values only the first was looked at."""
+    mod = _load("claim_audit", CLAIM_AUDIT)
+    text = "This is strong evidence of benefit (*p* = 0.04)."
+    assert [v for _, v in mod.extract_p_values(text)] == [0.04]
+    assert [i["type"] for i in mod.check_p_value_claims(text)] == ["P_VALUE_MISMATCH"]
+    far = "Response improved (p=0.03). " + "Filler sentence. " * 30 + "Robust evidence of a survival gain (p=0.03)."
+    assert len(mod.check_p_value_claims(far, mod.extract_p_values(far))) == 1
+    assert mod.extract_i_squared("CI 2 = 5% and I² statistic") == []
+    assert mod.check_heterogeneity_claims("Low heterogeneity (I² = 12.5%).") == []
