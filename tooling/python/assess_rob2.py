@@ -40,6 +40,63 @@ COLS = [
 ]
 
 
+DOMAINS = ["d1_randomization", "d2_deviations", "d3_missing_data", "d4_measurement", "d5_selective_reporting"]
+_LEVELS = {"low": "Low", "some concerns": "Some concerns", "high": "High"}
+
+
+def _level(value) -> str | None:
+    """One of the three RoB 2 judgements, or None for anything else (blank, "Unclear", "N/A")."""
+    v = re.sub(r"\s+", " ", str(value if value is not None else "")).strip().lower()
+    v = re.sub(r"\s*risk( of bias)?$", "", v)
+    return _LEVELS.get(v)
+
+
+def judge(d) -> dict:
+    """Check one LLM answer against the RoB 2 overall rule and return the row's cells.
+
+    Source: [sterne2019] in ma-data-extraction/references/methods.bib.
+
+    The overall judgement is a function of the five domain judgements: Low only
+    when all five are Low, High when any is High, otherwise Some concerns; the
+    assessor may raise several Some concerns to High but never lower the result.
+    So the overall cell is derived here and not copied from the model. A domain
+    that is missing or is not one of the three judgements has not been assessed:
+    the row is an error, never "Low" by omission.
+    """
+    if not isinstance(d, dict):
+        return {"overall": "error", "overall_rationale": "assessment error: the answer held no JSON object"}
+    row = {c: str(d.get(c, ""))[:400] for c in COLS if c in d}
+    levels = {k: _level(d.get(k)) for k in DOMAINS}
+    bad = [k for k, v in levels.items() if v is None]
+    if bad:
+        row["overall"] = "error"
+        row["overall_rationale"] = (
+            "assessment error: no Low / Some concerns / High judgement for "
+            + ", ".join(f"{k} ({str(d.get(k, 'missing'))[:30]!r})" for k in bad)
+            + "; the overall judgement needs all five domains"
+        )
+        return row
+    row.update(levels)
+    n_some = sum(v == "Some concerns" for v in levels.values())
+    if "High" in levels.values():
+        derived = "High"
+    elif n_some == 0:
+        derived = "Low"
+    else:
+        derived = "Some concerns"
+    stated = _level(d.get("overall"))
+    if stated == derived or (stated == "High" and n_some >= 2):
+        row["overall"] = stated
+    else:
+        row["overall"] = derived
+        row["overall_rationale"] = (
+            f"Overall set to {derived} by the RoB 2 rule from the domain judgements "
+            f"(the model answered {str(d.get('overall', 'nothing'))[:30]!r}). "
+            + str(d.get("overall_rationale", ""))
+        )[:400]
+    return row
+
+
 def _root() -> Path:
     env = os.environ.get("MA_PIPE_ROOT")
     r = Path(env).resolve() if env else Path(__file__).resolve().parent.parent.parent
@@ -147,7 +204,7 @@ def main() -> None:
         try:
             txt = claude(PROMPT.format(body=body))
             mm = re.search(r"\{.*\}", txt, re.S)
-            d = json.loads(mm.group(0)) if mm else {}
+            d = json.loads(mm.group(0)) if mm else None
         except Exception as e:
             base["source_tier"] = tier
             base["overall"] = "error"
@@ -155,7 +212,7 @@ def main() -> None:
             out.append(base)
             llm_backend.say(f"[{k}/{len(inc)}] {rid}: ERROR")
             return out
-        base.update({c: str(d.get(c, ""))[:400] for c in COLS if c in d})
+        base.update(judge(d))
         base["source"], base["source_tier"] = src, tier
         out.append(base)
         llm_backend.say(f"[{k}/{len(inc)}] {rid}: overall={base.get('overall','')}")
@@ -176,6 +233,10 @@ def main() -> None:
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
     llm_backend.record_use(proj, "risk-of-bias assessment (RoB 2)", len(rows), str(out_csv))
+    failed = [r["record_id"] for r in rows if r["overall"] == "error"]
+    if failed:
+        raise SystemExit(f"ERROR: {len(failed)} of {len(rows)} trial(s) have no RoB 2 assessment "
+                         f"(overall = error): {', '.join(failed[:10])}. Rerun or assess them by hand.")
 
 
 if __name__ == "__main__":
