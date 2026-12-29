@@ -171,3 +171,58 @@ def test_nmakit_package_copy_has_the_same_quality_code():
         a, b = script.index(start), package.index(start)
         end_a, end_b = script.index("\n}\n", a), package.index("\n}\n", b)
         assert script[a:end_a] == package[b:end_b], start
+
+
+# --------------------------------------------------------------------------------------
+# nma_03 / nma_07 / nma_10 on the smoking-cessation network
+# --------------------------------------------------------------------------------------
+
+# nma_01 / nma_02 / nma_04 replaced by the data and the frequentist fit only: these tests are
+# about what the later scripts do with a fit, and need neither renv nor an MCMC run.
+CHAIN_SETUP = '''
+NMA_SM <- "OR"; NMA_REF_TREAT <- "A"; NMA_SMALL_VALUES <- Sys.getenv("SV", "undesirable")
+FIG_WIDTH <- 8; FIG_HEIGHT <- 6; FIG_DPI <- 40; FIG_DIR <- "figures"; TBL_DIR <- "tables"
+dir.create(FIG_DIR, showWarnings = FALSE); dir.create(TBL_DIR, showWarnings = FALSE)
+suppressMessages({ library(netmeta); library(meta); library(ggplot2); library(readr); library(dplyr); library(tidyr) })
+'''
+CHAIN_DATA = 'source("nma_01_setup.R")\n' + SMOKING + '''
+nma_data <- data.frame(studlab = full$study, full[c("treat1", "treat2", "TE", "seTE")], stringsAsFactors = FALSE)
+'''
+CHAIN_MODEL = '''
+source("nma_02_data_prep.R")
+net_re <- netmeta(TE, seTE, treat1, treat2, studlab, data = nma_data, sm = NMA_SM, random = TRUE, common = TRUE,
+                  method.tau = "REML", reference.group = NMA_REF_TREAT)
+'''
+
+
+def _chain(tmp_path: Path) -> None:
+    for f in R_DIR.glob("nma_*.R"):
+        shutil.copy(f, tmp_path / f.name)
+    (tmp_path / "nma_01_setup.R").write_text(CHAIN_SETUP, encoding="utf-8")
+    (tmp_path / "nma_02_data_prep.R").write_text(CHAIN_DATA, encoding="utf-8")
+    (tmp_path / "nma_04_models.R").write_text(CHAIN_MODEL, encoding="utf-8")
+
+
+needs_tables = pytest.mark.skipif(not _has_r_pkgs("netmeta", "meta", "gt", "flextable", "readr", "dplyr", "tidyr", "ggplot2"),
+                                  reason="R with netmeta/gt/flextable needed")
+
+
+@needs_tables
+def test_nma10_summary_ranks_the_reference_with_the_other_treatments(tmp_path):
+    """Lower is better and the reference (A) has the highest P-score, 0.96: the summary table
+    left A out and printed "Rank 1" beside B (P-score 0.61)."""
+    _chain(tmp_path)
+    res = _r('''
+      gtsave <- function(...) invisible(NULL); save_as_image <- function(...) invisible(NULL)   # no browser needed here
+      source("nma_10_tables.R")
+      ps <- netrank(net_re, small.values = "desirable")$Pscore.random
+      stopifnot(nrow(summary_data) == 4, setequal(summary_data$Treatment, net_re$trts),
+                summary_data$Treatment[summary_data$Rank == 1] == names(which.max(ps)),
+                summary_data$Treatment[summary_data$Rank == 1] == "A",
+                summary_data$Estimate[summary_data$Treatment == "A"] == "Reference",
+                all(abs(summary_data$P_score - round(ps[summary_data$Treatment], 3)) < 1e-9),
+                identical(summary_data$Rank, as.numeric(1:4)))
+    ''', tmp_path, env={"SV": "desirable"})
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    rows = _rows(tmp_path / "tables" / "nma_summary.csv")
+    assert [r["Treatment"] for r in rows] == ["A", "B", "C", "D"] and rows[0]["Rank"] == "1"

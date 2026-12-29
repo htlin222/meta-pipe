@@ -173,20 +173,24 @@ if (is.null(ref_treat)) {
   ref_treat <- sort(net_re$trts)[1]
 }
 
-# Extract pairwise estimates vs reference
+# Every treatment of the network gets a row, the reference included. The P-score and the rank
+# are defined over all treatments [rucker2015]: ranking only the non-reference treatments, as
+# this table did, printed "Rank 1" beside the second-best treatment whenever the reference was
+# the best one (e.g. an active reference, or a harm outcome with placebo as reference).
 treatments <- sort(net_re$trts)
-treatments <- treatments[treatments != ref_treat]
+ref_idx <- which(net_re$trts == ref_treat)
 
 summary_data <- data.frame(
   Treatment = treatments,
+  Estimate  = NA_character_,
   stringsAsFactors = FALSE
 )
 
 for (i in seq_along(treatments)) {
+  if (treatments[i] == ref_treat) { summary_data$Estimate[i] <- "Reference"; next }
   idx <- which(net_re$trts == treatments[i])
-  ref_idx <- which(net_re$trts == ref_treat)
 
-  # Random-effects estimates
+  # Random-effects estimates, row treatment vs reference
   te <- net_re$TE.random[idx, ref_idx]
   lower <- net_re$lower.random[idx, ref_idx]
   upper <- net_re$upper.random[idx, ref_idx]
@@ -198,13 +202,14 @@ for (i in seq_along(treatments)) {
   }
 }
 
-# Add P-scores
+# Add P-scores (all treatments)
 pscore <- ranking$Pscore.random
-summary_data$P_score <- sapply(treatments, function(t) round(pscore[t], 3))
-summary_data$Rank <- rank(-summary_data$P_score)
+summary_data$P_score <- round(unname(pscore[summary_data$Treatment]), 3)
+summary_data$Rank <- rank(-unname(pscore[summary_data$Treatment]))
 
 # Sort by rank
 summary_data <- summary_data[order(summary_data$Rank), ]
+rownames(summary_data) <- NULL
 
 cat("\n--- NMA Summary Table ---\n")
 print(summary_data)
