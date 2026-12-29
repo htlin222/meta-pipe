@@ -55,6 +55,7 @@ analysis_plan:
       measure: ""            # MD | SMD | OR | RR | HR | RD
       mid: ""                # value on the effect scale (ratio MID e.g. 1.25), or `none` with mid_reason
       mid_source: ""         # citation for the MID
+  nodes: []                  # NMA: treatment nodes as "CODE definition", e.g. ["PLA placebo", "SGLT2 any SGLT2 inhibitor"]; read by extract_arms_llm.py
   timepoints:                # outcomes measured repeatedly: windows + one selection rule
     applicable: true         # false (with reason) when there is one fixed assessment, e.g. pCR at surgery
     windows: []              # NAME:LOW-HIGH:TARGET in weeks, e.g. ["short:0-13:13", "mid:13-26:26"]
