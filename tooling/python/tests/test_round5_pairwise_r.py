@@ -177,3 +177,50 @@ def test_forest_plot_shows_the_primary_random_effects_model_only(tmp_path):
       source("{PAIRWISE}/05_plots.R")
     ''', work)
     assert res.returncode != 0 and "would not show the primary" in res.stderr
+
+
+# --------------------------------------------------------------------------------------
+# 3. Bayesian priors made for log ratios applied to a mean difference
+# --------------------------------------------------------------------------------------
+BAYES = pytest.mark.skipif(not _has_r_pkgs("metafor", "ggplot2", "bayesmeta"), reason="R packages not available")
+# Mean differences in the outcome's own unit (say mmHg). REML + Hartung-Knapp: -17.9 (-26.9 to -8.9),
+# tau 7. With half-normal(0.5) for tau and N(0, 4^2) for the effect: -14.1 (-17.4 to -10.7).
+MD_TRIALS = "study,yi,sei\nA,-22,4\nB,-10,5\nC,-30,6\nD,-15,4.5\nE,-25,5\nF,-8,4\n"
+
+
+@BAYES
+def test_bayesian_model_for_a_mean_difference_needs_a_prior_scale_in_its_unit(tmp_path):
+    (tmp_path / "md.csv").write_text(MD_TRIALS, encoding="utf-8")
+    res = _rscript(PAIRWISE / "10_robustness.R", ["md.csv", "md"], tmp_path, env={"MA_MEASURE": "MD", "MA_TAU_SCALE": ""})
+    assert res.returncode == 0, res.stderr
+    rows = _rows(tmp_path / "tables" / "robustness_md.csv")
+    bayes = [r for r in rows if r["analysis"].startswith("Bayesian")]
+    assert len(bayes) == 1 and bayes[0]["status"] == "not run" and "MA_TAU_SCALE" in bayes[0]["note"]
+    methods = (tmp_path / "manuscript_snippets" / "robustness_md_methods.md").read_text(encoding="utf-8")
+    assert "we fitted Bayesian" not in methods and "Planned but not run: Bayesian RE" in methods
+    assert "Bayesian" not in (tmp_path / "manuscript_snippets" / "robustness_md_results.md").read_text(encoding="utf-8")
+
+    res = _rscript(PAIRWISE / "10_robustness.R", ["md.csv", "md"], tmp_path, env={"MA_MEASURE": "MD", "MA_TAU_SCALE": "10"})
+    assert res.returncode == 0, res.stderr
+    rows = _rows(tmp_path / "tables" / "robustness_md.csv")
+    primary = rows[0]
+    bayes = [r for r in rows if r["analysis"].startswith("Bayesian")]
+    assert [r["analysis"] for r in bayes] == ["Bayesian RE, tau ~ half-normal(10.0)", "Bayesian RE, tau ~ half-normal(20.0)"]
+    for r in bayes:
+        # the posterior follows the data: near the REML estimate, and not a third as wide
+        assert abs(float(r["est"]) - float(primary["est"])) < 1.0
+        assert float(r["hi"]) - float(r["lo"]) > 0.8 * (float(primary["hi"]) - float(primary["lo"]))
+    methods = (tmp_path / "manuscript_snippets" / "robustness_md_methods.md").read_text(encoding="utf-8")
+    assert "an improper uniform prior on the pooled effect" in methods and "(scale 10.0 and 20.0)" in methods
+
+
+@BAYES
+def test_bayesian_priors_for_a_ratio_are_unchanged(tmp_path):
+    (tmp_path / "rr.csv").write_text(
+        "study,eI,nI,eC,nC\nA,12,100,20,100\nB,30,250,41,250\nC,8,80,15,82\nD,45,400,61,400\n", encoding="utf-8")
+    res = _rscript(PAIRWISE / "10_robustness.R", ["rr.csv", "rr"], tmp_path, env={"MA_TAU_SCALE": ""})
+    assert res.returncode == 0, res.stderr
+    names = [r["analysis"] for r in _rows(tmp_path / "tables" / "robustness_rr.csv") if r["analysis"].startswith("Bayesian")]
+    assert names == ["Bayesian RE, tau ~ half-normal(0.5)", "Bayesian RE, tau ~ half-normal(1.0)"]
+    methods = (tmp_path / "manuscript_snippets" / "robustness_rr_methods.md").read_text(encoding="utf-8")
+    assert "a vague normal prior (mean 0, SD 4) on the pooled effect" in methods and "(scale 0.5 and 1.0)" in methods

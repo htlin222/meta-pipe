@@ -86,7 +86,8 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
    - In `06_analysis/07_export_tables.R`
    - Write to `06_analysis/tables/*.png`, `06_analysis/tables/*.html`, `06_analysis/tables/*.docx`
 10. **Robustness set** (always, after the primary model): `Rscript 10_robustness.R [infile] [tag]`.
-    Bayesian posterior probabilities against the protocol MID (`MA_MID`, half-normal τ priors 0.5 / 1.0),
+    Bayesian posterior probabilities against the protocol MID (`MA_MID`, half-normal τ priors 0.5 / 1.0; for a
+    mean difference set `MA_TAU_SCALE` in the outcome's unit, or the Bayesian analysis is not run),
     TSA as a supplement (`TSA_RRR`, `TSA_PC`; package `tsaskill`), and the publication-bias set (PET-PEESE,
     selection model, limit meta-analysis, trim-and-fill for comparison). Pair it with a ROB-ME judgement.
     Guide: `references/robustness-analyses.md`.

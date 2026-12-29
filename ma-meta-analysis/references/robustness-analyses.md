@@ -31,6 +31,10 @@ Q-profile CI for τ, following Cochrane Handbook v6.5, chapter 10.
 - `MA_MEASURE`: RR, OR, HR, MD or SMD.
 - `MA_LOWER_IS_BETTER`: which direction favours the intervention.
 - `MA_MID`: the minimal important difference.
+- `MA_TAU_SCALE`: scale of the half-normal prior for the between-trial SD. Default 0.5 for ratios and SMD
+  (second model: twice the scale). **Required for a mean difference**, in the unit of the outcome: the 0.5 and
+  1.0 of Röver 2021 are for log ratios, and with them a mean difference in, say, mmHg is shrunk towards 0 and
+  its interval is far too narrow. Without it the Bayesian analysis is a `NOT RUN` row.
 - `TSA_RRR` and `TSA_PC`: the anticipated relative risk reduction and control-arm risk for the TSA.
 
 Installing TSA: `git clone https://github.com/htlin222/trial-sequential-analysis-skill && R CMD INSTALL trial-sequential-analysis-skill`.

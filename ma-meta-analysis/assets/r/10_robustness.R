@@ -30,6 +30,9 @@
 #                       -2 for MD (default: 0.90 for ratios, none for differences)
 #   TSA_RRR             anticipated relative risk reduction for TSA (default 0.20; binary only)
 #   TSA_PC              control event proportion for TSA (default "observed")
+#   MA_TAU_SCALE        scale of the half-normal prior for the between-trial SD (default 0.5 for
+#                       ratios and SMD; REQUIRED for MD, in the outcome's unit); the second
+#                       Bayesian model uses twice this scale
 #   MA_HK_ADHOC         ci (default: primary interval never narrower than the conventional one) | se | none
 #   MA_SEED             RNG seed (default 20260101)
 # Outputs: tables/robustness_<tag>.csv, figures/robustness_<tag>.png,
@@ -138,23 +141,49 @@ add("Sensitivity: REML, conventional (Wald) interval", m_conv$b[1], m_conv$ci.lb
     "the interval without the Hartung-Knapp adjustment, for comparison (Jackson 2017)")
 
 # --- Bayesian random effects --------------------------------------------------
+# Priors. Half-normal(0.5) and half-normal(1.0) for tau are the weakly informative priors of
+# [rover2021] for log ratios, and are used for SMD as well, which has no unit (the paper
+# discusses bounding P(tau <= 1) there). For a mean difference the paper says that no
+# universal scale can be given, because the scale follows the unit of the outcome: the same
+# data in minutes and in hours need different priors. This script used 0.5 and 1.0 and a
+# N(0, 4^2) prior on the pooled effect for every measure. Six trials with mean differences of
+# -8 to -30 (SE 4 to 6) then gave a posterior median of -14.1 (95% CrI -17.4 to -10.7) under
+# the label "vague", against REML -17.9 (-26.9 to -8.9): tau was held near 0 where REML
+# estimates 7, and the pooled effect was pulled towards 0.
+# So for a mean difference: MA_TAU_SCALE (in the outcome's unit) is required, and the pooled
+# effect gets bayesmeta's improper uniform prior. Without MA_TAU_SCALE the Bayesian analysis
+# is a "not run" row. The second model doubles the scale, as 1.0 doubles 0.5. Read of
+# [rover2021]: sections 4.1 and 4.2 of the arXiv version (2007.08352); the doubling and the
+# flat prior for the effect are pipeline settings.
 bayes <- NULL
-if (requireNamespace("bayesmeta", quietly = TRUE)) {
-  for (sc in c(0.5, 1.0)) {
-    b <- bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = es$slab,
-                              tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = sc),
-                              mu.prior.mean = 0, mu.prior.sd = 4)
+TAU_SCALE <- suppressWarnings(as.numeric(env("MA_TAU_SCALE", if (SM == "MD") NA else "0.5")))
+if (nzchar(Sys.getenv("MA_TAU_SCALE")) && (is.na(TAU_SCALE) || TAU_SCALE <= 0)) stop("MA_TAU_SCALE must be a positive number.")
+sc_lab <- function(x) if (abs(10 * x - round(10 * x)) < 1e-9) sprintf("%.1f", x) else format(x)
+MU_PRIOR <- if (SM == "MD") "an improper uniform prior" else "a vague normal prior (mean 0, SD 4)"
+if (!requireNamespace("bayesmeta", quietly = TRUE)) {
+  skip("Bayesian RE", "R package bayesmeta is not installed")
+} else if (is.na(TAU_SCALE)) {
+  skip("Bayesian RE", paste("for a mean difference the prior for tau depends on the unit of the outcome: set MA_TAU_SCALE,",
+                            "the scale of the half-normal prior for the between-trial SD in that unit (for example half the within-group SD)"))
+} else {
+  for (sc in c(TAU_SCALE, 2 * TAU_SCALE)) {
+    b <- if (SM == "MD") {
+      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = es$slab,
+                           tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = sc))
+    } else {
+      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = es$slab,
+                           tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = sc),
+                           mu.prior.mean = 0, mu.prior.sd = 4)
+    }
     q <- b$qposterior(theta.p = c(0.025, 0.975)); med <- b$qposterior(theta.p = 0.5)
     p_benefit <- if (LIB) b$pposterior(mu = 0) else 1 - b$pposterior(mu = 0)
     p_mid <- if (is.na(mid_t)) NA else if (LIB) b$pposterior(mu = mid_t) else 1 - b$pposterior(mu = mid_t)
     p_harm_mid <- if (is.na(mid_t)) NA else if (LIB) 1 - b$pposterior(mu = harm_t) else b$pposterior(mu = harm_t)
-    add(sprintf("Bayesian RE, tau ~ half-normal(%.1f)", sc), med, q[1], q[2],
+    add(sprintf("Bayesian RE, tau ~ half-normal(%s)", sc_lab(sc)), med, q[1], q[2],
         sprintf("P(benefit) %.1f%%%s", 100 * p_benefit,
                 if (is.na(p_mid)) "" else sprintf("; P(benefit beyond MID %s) %.1f%%; P(harm beyond MID) %.1f%%", MID_SHOW, 100 * p_mid, 100 * p_harm_mid)))
-    if (sc == 0.5) bayes <- list(p_benefit = p_benefit, p_mid = p_mid, med = med, lo = q[1], hi = q[2])
+    if (sc == TAU_SCALE) bayes <- list(p_benefit = p_benefit, p_mid = p_mid, med = med, lo = q[1], hi = q[2])
   }
-} else {
-  skip("Bayesian RE", "R package bayesmeta is not installed")
 }
 
 # --- small-study effects / publication bias ----------------------------------
@@ -271,7 +300,8 @@ adjusters <- c(if (ran("^PET-PEESE")) "PET-PEESE", if (ran("selection model")) "
                if (ran("^Limit meta-analysis")) "limit meta-analysis")
 listing <- function(x) if (length(x) < 2) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
 parts <- c(
-  if (!is.null(bayes)) sprintf("we fitted Bayesian random-effects models with a vague normal prior on the pooled effect and half-normal priors on the between-trial standard deviation (scale 0.5 and 1.0), and report posterior probabilities of any benefit%s",
+  if (!is.null(bayes)) sprintf("we fitted Bayesian random-effects models with %s on the pooled effect and half-normal priors on the between-trial standard deviation (scale %s and %s), and report posterior probabilities of any benefit%s",
+                               MU_PRIOR, sc_lab(TAU_SCALE), sc_lab(2 * TAU_SCALE),
                                if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID_SHOW) else ""),
   if (!is.null(tsa)) sprintf("as a supplementary analysis (Cochrane Handbook chapter 22 advises against sequential methods for the main conclusions), we performed trial sequential analysis with Lan-DeMets O'Brien-Fleming monitoring and non-binding futility boundaries (two-sided alpha 5%%, power 80%%), an anticipated relative risk reduction of %.0f%%, the observed control event proportion and a diversity-adjusted required information size; results were checked across a range of anticipated effects and heterogeneity corrections",
                          100 * as.numeric(env("TSA_RRR", "0.20"))),
