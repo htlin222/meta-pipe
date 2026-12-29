@@ -189,6 +189,30 @@ def test_nma16_stops_when_the_input_file_is_not_the_fitted_data(tmp_path):
     assert {row["baseline_per_1000"] for row in _rows(work / "tables" / "bayes_absolute_lowrob.csv")} == {"295"}
 
 
+# --------------------------------------------------------------------------------------
+# nma_15_bayes_figures: the direction of benefit is the saved fit's
+# --------------------------------------------------------------------------------------
+
+@needs_figures
+def test_figures_redrawn_alone_keep_the_direction_of_the_analysis(tmp_path):
+    """Re-run alone ('to restyle figures') without NMA_SMALL_VALUES after a lower-is-better analysis,
+    the script drew the rank probabilities and the 'Favours' labels for higher-is-better under the
+    SUCRA values of the lower-is-better tables."""
+    work = tmp_path / "w"
+    r = _nma15(work, ARMS, "main", LONG, env={"NMA_SMALL_VALUES": "desirable"}, figures=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    first = {n: (work / "figures" / n).read_bytes() for n in ("bayes_rankogram_main.png", "bayes_forest_main.png")}
+
+    r = subprocess.run([RSCRIPT, "nma_15_bayes_figures.R", "main"], cwd=work, capture_output=True, text=True, timeout=300, env=_env({}))
+    assert r.returncode == 0, r.stderr[-2000:]
+    for name, before in first.items():
+        assert (work / "figures" / name).read_bytes() == before, f"{name} changed when redrawn without NMA_SMALL_VALUES"
+
+    r = subprocess.run([RSCRIPT, "nma_15_bayes_figures.R", "main"], cwd=work, capture_output=True, text=True, timeout=300,
+                       env=_env({"NMA_SMALL_VALUES": "undesirable"}))
+    assert r.returncode != 0 and "fitted and ranked with 'desirable'" in r.stderr, r.stderr[-1500:]
+
+
 @needs_figures
 def test_no_figures_from_a_fit_that_did_not_converge(tmp_path):
     work = tmp_path / "w"
