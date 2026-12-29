@@ -58,6 +58,7 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 9. (Recommended) Record source references in `05_extraction/source.csv` and validate with `scripts/validate_sources.py`.
    - Write to `05_extraction/source.csv` (use `references/source-template.csv`)
    - Validate with `scripts/validate_sources.py` → `05_extraction/source_validation.md`
+   - A source row counts only if it cites something: a `file_path` (local file or URL), a `record_id` (PMID, DOI, registry ID) or a URL/identifier in `notes`. A row with none of these fails validation.
 
 ## Resources
 

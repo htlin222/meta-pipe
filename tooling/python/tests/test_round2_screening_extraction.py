@@ -76,3 +76,51 @@ def test_resolver_checks_the_corpus_before_rewriting_decisions(tmp_path):
     assert done.returncode != 0
     assert "round-01" in done.stderr and "dedupe.bib" in done.stderr
     assert (proj / "03_screening/round-01/decisions.csv").read_text() == DECISIONS
+
+
+# --- #87: a source row that cites nothing is not evidence ------------------------
+
+SOURCE_HEADER = "study_id,record_id,file_path,page_reference,notes\n"
+
+
+def validate_sources(tmp_path: Path, source_rows: str):
+    put(tmp_path / "extraction.csv", "study_id\nS01\n")
+    put(tmp_path / "source.csv", SOURCE_HEADER + source_rows)
+    done = run(EXTRACTION / "validate_sources.py",
+               "--extraction", tmp_path / "extraction.csv",
+               "--source-csv", tmp_path / "source.csv",
+               "--source-db", tmp_path / "none.sqlite",
+               "--out", tmp_path / "result.md", "--out-json", tmp_path / "result.json")
+    return done, json.loads((tmp_path / "result.json").read_text())
+
+
+def test_blank_provenance_row_is_not_a_source(tmp_path):
+    done, summary = validate_sources(tmp_path, "S01,,,,\n")
+    assert done.returncode == 2
+    assert summary["studies_missing_source"] == ["S01"]
+    assert summary["sources_missing_provenance"] == ["S01"]
+    assert "- S01" in (tmp_path / "result.md").read_text()
+
+
+def test_page_reference_alone_is_not_provenance(tmp_path):
+    done, summary = validate_sources(tmp_path, "S01,,,Table 2,\n")
+    assert done.returncode == 2 and summary["sources_missing_provenance"] == ["S01"]
+
+
+@pytest.mark.parametrize("row", [
+    "S01,,https://clinicaltrials.gov/study/NCT01234567,Results,\n",   # URL-only source
+    "S01,,,Table 2,https://example.org/label.pdf\n",                  # URL in the notes
+    "S01,PMID:12345678,,p. 4,\n",                                     # external identifier
+])
+def test_url_and_identifier_only_sources_still_count(tmp_path, row):
+    done, summary = validate_sources(tmp_path, row)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert summary["studies_missing_source"] == [] and summary["missing_files"] == 0
+
+
+def test_local_file_source_still_counts_and_is_checked(tmp_path):
+    put(tmp_path / "pdfs/S01.pdf", "x")
+    done, summary = validate_sources(tmp_path, "S01,,pdfs/S01.pdf,p. 4,\n")
+    assert done.returncode == 0 and summary["studies_missing_source"] == []
+    done, summary = validate_sources(tmp_path, "S01,,pdfs/gone.pdf,p. 4,\n")
+    assert done.returncode == 2 and summary["missing_files"] == 1
