@@ -11,6 +11,7 @@ is missing.
 from __future__ import annotations
 
 import csv
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -269,3 +270,44 @@ nma_data[flip, c("treat1", "treat2")] <- nma_data[flip, c("treat2", "treat1")]; 
                 all(mapply(function(a, b, n) A[a, b] == n, edge_counts$treat1, edge_counts$treat2, edge_counts$n_studies)))
     ''', tmp_path)
     assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+
+
+# --------------------------------------------------------------------------------------
+# evidence_profile.py
+# --------------------------------------------------------------------------------------
+
+
+def _evidence_profile():
+    spec = importlib.util.spec_from_file_location("evidence_profile_r3", NMA / "scripts" / "evidence_profile.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_evidence_profile_does_not_call_an_unknown_share_100_percent_direct(tmp_path):
+    """Without netsplit.csv every treatment with a direct trial was written as 100% direct, 0%
+    indirect. For smoking cessation D vs A the share is 26% direct (netmeta), and the "mostly
+    indirect" flag was never raised."""
+    ep = _evidence_profile()
+    vs_ref = tmp_path / "effects_vs_reference.csv"
+    vs_ref.write_text(
+        "treatment,TE,lower,upper,k_direct,is_ref\n"
+        "D,0.8687,0.1395,1.5980,2,FALSE\nC,0.7090,0.3263,1.0917,15,FALSE\nE,0.5,0.1,0.9,0,FALSE\nA,0,0,0,NA,TRUE\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "no_split"
+    assert ep.main(["--vs-ref", str(vs_ref), "--reference", "A", "--sm", "OR", "--out", str(out)]) == 0
+    rows = {r["treatment"]: r for r in _rows(out / "evidence_profile.csv")}
+    assert rows["D"]["percent_direct"] == "" and rows["D"]["percent_indirect"] == ""
+    assert "share of direct evidence unknown" in rows["D"]["flags"] and "share of direct evidence unknown" in rows["C"]["flags"]
+    assert rows["E"]["percent_direct"] == "0" and "no direct trial" in rows["E"]["flags"]   # known without the table
+    # with the table: the split comparison gets its share, an unsplit one with direct trials is all direct
+    split = tmp_path / "netsplit.csv"
+    split.write_text('comparison,k,prop_direct\n"D:A",2,0.255993\n', encoding="utf-8")
+    out2 = tmp_path / "split"
+    assert ep.main(["--vs-ref", str(vs_ref), "--netsplit", str(split), "--reference", "A", "--sm", "OR", "--out", str(out2)]) == 0
+    rows = {r["treatment"]: r for r in _rows(out2 / "evidence_profile.csv")}
+    assert rows["D"]["percent_direct"] == "26" and "mostly indirect (74%)" in rows["D"]["flags"]
+    assert rows["C"]["percent_direct"] == "100" and rows["C"]["flags"] == ""
+    # a netsplit file that was asked for and is not there is an input error
+    assert ep.main(["--vs-ref", str(vs_ref), "--netsplit", str(tmp_path / "nope.csv"), "--reference", "A", "--out", str(out2)]) == 2
