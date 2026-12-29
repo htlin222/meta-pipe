@@ -4,8 +4,11 @@
 # Bivariate binomial-normal GLMM (exact binomial within-study likelihood,
 # correlated random effects for logit sensitivity and logit specificity),
 # as recommended by the Cochrane Handbook for DTA Reviews v2 (2023, ch. 10).
-# Falls back to the Reitsma normal-approximation model (mada) if the GLMM
-# does not converge. For each test: pooled sensitivity/specificity (95% CI),
+# A singular (boundary) fit is kept: it is a converged maximum-likelihood fit.
+# Only when the GLMM errors, does not converge or has no finite estimate does
+# the script fall back to the Reitsma normal-approximation model (mada); the
+# reason and the continuity correction mada then applies are written to the
+# table, the report and the Methods paragraph. For each test: pooled sensitivity/specificity (95% CI),
 # 95% prediction region, SROC plot with confidence and prediction ellipses,
 # DOR, LR+ / LR-, paired forest plot, and consequences per 1,000 tested at
 # the stated prevalence (GRADE for DTA: TP, FP, FN, TN per 1,000).
@@ -53,19 +56,39 @@ fit_bivariate <- function(x) {
   m <- tryCatch(suppressWarnings(glmer(cbind(pos, n - pos) ~ 0 + sens + spec + (0 + sens + spec | study),
                                       data = long, family = binomial,
                                       control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5)))),
-                error = function(e) NULL)
-  ok <- !is.null(m) && is.null(m@optinfo$conv$lme4$messages)
-  if (ok) {
-    b <- fixef(m); V <- as.matrix(vcov(m)); vc <- VarCorr(m)$study
-    return(list(method = "bivariate GLMM (lme4)", mu = unname(b[c("sens", "spec")]),
+                error = function(e) e)
+  # A singular fit is a converged fit: with few studies maximum likelihood often puts a
+  # between-study variance at 0 or the correlation at +1 / -1 [takwoingi2017]. It is not a
+  # reason to leave the exact binomial model for a normal approximation, which needs a
+  # continuity correction that biases accuracy downward exactly when data are sparse
+  # [chu2006; takwoingi2017]. Only a real failure does that: an error, an optimiser or
+  # gradient warning, or no finite estimate (no false negatives, or no false positives, in
+  # any study: the pooled logit is infinite).
+  why <- if (inherits(m, "error")) paste("the mixed model stopped:", conditionMessage(m)) else {
+    msgs <- m@optinfo$conv$lme4$messages; msgs <- msgs[!grepl("singular", msgs)]
+    V <- as.matrix(vcov(m))
+    if (length(msgs) || m@optinfo$conv$opt != 0) paste("the mixed model did not converge:", paste(c(msgs, "")[1], collapse = ""))
+    else if (min(sum(x$FN), sum(x$TP), sum(x$FP), sum(x$TN)) == 0 || !all(is.finite(V)))
+      "no finite estimate: one cell of the 2x2 table is zero in every study"
+    else NULL
+  }
+  if (is.null(why)) {
+    b <- fixef(m); vc <- VarCorr(m)$study; sing <- isSingular(m)
+    return(list(method = paste0("bivariate GLMM (lme4)", if (sing) ", boundary estimate of the between-study variance or correlation" else ""),
+                fallback_reason = "", continuity_correction = "none",
+                mu = unname(b[c("sens", "spec")]),
                 V = V[c("sens", "spec"), c("sens", "spec")], Sigma = as.matrix(vc)[c("sens", "spec"), c("sens", "spec")]))
   }
-  if (!requireNamespace("mada", quietly = TRUE)) stop("GLMM failed and mada is not installed")
+  if (!requireNamespace("mada", quietly = TRUE)) stop("GLMM failed (", why, ") and mada is not installed")
+  message("Reitsma fallback: ", why)
+  zero <- any(x[c("TP", "FN", "FP", "TN")] == 0)   # mada then adds 0.5 to every cell of every study
   r <- mada::reitsma(data.frame(TP = x$TP, FN = x$FN, FP = x$FP, TN = x$TN))
   cf <- coef(r)   # tsens, tfpr (logit sens, logit fpr)
   V <- vcov(r)[1:2, 1:2]; J <- diag(c(1, -1))
-  list(method = "Reitsma bivariate (mada, normal approximation)", mu = c(cf[1], -cf[2]),
-       V = J %*% V %*% J, Sigma = J %*% r$Psi %*% J)
+  list(method = paste0("Reitsma bivariate (mada, normal approximation)",
+                       if (zero) "; 0.5 added to every cell of every study" else ""),
+       fallback_reason = why, continuity_correction = if (zero) "0.5 added to every cell of every study" else "none",
+       mu = c(cf[1], -cf[2]), V = J %*% V %*% J, Sigma = J %*% r$Psi %*% J)
 }
 
 ellipse_pts <- function(mu, S, level = 0.95, n = 200) {
@@ -93,7 +116,8 @@ for (tt in unique(d$test)) {
     lr_pos = lrp, lr_pos_lo = exp(log(lrp) - z * se_lrp), lr_pos_hi = exp(log(lrp) + z * se_lrp),
     lr_neg = lrn, lr_neg_lo = exp(log(lrn) - z * se_lrn), lr_neg_hi = exp(log(lrn) + z * se_lrn),
     tau_sens = sqrt(f$Sigma[1, 1]), tau_spec = sqrt(f$Sigma[2, 2]),
-    rho = f$Sigma[1, 2] / sqrt(f$Sigma[1, 1] * f$Sigma[2, 2]))
+    rho = if (min(diag(f$Sigma)) > 0) f$Sigma[1, 2] / sqrt(f$Sigma[1, 1] * f$Sigma[2, 2]) else NA_real_,
+    fallback_reason = f$fallback_reason, continuity_correction = f$continuity_correction)
   for (p in PREV) per1000[[paste(tt, p)]] <- data.frame(test = tt, prevalence = p,
     TP = round(1000 * p * ps), FN = round(1000 * p * (1 - ps)),
     FP = round(1000 * (1 - p) * (1 - pp)), TN = round(1000 * (1 - p) * pp),
@@ -144,10 +168,17 @@ md <- c(sprintf("# Diagnostic accuracy (%s)", tag), "",
         "| Test | Prevalence | TP | FN | FP | TN | PPV | NPV |", "|---|---|---|---|---|---|---|---|",
         sprintf("| %s | %.0f%% | %d | %d | %d | %d | %.0f%% | %.0f%% |", K$test, 100 * K$prevalence, K$TP, K$FN, K$FP, K$TN, 100 * K$PPV, 100 * K$NPV))
 writeLines(md, paste0("dta_", tag, ".md"))
+# Say which model produced each estimate, not which one might have.
+fb <- P[nzchar(P$fallback_reason), ]
+fallback_text <- if (!nrow(fb)) "" else paste0(paste(sprintf(
+  "For %s the mixed model gave no usable estimate (%s) and the Reitsma normal-approximation bivariate model was fitted instead%s.",
+  fb$test, fb$fallback_reason,
+  ifelse(fb$continuity_correction == "none", "", ", after adding 0.5 to every cell of every study, which biases accuracy downward")),
+  collapse = " "), " ")
 writeLines(paste0(
   "We extracted 2x2 data (true positives, false positives, false negatives, true negatives) for each index test against the reference standard. ",
   "For each test we fitted a bivariate binomial-normal random-effects model (generalised linear mixed model with exact binomial within-study likelihood), ",
-  "which jointly pools logit sensitivity and logit specificity and accounts for their correlation; the Reitsma normal-approximation model was used when the mixed model did not converge. ",
+  "which jointly pools logit sensitivity and logit specificity and accounts for their correlation. ", fallback_text,
   "We report summary sensitivity and specificity with 95% confidence intervals, 95% prediction regions in SROC space, likelihood ratios, and the consequences per 1,000 people tested ",
   sprintf("at prevalences of %s, following GRADE guidance for test accuracy. ", paste0(100 * PREV, "%", collapse = ", ")),
   "Risk of bias and applicability were assessed with QUADAS-3 (QUADAS-C for comparative accuracy), and reporting follows PRISMA-DTA."),

@@ -180,3 +180,55 @@ def test_timepoint_selection_refuses_two_rows_for_one_arm_and_time(tmp_path):
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
     assert len(list(csv.DictReader((tmp_path / "out" / "short.csv").open(encoding="utf-8")))) == 3
+
+
+# --------------------------------------------------------------------------- diagnostic test accuracy (R)
+
+RSCRIPT = shutil.which("Rscript")
+
+
+def _has_r_pkgs(*pkgs: str) -> bool:
+    if not RSCRIPT:
+        return False
+    expr = "q(status = as.integer(!all(sapply(c(%s), requireNamespace, quietly = TRUE))))" % ",".join(
+        f'"{p}"' for p in pkgs)
+    return subprocess.run([RSCRIPT, "-e", expr], capture_output=True).returncode == 0
+
+
+def _dta(tmp_path: Path, script: str, table: str, env: dict | None = None) -> subprocess.CompletedProcess:
+    (tmp_path / "in.csv").write_text("study,test,TP,FP,FN,TN\n" + textwrap.dedent(table).strip() + "\n", encoding="utf-8")
+    return subprocess.run([RSCRIPT, str(DTA / script), "in.csv", "t"], cwd=tmp_path, capture_output=True, text=True,
+                          timeout=240, env={**os.environ, **(env or {})})
+
+
+def _table(path: Path) -> dict[str, dict]:
+    return {r["test"]: r for r in csv.DictReader(path.open(encoding="utf-8"))}
+
+
+@pytest.mark.skipif(not _has_r_pkgs("lme4", "mada", "ggplot2"), reason="R packages not available")
+def test_dta_singular_glmm_is_kept_and_a_fallback_names_its_continuity_correction(tmp_path):
+    """A singular fit was treated as non-convergence: 87/89 true positives were reported as sensitivity 0.945
+    by the normal approximation after 0.5 was added to every cell, with no word of the correction."""
+    r = _dta(tmp_path, "dta_01_bivariate.R", """
+        s1,sparse,12,1,0,40
+        s2,sparse,19,0,1,55
+        s3,sparse,10,2,0,30
+        s4,sparse,15,0,0,61
+        s5,sparse,22,3,1,80
+        s6,sparse,9,0,0,25
+        s1,perfect,20,0,0,50
+        s2,perfect,30,0,0,70
+        s3,perfect,25,1,0,60
+        """)
+    assert r.returncode == 0, r.stderr[-2000:]
+    t = _table(tmp_path / "tables" / "dta_pooled_t.csv")
+    sparse, perfect = t["sparse"], t["perfect"]
+    assert sparse["method"].startswith("bivariate GLMM") and sparse["fallback_reason"] == ""
+    assert abs(float(sparse["sens"]) - 87 / 89) < 0.005      # exact binomial: the pooled proportion, not 0.945
+    assert sparse["continuity_correction"] == "none"
+    # no false negative in any study: the logit has no finite estimate, so the fallback is used and said
+    assert perfect["method"].startswith("Reitsma") and "zero in every study" in perfect["fallback_reason"]
+    assert perfect["continuity_correction"].startswith("0.5 added")
+    methods = (tmp_path / "manuscript_snippets" / "dta_t_methods.md").read_text(encoding="utf-8")
+    assert "For perfect the mixed model gave no usable estimate" in methods and "adding 0.5" in methods
+    assert "For sparse" not in methods
