@@ -54,7 +54,8 @@ Usage (from tooling/python):
 Outputs: scan.json (all evidence + queries), opportunities.csv, report.md.
 A search that returns more hits than --max-records is TRUNCATED and also counts as failed.
 
-Exit codes: 0 done; 2 a registry positive control failed (every decision is UNKNOWN); 3 with --strict if any UNKNOWN.
+Exit codes: 0 done; 1 nothing to scan (no candidates, a repeated id, or --only names an unknown id);
+2 a registry positive control failed (every decision is UNKNOWN); 3 with --strict if any UNKNOWN.
 """
 
 from __future__ import annotations
@@ -803,10 +804,27 @@ def render_report(results: list[CandidateResult], meta: dict) -> str:
 def load_candidates(path: Path) -> tuple[dict, list[dict]]:
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     cands = data.get("candidates") or []
+    if not isinstance(cands, list) or not cands:
+        raise SystemExit(f"{path}: no candidates to scan (an empty scan is not a clean scan)")
     for c in cands:
-        if not c.get("id") or not (c.get("pico") or {}).get("condition"):
-            raise SystemExit(f"candidate {c.get('id')!r}: needs id and pico.condition")
+        if not isinstance(c, dict) or not c.get("id") or not (c.get("pico") or {}).get("condition"):
+            raise SystemExit(f"candidate {c.get('id') if isinstance(c, dict) else c!r}: needs id and pico.condition")
+    ids = [str(c["id"]) for c in cands]
+    repeated = sorted({i for i in ids if ids.count(i) > 1})
+    if repeated:
+        raise SystemExit(f"{path}: candidate id used more than once: {', '.join(repeated)}")
     return data.get("scan") or {}, cands
+
+
+def select_candidates(cands: list[dict], only: list[str]) -> list[dict]:
+    """--only must name existing candidates: a misspelled id is an error, not an empty (passing) scan."""
+    if not only:
+        return cands
+    known = [str(c["id"]) for c in cands]
+    unknown = [i for i in dict.fromkeys(only) if i not in known]
+    if unknown:
+        raise SystemExit(f"--only: no such candidate id: {', '.join(unknown)} (available: {', '.join(known)})")
+    return [c for c in cands if str(c["id"]) in only]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -824,8 +842,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     settings, cands = load_candidates(args.candidates)
-    if args.only:
-        cands = [c for c in cands if c["id"] in args.only]
+    cands = select_candidates(cands, args.only)
     today = dt.date.today()
     registry_years = args.registry_years or int(settings.get("registry_years", 3))
     review_years = args.review_years or int(settings.get("review_years", 3))

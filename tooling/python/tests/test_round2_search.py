@@ -172,3 +172,68 @@ def test_dated_baseline_review_and_empty_searches_are_still_cleared():
     res = scan(pubmed=FakePubMed([rec]))
     assert res.decision == "GO" and res.latest_review["pmid"] == "8"
     assert scan().decision == "GO"
+
+
+# --------------------------------------------------------------------------- #94 --only selects nothing
+
+
+class HealthyRegistry(NoHits):
+    def __init__(self):
+        self.searched = False
+
+    def health(self, *args):
+        return {"ok": True, "accession": "control"}
+
+    def search_all(self, *args, **kwargs):
+        self.searched = True
+        return 0, []
+
+
+@pytest.fixture
+def offline_scan(monkeypatch):
+    registry = HealthyRegistry()
+    for name in ("ProsperoClient", "InplasyClient", "OsfClient"):
+        monkeypatch.setattr(tcs, name, lambda: registry)
+    monkeypatch.setattr(tcs, "PubMed", lambda: FakePubMed())
+    return registry
+
+
+CANDIDATES = ("candidates:\n"
+              "  - id: e2e-01-acute-migraine\n    pico: {condition: [migraine], intervention: [triptans]}\n"
+              "  - id: e2e-02-gout\n    pico: {condition: [gout], intervention: [colchicine]}\n")
+
+
+@pytest.mark.parametrize("only", [["e2e-41-missing"], ["e2e-01-acute-migraine", "e2e-41-missing"]])
+def test_strict_scan_rejects_an_unknown_only_selector(tmp_path, offline_scan, only):
+    cfile = tmp_path / "c.yaml"
+    cfile.write_text(CANDIDATES, encoding="utf-8")
+    argv = ["--candidates", str(cfile), "--out", str(tmp_path / "out"), "--strict"]
+    for selector in only:
+        argv += ["--only", selector]
+    with pytest.raises(SystemExit) as stop:
+        tcs.main(argv)
+    assert stop.value.code not in (0, None) and "e2e-41-missing" in str(stop.value.code)
+    # Nothing was searched and no report claims a completed scan.
+    assert not offline_scan.searched and not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("text, message", [
+    ("candidates: []\n", "no candidates"),
+    ("scan: {registry_years: 3}\n", "no candidates"),
+    ("candidates:\n  - {id: a, pico: {condition: [x]}}\n  - {id: a, pico: {condition: [y]}}\n", "more than once"),
+])
+def test_scan_needs_a_nonempty_set_of_uniquely_named_candidates(tmp_path, offline_scan, text, message):
+    cfile = tmp_path / "c.yaml"
+    cfile.write_text(text, encoding="utf-8")
+    with pytest.raises(SystemExit, match=message):
+        tcs.main(["--candidates", str(cfile), "--out", str(tmp_path / "out"), "--strict"])
+    assert not offline_scan.searched and not (tmp_path / "out").exists()
+
+
+def test_only_still_selects_named_candidates(tmp_path, offline_scan):
+    cfile = tmp_path / "c.yaml"
+    cfile.write_text(CANDIDATES, encoding="utf-8")
+    code = tcs.main(["--candidates", str(cfile), "--out", str(tmp_path / "out"), "--strict", "--only", "e2e-02-gout"])
+    assert code == 0
+    results = json.loads((tmp_path / "out/scan.json").read_text())["results"]
+    assert [r["id"] for r in results] == ["e2e-02-gout"]
