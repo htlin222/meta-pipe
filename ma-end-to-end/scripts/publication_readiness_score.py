@@ -268,18 +268,33 @@ def check_crossreference_validation(project_root: Path) -> Tuple[int, int, List[
     if not crossref_path.exists():
         return 0, 10, ["Cross-reference validation not found - run crossref_check.py"]
 
-    content = crossref_path.read_text()
+    # Read the sections crossref_check.py writes ("## Unreferenced Figures", "## Undefined
+    # Quarto Citations ...", "## Warnings"), each a list that is "- None" when clean. The old
+    # check searched for the words "orphaned", "missing" and "not found", none of which that
+    # report uses for a finding, so a report full of findings scored 10/10.
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in crossref_path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            current = line[3:].strip().casefold()
+            sections[current] = []
+        elif current is not None and line.strip().startswith("- ") and line.strip() != "- None":
+            sections[current].append(line.strip()[2:])
+    found = lambda word: [item for name, items in sections.items() if name.startswith(word) for item in items]  # noqa: E731
+    if not any(name.startswith(("unreferenced", "undefined")) for name in sections):
+        return 0, 10, ["Cross-reference report has no result sections - rerun crossref_check.py"]
+
     issues = []
     score = 10
-
-    # Check for orphaned figures
-    if "orphaned" in content.lower():
-        issues.append("Orphaned figures/tables detected")
+    unreferenced, undefined, warnings = found("unreferenced"), found("undefined"), found("warnings")
+    if unreferenced:
+        issues.append(f"{len(unreferenced)} figures/tables/labels never referenced: {', '.join(unreferenced[:3])}")
         score -= 5
-
-    # Check for missing citations
-    if "missing" in content.lower() or "not found" in content.lower():
-        issues.append("Missing figure/table citations")
+    if undefined:
+        issues.append(f"{len(undefined)} citations of a figure/table that is not defined: {', '.join(undefined[:3])}")
+        score -= 5
+    if warnings:
+        issues.append(f"Cross-reference check was incomplete: {'; '.join(warnings[:3])}")
         score -= 5
 
     return max(0, score), 10, issues

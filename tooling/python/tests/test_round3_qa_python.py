@@ -105,3 +105,35 @@ def test_ai_disclosure_does_not_report_an_undefined_kappa_as_one(tmp_path):
     md, methods = mod.build(proj)
     assert "kappa 1.00" not in methods and "kappa undefined" in methods
     assert "| 100.0% | undefined" in md
+
+
+# ------------------------------------------------------------------ 2. readiness: cross-references
+
+READINESS = REPO / "ma-end-to-end" / "scripts" / "publication_readiness_score.py"
+CROSSREF = REPO / "ma-publication-quality" / "scripts" / "crossref_check.py"
+
+
+def test_readiness_score_reads_the_findings_of_the_crossref_report(tmp_path):
+    """A report listing an unreferenced figure and an undefined @fig citation scored 10/10."""
+    mod = _load("publication_readiness_score", READINESS)
+    root = tmp_path / "p"
+    (root / "07_manuscript").mkdir(parents=True)
+    (root / "06_analysis" / "figures").mkdir(parents=True)
+    (root / "06_analysis" / "tables").mkdir()
+    (root / "06_analysis" / "figures" / "forest_os.png").write_bytes(b"x")
+    (root / "07_manuscript" / "03_results.qmd").write_text("Survival improved (@fig-forest).\n", encoding="utf-8")
+    assert _run(CROSSREF, "--root", str(root)).returncode == 0
+    report = (root / "09_qa" / "crossref_report.md").read_text(encoding="utf-8")
+    assert "- forest_os.png" in report and "- @fig-forest" in report  # the report does hold the findings
+
+    score, maximum, issues = mod.check_crossreference_validation(root)
+    assert (score, maximum) == (0, 10)
+    assert any("forest_os.png" in i for i in issues) and any("@fig-forest" in i for i in issues)
+
+    # a clean report keeps full marks; a report that could not look keeps none of them for free
+    (root / "07_manuscript" / "03_results.qmd").write_text(
+        "![Forest](../06_analysis/figures/forest_os.png){#fig-forest}\n\nSee @fig-forest.\n", encoding="utf-8")
+    assert _run(CROSSREF, "--root", str(root)).returncode == 0
+    assert mod.check_crossreference_validation(root) == (10, 10, [])
+    (root / "09_qa" / "crossref_report.md").write_text("# Cross-Reference Report\n", encoding="utf-8")
+    assert mod.check_crossreference_validation(root)[0] == 0
