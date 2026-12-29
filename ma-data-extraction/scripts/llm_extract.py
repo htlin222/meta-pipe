@@ -124,6 +124,7 @@ def build_prompt(
         "Extract the requested fields from the study text.",
         "IMPORTANT: If multiple outcomes are reported, prioritize the primary outcome as defined in the protocol.",
         "If a field is missing, use null.",
+        "Answer with ONE JSON object whose keys are the field names. No prose, no markdown fence.",
         "Include page numbers or sections in `page_reference` when possible.",
         "",
         f"Record ID: {record.get('record_id') or ''}",
@@ -169,10 +170,19 @@ def call_llm(
 
 
 def parse_json_response(text: str) -> Tuple[Optional[dict], Optional[str]]:
+    """The answer's JSON object, or (None, why not). Prose, an array or a scalar is not an extraction."""
+    body = text.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", body, re.S)
+    if fenced:
+        body = fenced.group(1)
     try:
-        return json.loads(text), None
+        data = json.loads(body)
     except Exception as exc:
         return None, f"{exc.__class__.__name__}: {exc}"
+    if not isinstance(data, dict) or not data:
+        kind = "an empty object" if data == {} else f"JSON {type(data).__name__}"
+        return None, f"the answer is {kind}, expected an object of field values"
+    return data, None
 
 
 def main() -> None:
@@ -245,10 +255,17 @@ def main() -> None:
     errors = 0
 
     with out_jsonl.open("w", encoding="utf-8") as handle:
+
+        def skip(row: Dict[str, str], reason: str) -> None:
+            """A record that was not sent to the model still gets a line saying why."""
+            handle.write(json.dumps({"record_id": row.get("record_id", ""), "file_path": row.get("file_path", ""),
+                                     "status": "skipped", "reason": reason, "parsed": None}) + "\n")
+
         for row in manifest_rows:
             file_path = row.get("file_path", "")
             if not file_path:
                 skipped += 1
+                skip(row, "no file_path in the manifest")
                 continue
             manifest_dir = Path(row.get("_manifest_dir", "."))
             pdf_path = Path(file_path)
@@ -256,6 +273,7 @@ def main() -> None:
                 pdf_path = (manifest_dir / pdf_path).resolve()
             if not pdf_path.exists():
                 skipped += 1
+                skip(row, f"file not found: {file_path}")
                 continue
 
             try:
@@ -272,6 +290,7 @@ def main() -> None:
 
             if len(text) < args.min_chars:
                 skipped += 1
+                skip(row, f"only {len(text)} characters of text extracted (--min-chars {args.min_chars}); a scan?")
                 continue
 
             prompt = build_prompt(row, fields, text, args.max_chars)
@@ -301,6 +320,10 @@ def main() -> None:
                         extra_headers=extra_headers,
                     )
                     parsed, parse_error = parse_json_response(response_text)
+                    if parsed is None:
+                        # An answer with no usable JSON object is a failed record, not an extraction of nothing.
+                        status = "parse_error"
+                        errors += 1
                 except Exception as exc:
                     status = "error"
                     errors += 1
@@ -333,6 +356,11 @@ def main() -> None:
         f"model: {model}",
     ]
     out_log.write_text("\n".join(log_lines) + "\n")
+    if errors:
+        raise SystemExit(
+            f"ERROR: {errors} of {processed} record(s) have no usable answer (status error / parse_error in "
+            f"{out_jsonl}). Every record was written; rerun or extract those by hand."
+        )
 
 
 if __name__ == "__main__":

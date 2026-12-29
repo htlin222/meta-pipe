@@ -180,3 +180,92 @@ def test_rob2_and_arm_extraction_stop_without_an_outcome_or_nodes(tmp_path):
     assert r.returncode == 0, r.stderr
     a, b = csv.DictReader((proj / "05_extraction/arms_llm.csv").open(encoding="utf-8"))
     assert a["node"] == "" and "not a node" in a["extraction_notes"]
+
+
+# --------------------------------------------------------------------------- llm_extract.py
+
+def _pdf(pages: list[str]) -> bytes:
+    """A minimal text PDF, one line of Helvetica per page (no PDF library is installed for writing)."""
+    n = len(pages)
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % (4 + 2 * i) for i in range(n)) + b"] /Count %d >>" % n,
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    for i, text in enumerate(pages):
+        stream = b"BT /F1 10 Tf 40 700 Td (" + text.replace("(", "[").replace(")", "]").encode("latin-1") + b") Tj ET"
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> "
+                    b"/Contents %d 0 R >>" % (5 + 2 * i))
+        objs.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+    out, offsets = b"%PDF-1.4\n", []
+    for k, body in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % k + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    return out + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+
+
+FILLER = "Background and methods of the trial, randomisation and follow-up were described here in some detail. " * 2
+
+
+def _llm_extract(tmp_path: Path, monkeypatch, answers: dict[str, str], pdfs: dict[str, bytes | None], *extra: str):
+    """Run ma-data-extraction/scripts/llm_extract.py with a stubbed chat endpoint; returns (exit code, rows, prompts)."""
+    mod = _load(REPO / "ma-data-extraction/scripts/llm_extract.py", "llm_extract_r4")
+    (tmp_path / "pdfs").mkdir(exist_ok=True)
+    rows = []
+    for rid, data in pdfs.items():
+        if data is not None:
+            (tmp_path / "pdfs" / f"{rid}.pdf").write_bytes(data)
+        rows.append({"record_id": rid, "file_path": f"pdfs/{rid}.pdf", "title": rid})
+    _write(tmp_path / "manifest.csv", ["record_id", "file_path", "title"], rows)
+    (tmp_path / "dd.md").write_text("- `events`\n- `total`\n")
+    prompts = {}
+
+    class Resp:
+        def __init__(self, text):
+            self.text = text
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": self.text}}]}
+
+    def post(url, headers=None, json=None, timeout=None):
+        prompt = json["messages"][-1]["content"]
+        rid = next(r for r in pdfs if f"Record ID: {r}\n" in prompt)
+        prompts[rid] = prompt
+        return Resp(answers[rid])
+
+    monkeypatch.setattr(mod.requests, "post", post)
+    monkeypatch.setattr(sys, "argv", [
+        "llm_extract.py", "--manifest", str(tmp_path / "manifest.csv"), "--data-dictionary", str(tmp_path / "dd.md"),
+        "--out-jsonl", str(tmp_path / "out.jsonl"), "--out-log", str(tmp_path / "out.log"),
+        "--api-base", "http://stub.invalid", "--api-key", "x", "--model", "stub", *extra])
+    try:
+        mod.main()
+        code = 0
+    except SystemExit as e:
+        code = e.code if isinstance(e.code, int) else 1
+    out = [json.loads(line) for line in (tmp_path / "out.jsonl").read_text().splitlines()]
+    return code, {r["record_id"]: r for r in out}, prompts
+
+
+def test_llm_extract_an_answer_that_is_not_json_is_not_ok(tmp_path, monkeypatch):
+    """Prose was written as status "ok" with parsed null, counted as processed with 0 errors, exit 0; a record
+    with no file left no line at all."""
+    page = [FILLER + f"page {i}" for i in range(3)]
+    code, rows, prompts = _llm_extract(tmp_path, monkeypatch, {
+        "S1": '{"events": 12, "total": 60}',
+        "S2": "The trial reports 12 events among 60 patients.",
+        "S3": '```json\n{"events": 3, "total": 40}\n```',
+        "S4": "[1, 2]",
+    }, {"S1": _pdf(page), "S2": _pdf(page), "S3": _pdf(page), "S4": _pdf(page), "S5": None})
+    assert rows["S1"]["status"] == "ok" and rows["S1"]["parsed"] == {"events": 12, "total": 60}
+    assert rows["S2"]["status"] == "parse_error" and rows["S2"]["parsed"] is None
+    assert rows["S3"]["status"] == "ok" and rows["S3"]["parsed"] == {"events": 3, "total": 40}
+    assert rows["S4"]["status"] == "parse_error"          # an array is not an object of field values
+    assert rows["S5"]["status"] == "skipped" and "not found" in rows["S5"]["reason"]
+    assert "JSON" in prompts["S1"]                       # the prompt has to ask for what the parser needs
+    assert code == 1
+    log = (tmp_path / "out.log").read_text()
+    assert "errors: 2" in log and "skipped: 1" in log
