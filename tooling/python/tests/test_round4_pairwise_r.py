@@ -281,7 +281,11 @@ def test_robustness_records_every_analysis_that_did_not_run(tmp_path):
         assert match[0]["status"] == "not run" and match[0]["note"] and match[0]["est"] in ("NA", ""), match[0]
         assert f"NOT RUN: {match[0]['analysis']}" in run.stderr
     report = (tmp_path / "robustness_t.md").read_text(encoding="utf-8")
-    assert report.count("| NOT RUN |") == len(ROBUST_SET) and "NA (NA to NA)" not in report
+    # One report line per row that did not run. The Bayesian row is one of them where bayesmeta is not
+    # installed (as in CI), so the count comes from the table, not from a fixed number.
+    not_run = [r for r in rows if r["status"] == "not run"]
+    assert len(not_run) >= len(ROBUST_SET)
+    assert report.count("| NOT RUN |") == len(not_run) and "NA (NA to NA)" not in report
 
     methods = (tmp_path / "manuscript_snippets" / "robustness_t_methods.md").read_text(encoding="utf-8")
     done, planned = methods.split("Planned but not run:") if "Planned but not run:" in methods else (methods, "")
