@@ -4,6 +4,23 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+- **Fifth audit round: 24 more fixes.** Tests: `tooling/python/tests/test_round5_*.py`.
+  - **The primary 95% confidence interval changed.** It is now the wider of the Hartung-Knapp and the conventional random-effects interval (`03_models.R`, `10_robustness.R`, `10_hakn_prediction.R`). When trials agree closely the Hartung-Knapp interval alone can be far too narrow (five trials: −0.511 to −0.493, conventional −0.726 to −0.278), and nothing warned. The sources read (Jackson 2017, van Aert 2019, Röver 2015, Wiksten 2016) all support a correction and differ on which; the choice of this rule is a pipeline setting. It changes a result only when the Hartung-Knapp interval is the narrower one, and reaches subgroup and leave-one-out results. `tables/primary_interval.csv` shows both intervals and the one reported; `MA_HK_ADHOC=none` gives the old behaviour.
+  - **Bayesian NMA that has not converged no longer produces results.** `nma_15` and `nma_16` (and `mp_bayes_nma()` / `mp_write()` in the package) require R-hat < 1.05 and effective sample size ≥ 400 for every parameter (pipeline settings); otherwise they keep the diagnostics, write no result table or figure, and exit non-zero. `nma_16` also refuses an input file that is not the fitted data, and its UME and prior models run the same chain length as the main model.
+  - **Other defaults and required settings:**
+    - Forest plots and model summaries show the random-effects model only (`common = FALSE`).
+    - `10_robustness.R` with `MA_MEASURE=MD` needs `MA_TAU_SCALE`: priors meant for log ratios were applied to mean differences (posterior −14.1 where REML gives −17.9).
+    - `map_network_nodes.py` has no default vocabulary (`--nodes-file` or `--builtin her2-neoadjuvant`).
+    - `assess_rob2.py`, `extract_arms_llm.py` and `llm_extract_cli.py` send the whole report, up to `MA_LLM_SOURCE_CHARS` (default 150,000; was 14 pages / 40,000 and 8,000 characters), and write on the row when a source was cut.
+    - `build_queries.py` keeps MeSH tags outside the quotes, keeps a list item as one term, and reads `comparator`, `interventions` and `outcome`; it stops when a concept would be lost. `"Breast Neoplasms[MeSH]"` in quotes found 2 records where the heading finds 391,625.
+    - The diagnostic-accuracy fallback on non-convergence is two univariate random-effects logistic models, not the continuity-corrected approximation.
+  - **Rerun if you used them:** queries built by `build_queries.py`; an Embase search (it was logged complete at 25 of 60 records); `dta_01` where the Model column said "Reitsma" for non-convergence; Bayesian NMA runs whose diagnostics table shows R-hat ≥ 1.05 or effective sample size < 400.
+  - **Now stop or exit non-zero:** `resolve_screening_conflicts.py` (an advancing record missing from the corpus), `validate_extraction.py` (text such as "145%" or "1,234" in a numeric column), `embase_fetch.py` (a response with no result list), `ai_disclosure.py` (an unreadable log line), `build_manuscript.sh` (a citation in an included file that is not in `references.bib`), `prisma_flow.py --strict` (a box that is not the sum of its parts).
+  - PRISMA flow: boxes add up per source (databases and other sources in separate columns), and an unreconciled diagram says so on the diagram.
+  - AI-use disclosure: the log counts records with a usable answer, a task with none is not named in the Methods paragraph, and kappa between two AI reviewers is no longer worded as agreement with a human.
+  - Retrieval: a PDF with no extractable text is not a retrieved full text. Extraction: assessments outside every time window are counted and listed.
+  - Docs: twelve commands in the agent-team role prompts named scripts or flags that do not exist (the QA role never ran the claim audit); a test now checks every documented command against the real scripts. The docs no longer promise that double-zero studies are kept by a model that drops them. Robustness Methods text no longer claims ROB-ME and contour-enhanced funnel plots, which the script does not produce.
+
 - **Fourth audit round: 32 more fixes, from the leads of round three and from running scripts no one had run on fixtures.** Tests: `tooling/python/tests/test_round4_*.py`.
   - **Defaults and required settings that changed:**
     - Prediction intervals (`10_hakn_prediction.R`, `10_robustness.R`) are now estimate ± t(k − 2) × √(τ² + the larger of the conventional and Hartung-Knapp variances). The two scripts used two different formulas, and the interval could sit inside the confidence interval. They are usually wider now, and "not estimable" below 3 studies. Pooled estimates and their confidence intervals are unchanged.
