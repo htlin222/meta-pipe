@@ -302,3 +302,22 @@ def test_a_pdf_with_no_extractable_text_is_not_a_retrieved_full_text(tmp_path):
         assert (proj / f"04_fulltext/pdf/{rid}.pdf").exists()        # kept: OCR can still rescue it
     assert "retrieved_pdf    1" in r.stdout and "pdf_no_text      2" in r.stdout
     assert "assessable at full-text stage : 2" in r.stdout and "scan, stub" in r.stdout
+
+
+# --------------------------------------------------------------------------- validate_extraction.py: text in numeric cells
+
+def test_text_in_a_numeric_column_is_reported_not_passed_over(tmp_path):
+    """A percentage written "145%", a count written "1,234" or "60 (120%)" and a CI bound written "0.9–0.5" are
+    not numbers to the range checks, which skipped the cells: the report read "All validation checks passed"."""
+    (tmp_path / "x.csv").write_text(
+        "study_id,events_drug,n_drug,female_pct,hr_95ci_lower,hr_95ci_upper\n"
+        "S1,12,60,45,0.5,0.9\n"
+        "S2,\"60 (120%)\",50,145%,0.9–0.5,NR\n"
+        "S3,5,\"1,234\",NR,0.8,NE\n", encoding="utf-8")
+    r = _run(HERE / "validate_extraction.py", "--csv", tmp_path / "x.csv", "--out-md", tmp_path / "v.md")
+    report = (tmp_path / "v.md").read_text(encoding="utf-8")
+    assert r.returncode == 2 and "No Issues Found" not in report
+    for cell in ("S2: 'events_drug' = '60 (120%)'", "S2: 'female_pct' = '145%'", "S2: 'hr_95ci_lower' = '0.9–0.5'",
+                 "S3: 'n_drug' = '1,234'"):
+        assert cell + " is not a number" in report, cell
+    assert "S1" not in report and "'hr_95ci_upper'" not in report      # numbers, NR and NE are still fine
