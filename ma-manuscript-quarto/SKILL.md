@@ -279,7 +279,7 @@ bash ma-manuscript-quarto/scripts/build_manuscript.sh --project <name> --render 
 | 4 | QMD lint | Run `lint_qmd.py` (15 rules), optional `--fix` |
 | 5 | DOI coverage | Check % of bib entries with DOI fields (target: >=90%) |
 | 6 | File check | Verify all figures/tables referenced in QMD exist on disk |
-| 7 | Render | Quarto render to DOCX, HTML, PDF (each format independent) |
+| 7 | Render | Quarto render to DOCX, HTML, PDF (each format independent). `--formats` takes only `docx`, `html`, `pdf` and at least one. The checked file must be written by this run to `07_manuscript/_manuscript/` or `07_manuscript/`: an earlier render is not accepted, and any other `project.output-dir` in `_quarto.yml` fails the build |
 
 **Exit codes**: 0 = all passed, N = number of errors found.
 
@@ -566,7 +566,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 | warning  | L003 figure no label, L004 table no label, L005 footnote numbers, L006 \\newpage, L007 bare URL, L010 skipped heading, L014 missing figure file, L016 list without a blank line before it |
 | style    | L008 trailing whitespace, L009 no blank before heading, L015 double blank lines                                                                 |
 
-**Auto-fixable**: L006, L008, L009, L015, L016, L017, L018. Exit codes: 0 clean, 1 warnings, 2 errors. `build_manuscript.sh` writes the report to `09_qa/qmd_lint.md` and fails the build on L018 or L019, because both break the PDF without failing the render. L019 assumes a 9 × 6.5 in text block; pass `--text-height` / `--text-width` for other page setups.
+**Auto-fixable**: L006, L008, L009, L015, L016, L017, L018. Exit codes: 0 clean, 1 warnings, 2 errors. `build_manuscript.sh` writes the report to `09_qa/qmd_lint.md` and fails the build on any lint error (exit 2) or when the linter could not run; warnings do not block. L018 and L019 are named separately in the build output, because both break the PDF without failing the render. L019 assumes a 9 × 6.5 in text block; pass `--text-height` / `--text-width` for other page setups.
 
 ### Rendering pitfalls (all formats)
 
@@ -618,6 +618,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 - `references/quarto-syntax-guide.md` — Quarto syntax reference for meta-analysis manuscripts.
 - `scripts/verify_doi.py` verifies DOI existence via Crossref API and finds missing DOIs by title search. Outputs markdown report + optional CSV. Supports auto-patching.
 - `scripts/lint_qmd.py` validates and auto-fixes QMD/MD files against Quarto best practices.
+- `scripts/citation_keys.py` lists the citation keys in QMD files the way Pandoc reads them (locators and suffixes are not part of the key; cross-references are left out); `build_manuscript.sh` uses it for the citation coverage check.
 - `scripts/length_lint.py` checks section totals and paragraph shape against published articles; `scripts/build_length_benchmark.py` builds a benchmark from PMC open-access articles; benchmarks live in `references/length-benchmarks/`.
 - `scripts/prisma_flow.py` generates a PRISMA flow diagram summary and optional SVG.
 - `scripts/insert_search_report.py` injects search report content into Methods.
@@ -625,7 +626,7 @@ uv run ma-manuscript-quarto/scripts/lint_qmd.py \
 - `scripts/init_result_claims.py` seeds a results-to-evidence table for drafting.
 - `scripts/build_result_paragraphs.py` creates paragraph stubs and a summary table for Results writing.
 - `scripts/build_study_characteristics.py` generates the study characteristics table from extraction.
-- `scripts/insert_traceability_table.py` inserts a protocol→search→screening→inclusion table into Methods.
+- `scripts/insert_traceability_table.py` inserts a protocol→search→screening→inclusion table into Methods. "Studies included" is counted from the final full-text decisions and the report-to-study mapping (the same count as `prisma_flow.py`), never from title/abstract includes; it is `NA` with a warning when that count cannot be established.
 - The traceability narrative is auto-inserted into `02_methods.qmd` near Study Selection.
 - `scripts/assemble_results.py` injects result paragraphs into `03_results.qmd`.
 - `scripts/results_consistency_report.py` checks claim/output/citation consistency.
