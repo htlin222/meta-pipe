@@ -455,8 +455,24 @@ def _suggest_risk_of_bias(rob_summary: Dict[str, Any]) -> DomainSuggestion:
             f"{n_high}/{n} studies at high risk ({pct_high:.0f}%) \u2014 below 25% threshold "
             "(pipeline heuristic), but review specific domains and the weight of these studies",
         )
+    if n_low * 2 > n:
+        return DomainSuggestion(
+            "risk_of_bias", computed, 0,
+            f"Majority of studies at low risk of bias ({n_low}/{n}), none at high risk",
+        )
+    # No study at high risk, but low-risk studies are not the majority. "Some concerns"
+    # is not "low": this case used to be reported as "Majority of studies at low risk of
+    # bias" even with 0 of 5 studies at low risk.
     return DomainSuggestion(
-        "risk_of_bias", computed, 0, "Majority of studies at low risk of bias"
+        "risk_of_bias",
+        computed,
+        0,
+        f"NOT DECIDED: no study at high risk, but only {n_low}/{n} at low risk of bias "
+        f"({n_some}/{n} with some concerns). 'Some concerns' is not low risk: classify each "
+        "of these studies as low or high risk and judge by their weight and by whether "
+        "their results differ from the low-risk studies (Core GRADE 4, Guyatt et al. 2025, "
+        "PMID: 40360206). No downgrade is suggested until that is done",
+        assessed=False,
     )
 
 

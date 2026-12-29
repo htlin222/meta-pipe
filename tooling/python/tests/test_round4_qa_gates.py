@@ -80,3 +80,25 @@ def test_grade_domain_nobody_assessed_is_not_written_as_not_serious(tmp_path):
     assert grade._suggest_risk_of_bias({}).label == "Not assessed"
     # a downgrade is still a downgrade
     assert grade._suggest_publication_bias({"egger_p": 0.01, "k_studies": 12}).label == "Serious"
+
+
+def test_grade_all_some_concerns_is_not_called_low_risk_of_bias(tmp_path):
+    """0/5 high, 5/5 some concerns, 0/5 low gave 'Majority of studies at low risk of bias'."""
+    s = grade._suggest_risk_of_bias(ROB_ALL_SOME)
+    assert "Majority of studies at low risk" not in s.rationale
+    assert s.rationale.startswith("NOT DECIDED") and "only 0/5 at low risk" in s.rationale
+    assert s.downgrade == 0 and s.label == "Not assessed"
+    # 2 low of 5 is not a majority either; 3 of 5 is
+    two = dict(ROB_ALL_SOME, n_some_concerns=3, n_low_risk=2)
+    assert grade._suggest_risk_of_bias(two).label == "Not assessed"
+    three = dict(ROB_ALL_SOME, n_some_concerns=2, n_low_risk=3)
+    ok = grade._suggest_risk_of_bias(three)
+    assert ok.label == "Not serious" and "Majority of studies at low risk of bias (3/5)" in ok.rationale
+    # the rules for high-risk studies are unchanged
+    high = {"n_studies": 5, "n_high_risk": 2, "n_some_concerns": 3, "n_low_risk": 0, "pct_high_risk": 40.0}
+    assert grade._suggest_risk_of_bias(high).downgrade == -1
+    assert grade._suggest_risk_of_bias(dict(ROB_ALL_SOME, n_studies=0, n_some_concerns=0)).label == "Not assessed"
+
+    outcome = {"effect_measure": "HR", "ci_lower": 0.6, "ci_upper": 0.9, "total_events": 500, "i_squared": 10.0}
+    row = _grade_row(tmp_path, outcome, ROB_ALL_SOME)
+    assert row["risk_of_bias"] == "Not assessed" and "risk_of_bias" in row["suggested_notes"]
