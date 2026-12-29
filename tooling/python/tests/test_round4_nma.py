@@ -224,3 +224,70 @@ def test_nma18_frequentist_thresholds_start_from_the_estimate_not_from_simulated
                 max(abs(d_hat - as.numeric(H_mat %*% ext$TE))) < 1e-5)
     ''', tmp_path, env={"NMA_SKIP_FIG": "yes", "NMA_SMALL_VALUES": "undesirable", "NMA_METRIC": "ratio", "NMA_REF_TREAT": "A", "NMA_MID": "1.25"})
     assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+
+
+# --------------------------------------------------------------------------------------
+# nma_09: the leave-one-out table has a row for every study, fitted or not
+# --------------------------------------------------------------------------------------
+
+# nma_01 / nma_02 / nma_04 replaced by settings, data and the frequentist fit only (no renv, no MCMC).
+# A triangle of six trials (A, B, C) plus: X1, the only trial that links E (and through it F) to
+# the network; X2, X3 (F vs E); X4, the only trial of G. (A netmeta fit takes about 2 s, so the
+# network is kept small.)
+CHAIN_SETUP = '''
+NMA_SM <- "MD"; NMA_REF_TREAT <- "A"; NMA_SMALL_VALUES <- "desirable"
+FIG_WIDTH <- 8; FIG_HEIGHT <- 6; FIG_DPI <- 40; FIG_DIR <- "figures"; TBL_DIR <- "tables"
+dir.create(FIG_DIR, showWarnings = FALSE); dir.create(TBL_DIR, showWarnings = FALSE)
+suppressMessages({ library(netmeta); library(meta); library(ggplot2); library(readr); library(dplyr); library(tidyr) })
+'''
+CHAIN_DATA = '''source("nma_01_setup.R")
+nma_data <- data.frame(
+  studlab = c(paste0("T", 1:6), "X1", "X2", "X3", "X4"), treat1 = c("B", "B", "C", "C", "C", "C", "E", "F", "F", "G"),
+  treat2 = c("A", "A", "A", "A", "B", "B", "C", "E", "E", "A"), TE = c(-0.2, -0.3, -0.4, -0.5, -0.1, -0.3, 0.3, 0.2, 0.1, 0.4),
+  seTE = c(0.2, 0.25, 0.2, 0.3, 0.25, 0.2, 0.3, 0.3, 0.3, 0.3), stringsAsFactors = FALSE)
+'''
+CHAIN_MODEL = '''
+source("nma_02_data_prep.R")
+net_re <- netmeta(TE, seTE, treat1, treat2, studlab, data = nma_data, sm = NMA_SM, random = TRUE, common = TRUE,
+                  method.tau = "REML", reference.group = NMA_REF_TREAT)
+bayes_re <- net_re     # Section A only prints it
+'''
+
+
+def _chain(tmp_path: Path, data: str = CHAIN_DATA) -> None:
+    for f in R_DIR.glob("nma_*.R"):
+        shutil.copy(f, tmp_path / f.name)
+    (tmp_path / "nma_01_setup.R").write_text(CHAIN_SETUP, encoding="utf-8")
+    (tmp_path / "nma_02_data_prep.R").write_text(data, encoding="utf-8")
+    (tmp_path / "nma_04_models.R").write_text(CHAIN_MODEL, encoding="utf-8")
+
+
+needs_chain = pytest.mark.skipif(not _has_r_pkgs("netmeta", "meta", "readr", "dplyr", "tidyr", "ggplot2"), reason="R with netmeta/dplyr needed")
+
+
+@needs_chain
+def test_nma09_leave_one_out_records_every_study_it_could_not_refit(tmp_path):
+    """10 studies, 8 rows: the study whose removal disconnects the network was a console line, the
+    one whose refit failed (the error was turned into NULL) left nothing, and the removal that
+    takes treatment G out of the network was reported like any other."""
+    _chain(tmp_path)
+    res = _r('''
+      # the refit without study T5 fails
+      netmeta <- function(...) {
+        mc <- match.call(); d <- eval(mc$data, parent.frame())
+        if (!is.null(d) && !"T5" %in% d$studlab) stop("simulated failure of the refit")
+        mc[[1]] <- quote(netmeta::netmeta); eval(mc, parent.frame())
+      }
+      source("nma_09_sensitivity.R")
+      stopifnot(nrow(loo_df) == length(unique(nma_data$studlab)), nrow(loo_df) == 10)
+    ''', tmp_path)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    rows = {r["Excluded"]: r for r in _rows(tmp_path / "tables" / "nma_leave_one_out.csv")}
+    assert len(rows) == 10
+    assert rows["X1"]["status"] == "not fitted: removal disconnects the network" and rows["X1"]["tau2"] in ("", "NA")
+    assert rows["T5"]["status"] == "not fitted: simulated failure of the refit" and rows["T5"]["tau2"] in ("", "NA")
+    assert rows["X4"]["status"] == "fitted without the lost treatment(s)" and rows["X4"]["treatments_lost"] == "G"
+    assert rows["T3"]["status"] == "fitted" and float(rows["T3"]["tau2"]) >= 0 and rows["T3"]["treatments_lost"] in ("", "NA")
+    assert "Leave-one-out: 8 of 10 studies could be removed and the network refitted" in res.stdout
+    report = (tmp_path / "nma_sensitivity_report.txt").read_text(encoding="utf-8")
+    assert "8 of 10 studies" in report and "simulated failure of the refit" in report
