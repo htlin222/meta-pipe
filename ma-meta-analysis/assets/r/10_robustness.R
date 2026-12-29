@@ -80,11 +80,23 @@ add <- function(analysis, est, lo, hi, note = "") rows[[length(rows) + 1]] <<-
 
 # --- primary: REML + Hartung-Knapp, with prediction interval ------------------
 m <- rma(yi, vi, data = es, method = "REML", test = if (k >= 2) "knha" else "z")
-pr <- predict(m)
+# Prediction interval: estimate +/- t(k - 2) * sqrt(tau^2 + Var(estimate)) [higgins2009], with
+# Var(estimate) the larger of the conventional and the Hartung-Knapp variance (the "HK2"
+# interval of [partlett2017]); the same rule as ma-publication-quality/assets/r/10_hakn_prediction.R.
+# metafor's predict() uses k - 1 degrees of freedom and the Hartung-Knapp variance alone, which
+# shrinks below the conventional one when the studies agree closely, and meta's default uses the
+# conventional variance alone: the two scripts gave two intervals for one model, each of which
+# could come out narrower than it should. Fewer than 3 studies: no interval.
+pr <- if (k >= 3) {
+  se_conv <- rma(yi, vi, data = es, method = "REML", test = "z")$se
+  half <- qt(0.975, k - 2) * sqrt(m$tau2 + max(se_conv, m$se)^2)
+  list(pi.lb = m$b[1] - half, pi.ub = m$b[1] + half)
+} else list(pi.lb = NA_real_, pi.ub = NA_real_)
 qp <- tryCatch(confint(m)$random["tau", 2:3], error = function(e) c(NA, NA))   # Q-profile CI (Cochrane Handbook v6.5)
 add("Primary: REML + Hartung-Knapp", m$b[1], m$ci.lb, m$ci.ub,
-    sprintf("I2 %.0f%%, tau %.2f (Q-profile 95%% CI %.2f to %.2f); 95%% PI %s to %s",
-            m$I2, sqrt(m$tau2), qp[1], qp[2], fmt(pr$pi.lb), fmt(pr$pi.ub)))
+    sprintf("I2 %.0f%%, tau %.2f (Q-profile 95%% CI %.2f to %.2f); 95%% PI %s",
+            m$I2, sqrt(m$tau2), qp[1], qp[2],
+            if (k >= 3) paste(fmt(pr$pi.lb), "to", fmt(pr$pi.ub)) else "not estimable (fewer than 3 studies)"))
 
 # --- Bayesian random effects --------------------------------------------------
 bayes <- NULL
