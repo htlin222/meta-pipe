@@ -9,7 +9,7 @@ and an in-text ``@Page2021 [p. 3]`` all give the plain keys. Quarto cross-refere
 and link targets.
 
 Usage:
-    uv run ma-manuscript-quarto/scripts/citation_keys.py 07_manuscript/*.qmd
+    uv run ma-manuscript-quarto/scripts/citation_keys.py --follow-includes 07_manuscript/*.qmd
 """
 
 from __future__ import annotations
@@ -39,12 +39,45 @@ def citation_keys(text: str) -> set[str]:
     return {key for key in keys if not CROSSREF_RE.match(key)}
 
 
+INCLUDE_RE = re.compile(r"^[ \t]*\{\{<\s*include\s+(\S+)\s*>\}\}[ \t]*$", re.M)
+
+
+def included_files(path: Path, seen: set[Path] | None = None) -> list[Path]:
+    """Files that ``path`` pulls in with ``{{< include file >}}``, at any depth.
+
+    The scaffold's Methods and Results include ``_generated/*.md``, the paragraphs the analysis
+    scripts write. They are rendered as part of the manuscript, so a key cited only there must be
+    in the bibliography too. A path is relative to the including file; a leading ``/`` is the
+    manuscript directory (the Quarto project root).
+    """
+    seen = {path.resolve()} if seen is None else seen
+    found: list[Path] = []
+    text = NOT_PROSE_RE.sub(" ", path.read_text(encoding="utf-8"))
+    for name in INCLUDE_RE.findall(text):
+        target = (path.parent / name.lstrip("/")) if name.startswith("/") else (path.parent / name)
+        if not target.is_file():
+            raise SystemExit(f"{path}: includes {name}, which does not exist")
+        if target.resolve() in seen:
+            continue
+        seen.add(target.resolve())
+        found.append(target)
+        found.extend(included_files(target, seen))
+    return found
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("files", nargs="+", type=Path, help="Quarto or Markdown files")
+    parser.add_argument("--follow-includes", action="store_true",
+                        help="also read every file pulled in with {{< include ... >}}")
     args = parser.parse_args()
+    files = list(args.files)
+    if args.follow_includes:
+        seen = {path.resolve() for path in files}
+        for path in args.files:
+            files.extend(included_files(path, seen))
     keys: set[str] = set()
-    for path in args.files:
+    for path in files:
         keys |= citation_keys(path.read_text(encoding="utf-8"))
     for key in sorted(keys):
         print(key)
