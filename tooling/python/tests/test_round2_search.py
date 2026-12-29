@@ -123,3 +123,52 @@ def test_usable_esummary_record_is_returned():
     summary = {"result": {"uids": ["9"], "9": {"uid": "9", "title": NMA_TITLE, "sortpubdate": "2026/06/01 00:00"}}}
     count, records = pubmed(esearch("9"), summary).recent_reviews("q", dt.date(2023, 12, 9))
     assert count == 1 and records[0]["pmid"] == "9" and records[0]["title"] == NMA_TITLE
+
+
+# --------------------------------------------------------------------------- #95 missing essential metadata
+
+
+def test_prospero_record_without_title_needs_adjudication_not_go():
+    blank = prospero_payload([("CRD420261510944", "", "Ongoing", 2026)])
+    res = scan(prospero(blank))
+    assert res.decision == "PENDING_REVIEW"
+    assert [h["accession_number"] for h in res.needs_adjudication] == ["CRD420261510944"]
+    assert res.needs_adjudication[0]["matched_terms"] == [tcs.TITLE_MISSING]
+    # A human who has opened the record settles it either way.
+    different = {**CAND, "adjudications": {"CRD420261510944": "different"}}
+    assert scan(prospero(blank), cand=different).decision == "GO"
+    overlap = {**CAND, "adjudications": {"CRD420261510944": "overlap"}}
+    assert scan(prospero(blank), cand=overlap).decision == "HOLD_OR_REJECT"
+    # The same holds for a pairwise candidate: a blank title is never an automatic block or a pass.
+    assert scan(prospero(blank), cand={**CAND, "analysis": "pairwise"}).decision == "PENDING_REVIEW"
+
+
+def test_high_overlap_registration_without_status_or_year_needs_adjudication():
+    hit = {"accession_number": "CRD1", "title": NMA_TITLE, "review_status": None, "year_first_published": None,
+           "registry": "PROSPERO", "overlap": "high", "matched_terms": [], "adjudication": None}
+    res = tcs.CandidateResult(id="x", title="t")
+    tcs.registry_competitors([hit], "nma", 2024, res)
+    assert [h["accession_number"] for h in res.needs_adjudication] == ["CRD1"] and not res.active_competitors
+
+
+@pytest.mark.parametrize("pubdate", ["", "in press", None])
+def test_competing_nma_without_usable_date_needs_adjudication_not_go(pubdate):
+    rec = {"pmid": "8", "title": NMA_TITLE, "pubdate": pubdate or "", "journal": "", "url": ""}
+    res = scan(pubmed=FakePubMed([rec]))
+    assert res.decision == "PENDING_REVIEW"
+    assert [r["pmid"] for r in res.needs_adjudication] == ["8"] and res.latest_review is None
+    assert scan(pubmed=FakePubMed([rec]), cand={**CAND, "adjudications": {"PMID:8": "different"}}).decision == "GO"
+    assert scan(pubmed=FakePubMed([rec]), cand={**CAND, "adjudications": {"PMID:8": "overlap"}}).decision == "REJECT"
+
+
+def test_esummary_record_without_date_reaches_the_date_sensitive_branch():
+    summary = {"result": {"uids": ["8"], "8": {"uid": "8", "title": NMA_TITLE}}}
+    res = scan(pubmed=pubmed(esearch("8"), summary))
+    assert res.decision == "PENDING_REVIEW" and res.needs_adjudication[0]["pmid"] == "8"
+
+
+def test_dated_baseline_review_and_empty_searches_are_still_cleared():
+    rec = {"pmid": "8", "title": NMA_TITLE, "pubdate": "2025/12/01", "journal": "", "url": ""}
+    res = scan(pubmed=FakePubMed([rec]))
+    assert res.decision == "GO" and res.latest_review["pmid"] == "8"
+    assert scan().decision == "GO"

@@ -39,6 +39,9 @@ takes its status from a PROSPERO/INPLASY copy instead of being assumed ongoing.
 HIGH records whose design does not match go to `needs_adjudication`; while any remain
 unadjudicated the topic cannot be GO. A human settles each flagged record via `adjudications`
 in the YAML (verdict: overlap | different); `different` removes it, `overlap` blocks.
+A registry record with no title, status or year, and a HIGH PubMed review with no usable
+publication date when `key_trials` are dated, cannot be cleared by the scan: they also go to
+`needs_adjudication` (missing metadata is never read as "no overlap").
 
 A recent review counts as "equivalent" only if it is HIGH overlap, matches the design
 (NMA candidates need an NMA), and was published on/after the newest `key_trials` date,
@@ -136,6 +139,20 @@ def classify_overlap(title: str, pico: dict) -> tuple[str, list[str]]:
     if intv and setting and not excluded and not non_competing:
         return "high", matched
     return "partial", matched + [f"excluded:{t}" for t in excluded]
+
+
+TITLE_MISSING = "title-missing"
+
+
+def classify_registry_hit(title: str, pico: dict) -> tuple[str, list[str]]:
+    """classify_overlap for a registry record; a record without a title cannot be cleared.
+
+    A blank title matches no term, which would read as "low overlap". It is unverified instead:
+    it is kept at HIGH so that it needs adjudication (open the record, then record a verdict).
+    """
+    if not (title or "").strip():
+        return "high", [TITLE_MISSING]
+    return classify_overlap(title, pico)
 
 
 def design_matches(title: str, analysis: str) -> bool:
@@ -384,11 +401,14 @@ def registry_competitors(hits: list[dict], analysis: str, registry_since_year: i
         # OSF records carry no progress status: a live (not withdrawn) registration counts as ongoing.
         ongoing = status == "ongoing" or (hit.get("registry") == "OSF" and status == "registered")
         recent = (hit["year_first_published"] or 0) >= registry_since_year
-        if hit["adjudication"] == "overlap" and ongoing:
+        # Missing title, status or year: the record cannot be shown to be finished, old or a
+        # different design, so it is never dropped silently; it waits for adjudication.
+        unverified = not (hit["title"] or "").strip() or not status or not hit["year_first_published"]
+        if hit["adjudication"] == "overlap" and (ongoing or not status):
             active.append(hit)
-        elif ongoing and recent and design_matches(hit["title"], analysis):
+        elif ongoing and recent and (hit["title"] or "").strip() and design_matches(hit["title"], analysis):
             active.append(hit)
-        elif hit["adjudication"] is None and (ongoing or recent):
+        elif hit["adjudication"] is None and (ongoing or recent or unverified):
             pending.append(hit)
     res.active_competitors += _one_per_group(active)
     blocked = {h.get("group") for h in res.active_competitors}
@@ -431,7 +451,7 @@ def scan_inplasy(pico: dict, adj: dict, inplasy: InplasyClient, registry_since_y
             for hit in hits:
                 if hit.accession_number in seen:
                     continue
-                level, matched = classify_overlap(hit.title, pico)
+                level, matched = classify_registry_hit(hit.title, pico)
                 seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
                                               "adjudication": _adjudicated(adj, hit.accession_number)}
     order = {"high": 0, "partial": 1, "low": 2}
@@ -466,8 +486,8 @@ def scan_osf(pico: dict, adj: dict, osf: OsfClient, registry_since_year: int, ma
         for hit in hits:
             if hit.accession_number in seen or (hit.date and hit.date < since.isoformat()):
                 continue
-            level, matched = classify_overlap(hit.title, pico)
-            if level == "high" and not hit.is_review:
+            level, matched = classify_registry_hit(hit.title, pico)
+            if level == "high" and not hit.is_review and TITLE_MISSING not in matched:
                 level, matched = "partial", matched + ["not-a-review-registration"]
             seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
                                           "adjudication": _adjudicated(adj, hit.accession_number)}
@@ -568,7 +588,7 @@ def scan_candidate(
         for hit in hits:
             if hit.accession_number in seen:
                 continue
-            level, matched = classify_overlap(hit.title, pico)
+            level, matched = classify_registry_hit(hit.title, pico)
             seen[hit.accession_number] = {**hit.to_dict(), "registry": "PROSPERO", "overlap": level,
                                           "matched_terms": matched,
                                           "adjudication": _adjudicated(adj, hit.accession_number)}
@@ -628,6 +648,10 @@ def scan_candidate(
         published = parse_date(rec["pubdate"])
         if rec["adjudication"] == "overlap" or newest_trial is None or (published and published >= newest_trial):
             res.equivalent_reviews.append(rec)
+        elif published is None:
+            # No usable date: it cannot be shown to precede the newest key trial, so it is not a baseline.
+            rec["matched_terms"] = matched + ["pubdate-missing"]
+            res.needs_adjudication.append(rec)
         elif res.latest_review is None or (published and published > (parse_date(res.latest_review["pubdate"]) or dt.date.min)):
             res.latest_review = rec
     res.pubmed_hits.sort(key=lambda r: (order[r["overlap"]], r["pubdate"]), reverse=False)
