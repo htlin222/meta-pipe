@@ -11,7 +11,8 @@ text. Everything else is recorded as a failed retrieval, not a retrieval.
 
 Statuses written to manifest.csv `retrieval_status`:
     retrieved_pdf   validated PDF on disk with extractable text
-    pdf_invalid     a file was downloaded but is not a usable PDF
+    pdf_invalid     a file was downloaded but is not a usable PDF (counted in the
+                    summary; the row then gets one of the three statuses below)
     abstract_only   no usable PDF, but an abstract is available as the source
     registry_only   no PDF or abstract, but a registry record exists
     unavailable     nothing retrievable -- PRISMA "reports not retrieved"
@@ -48,6 +49,27 @@ def is_real_pdf(path: Path) -> tuple[bool, str]:
     return True, ""
 
 
+def text_problem(path: Path, min_chars: int) -> str:
+    """Why this PDF cannot serve as a full text, or "" when it yields at least `min_chars` characters.
+
+    The docstring above always said "yields extractable text" and `--min-text-chars`
+    was always accepted, but the text was never looked at: a scanned image, or a
+    download cut off after a valid header, was counted as `retrieved_pdf`.
+    """
+    try:
+        from extract_pdf_text import extract_text_from_pdf
+        res = extract_text_from_pdf(path) or {}
+    except Exception as exc:  # noqa: BLE001 - the reason goes into the manifest
+        return f"cannot be parsed ({type(exc).__name__}: {exc})"
+    if res.get("error"):
+        return f"cannot be parsed ({str(res['error'])[:120]})"
+    n = len("".join((res.get("text") or "").split()))
+    if n < min_chars:
+        return (f"{n} characters of text on {res.get('total_pages', '?')} page(s), fewer than --min-text-chars "
+                f"{min_chars} (a scanned image or a cut-off download?)")
+    return ""
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
@@ -71,12 +93,21 @@ def main() -> None:
         rows = list(reader)
 
     stats = Counter()
+    no_text: list[str] = []
     for r in rows:
         rid = r["record_id"]
         cand = pdf_dir / f"{rid}.pdf"
         if cand.exists():
             ok, why = is_real_pdf(cand)
-            if ok:
+            unusable = text_problem(cand, args.min_text_chars) if ok else ""
+            if unusable:
+                # A real PDF that cannot be read as text: not a retrieved full text, but
+                # the file is kept, because OCR or a second download can still rescue it.
+                r["access_notes"] = f"PDF on disk is not usable as full text: {unusable}; file kept at {cand.relative_to(proj)}"
+                r["file_path"] = ""
+                stats["pdf_no_text"] += 1
+                no_text.append(rid)
+            elif ok:
                 r["retrieval_status"] = "retrieved_pdf"
                 r["file_path"] = str(cand.relative_to(proj))
                 r["data_source"] = "pdf_fulltext"
@@ -84,12 +115,13 @@ def main() -> None:
                 r["needs_pdf"] = "FALSE"
                 stats["retrieved_pdf"] += 1
                 continue
-            r["access_notes"] = f"download produced a non-PDF: {why}"
-            try:
-                cand.unlink()
-            except Exception:  # noqa: BLE001
-                pass
-            stats["pdf_invalid"] += 1
+            if not unusable:
+                r["access_notes"] = f"download produced a non-PDF: {why}"
+                try:
+                    cand.unlink()
+                except Exception:  # noqa: BLE001
+                    pass
+                stats["pdf_invalid"] += 1
 
         abstract = abstracts.get(rid, "")
         if abstract:
@@ -121,6 +153,9 @@ def main() -> None:
     for k, v in stats.most_common():
         print(f"  {k:16s} {v}")
     assessable = stats["retrieved_pdf"] + stats["abstract_only"]
+    if no_text:
+        print(f"\n{len(no_text)} PDF(s) on disk have no usable text and are NOT counted as retrieved "
+              f"(OCR or replace them, then rerun): {', '.join(no_text[:10])}{' ...' if len(no_text) > 10 else ''}")
     print(f"\nassessable at full-text stage : {assessable}")
     print(f"not retrievable (PRISMA box)  : {stats['unavailable'] + stats['registry_only']}")
 

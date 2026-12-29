@@ -272,3 +272,33 @@ def test_the_built_query_keeps_mesh_headings_list_items_and_every_pico_element(t
 def test_the_query_builder_stops_when_a_concept_would_be_lost_or_garbled(tmp_path, pico, said):
     r, text, _ = _queries(tmp_path, pico)
     assert r.returncode != 0 and said in r.stderr and text == ""
+
+
+# --------------------------------------------------------------------------- validate_pdfs.py reads the text
+
+def test_a_pdf_with_no_extractable_text_is_not_a_retrieved_full_text(tmp_path):
+    """validate_pdfs.py says a PDF counts only if it "yields extractable text" and takes --min-text-chars, but never
+    opened the file: a scanned image of 18 kB was `retrieved_pdf`, in the count of assessable full texts."""
+    proj = tmp_path / "projects" / "demo"
+    (proj / "04_fulltext/pdf").mkdir(parents=True)
+    (proj / "03_screening").mkdir()
+    (proj / "04_fulltext/pdf/good.pdf").write_bytes(_pdf([f"page {i}. " + FILLER for i in range(40)]))
+    (proj / "04_fulltext/pdf/scan.pdf").write_bytes(_pdf([""] * 30))
+    (proj / "04_fulltext/pdf/stub.pdf").write_bytes(_pdf(["Please enable cookies to continue."] + [""] * 29))
+    assert all(f.stat().st_size > 10_000 for f in (proj / "04_fulltext/pdf").iterdir())
+    cols = ["record_id", "retrieval_status", "file_path", "data_source", "access_notes", "needs_pdf", "nctid"]
+    _write(proj / "04_fulltext/manifest.csv", cols, [{"record_id": r} for r in ("good", "scan", "stub")])
+    _write(proj / "03_screening/screening-database.csv", ["RecordID", "Abstract"],
+           [{"RecordID": "scan", "Abstract": "An abstract."}])
+
+    r = _run(HERE / "validate_pdfs.py", "--project", "demo", env={"MA_PIPE_ROOT": str(tmp_path)})
+    assert r.returncode == 0, r.stderr
+    rows = {x["record_id"]: x for x in _read(proj / "04_fulltext/manifest.csv")}
+    assert rows["good"]["retrieval_status"] == "retrieved_pdf" and rows["good"]["file_path"] == "04_fulltext/pdf/good.pdf"
+    assert rows["scan"]["retrieval_status"] == "abstract_only" and rows["scan"]["needs_pdf"] == "TRUE"
+    assert rows["stub"]["retrieval_status"] == "unavailable"
+    for rid in ("scan", "stub"):
+        assert rows[rid]["file_path"] == "" and "not usable as full text" in rows[rid]["access_notes"]
+        assert (proj / f"04_fulltext/pdf/{rid}.pdf").exists()        # kept: OCR can still rescue it
+    assert "retrieved_pdf    1" in r.stdout and "pdf_no_text      2" in r.stdout
+    assert "assessable at full-text stage : 2" in r.stdout and "scan, stub" in r.stdout
