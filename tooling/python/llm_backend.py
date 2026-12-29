@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import random
 import shlex
 import shutil
@@ -61,13 +62,16 @@ class TransientLLMError(LLMError):
     """A failure worth retrying: timeout, rate limit, overload, 5xx, dropped connection."""
 
 
-_TRANSIENT_MARKERS = ("rate limit", "rate_limit", "429", "overloaded", "529", "503", "502", "500 ",
+_TRANSIENT_MARKERS = ("rate limit", "rate_limit", "overloaded",
                       "timed out", "timeout", "temporarily", "connection reset", "econnreset", "try again")
+# A status code counts only as a number on its own: "529" inside a file path, a hash or a
+# longer number (".../agent-a04ff34615f15c529/...") is not an overload.
+_TRANSIENT_STATUS = re.compile(r"(?<![\w./-])(429|500|502|503|529)(?![\w/-]|\.\w)")
 
 
 def _is_transient(msg: str) -> bool:
     m = msg.lower()
-    return any(t in m for t in _TRANSIENT_MARKERS)
+    return any(t in m for t in _TRANSIENT_MARKERS) or bool(_TRANSIENT_STATUS.search(m))
 
 
 AI_USE_LOG = Path("00_overview") / "ai_use_log.jsonl"
