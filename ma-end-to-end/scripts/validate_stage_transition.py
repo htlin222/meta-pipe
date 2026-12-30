@@ -87,6 +87,9 @@ def load_manifest_ids(path: Path) -> Tuple[Set[str], Optional[str]]:
 
 
 NO_SOURCE = "no-source"
+# The manifest names a full text that is not in this checkout. Publisher PDFs are git-ignored, so
+# this is every clone but the one that downloaded them: the file is absent, not replaced.
+SOURCE_ABSENT = "source-file-absent"
 
 
 def manifest_source_path(project: Path, file_path: str) -> Optional[Path]:
@@ -104,10 +107,13 @@ def manifest_source_path(project: Path, file_path: str) -> Optional[Path]:
 
 
 def source_revision(path: Optional[Path]) -> str:
-    """SHA-256 of the full text a reviewer read, or NO_SOURCE when there is no file.
-    A full-text vote is only valid for the revision it was made on."""
-    if path is None or not path.is_file():
+    """SHA-256 of the full text a reviewer read, NO_SOURCE when the manifest names no file, or
+    SOURCE_ABSENT when it names one that is not on disk. A full-text vote is only valid for the
+    revision it was made on; against an absent file it can be neither confirmed nor called stale."""
+    if path is None:
         return NO_SOURCE
+    if not path.is_file():
+        return SOURCE_ABSENT
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -156,7 +162,7 @@ def load_fulltext_decisions(path: Path) -> tuple[dict[str, str], list[str]]:
                 # Older versions saved provider errors as an include vote.
                 reviews.append("error" if reason.startswith("ai error") else vote)
                 reviewed = (row.get(f"FT_Reviewer{reviewer}_Source_SHA256") or "").strip()
-                if vote and reviewed and record_id in revisions and reviewed != revisions[record_id]:
+                if vote and reviewed and revisions.get(record_id, SOURCE_ABSENT) not in (reviewed, SOURCE_ABSENT):
                     issues.append(
                         f"{record_id}: full text changed after reviewer {reviewer} screened it; "
                         "re-run full-text screening"

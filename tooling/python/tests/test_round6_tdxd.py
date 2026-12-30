@@ -79,3 +79,42 @@ def test_arm_level_extraction_is_not_all_duplicates():
     # one row per study: a repeated study_id is still the duplicate
     wide = [{"study_id": "S1", "n_total": "10"}, {"study_id": "S1", "n_total": "12"}]
     assert any("duplicate study_id 'S1' (first at row 1)" in i for i in validate(wide, ["study_id", "n_total"], []))
+
+
+# --- Stage 04: the gate in a checkout without the git-ignored PDFs ------------------------------
+
+def test_absent_pdf_is_not_a_replaced_pdf(tmp_path, monkeypatch):
+    """Publisher PDFs are git-ignored. In any clone but the one that downloaded them the Stage 04
+    gate said `full text changed after reviewer N screened it; re-run full-text screening` for
+    every report screened on a PDF, and the re-run it asked for deleted those votes and their
+    adjudication. An absent file is not a replaced one; a replaced one is still caught."""
+    import ai_screen
+    from validate_stage_transition import load_fulltext_decisions, source_revision
+
+    pdf = put(tmp_path / "04_fulltext/pdf/r1.pdf", "the report the reviewers read")
+    put(tmp_path / "01_protocol/eligibility.md", "Adult RCTs only.")
+    put(tmp_path / "04_fulltext/manifest.csv",
+        "record_id,title,file_path,retrieval_status\nr1,Study 1,04_fulltext/pdf/r1.pdf,retrieved_pdf\n")
+    sha = source_revision(pdf)
+    row = {"record_id": "r1", "title": "Study 1", "FT_Reviewer1_Decision": "include", "FT_Reviewer1_Reason": "ok",
+           "FT_Reviewer2_Decision": "unclear", "FT_Reviewer2_Reason": "?", "FT_Adjudicated_Decision": "include",
+           "FT_Adjudication_Reason": "Methods, p 3", "FT_Final_Decision": "include", "FT_Exclusion_Code": "NONE",
+           "FT_Reviewer1_Source_SHA256": sha, "FT_Reviewer2_Source_SHA256": sha}
+    decisions = tmp_path / "04_fulltext/fulltext_decisions.csv"
+    with decisions.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(row))
+        writer.writeheader()
+        writer.writerow(row)
+    assert load_fulltext_decisions(decisions) == ({"r1": "include"}, [])
+
+    pdf.unlink()  # a fresh clone
+    assert load_fulltext_decisions(decisions) == ({"r1": "include"}, [])
+    monkeypatch.setattr(ai_screen.llm_backend, "record_use", lambda *a, **k: None)
+    ai_screen.run_fulltext_screening(SimpleNamespace(project="fixture", reviewer=1, workers=1), tmp_path)
+    after = read_rows(decisions)[0]
+    assert (after["FT_Reviewer1_Decision"], after["FT_Adjudicated_Decision"], after["FT_Final_Decision"]) == \
+        ("include", "include", "include")
+    assert not (tmp_path / "04_fulltext/fulltext_decisions_superseded.csv").exists()
+
+    put(pdf, "another report under the same name")
+    assert any("full text changed after reviewer 1" in issue for issue in load_fulltext_decisions(decisions)[1])
