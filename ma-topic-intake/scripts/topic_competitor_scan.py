@@ -96,6 +96,8 @@ from prospero_client import (  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+# NCBI asks for POST above about 200 UIDs; ids are sent in batches of this size and every one must come back.
+ESUMMARY_BATCH = 200
 REVIEW_FILTER = (
     '("network meta-analysis"[tiab] OR "meta-analysis"[tiab] OR "systematic review"[tiab] '
     "OR meta-analysis[pt] OR systematic review[pt])"
@@ -209,7 +211,8 @@ class PubMed:
                 self.sleep(wait)
             self._last = time.monotonic()
             try:
-                res = self.session.get(EUTILS + endpoint, params=params, timeout=30)
+                # POST: a long id list or query in a GET URL is refused with HTTP 414.
+                res = self.session.post(EUTILS + endpoint, data=params, timeout=30)
                 if res.status_code == 429 or res.status_code >= 500:
                     error = f"HTTP {res.status_code}"
                 elif not res.ok:
@@ -243,10 +246,13 @@ class PubMed:
         count = int(result["count"])
         if not ids:
             return count, []
-        summary = self._get("esummary.fcgi", {"db": "pubmed", "id": ",".join(ids)})
-        block = summary.get("result")
-        if not isinstance(block, dict) or "uids" not in block:
-            raise SearchFailed("pubmed", "esummary response missing result.uids")
+        block: dict = {}
+        for start in range(0, len(ids), ESUMMARY_BATCH):
+            summary = self._get("esummary.fcgi", {"db": "pubmed", "id": ",".join(ids[start:start + ESUMMARY_BATCH])})
+            part = summary.get("result")
+            if not isinstance(part, dict) or "uids" not in part:
+                raise SearchFailed("pubmed", "esummary response missing result.uids")
+            block.update(part)
         records = []
         # Every searched PMID must come back as a usable record: a per-record error, a missing
         # payload or a blank title cannot be classified, so it is a failed search, not "no overlap".
@@ -256,11 +262,13 @@ class PubMed:
                 raise SearchFailed("pubmed", f"esummary returned no record for PMID {uid}")
             if item.get("error"):
                 raise SearchFailed("pubmed", f"esummary error for PMID {uid}: {item['error']}")
-            if not str(item.get("title") or "").strip():
+            # A book or report (e.g. an AHRQ review) has an empty `title`; its title is `booktitle`.
+            title = str(item.get("title") or "").strip() or str(item.get("booktitle") or "").strip()
+            if not title:
                 raise SearchFailed("pubmed", f"esummary record for PMID {uid} has no title")
             records.append({
                 "pmid": uid,
-                "title": str(item["title"]),
+                "title": title,
                 "journal": item.get("source", ""),
                 "pubdate": item.get("sortpubdate") or item.get("pubdate", ""),
                 "url": f"https://pubmed.ncbi.nlm.nih.gov/{uid}/",

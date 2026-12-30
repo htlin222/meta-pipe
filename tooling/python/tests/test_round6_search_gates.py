@@ -118,3 +118,49 @@ def test_inplasy_record_with_metadata_only_in_pdf_goes_to_adjudication():
     res = T.run(T.client(T.FakeResponse(payload=T.search_payload([]))), T.FakePubMed(), inplasy=T.FakeInplasy([hit]))
     assert res.decision == "PENDING_REVIEW"
     assert [h["accession_number"] for h in res.needs_adjudication] == ["INPLASY202430009"]
+
+
+# --------------------------------------------------------------------------- #100
+
+
+class _EutilsSession:
+    """Replays esearch (n ids) and esummary (the ids asked for); a GET, or over 200 ids, is HTTP 414."""
+
+    def __init__(self, ids, book_ids=()):
+        self.ids, self.book_ids, self.summary_batches = ids, set(book_ids), []
+
+    def _response(self, status, payload=None):
+        from tests import test_topic_competitor_scan as T
+        return T.FakeResponse(status=status, payload=payload)
+
+    def get(self, url, params=None, timeout=None):
+        return self._response(414)
+
+    def post(self, url, data=None, timeout=None):
+        if url.endswith("esearch.fcgi"):
+            return self._response(200, {"esearchresult": {"count": str(len(self.ids)), "idlist": self.ids}})
+        asked = data["id"].split(",")
+        self.summary_batches.append(len(asked))
+        if len(asked) > 200:
+            return self._response(414)
+        result = {"uids": asked}
+        for uid in asked:
+            # shape of the ESummary record of PMID 42896025 (an AHRQ report): empty title, a booktitle
+            result[uid] = ({"uid": uid, "title": "", "doctype": "book", "sortpubdate": "2026/06/01 00:00",
+                            "booktitle": "Fusion for degenerative lumbar spine: Systematic Review"}
+                           if uid in self.book_ids else
+                           {"uid": uid, "title": f"Review {uid}", "source": "J", "sortpubdate": "2026/01/01 00:00"})
+        return self._response(200, {"result": result})
+
+
+def test_pubmed_scan_batches_esummary_and_reads_book_titles():
+    """1,500 ids in one GET URL was HTTP 414; a book record's title is in `booktitle`, not `title`."""
+    from tests import test_topic_competitor_scan as T
+    import datetime as dt
+
+    ids = [str(40000000 + i) for i in range(450)]
+    session = _EutilsSession(ids, book_ids={ids[3]})
+    count, records = T.tcs.PubMed(session=session, sleep=lambda s: None).recent_reviews("x", dt.date(2024, 1, 1))
+    assert count == 450 and [r["pmid"] for r in records] == ids
+    assert session.summary_batches == [200, 200, 50]
+    assert records[3]["title"].startswith("Fusion for degenerative lumbar spine")
