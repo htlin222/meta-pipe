@@ -1,0 +1,14 @@
+date: 2026-12-30T12:10:17.083445Z
+query: TITLE-ABS-KEY(breast AND (HER2 OR ERBB2 OR "HER-2") AND (neoadjuvant OR preoperative) AND (pertuzumab OR "trastuzumab emtansine" OR "T-DM1" OR "trastuzumab deruxtecan" OR "T-DXd") AND randomi* AND (pathologic* OR pCR)) AND PUBYEAR > 2009 AND LANGUAGE(english) AND (DOCTYPE(ar) OR DOCTYPE(cp))
+total_available: 150
+retrieved: 150
+cap_hit: False
+exported: 150
+unusable_records: 0
+repeated_records: 0
+unidentified_records: 0
+complete: True
+start: 0
+count: 25
+max_records: 
+fields: dc:title,dc:creator,prism:publicationName,prism:coverDate,dc:description,prism:doi,eid,dc:identifier
