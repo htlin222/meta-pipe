@@ -1558,8 +1558,12 @@ nma_report <- function(fit, figs, cfg) {
     else if (is.na(q$ranking$loo_top_stable)) "; ranking stability could not be examined, because removing any one study drops a treatment or disconnects the network"
     else sprintf(", and remained top-ranked in %.0f%% of the %d leave-one-study-out analyses that were possible", 100 * q$ranking$loo_top_stable, q$ranking$loo_n))
   legends <- c(
-    fig1_network = sprintf("Network of eligible comparisons. Node size is proportional to the number of %s; edge width and numbers show the number of studies directly comparing each pair%s.",
-                           if (!is.null(net$n.trts)) "participants randomised" else "studies", if (g$n_multiarm > 0) "; shaded areas mark multi-arm trials" else ""),
+    # the legend names only what fig_network() draws: edge numbers and multi-arm shading exist in the "heat" style only
+    fig1_network = sprintf("Network of eligible comparisons. Node size is proportional to the number of %s; %s.",
+                           if (!is.null(net$n.trts) && all(!is.na(net$n.trts))) "participants randomised" else "studies",
+                           if (.style(cfg)$name == "heat") paste0("edge width and numbers show the number of studies directly comparing each pair",
+                                                                  if (g$n_multiarm > 0) "; shaded areas mark multi-arm trials" else "")
+                           else "edge width is proportional to the number of studies directly comparing each pair"),
     fig2_league = sprintf("League table of all pairwise comparisons (%s, 95%% CI). Lower-left triangle: network estimates (row vs column); upper-right triangle: direct estimates. Bold: 95%% CI excludes %s. Treatments ordered by P-score.", sm, nul),
     fig3_forest = sprintf("Forest plot of network estimates for each treatment versus %s (%s, 95%% CI%s), ordered by P-score.", .lab(net$reference.group, cfg), sm, if (cfg$model == "random") "; grey lines: 95% prediction intervals" else ""),
     fig4_beading = "Beading plot of ranking metrics. Each bead is one treatment placed on a 0-1 scale for P-score, SUCRA and probability of being best; beads further right indicate better ranking.",
