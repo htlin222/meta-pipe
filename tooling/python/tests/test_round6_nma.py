@@ -337,3 +337,56 @@ def test_evidence_profile_empty_restriction_value_is_not_unrestricted(tmp_path):
     # a value that is neither yes nor no is an input error, not "not restricted"
     data.write_text("\n".join(rows).replace("s1,B,yes", "s1,B,type 2 only") + "\n", encoding="utf-8")
     assert ep.main([*args, "--out", str(tmp_path / "out2")]) == 2
+
+
+# --------------------------------------------------------------------------------------
+# consolidate_extraction.py: registry arms keep a node, and never replace another outcome
+# --------------------------------------------------------------------------------------
+
+CTGOV_HEAD = ("nctid,trial_name,year,phase,country_region,allocation,arm_id,arm_label,arm_n_enrolled,pcr_pct,pcr_denom,pcr_events,"
+              "pcr_derivation,pcr_definition,pcr_outcome_title,serious_ae_n,serious_ae_N,cardiac_term,cardiac_n,cardiac_N,"
+              "grade3plus_ae_n,grade3plus_ae_N,source,source_tier")
+
+
+def _consolidate(root: Path, outcome: str, llm_labels: tuple[str, str]) -> subprocess.CompletedProcess:
+    ex = root / "projects" / "demo" / "05_extraction"
+    (ex / "llm_shards").mkdir(parents=True, exist_ok=True)
+    arm = lambda aid, label, pct, ev: (f"NCT00000001,TRIAL-1,2020,PHASE3,EU,RANDOMIZED,{aid},{label},100,{pct},100,{ev},reported_count,"
+                                       f"ypT0/is ypN0,Pathological Complete Response,5,100,,,,,,https://example.org,tier1_ctgov_results")
+    (ex / "ctgov_arms.csv").write_text("\n".join([CTGOV_HEAD, arm("OG000", "Drug X + chemotherapy", 40, 40), arm("OG001", "Chemotherapy", 20, 20)]) + "\n",
+                                       encoding="utf-8")
+    shard = ["record_id,trial_name,nctid,arm_label,node,n_randomized,outcome,pcr_events,pcr_pct,source_tier"]
+    shard += [f"R1,TRIAL-1,NCT00000001,{llm_labels[0]},N2,100,{outcome},70,70,tier4_abstract",
+              f"R1,TRIAL-1,NCT00000001,{llm_labels[1]},N1,100,{outcome},50,50,tier4_abstract",
+              f"R2,TRIAL-2,,Drug Y,N3,80,{outcome},30,,tier4_abstract"]
+    (ex / "llm_shards" / "shard_0.csv").write_text("\n".join(shard) + "\n", encoding="utf-8")
+    return subprocess.run([sys.executable, str(REPO / "tooling" / "python" / "consolidate_extraction.py"), "--project", "demo"],
+                          capture_output=True, text=True, timeout=120, env={**os.environ, "MA_PIPE_ROOT": str(root)})
+
+
+def test_consolidate_extraction_registry_arms_keep_their_node_and_do_not_replace_another_outcome(tmp_path):
+    """The registry arms of a trial replaced its extracted arms and were written with node "": the
+    trial's arms had no node in extraction.csv, with no message. In a project whose outcome is not
+    pCR (objective response, 70 and 50 events) the registry's pCR counts (40 and 20) replaced the
+    extracted ones under the same column names."""
+    # same outcome, same arm labels (case and punctuation apart): the node is carried over
+    res = _consolidate(tmp_path / "a", "pCR", ("drug X + Chemotherapy", "chemotherapy"))
+    assert res.returncode == 0, res.stderr[-1500:]
+    rows = _rows(tmp_path / "a" / "projects" / "demo" / "05_extraction" / "extraction.csv")
+    t1 = {r["arm_label"]: r for r in rows if r["source_tier"] == "tier1_ctgov_results"}
+    assert t1["Drug X + chemotherapy"]["node"] == "N2" and t1["Chemotherapy"]["node"] == "N1"
+    assert t1["Chemotherapy"]["outcome"] == "Pathological Complete Response" and "ACTION NEEDED" not in res.stderr
+    assert [r["outcome"] for r in rows if r["trial_id"] == "R2"] == ["pCR"]
+
+    # labels that do not match: the node stays blank, and both the row and the run say so
+    res = _consolidate(tmp_path / "b", "pCR", ("Arm A", "Arm B"))
+    assert res.returncode == 0, res.stderr[-1500:]
+    rows = _rows(tmp_path / "b" / "projects" / "demo" / "05_extraction" / "extraction.csv")
+    t1 = [r for r in rows if r["source_tier"] == "tier1_ctgov_results"]
+    assert all(r["node"] == "" and "NODE NOT ASSIGNED" in r["extraction_notes"] for r in t1)
+    assert "ACTION NEEDED: 2 arm(s) have no treatment node (trials: NCT00000001)" in res.stderr
+
+    # another outcome: nothing is merged
+    res = _consolidate(tmp_path / "c", "Objective response", ("Drug X + chemotherapy", "Chemotherapy"))
+    assert res.returncode != 0 and "Objective response" in res.stderr and "Nothing was written" in res.stderr
+    assert not (tmp_path / "c" / "projects" / "demo" / "05_extraction" / "extraction.csv").exists()
