@@ -168,10 +168,10 @@ if (!requireNamespace("bayesmeta", quietly = TRUE)) {
 } else {
   for (sc in c(TAU_SCALE, 2 * TAU_SCALE)) {
     b <- if (SM == "MD") {
-      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = es$slab,
+      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = as.character(es$study),
                            tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = sc))
     } else {
-      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = es$slab,
+      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = as.character(es$study),
                            tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = sc),
                            mu.prior.mean = 0, mu.prior.sd = 4)
     }
@@ -225,7 +225,7 @@ if (k < 3) {
 } else if (!requireNamespace("metasens", quietly = TRUE) || !requireNamespace("meta", quietly = TRUE)) {
   skip("Limit meta-analysis (Rucker)", "R packages metasens and meta are needed")
 } else {
-  mg <- meta::metagen(es$yi, sqrt(es$vi), studlab = es$slab, common = FALSE, random = TRUE)
+  mg <- meta::metagen(es$yi, sqrt(es$vi), studlab = as.character(es$study), common = FALSE, random = TRUE)
   lm_ <- tryCatch(metasens::limitmeta(mg), error = function(e) conditionMessage(e))
   if (is.character(lm_)) skip("Limit meta-analysis (Rucker)", lm_) else
     add("Limit meta-analysis (Rucker)", lm_$TE.adjust, lm_$lower.adjust, lm_$upper.adjust,
