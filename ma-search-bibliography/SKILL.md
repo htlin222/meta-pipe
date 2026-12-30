@@ -64,9 +64,8 @@ Run reproducible database searches, capture the search strategy, and produce ver
    - Use `scripts/dedupe_bib.py`
    - Write to `02_search/round-01/dedupe.bib`
 8. If running updates, increment the round folder name and record deltas.
-9. **Generate PRISMA flowchart** after search completion using `generate_prisma_flowchart.R` (see below).
-   - Use `scripts/generate_prisma_flowchart.R`
-   - Output: `02_search/prisma-flow.png` (300 DPI minimum)
+9. **Generate the PRISMA flow diagram** with `scripts/prisma2020_flow.R` ([below](#prisma-flowchart-generation)); it
+   stops when the counts do not add up.
 
 ## PubMed Implementation Notes
 
@@ -183,14 +182,13 @@ face value. `--with 'bibtexparser<2' --with requests` also works but pins versio
 
 ### R Scripts (PRISMA Flowchart)
 
-- `scripts/generate_prisma_flowchart.R` generates PRISMA 2020 compliant flow diagrams in PNG/PDF/SVG/HTML formats.
+- `scripts/prisma2020_flow.R` draws the PRISMA 2020 flow diagram from a YAML spec of the counts and checks their arithmetic.
 
 ### Reference Documentation
 
 - `references/pubmed-eutils.md` summarizes the E-utilities workflow.
 - `references/database-auth.md` summarizes authentication per database.
 - `references/emtree-synonyms-template.csv` provides a template for Emtree synonyms.
-- `references/prisma-flowchart-guide.md` provides complete PRISMA 2020 flowchart generation guide.
 
 ## Notes
 
@@ -199,7 +197,7 @@ face value. `--with 'bibtexparser<2' --with requests` also works but pins versio
 
 ## PRISMA Flowchart Generation
 
-**Preferred: computed-layout generator** `scripts/prisma2020_flow.R` (grid only, no hand placement).
+**Computed-layout generator** `scripts/prisma2020_flow.R` (grid only, no hand placement).
 Write a YAML spec of the counts (template in the script header; example:
 `projects/tdxd-neoadjuvant-bc/06_analysis/prisma_spec.yaml`), then:
 
@@ -213,48 +211,6 @@ box edges, checks the arithmetic (exit 2 if counts do not add up) and writes `pr
 **Figure polish loop (always)**: open the PNG, compare it with published PRISMA 2020 diagrams, fix the
 spec (wording, `font_size`, `col_weights`) and re-render until the QC checklist passes, then run the
 independent figure review (`ma-publication-quality/references/figure-review-protocol.md`).
-
-### Legacy generator
-
-**Purpose**: Generate publication-quality PRISMA 2020 flow diagrams automatically.
-
-**When**: After completing database searches and deduplication.
-
-**Command**:
-
-```bash
-cd ma-search-bibliography/scripts
-
-Rscript generate_prisma_flowchart.R \
-  DB_RECORDS \
-  SCREENED \
-  EXCLUDED \
-  FULLTEXT \
-  INCLUDED \
-  [PARTICIPANTS] \
-  [OUTPUT_DIR]
-```
-
-**Example** (after search completion, before screening):
-
-```bash
-# Count database records
-DB_RECORDS=$(wc -l < ../../projects/<project-name>/02_search/round-01/dedupe.bib | xargs)
-
-# Generate initial flowchart (screening numbers TBD)
-Rscript generate_prisma_flowchart.R $DB_RECORDS 0 0 0 0 NA ../../projects/<project-name>/figures/
-```
-
-**Outputs**:
-
-- `prisma_flowchart.png` (300 DPI, for manuscript)
-- `prisma_flowchart.pdf` (vector, for publication)
-- `prisma_flowchart.svg` (scalable, for presentations)
-- `prisma_flowchart_interactive.html` (interactive, for supplementary materials)
-
-**Time**: 30 seconds to 2 minutes
-
-**See**: `references/prisma-flowchart-guide.md` for complete documentation
 
 ## Validation
 

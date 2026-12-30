@@ -559,3 +559,29 @@ def test_missing_dependency_message_names_the_project_not_uv_add(script):
     res = subprocess.run([sys.executable, "-c", code, str(script)], capture_output=True, text=True, timeout=60)
     assert res.returncode == 1
     assert "uv run --project tooling/python" in res.stderr and "uv add" not in res.stderr
+
+
+# --------------------------------------------------------------------------- PRISMA flow diagram
+
+
+def test_the_only_prisma_generator_checks_its_arithmetic(tmp_path):
+    """The two legacy generators drew any five numbers (150 identified, 0 duplicates, 122 screened;
+    "Reason1 (n = NA)" in the exclusion box), exit 0, and installed PRISMA2020 at run time. They are gone;
+    the generator that is left refuses counts that do not add up."""
+    import shutil
+
+    scripts = sorted(p.name for p in SEARCH.glob("*.R"))
+    assert scripts == ["prisma2020_flow.R"]
+    assert "install.packages" not in (SEARCH / "prisma2020_flow.R").read_text()
+    assert "generate_prisma_flowchart" not in (REPO / "ma-search-bibliography" / "SKILL.md").read_text()
+    if shutil.which("Rscript") is None:
+        pytest.skip("R not installed")
+    spec = tmp_path / "spec.yaml"
+    spec.write_text("identification:\n  databases: {PubMed: 150}\n  removed: {Duplicate records: 0}\n"
+                    "screening:\n  screened: 122\n  excluded: 117\n  sought: 9\n  not_retrieved: 0\n  assessed: 9\n"
+                    "  excluded_reports: {Wrong design: 4}\nincluded_reports: 5\nincluded_studies: 5\n")
+    res = subprocess.run(["Rscript", str(SEARCH / "prisma2020_flow.R"), str(spec), str(tmp_path / "flow")],
+                         capture_output=True, text=True, timeout=120)
+    if "there is no package called" in res.stderr:
+        pytest.skip("R package missing")
+    assert res.returncode == 2, res.stdout + res.stderr
