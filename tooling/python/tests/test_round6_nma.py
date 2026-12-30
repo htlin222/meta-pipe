@@ -187,3 +187,40 @@ def test_nma16_fixed_effect_fit_has_no_prediction_interval_and_absolute_effects_
     assert {row["baseline_per_1000"] for row in absolute} == {"300"}
     note = absolute[0]["baseline_note"]
     assert "183 events in 610 participants" in note and "taken as fixed" in note and "relative effect only" in note
+
+
+# --------------------------------------------------------------------------------------
+# nma_18: the frequentist fallback reports the model's estimate and intervals, not simulated ones
+# --------------------------------------------------------------------------------------
+
+SMOKING_CSV = '''
+suppressMessages(library(netmeta))
+data(smokingcessation, package = "netmeta")
+p <- pairwise(list(treat1, treat2, treat3), event = list(event1, event2, event3), n = list(n1, n2, n3),
+              data = smokingcessation, sm = "OR")
+write.csv(data.frame(study = paste0("S", p$studlab), treat1 = as.character(p$treat1), treat2 = as.character(p$treat2),
+                     TE = p$TE, seTE = p$seTE), "full.csv", row.names = FALSE)
+'''
+
+
+@pytest.mark.skipif(not _has_r_pkgs("netmeta", "nmathresh", "dplyr", "readr"), reason="R with netmeta/nmathresh needed")
+def test_nma18_frequentist_table_is_the_reml_estimate_with_its_wald_and_prediction_intervals(tmp_path):
+    """Without a Bayesian fit `est`, `cri_*` and `pri_*` were quantiles of 20,000 simulated normal
+    draws: D vs A 2.371 (1.164 to 4.914), PrI 0.551 to 10.60, where the model gives 2.370
+    (1.158 to 4.853) and 0.503 to 11.16. netmeta was told sm = "HR" for every ratio."""
+    script = R_DIR / "nma_18_decision_threshold.R"
+    res = _r(SMOKING_CSV + f'''
+      commandArgs <- function(trailingOnly = TRUE) c("full.csv", "none", "t")
+      source("{script}")
+      m <- as.data.frame(mid_pri_df); rownames(m) <- m$treatment; tr <- m$treatment
+      same <- function(a, b) max(abs(a - b)) < 1e-9
+      stopifnot(nm$sm == "OR",
+                same(m$est, exp(nm$TE.random[tr, "A"])), same(m$cri_lo, exp(nm$lower.random[tr, "A"])),
+                same(m$cri_hi, exp(nm$upper.random[tr, "A"])), same(m$pri_lo, exp(nm$lower.predict[tr, "A"])),
+                same(m$pri_hi, exp(nm$upper.predict[tr, "A"])),
+                same(m$p_benefit, 1 - pnorm(0, nm$TE.random[tr, "A"], nm$seTE.random[tr, "A"])),
+                all(grepl("confidence interval", m$interval)), all(m$pri_lo < m$cri_lo & m$pri_hi > m$cri_hi))
+    ''', tmp_path, env={"NMA_SKIP_FIG": "yes", "NMA_SMALL_VALUES": "undesirable", "NMA_METRIC": "OR", "NMA_REF_TREAT": "A", "NMA_MID": "1.25"})
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    text = script.read_text(encoding="utf-8")
+    assert 'sm = if (IS_RATIO) "HR"' not in text and "95%% CrI" not in text    # the figure names the interval it shows
