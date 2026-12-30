@@ -168,10 +168,10 @@ if (!requireNamespace("bayesmeta", quietly = TRUE)) {
 } else {
   for (sc in c(TAU_SCALE, 2 * TAU_SCALE)) {
     b <- if (SM == "MD") {
-      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = es$slab,
+      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = as.character(es$study),
                            tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = sc))
     } else {
-      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = es$slab,
+      bayesmeta::bayesmeta(y = es$yi, sigma = sqrt(es$vi), labels = as.character(es$study),
                            tau.prior = function(t) bayesmeta::dhalfnormal(t, scale = sc),
                            mu.prior.mean = 0, mu.prior.sd = 4)
     }
@@ -195,17 +195,28 @@ es$sei <- sqrt(es$vi)
 # [stanley2014]. rma(method = "FE") has the same coefficients but fixes the dispersion at 1,
 # so its interval is too narrow whenever there is heterogeneity, and the PET test that
 # picks between PET and PEESE rejects too often.
+# The dispersion is not allowed below 1. It is the same quantity as the Hartung-Knapp scaling
+# factor [vanaert2019], and collapses in the same way when the trials agree more closely than
+# their standard errors predict: six SMDs of -0.49 to -0.51 (SE 0.15 to 0.5) gave PET-PEESE
+# -0.50 (-0.51 to -0.49) beside a primary interval of -0.68 to -0.32, and the PET test then
+# chose PEESE on that false precision. Applying the guard of the primary model here is a
+# pipeline setting; MA_HK_ADHOC=none switches it off, as for the primary interval.
+pp_note <- ""
 if (k >= 3) {
   wls <- function(f) {
     fit <- lm(f, data = es, weights = 1 / vi)
-    co <- summary(fit)$coefficients; ci <- confint(fit)
-    list(b = co[1, 1], lo = ci[1, 1], hi = ci[1, 2], p = co[1, 4])
+    sm_ <- summary(fit); co <- sm_$coefficients
+    scale <- if (HK_ADHOC != "none" && is.finite(sm_$sigma) && sm_$sigma < 1) 1 / max(sm_$sigma, .Machine$double.eps) else 1
+    se <- co[1, 2] * scale; half <- qt(0.975, fit$df.residual) * se
+    list(b = co[1, 1], lo = co[1, 1] - half, hi = co[1, 1] + half,
+         p = 2 * pt(-abs(co[1, 1] / se), fit$df.residual), floored = scale > 1)
   }
   pet <- wls(yi ~ sei)
   use_peese <- is.finite(pet$p) && pet$p < 0.10 && good(pet$b)   # PET intercept shows an effect -> PEESE
   pp <- if (use_peese) wls(yi ~ vi) else pet
   add(if (use_peese) "PET-PEESE (PEESE selected)" else "PET-PEESE (PET selected)",
-      pp$b, pp$lo, pp$hi, paste0("conditional estimator, WLS with t interval (Stanley & Doucouliagos 2014)", caveat))
+      pp$b, pp$lo, pp$hi, paste0("conditional estimator, WLS with t interval (Stanley & Doucouliagos 2014)",
+                                 if (pp$floored || pet$floored) "; residual dispersion below 1 was set to 1" else "", caveat))
 } else {
   skip("PET-PEESE", sprintf("needs at least 3 studies (k = %d)", k))
 }
@@ -225,7 +236,7 @@ if (k < 3) {
 } else if (!requireNamespace("metasens", quietly = TRUE) || !requireNamespace("meta", quietly = TRUE)) {
   skip("Limit meta-analysis (Rucker)", "R packages metasens and meta are needed")
 } else {
-  mg <- meta::metagen(es$yi, sqrt(es$vi), studlab = es$slab, common = FALSE, random = TRUE)
+  mg <- meta::metagen(es$yi, sqrt(es$vi), studlab = as.character(es$study), common = FALSE, random = TRUE)
   lm_ <- tryCatch(metasens::limitmeta(mg), error = function(e) conditionMessage(e))
   if (is.character(lm_)) skip("Limit meta-analysis (Rucker)", lm_) else
     add("Limit meta-analysis (Rucker)", lm_$TE.adjust, lm_$lower.adjust, lm_$upper.adjust,
@@ -253,9 +264,18 @@ if (!(binary && SM %in% c("RR", "OR"))) {
   pc <- env("TSA_PC", "observed"); if (pc != "observed") pc <- as.numeric(pc)
   tri <- data.frame(study = d$study, year = d$year, eI = d$eI, nI = d$nI, eC = d$eC, nC = d$nC)
   if ("rob" %in% names(d)) tri$rob <- d$rob
+  # The trials of the TSA are the trials of every other analysis here. tsaskill keeps a trial
+  # with no events in either arm "for information, not pooled": its participants were added
+  # to the accrued information and to the denominator of the control event proportion while
+  # the Z-curve did not move (six trials + one such trial of 400: 78% accrued, RIS 6,625;
+  # the six pooled trials alone: 79%, RIS 6,062), and it was a look of its own, so the
+  # crossing was reported at "look 6 of 7". Left out here as above [sweeting2004; cheng2016].
+  tri <- tri[!as.character(tri$study) %in% dropped, ]
   tsa <- tryCatch({
     tr_ <- tsaskill::read_trials(tri, "binary")
-    st <- list(outcome = "binary", measure = SM, lower_is_better = LIB,
+    # tau_method: tsaskill pools with DerSimonian-Laird by default; the estimate in this row
+    # is then not the estimate of the primary (REML) model it stands beside.
+    st <- list(outcome = "binary", measure = SM, lower_is_better = LIB, tau_method = "REML",
                anticipated = list(rrr = as.numeric(env("TSA_RRR", "0.20")), pc = pc))
     f <- tsaskill::run_tsa(tr_, st)
     tsaskill::save_figure(tsaskill::plot_tsa(f), file.path("figures", paste0("tsa_", tag)), formats = "png")
@@ -274,6 +294,7 @@ if (!(binary && SM %in% c("RR", "OR"))) {
     rows[[length(rows) + 1]] <- data.frame(analysis = "TSA-adjusted CI", est = f$estimate$est,
       lo = f$estimate$tsa_lo, hi = f$estimate$tsa_hi, status = "fitted",
       note = paste0(sprintf("RIS %s; %.0f%% accrued; %s", format(round(f$ris), big.mark = ","), 100 * f$t_final, f$conclusion$status),
+                    if (length(dropped)) paste0("; without ", paste(dropped, collapse = ", "), " (no estimable effect)") else "",
                     if (length(tsa_warn)) paste0("; tsaskill: ", paste(tsa_warn, collapse = "; ")) else ""))
   }
 }
@@ -330,10 +351,13 @@ parts <- c(
          if (few) "; with fewer than ten trials these methods have low power and were interpreted cautiously" else ""))
 ordinal <- c("First", "Second", "Third")
 not_run <- res[res$status == "not run", ]
+# The conventional interval is a sensitivity analysis that always runs [jackson2017]; with two
+# trials and no Bayesian model the paragraph used to say that none could be run, beside its row.
 methods <- paste0(
-  if (!length(parts)) "None of the planned sensitivity analyses of the pooled estimate could be run." else
-  if (length(parts) == 1) paste0("As a sensitivity analysis of the pooled estimate, ", parts, ".") else paste0(
-    sprintf("As sensitivity analyses we assessed the robustness of the pooled estimate in %s ways. ", c("two", "three")[length(parts) - 1]),
+  if (k >= 2) "As a sensitivity analysis of the primary (Hartung-Knapp) interval we report the conventional (Wald) random-effects interval. " else "",
+  if (!length(parts)) sprintf("None of the %splanned sensitivity analyses of the pooled estimate could be run.", if (k >= 2) "other " else "") else
+  if (length(parts) == 1) paste0("As a further sensitivity analysis of the pooled estimate, ", parts, ".") else paste0(
+    sprintf("As further sensitivity analyses we assessed the robustness of the pooled estimate in %s ways. ", c("two", "three")[length(parts) - 1]),
     paste0(ordinal[seq_along(parts)], ", ", parts, ".", collapse = " ")),
   if (nrow(not_run)) paste0(" Planned but not run: ", paste(sprintf("%s (%s)", not_run$analysis, sub("\\.$", "", not_run$note)), collapse = "; "), ".") else "")
 r1 <- res[1, ]
@@ -346,8 +370,8 @@ results <- paste0(
   if (!is.null(bayes)) sprintf("Bayesian analysis gave a posterior median of %.2f (95%% CrI %.2f to %.2f), with a probability of any benefit of %s%s. ",
                                tr(bayes$med), tr(bayes$lo), tr(bayes$hi), pct(bayes$p_benefit),
                                if (!is.na(bayes$p_mid)) sprintf(" and of an effect beyond the minimal important difference of %s", pct(bayes$p_mid)) else "") else "",
-  if (!is.null(tsa)) sprintf("In trial sequential analysis the accrued information was %.0f%% of the required information size (%s participants); %s ",
-                             100 * tsa$fit$t_final, format(round(tsa$fit$ris), big.mark = ","),
+  if (!is.null(tsa)) sprintf("In trial sequential analysis the information accrued after the last of %d trials was %.0f%% of the required information size (%s participants); %s ",
+                             nrow(tsa$fit$cum), 100 * tsa$fit$t_final, format(round(tsa$fit$ris), big.mark = ","),
                              sub("^(.)", "\\L\\1", tsa$fit$conclusion$text, perl = TRUE)) else "",
   "Bias-adjusted estimates are shown in the robustness table and figure.")
 writeLines(methods, file.path("manuscript_snippets", paste0("robustness_", tag, "_methods.md")))

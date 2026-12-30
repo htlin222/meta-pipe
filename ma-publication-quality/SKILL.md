@@ -7,7 +7,7 @@ description: Publication-quality checks and enhancements for high-impact journal
 
 ## Overview
 
-Add high-impact-journal quality controls: reporting checklists, robustness diagnostics, GRADE SoF outputs, and manuscript consistency audits.
+Add high-impact-journal quality controls: reporting checklists, robustness diagnostics, the GRADE certainty table, and manuscript consistency audits.
 
 ## Inputs
 
@@ -41,7 +41,7 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
    - Copy `assets/r/10_robust_diagnostics.R` → `06_analysis/10_robust_diagnostics.R`
    - Write to `06_analysis/tables/hakn_summary.txt`, `06_analysis/tables/prediction_intervals.csv`
    - Write to `06_analysis/figures/baujat_*.png`, `06_analysis/figures/influence_*.png`
-3. Generate GRADE Summary of Findings table from `08_reviews/grade_summary.csv`.
+3. Generate the GRADE certainty table from `08_reviews/grade_summary.csv` (`assets/r/12_sof_table.R`). It holds the domain judgements and the rating per outcome; it has no relative or absolute effects, so it is not a complete summary of findings table.
    - Read from `08_reviews/grade_summary.csv`
    - Write to `06_analysis/tables/grade_summary.html`
 4. Run claim audit on Abstract vs Results and save to `09_qa/claim_audit.md`.
@@ -74,7 +74,7 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 
 ## Resources
 
-- `assets/r/` contains robust diagnostics and SoF scripts.
+- `assets/r/` contains robust diagnostics and the GRADE certainty table script.
 - `scripts/claim_audit.py` checks numeric claims in Abstract vs Results and wording against the certainty rating (symbols or words). Exit 1 on any CRITICAL or HIGH issue.
 - `scripts/check_reporting_completion.py` checks PRISMA/MOOSE completion: each item needs a reported status and a manuscript location (or N/A with a reason). Exit 2 when incomplete.
 - `scripts/claim_table_check.py` checks Results numeric claims vs tables.

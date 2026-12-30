@@ -55,12 +55,11 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 
 ## Workflow
 
-1. Initialize `renv` in `06_analysis/` and record package versions.
-   - `renv::init(bare = TRUE); renv::hydrate(); renv::snapshot()`: `bare` skips renv's slow dependency scan, and `hydrate()` copies the packages `Rscript tooling/setup/r_deps.R` already installed instead of rebuilding them
-   - Creates `06_analysis/renv.lock`
+1. Record the package versions in `06_analysis/renv.lock`: copy `assets/r/01_setup.R` → `06_analysis/01_setup.R` and run it there once.
+   - It checks that the packages are installed (`make r-deps` installs them) and writes `renv.lock` with `renv::snapshot(packages = ...)`. It creates no project library and installs nothing.
+   - On a later run it stops when an installed version differs from the lockfile, so results are not mixed across versions without notice.
 2. Copy the R templates from `assets/r/` into `06_analysis/` and adapt them to the study schema.
-   - Copy `assets/r/01_setup.R` → `06_analysis/01_setup.R`
-   - Copy templates 02-09 similarly
+   - Copy templates 02-09 as you copied `01_setup.R`
 3. Compute effect sizes with `metafor::escalc` for the outcome type.
    - In `06_analysis/02_effect_sizes.R` (use `metafor::escalc()` function)
    - Effects are intervention vs comparator. The script finds the comparator from an `arm_role` column, `MA_CONTROL_ARM` or the arm label, and pools one outcome (`MA_OUTCOME_ID` when the sheet has several); it stops when either is unclear.

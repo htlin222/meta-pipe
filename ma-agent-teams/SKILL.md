@@ -105,7 +105,7 @@ These stages depend on prior outputs.
 1. Spawn `fulltext-manager` → wait for completion
 2. Validate: `04_fulltext/manifest.csv` and `04_fulltext/fulltext_decisions.csv` exist
 3. Spawn `data-extractor` → wait for completion
-4. Validate: `05_extraction/round-01/extraction.csv` exists
+4. Validate: `05_extraction/extraction.csv` exists
 5. Spawn `statistician` → wait for completion
 6. Validate: `06_analysis/figures/` and `06_analysis/tables/` exist
 
@@ -156,7 +156,7 @@ Create these tasks at team start. The lead creates all tasks, teammates claim th
 
 8. "Extract study data and assess RoB" [depends: 7]
    → owner: data-extractor
-   → done when: 05_extraction/round-01/extraction.csv exists
+   → done when: 05_extraction/extraction.csv exists
 
 9. "Run meta-analysis in R" [depends: 8]
    → owner: statistician
@@ -187,7 +187,7 @@ Each stage produces specific artifacts that the next stage consumes.
 | 02 → 03 | `round-01/dedupe.bib`, `round-01/log.md` | dedupe.bib has > 0 entries |
 | 03 → 04 | `round-01/included.bib`, `round-01/agreement.md` | kappa ≥ 0.60 in agreement.md |
 | 04 → 05 | `fulltext_decisions.csv`, `ft_agreement.md` | FT kappa ≥ 0.60, ≥ 1 included study |
-| 05 → 06 | `round-01/extraction.csv`, `data-dictionary.md` | extraction.csv has required columns |
+| 05 → 06 | `extraction.csv`, `data-dictionary.md` | extraction.csv has required columns |
 | 06 → 07 | `figures/*.png`, `tables/*.csv` | All figures ≥ 300 DPI |
 | 06 → 08 | All analysis outputs | validation.md passes |
 | 07+08 → 09 | `index.qmd`, `grade_summary.csv` | Both exist |

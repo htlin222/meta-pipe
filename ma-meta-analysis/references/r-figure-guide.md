@@ -63,8 +63,8 @@ install.packages(c("ggsci", "viridis"))
 All models must use REML + Hartung-Knapp as default (Cochrane mandate, July 2025):
 
 ```r
-# meta:    metagen(..., method.tau = "REML", method.random.ci = "HK")
-# metafor: rma(..., method = "REML", test = "knha")
+# meta:    metagen(..., method.tau = "REML", method.random.ci = "HK", adhoc.hakn.ci = "ci", common = FALSE)
+# metafor: rma(..., method = "REML", test = "knha")   # then report the wider of this and the test = "z" interval
 ```
 
 See [00-setup.md](r-guides/00-setup.md#statistical-defaults-cochrane-2025-mandate) for details.

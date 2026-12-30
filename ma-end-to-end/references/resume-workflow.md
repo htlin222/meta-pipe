@@ -113,7 +113,7 @@ Stage: 05_extraction
 📁 FILES CREATED:
    • 05_extraction/round-01/pdf_texts.jsonl
    • 05_extraction/round-01/llm_extracted_all.jsonl
-   • 05_extraction/round-01/extraction.csv (8/15 complete)
+   • 05_extraction/extraction.csv (8/15 complete)
 
 📝 SESSION NOTES:
    LLM extraction working well for basic fields. Numeric data needs manual verification.
@@ -160,7 +160,7 @@ uv run session_log.py --project <project-name> update \
 
 # 創建了檔案
 uv run session_log.py --project <project-name> update \
-  --file-created "05_extraction/round-01/extraction.csv"
+  --file-created "05_extraction/extraction.csv"
 ```
 
 #### 結束工作時：
@@ -388,7 +388,7 @@ projects/<project-name>/
   "questions": [
     {"timestamp": "2026-02-15T16:00:00Z", "question": "Missing HR in Study #12?"}
   ],
-  "files_created": ["05_extraction/round-01/extraction.csv"],
+  "files_created": ["05_extraction/extraction.csv"],
   "summary": "Finished 8/15 studies. Ready for remaining 7."
 }
 ```

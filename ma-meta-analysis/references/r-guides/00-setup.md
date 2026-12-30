@@ -56,17 +56,19 @@ install.packages("tidyverse")
 From July 2025, Cochrane requires **REML + Hartung-Knapp** as default for all random-effects meta-analyses:
 
 ```r
-# meta package: always set these two
-metagen(..., method.tau = "REML", method.random.ci = "HK")
+# meta package: always set these four
+metagen(..., method.tau = "REML", method.random.ci = "HK", adhoc.hakn.ci = "ci", common = FALSE)
 
-# metafor package: always set these two
-rma(..., method = "REML", test = "knha")
+# metafor package: always set these two, and guard the interval
+rma(..., method = "REML", test = "knha")   # then report the wider of this and the test = "z" interval
 ```
 
 **Why?**
 
 - **REML** replaces DerSimonian-Laird for tau² estimation (less biased, especially with few studies)
-- **Hartung-Knapp (HKSJ)** uses t-distribution for CIs/p-values (wider, more honest intervals when k < 10)
+- **Hartung-Knapp (HKSJ)** uses t-distribution for CIs/p-values (usually wider intervals when k < 10)
+- **`adhoc.hakn.ci = "ci"`**: when trials agree closely the Hartung-Knapp interval can be narrower than the conventional one; the wider of the two is reported (see `03_models.R`)
+- **`common = FALSE`**: the output and the forest plot show the random-effects model only
 - Always run DL as sensitivity analysis for comparison, but REML + HKSJ should be the primary result
 
 ---

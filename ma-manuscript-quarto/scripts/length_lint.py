@@ -145,6 +145,38 @@ def parse(files: list[Path]) -> dict:
     return {"paragraphs": paras, "first_words": first, "abstract": abstract, "box": box}
 
 
+def yaml_abstract(index: Path) -> str:
+    """The `abstract:` of index.qmd's front matter (plain, quoted or a `|` / `>` block), or "".
+
+    Quarto prints it in the title block. The scaffold's index.qmd has the key, and an abstract
+    written there was not counted: the Abstract row was missing and nothing said so.
+    """
+    if not index.is_file():
+        return ""
+    lines = index.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0].strip() != "---":
+        return ""
+    try:
+        end = next(i for i in range(1, len(lines)) if lines[i].strip() in ("---", "..."))
+    except StopIteration:
+        return ""
+    front = lines[1:end]
+    for i, line in enumerate(front):
+        m = re.match(r"abstract:\s*(.*)$", line)
+        if not m:
+            continue
+        value = m.group(1).strip()
+        if value and not re.fullmatch(r"[|>][+-]?\d*", value):
+            return value.strip("\"'")
+        block = []
+        for nxt in front[i + 1:]:
+            if nxt.strip() and not nxt.startswith((" ", "\t")):
+                break
+            block.append(nxt.strip())
+        return "\n".join(block)
+    return ""
+
+
 def verdict(x: float, lo: float, hi: float, tol: float, hard: bool) -> str:
     if lo <= x <= hi:
         return "PASS"
@@ -159,8 +191,13 @@ def lint(m: dict, bench: dict, tol: float) -> list[dict]:
         rows.append({"item": item, "value": value, "published": rng,
                      "status": verdict(value, rng[0], rng[1], tol, hard), "note": note})
 
-    if m["abstract"] and "abstract" in S:
-        add("Abstract words (headings excluded)", m["abstract"], S["abstract"], True)
+    if "abstract" in S:
+        if m["abstract"]:
+            add("Abstract words (headings excluded)", m["abstract"], S["abstract"], True)
+        else:
+            # No abstract used to mean no row at all: a manuscript without one passed.
+            rows.append({"item": "Abstract words (headings excluded)", "value": 0, "published": S["abstract"], "status": "FAIL",
+                         "note": "no abstract found: write it under a first-level 'Abstract' heading or as `abstract:` in index.qmd"})
     if "box" in S:
         if m["box"]:
             add("Summary box words", m["box"], S["box"], False)
@@ -221,6 +258,8 @@ def main() -> int:
     except (FileNotFoundError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    # the abstract of the title block (index.qmd front matter) is printed as well as an Abstract section
+    m["abstract"] += len(re.sub(r"\*\*[^*]+\*\*", " ", clean(yaml_abstract(a.dir / "index.qmd"))).split())
     rows = lint(m, bench, a.tolerance)
     md = report(rows, bench)
     print(md)
