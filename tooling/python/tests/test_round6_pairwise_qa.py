@@ -490,3 +490,30 @@ def test_session_log_does_not_lose_or_misreport_an_unfinished_session(tmp_path):
     assert len(history) == 1 and history[0]["interrupted"] is True and history[0]["tasks"][0]["task"] == "screened 200 records"
     missing = _py(log, "--project", str(tmp_path / "no-such-project"), "resume")
     assert missing.returncode != 0
+
+
+# --- checkpoint.py ----------------------------------------------------------------------
+
+def test_checkpoint_restores_the_latest_and_does_not_nest_earlier_checkpoints(tmp_path):
+    """`--restore --latest` took the last name in alphabetical order ("zeta", made before "alpha") and put
+    back the older protocol; each checkpoint also contained every earlier checkpoint and the excluded
+    renv library, because tar.add() of a folder is recursive."""
+    import tarfile
+    import time
+    root = tmp_path / "p"
+    pico = _write(root / "01_protocol/pico.yaml", "version: first\n")
+    _write(root / "06_analysis/renv/library/pkg/DESCRIPTION", "x\n")
+    script = END / "checkpoint.py"
+    assert _py(script, "--root", str(root), "--create", "--name", "zeta").returncode == 0
+    time.sleep(1.1)
+    pico.write_text("version: second\n")
+    assert _py(script, "--root", str(root), "--create", "--name", "alpha").returncode == 0
+    with tarfile.open(root / "09_qa/checkpoints/alpha.tar.gz") as tar:
+        names = tar.getnames()
+    assert len(names) == len(set(names)) and "01_protocol/pico.yaml" in names
+    assert not [n for n in names if n.endswith(".tar.gz") or "renv/library" in n]
+    pico.write_text("version: third\n")
+    assert _py(script, "--root", str(root), "--restore", "--latest", "--yes").returncode == 0
+    assert pico.read_text() == "version: second\n"
+    log = (root / "09_qa/checkpoint.log").read_text()
+    assert "zeta" in log and "alpha" in log and log.count("\n") == 3

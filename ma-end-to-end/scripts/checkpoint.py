@@ -23,13 +23,14 @@ EXCLUDE_DIRS = {
 
 EXCLUDE_FILES = {
     ".DS_Store",
+    "checkpoint.log",   # the log of the checkpoints themselves: a restore must not roll it back
 }
 
 
 def should_exclude(path: Path, root: Path) -> bool:
-    rel = path.relative_to(root)
-    rel_str = str(rel)
-    if any(rel_str.startswith(ex) for ex in EXCLUDE_DIRS):
+    # An excluded folder at any depth (06_analysis/renv/library, not only renv/library at the root).
+    rel_str = "/" + path.relative_to(root).as_posix() + "/"
+    if any(f"/{ex}/" in rel_str for ex in EXCLUDE_DIRS):
         return True
     if path.name in EXCLUDE_FILES:
         return True
@@ -63,7 +64,10 @@ def create_checkpoint(root: Path, name: Optional[str]) -> Path:
             if path == out_path:
                 continue
             arcname = path.relative_to(root)
-            tar.add(path, arcname=str(arcname))
+            # recursive=False: tar.add() of a folder adds everything below it, so each folder brought
+            # back what the filter had left out (every earlier checkpoint in 09_qa/checkpoints,
+            # nested one inside the next) and each file was stored once per parent folder.
+            tar.add(path, arcname=str(arcname), recursive=False)
     return out_path
 
 
@@ -71,7 +75,9 @@ def list_checkpoints(root: Path) -> List[Path]:
     checkpoint_dir = root / "09_qa" / "checkpoints"
     if not checkpoint_dir.exists():
         return []
-    return sorted(checkpoint_dir.glob("*.tar.gz"))
+    # Oldest first by time written. Sorted by name, `--restore --latest` restored "zeta" made
+    # before "alpha": an older state of the project, with no message.
+    return sorted(checkpoint_dir.glob("*.tar.gz"), key=lambda p: (p.stat().st_mtime, p.name))
 
 
 def restore_checkpoint(root: Path, checkpoint: Path, yes: bool) -> None:
@@ -123,7 +129,8 @@ def main() -> None:
         ]
         if args.note:
             log_lines.append(f"note: {args.note}")
-        log_path.write_text("\n".join(log_lines) + "\n")
+        with log_path.open("a", encoding="utf-8") as log:   # a log: each run used to replace it
+            log.write("\n".join(log_lines) + "\n")
         print(f"Created checkpoint: {out_path}")
         return
 
@@ -145,7 +152,8 @@ def main() -> None:
         ]
         if args.note:
             log_lines.append(f"note: {args.note}")
-        log_path.write_text("\n".join(log_lines) + "\n")
+        with log_path.open("a", encoding="utf-8") as log:   # a log: each run used to replace it
+            log.write("\n".join(log_lines) + "\n")
         print(f"Restored checkpoint: {checkpoint}")
         return
 
@@ -157,7 +165,8 @@ def main() -> None:
         ]
         if args.note:
             log_lines.append(f"note: {args.note}")
-        log_path.write_text("\n".join(log_lines) + "\n")
+        with log_path.open("a", encoding="utf-8") as log:   # a log: each run used to replace it
+            log.write("\n".join(log_lines) + "\n")
         print("Recorded checkpoint skip.")
         return
 
