@@ -60,6 +60,8 @@ res <- metabin(
   sm = "RR",
   method.tau = "REML",
   method.random.ci = "HK",
+  adhoc.hakn.ci = "ci",
+  common = FALSE,
   subgroup = subgroup_var,
   print.subgroup.name = TRUE
 )
@@ -105,6 +107,10 @@ method.tau = "REML"
 
 # Combine with Hartung-Knapp confidence intervals
 method.random.ci = "HK"
+
+# Never narrower than the conventional interval, and no common-effect row (as 03_models.R)
+adhoc.hakn.ci = "ci"
+common = FALSE
 ```
 
 ---
@@ -129,7 +135,9 @@ res <- metabin(
   data = data,
   sm = "RR",
   method.tau = "REML",
-  method.random.ci = "HK"
+  method.random.ci = "HK",
+  adhoc.hakn.ci = "ci",
+  common = FALSE
 )
 
 # Step 2: Add subgroup variable using update()
@@ -166,6 +174,8 @@ res_sub <- metabin(
   sm = "RR",
   method.tau = "REML",
   method.random.ci = "HK",
+  adhoc.hakn.ci = "ci",
+  common = FALSE,
   subgroup = subgroup_var
 )
 
@@ -206,6 +216,8 @@ res <- metabin(
   sm = "RR",
   method.tau = "REML",
   method.random.ci = "HK",
+  adhoc.hakn.ci = "ci",
+  common = FALSE,
   subgroup = subgroup_var
 )
 
@@ -238,7 +250,9 @@ res_rct <- metabin(
   data = subset(data, design == "RCT"),
   sm = "RR",
   method.tau = "REML",
-  method.random.ci = "HK"
+  method.random.ci = "HK",
+  adhoc.hakn.ci = "ci",
+  common = FALSE
 )
 
 res_obs <- metabin(
@@ -250,7 +264,9 @@ res_obs <- metabin(
   data = subset(data, design == "Observational"),
   sm = "RR",
   method.tau = "REML",
-  method.random.ci = "HK"
+  method.random.ci = "HK",
+  adhoc.hakn.ci = "ci",
+  common = FALSE
 )
 
 # Combine with metabind()

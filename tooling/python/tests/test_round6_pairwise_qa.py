@@ -226,3 +226,19 @@ def test_tsa_uses_the_trials_and_the_model_of_the_primary_analysis(tmp_path):
     assert "after the last of 5 trials" in results and "after the last of 5 trials" in results0
     # the estimate is the primary model's
     assert float(tsa["est"]) == pytest.approx(float(with_z["Primary: REML + Hartung-Knapp"]["est"]), rel=1e-4)
+
+
+# --- docs that contradicted the templates -----------------------------------------------
+
+def test_r_guides_show_the_hartung_knapp_settings_of_the_templates():
+    """The guides showed `method.random.ci = "HK"` alone and advised dropping it for small subgroups,
+    while 03_models.R sets adhoc.hakn.ci and common = FALSE."""
+    refs = REPO / "ma-meta-analysis" / "references"
+    for path in [refs / "r-figure-guide.md", *sorted((refs / "r-guides").glob("*.md"))]:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if 'method.random.ci = "HK"' in line and not line.lstrip().startswith(("**", "-")):
+                nearby = " ".join(lines[i:i + 5])
+                assert "adhoc.hakn.ci" in nearby, f"{path.name}:{i + 1} shows Hartung-Knapp without adhoc.hakn.ci"
+    arch = (refs / "r-guides" / "10-script-architecture.md").read_text(encoding="utf-8")
+    assert 'Omit `method.random.ci = "HK"`' not in arch and 'method.tau = "DL"' not in arch
