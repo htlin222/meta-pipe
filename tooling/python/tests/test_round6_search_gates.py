@@ -164,3 +164,14 @@ def test_pubmed_scan_batches_esummary_and_reads_book_titles():
     assert count == 450 and [r["pmid"] for r in records] == ids
     assert session.summary_batches == [200, 200, 50]
     assert records[3]["title"].startswith("Fusion for degenerative lumbar spine")
+
+
+# --------------------------------------------------------------------------- #102
+
+
+def test_fulltext_stage_refuses_shard(tmp_path):
+    """Full-text shards wrote files nothing could merge, without the reports not retrieved."""
+    res = _run(HERE / "ai_screen.py", "--project", "no-such-project", "--stage", "fulltext", "--shard", "1/2",
+               env={"MA_LLM_BACKEND": "cmd", "MA_LLM_CMD": "cat"})
+    assert res.returncode == 2
+    assert "--workers" in res.stderr and "title/abstract" in res.stderr

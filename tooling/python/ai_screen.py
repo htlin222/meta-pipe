@@ -807,19 +807,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
     """
     manifest_csv = project_path / "04_fulltext" / "manifest.csv"
 
-    shard_i = getattr(args, "shard_index", None)
-    shard_n = getattr(args, "shard_total", None)
-    ft_sharded = shard_i is not None
-    if ft_sharded:
-        output_csv = (
-            project_path
-            / "04_fulltext"
-            / "shards"
-            / f"fulltext_decisions.r{args.reviewer}.shard-{shard_i:03d}-of-{shard_n:03d}.csv"
-        )
-        output_csv.parent.mkdir(parents=True, exist_ok=True)
-    else:
-        output_csv = project_path / "04_fulltext" / "fulltext_decisions.csv"
+    output_csv = project_path / "04_fulltext" / "fulltext_decisions.csv"
 
     if not manifest_csv.exists():
         print(
@@ -936,13 +924,6 @@ def run_fulltext_screening(args, project_path: Path) -> None:
             f"{len(records)} assessable records will be screened"
         )
 
-    if ft_sharded:
-        total_in = len(records)
-        # Same stride partition as the abstract stage: shard i takes positions
-        # i-1, i-1+n, ... so the shards partition the corpus exactly.
-        records = records[shard_i - 1 :: shard_n]
-        print(f"Shard {shard_i}/{shard_n}: {len(records)} of {total_in} records")
-
     decision_col = f"FT_Reviewer{args.reviewer}_Decision"
     reason_col = f"FT_Reviewer{args.reviewer}_Reason"
     revision_col = f"FT_Reviewer{args.reviewer}_Source_SHA256"
@@ -1054,9 +1035,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
 
     # Keep only the current manifest's records. Removed reports cannot retain
     # a stale inclusion when a revised manifest is screened.
-    out_rows = records
-    if not ft_sharded:
-        out_rows = records + unretrieved
+    out_rows = records + unretrieved
     with open(output_csv, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=ft_fieldnames, extrasaction="ignore")
         writer.writeheader()
@@ -1142,7 +1121,7 @@ def main() -> None:
             "touches <round>/decisions.csv, so N shards can run concurrently. "
             "Each process already runs --workers calls in parallel; shard on "
             "top of that for very large corpora or several machines, then merge "
-            "with merge_screening_shards.py."
+            "with merge_screening_shards.py. Title/abstract stage only."
         ),
     )
     parser.add_argument(
@@ -1185,6 +1164,11 @@ def main() -> None:
             parser.error(
                 f"--shard i/n requires 1 <= i <= n and n >= 1 (got {args.shard!r})"
             )
+        if args.stage == "fulltext":
+            # Full-text shard files had no merge step and left out the reports not retrieved,
+            # so no fulltext_decisions.csv was ever written from them.
+            parser.error("--shard is for the title/abstract stage; run the full-text stage once "
+                         "per reviewer and set --workers for parallel calls")
         args.shard_index, args.shard_total = _i, _n
     else:
         args.shard_index, args.shard_total = None, None
