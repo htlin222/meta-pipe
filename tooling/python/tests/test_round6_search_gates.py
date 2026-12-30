@@ -544,3 +544,18 @@ def test_batched_screening_logs_only_the_records_it_sent(tmp_path, monkeypatch):
              {"RecordID": "n2", "Title": "t", "Abstract": "a", "Reviewer1_Decision": "include", "Reviewer1_Reason": "ok"}]
     sent = ai_screen._run_batched(fresh, 5, "criteria", "Reviewer1_Decision", "Reviewer1_Reason", 1, 1)
     assert [r["RecordID"] for r in sent] == ["n1"]
+
+
+# --------------------------------------------------------------------------- run outside the uv project
+
+
+@pytest.mark.parametrize("script", [HERE / "bib_to_csv.py", REPO / "ma-manuscript-quarto/scripts/verify_doi.py",
+                                    SEARCH / "enrich_abstracts.py"])
+def test_missing_dependency_message_names_the_project_not_uv_add(script):
+    """Run without `--project tooling/python` these said "Run: uv add bibtexparser", which fails
+    outside a project and adds a dependency to whatever project the user is standing in."""
+    code = ("import runpy, sys; sys.modules['bibtexparser'] = None; sys.argv = [sys.argv[1]]; "
+            "runpy.run_path(sys.argv[0], run_name='__main__')")
+    res = subprocess.run([sys.executable, "-c", code, str(script)], capture_output=True, text=True, timeout=60)
+    assert res.returncode == 1
+    assert "uv run --project tooling/python" in res.stderr and "uv add" not in res.stderr
