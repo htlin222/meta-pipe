@@ -900,7 +900,10 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         if not rid:
             continue
         status = (m.get("retrieval_status") or "").strip()
-        if status in NOT_RETRIEVABLE:
+        # A row that names a saved source is a retrieved report whatever its status says: a study
+        # known only from its registry record (status registry_only) has that record as its report.
+        source = manifest_source_path(project_path, m.get("file_path") or "")
+        if status in NOT_RETRIEVABLE and not (source and source.is_file()):
             row = existing.get(rid) or {k: "" for k in ft_fieldnames}
             row.update(
                 {
