@@ -124,6 +124,9 @@ def report_lines(s: dict) -> list[str]:
     return lines
 
 
+NO_SOURCE = "No readable full-text content"   # the reason ai_screen.py writes without calling a model
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compute screening agreement stats.")
     parser.add_argument("--file", required=True, help="CSV file with two reviewer columns")
@@ -135,8 +138,34 @@ def main() -> int:
     args = parser.parse_args()
 
     path = Path(args.file)
-    s = agreement_stats(read_column(path, args.col_a), read_column(path, args.col_b))
-    Path(args.out).write_text("\n".join(report_lines(s)) + "\n", encoding="utf-8")
+    a_vals, b_vals = read_column(path, args.col_a), read_column(path, args.col_b)
+    # ai_screen.py writes a fixed "unclear" without asking the model when a report has no readable
+    # full text. Two such cells are not two judgements: 81 of them gave kappa 0.88 on 5 real ones.
+    not_judged = 0
+    reason_a, reason_b = (c.replace("_Decision", "_Reason") for c in (args.col_a, args.col_b))
+    with path.open(newline="", encoding="utf-8-sig") as handle:
+        rows = list(csv.DictReader(handle))
+    if rows and reason_a != args.col_a and reason_a in rows[0] and reason_b in rows[0] and len(rows) == len(a_vals):
+        judged = [not ((r.get(reason_a) or "").startswith(NO_SOURCE) and (r.get(reason_b) or "").startswith(NO_SOURCE))
+                  for r in rows]
+        not_judged = judged.count(False)
+        a_vals = [v for v, keep in zip(a_vals, judged) if keep]
+        b_vals = [v for v, keep in zip(b_vals, judged) if keep]
+    try:
+        s = agreement_stats(a_vals, b_vals)
+    except ValueError:
+        if not not_judged:
+            raise
+        Path(args.out).write_text(
+            "# Dual-Review Agreement\n\nRecords analyzed: 0\n"
+            f"No report was judged by both reviewers: {not_judged} had no readable full text.\n", encoding="utf-8")
+        print(f"No agreement statistic: none of the {not_judged} reports had a readable full text.", file=sys.stderr)
+        return 1
+    lines = report_lines(s)
+    if not_judged:
+        lines.insert(3, f"Not judged (no readable full text for either reviewer, left out): {not_judged}")
+        print(f"{not_judged} report(s) had no readable full text and are not in the statistics.", file=sys.stderr)
+    Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     one_sided = s["only_a"] + s["only_b"]
     if s["kappa"] is None:

@@ -29,7 +29,8 @@
 # Optional [gemtc_rds]:
 #   A saved gemtc mtc.result object OR list(res = mtc.result, id_map = ...).
 #   If omitted or not found, fits a frequentist REML NMA via netmeta to obtain
-#   d_hat and tau^2 and uses normal posterior draws for PrI / P(MID).
+#   d_hat and tau^2: the table then holds the REML estimate, its Wald 95% CI, netmeta's
+#   prediction interval, and P(benefit) / P(MID) from the normal approximation.
 #
 # Environment variables:
 #   NMA_SMALL_VALUES  REQUIRED: "desirable" (lower is better, e.g. HR of death) or
@@ -222,22 +223,26 @@ if (nzchar(rds_path) && file.exists(rds_path)) {
   nm <- netmeta::netmeta(
     TE = nm_in$TE, seTE = nm_in$seTE,
     treat1 = nm_in$treat1, treat2 = nm_in$treat2, studlab = nm_in$study,
-    sm = if (IS_RATIO) "HR" else "MD",
+    sm = if (metric_raw %in% c("RATIO", "DIFF", "DIFFERENCE")) "" else metric_raw,   # the measure given, never "HR" for any ratio
     reference.group = REF,
     common = FALSE, random = TRUE, method.tau = "REML"
   )
   trts_nr <- setdiff(nm$trts, REF)
   d_reml  <- nm$TE.random[trts_nr, REF]
-  se_reml <- nm$seTE.random[trts_nr, REF]
-  n_sim   <- 20000L
-  S <- sapply(seq_along(trts_nr), function(j) rnorm(n_sim, d_reml[j], se_reml[j]))
-  colnames(S) <- trts_nr
-  d_point <- setNames(as.numeric(d_reml), trts_nr)     # the estimate itself, not the mean of its simulated draws
-  tau_draws <- rep(nm$tau, n_sim)
+  # The frequentist results are the model's own: the REML estimate, its Wald interval and netmeta's
+  # prediction interval. They used to be the median and quantiles of 20,000 normal draws simulated
+  # around the estimate, under the heading "CrI" (smoking cessation, D vs A: 1.164 to 4.914 with a
+  # prediction interval of 0.551 to 10.60, where netmeta gives 1.158 to 4.853 and 0.503 to 11.16).
+  d_point <- setNames(as.numeric(d_reml), trts_nr)
+  freq <- data.frame(row.names = trts_nr, se = nm$seTE.random[trts_nr, REF],
+                     lo = nm$lower.random[trts_nr, REF], hi = nm$upper.random[trts_nr, REF],
+                     pri_lo = nm$lower.predict[trts_nr, REF], pri_hi = nm$upper.predict[trts_nr, REF])
   tau2_bar  <- nm$tau^2
 }
+BAYES <- source_model == "bayesian_gemtc"
+INT <- if (BAYES) "CrI" else "CI"      # what the interval is called in the table and the figure
 
-trts_nonref <- colnames(S)
+trts_nonref <- if (BAYES) colnames(S) else trts_nr
 K <- length(trts_nonref)
 if (K < 2) stop("Threshold analysis requires at least 2 non-reference treatments.")
 
@@ -245,12 +250,21 @@ if (K < 2) stop("Threshold analysis requires at least 2 non-reference treatments
 q3 <- function(x) quantile(x, c(0.5, 0.025, 0.975), names = FALSE)
 
 mid_pri_df <- bind_rows(lapply(trts_nonref, function(tr) {
-  d_s <- S[, tr]
-  pred_s <- d_s + rnorm(length(d_s), 0, tau_draws)
-  cr <- q3(xfrm(d_s))
-  pr <- q3(xfrm(pred_s))
-  p_ben <- if (SMALL_GOOD) mean(d_s < 0) else mean(d_s > 0)
-  p_mid <- if (SMALL_GOOD) mean(d_s < MID_SCALE) else mean(d_s > MID_SCALE)
+  if (BAYES) {
+    d_s <- S[, tr]
+    pred_s <- d_s + rnorm(length(d_s), 0, tau_draws)
+    cr <- q3(xfrm(d_s))
+    pr <- q3(xfrm(pred_s))
+    p_ben <- if (SMALL_GOOD) mean(d_s < 0) else mean(d_s > 0)
+    p_mid <- if (SMALL_GOOD) mean(d_s < MID_SCALE) else mean(d_s > MID_SCALE)
+  } else {
+    # p_benefit and p_mid: the normal approximation around the estimate (not posterior probabilities)
+    f <- freq[tr, ]
+    cr <- xfrm(c(d_point[[tr]], f$lo, f$hi)); pr <- xfrm(c(NA, f$pri_lo, f$pri_hi))
+    below <- function(x) pnorm((x - d_point[[tr]]) / f$se)
+    p_ben <- if (SMALL_GOOD) below(0) else 1 - below(0)
+    p_mid <- if (SMALL_GOOD) below(MID_SCALE) else 1 - below(MID_SCALE)
+  }
   tibble(
     treatment    = tr,
     label        = unname(disp_lab[tr]),
@@ -265,7 +279,8 @@ mid_pri_df <- bind_rows(lapply(trts_nonref, function(tr) {
     p_mid        = p_mid,
     mid_value    = MID_NAT,
     mid_source   = MID_SOURCE,
-    source_model = source_model
+    source_model = source_model,
+    interval     = if (BAYES) "95% credible interval (posterior quantiles)" else "95% confidence interval (Wald, REML)"
   )
 })) |>
   arrange(if (SMALL_GOOD) est else desc(est))
@@ -364,7 +379,7 @@ cat(sprintf("Phillippo threshold check: max|H*X - I| = %.2e, E[tau^2] = %.5f\n",
 
 # Bayesian fit: posterior means. Frequentist fallback: the REML estimates; the mean of 20,000
 # draws simulated around them, used before, moved every threshold by simulation noise.
-d_hat <- if (is.null(d_point)) colMeans(S) else d_point[trts_nonref]
+d_hat <- if (BAYES) colMeans(S) else d_point[trts_nonref]
 trt_names_all <- c(REF, trts_nonref)
 thr <- nma_thresh(
   mean.dk  = d_hat,
@@ -431,14 +446,14 @@ if (tolower(env("NMA_SKIP_FIG", "no")) != "yes") {
     mutate(
       y       = rev(seq_len(n())),
       sig     = if (SMALL_GOOD) cri_hi < NULL_VAL else cri_lo > NULL_VAL,
-      sig_lab = ifelse(sig, sprintf("95%% CrI excludes %.2f", NULL_VAL), sprintf("95%% CrI crosses %.2f", NULL_VAL)),
+      sig_lab = ifelse(sig, sprintf("95%% %s excludes %.2f", INT, NULL_VAL), sprintf("95%% %s crosses %.2f", INT, NULL_VAL)),
       pben_tx = sprintf("%.0f%%", 100 * p_benefit),
       pmid_tx = sprintf("%.0f%%", 100 * p_mid)
     )
   ny7 <- nrow(p7a_df)
   ylim7 <- c(0.2, ny7 + 1.50)
   hdr7  <- ny7 + 0.95
-  sig_levels <- c(sprintf("95%% CrI excludes %.2f", NULL_VAL), sprintf("95%% CrI crosses %.2f", NULL_VAL))
+  sig_levels <- c(sprintf("95%% %s excludes %.2f", INT, NULL_VAL), sprintf("95%% %s crosses %.2f", INT, NULL_VAL))
 
   xmin_a <- if (IS_RATIO) max(0.10, min(p7a_df$pri_lo, na.rm = TRUE) * 0.85) else min(p7a_df$pri_lo, na.rm = TRUE) * 1.1
   xmax_a <- if (IS_RATIO) min(10.0, max(p7a_df$pri_hi, na.rm = TRUE) * 1.15) else max(p7a_df$pri_hi, na.rm = TRUE) * 1.1
@@ -475,7 +490,7 @@ if (tolower(env("NMA_SKIP_FIG", "no")) != "yes") {
              hjust = if (SMALL_GOOD) 1.08 else -0.08, size = 2.45, fontface = "bold", colour = TEAL, family = FONT) +
     annotate("text", NULL_VAL, hdr7, label = "Null",
              hjust = if (SMALL_GOOD) -0.15 else 1.15, size = 2.45, colour = "#374151", family = FONT) +
-    labs(x = sprintf("%s (%sthick = 95%% CrI, thin = 95%% PrI)", OUTCOME, if (IS_RATIO) "log scale; " else ""), y = NULL) +
+    labs(x = sprintf("%s (%sthick = 95%% %s, thin = 95%% PrI)", OUTCOME, if (IS_RATIO) "log scale; " else "", INT), y = NULL) +
     theme_classic(base_size = 8.1, base_family = FONT) +
     theme(axis.line.y = element_blank(), axis.ticks.y = element_blank(), axis.text.y = element_blank(),
           axis.title.x = element_text(size = 7.6, margin = margin(t = 4)),

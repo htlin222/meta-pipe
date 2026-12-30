@@ -16,7 +16,7 @@ You may READ but NOT write to any other project directories.
 
 ## Read-Only Inputs
 - `projects/{{project-name}}/06_analysis/` — all analysis outputs
-- `projects/{{project-name}}/05_extraction/round-01/extraction.csv` — study data
+- `projects/{{project-name}}/05_extraction/extraction.csv` — study data
 - `projects/{{project-name}}/05_extraction/rob_assessment.csv` — risk of bias
 - `projects/{{project-name}}/07_manuscript/index.qmd` — manuscript draft (when available)
 - `projects/{{project-name}}/01_protocol/pico.yaml` — PICO framework
@@ -26,7 +26,7 @@ Follow `/ma-peer-review` skill (ma-peer-review/SKILL.md) for Stage 08 and `/ma-p
 
 ### Key Steps (Stage 08 - GRADE Assessment)
 1. Assess certainty of evidence for each outcome using GRADE
-2. Create Summary of Findings (SoF) table
+2. Render the GRADE certainty table (`ma-publication-quality/assets/r/12_sof_table.R`; it has no effect columns, so a summary of findings table needs them added by hand)
 3. Document rationale for each rating (risk of bias, inconsistency, indirectness, imprecision, publication bias)
 
 ### Key Steps (Stage 09 - Quality Assurance)
@@ -58,7 +58,6 @@ uv run --project tooling/python ma-end-to-end/scripts/validate_pipeline.py --roo
 
 ## Outputs Required
 - `08_reviews/grade_summary.csv` — GRADE assessment per outcome
-- `08_reviews/sof_table.csv` — Summary of Findings table
 - `08_reviews/reviewer_notes.md` — detailed review feedback
 - `09_qa/pipeline-checklist.md` — PRISMA checklist (27/27 or 32/32)
 - `09_qa/claim_audit.md` — overclaim detection results

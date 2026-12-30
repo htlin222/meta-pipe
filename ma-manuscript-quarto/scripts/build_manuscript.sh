@@ -341,11 +341,14 @@ info "Step 4: Section and paragraph lengths vs published articles"
 # length_lint.py compares each section, its paragraph count and median paragraph length, and the
 # main text with counts measured from published articles (default: BMJ network meta-analyses).
 # Set LENGTH_BENCHMARK to another JSON built with build_length_benchmark.py for other journals/designs.
+# Run as `python <script>`: the file has inline script metadata, and `uv run --locked <script>` then
+# asks for a lockfile of the script itself ("Unable to find lockfile for Python script") and exits 2
+# before the linter starts, so with uv 0.11 this step failed in every build.
 LEN_SCRIPT="$REPO_ROOT/ma-manuscript-quarto/scripts/length_lint.py"
 LEN_BENCH="${LENGTH_BENCHMARK:-$REPO_ROOT/ma-manuscript-quarto/references/length-benchmarks/bmj_nma.json}"
 if [ -f "$LEN_SCRIPT" ] && [ -f "$LEN_BENCH" ]; then
   set +e
-  len_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK "$LEN_SCRIPT" --dir "$MS_DIR" --benchmark "$LEN_BENCH" 2>&1)
+  len_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python "$LEN_SCRIPT" --dir "$MS_DIR" --benchmark "$LEN_BENCH" 2>&1)
   len_rc=$?
   set -e
   echo "$len_output" | grep -v UV_NATIVE_TLS
@@ -359,7 +362,10 @@ if [ -f "$LEN_SCRIPT" ] && [ -f "$LEN_BENCH" ]; then
     ERRORS=$((ERRORS+1))
   fi
 else
-  warn "length_lint.py or benchmark not found, skipping length check"
+  # A LENGTH_BENCHMARK path with a typing error used to warn and skip the check: the build passed
+  # with no length result. A check that cannot run is a failed build.
+  fail "Lengths: not checked, $([ -f "$LEN_SCRIPT" ] && echo "benchmark not found: $LEN_BENCH" || echo "length_lint.py not found: $LEN_SCRIPT")"
+  ERRORS=$((ERRORS+1))
 fi
 echo ""
 

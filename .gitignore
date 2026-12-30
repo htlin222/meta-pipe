@@ -78,6 +78,8 @@ Thumbs.db
 *.tmp
 *.bak
 *.log
+# search logs are audit evidence: search_audit.py and Stage 02 read them, so a clone needs them
+!projects/*/02_search/**/*.log
 
 # Development logs (archive only)
 

@@ -1,7 +1,7 @@
 {
   "status": "ok",
   "nmakit": "1.2.0",
-  "seconds": 14.3,
+  "seconds": 33.9,
   "outdir": "/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/06_analysis/nmakit",
   "format": "long_binary",
   "sm": "OR",
@@ -41,67 +41,67 @@
     {
       "treatment": "T-DXd-THP",
       "Pscore": 0.90068,
-      "SUCRA": 0.89682,
-      "Pbest": 0.5216
+      "SUCRA": 0.90184,
+      "Pbest": 0.5344
     },
     {
       "treatment": "THP",
       "Pscore": 0.805015,
-      "SUCRA": 0.80919,
-      "Pbest": 0.0932
+      "SUCRA": 0.80692,
+      "Pbest": 0.091
     },
     {
       "treatment": "T-DM1",
       "Pscore": 0.754997,
-      "SUCRA": 0.75695,
-      "Pbest": 0.2429
+      "SUCRA": 0.75289,
+      "Pbest": 0.2328
     },
     {
       "treatment": "TCbHP",
       "Pscore": 0.685907,
-      "SUCRA": 0.68368,
-      "Pbest": 0.0105
+      "SUCRA": 0.6801,
+      "Pbest": 0.0104
     },
     {
       "treatment": "SHR-A1811",
       "Pscore": 0.639769,
-      "SUCRA": 0.63663,
-      "Pbest": 0.1126
+      "SUCRA": 0.64202,
+      "Pbest": 0.1145
     },
     {
       "treatment": "Anthracycline-THP",
       "Pscore": 0.585462,
-      "SUCRA": 0.58309,
-      "Pbest": 0.013
+      "SUCRA": 0.58351,
+      "Pbest": 0.0115
     },
     {
       "treatment": "T-DM1+P",
       "Pscore": 0.449656,
-      "SUCRA": 0.45558,
-      "Pbest": 0.0055
+      "SUCRA": 0.45475,
+      "Pbest": 0.0046
     },
     {
       "treatment": "T-DXd",
       "Pscore": 0.2687,
-      "SUCRA": 0.27177,
-      "Pbest": 0.0006
+      "SUCRA": 0.27595,
+      "Pbest": 0.0007
     },
     {
       "treatment": "TH",
       "Pscore": 0.243813,
-      "SUCRA": 0.23748,
-      "Pbest": 0
+      "SUCRA": 0.23656,
+      "Pbest": 0.0001
     },
     {
       "treatment": "TP",
       "Pscore": 0.157877,
-      "SUCRA": 0.15934,
-      "Pbest": 0.0001
+      "SUCRA": 0.15585,
+      "Pbest": 0
     },
     {
-      "treatment": "HP",
+      "treatment": "HP (chemotherapy-free start)",
       "Pscore": 0.008124,
-      "SUCRA": 0.00947,
+      "SUCRA": 0.00961,
       "Pbest": 0
     }
   ],
@@ -110,26 +110,26 @@
     {
       "figure": "fig1_network",
       "clipped_edges": "",
-      "fill_w": 0.766,
-      "fill_h": 0.877,
+      "fill_w": 0.724,
+      "fill_h": 0.839,
       "blank": false,
       "width_in": 6.5,
-      "height_in": 4.08,
+      "height_in": 4.19,
       "width_ok": true,
       "pass": true,
-      "iteration": 1,
-      "scale": 1,
+      "iteration": 2,
+      "scale": 1.12,
       "files_ok": true,
       "_row": "network"
     },
     {
       "figure": "fig2_league",
       "clipped_edges": "",
-      "fill_w": 0.981,
-      "fill_h": 0.983,
+      "fill_w": 0.983,
+      "fill_h": 0.977,
       "blank": false,
       "width_in": 7.15,
-      "height_in": 7.4,
+      "height_in": 7.75,
       "width_ok": true,
       "pass": true,
       "iteration": 1,
@@ -170,7 +170,7 @@
     {
       "figure": "figS1_netsplit",
       "clipped_edges": "",
-      "fill_w": 0.974,
+      "fill_w": 0.973,
       "fill_h": 0.935,
       "blank": false,
       "width_in": 7.2,
@@ -216,8 +216,8 @@
   "contact_sheet": "nmakit/figures/contact_sheet.png",
   "font": "Liberation Sans",
   "files": {
-    "figures": ["nmakit/figures/fig1_network.pdf", "nmakit/figures/fig1_network.png", "nmakit/figures/fig2_league.pdf", "nmakit/figures/fig2_league.png", "nmakit/figures/fig3_forest.pdf", "nmakit/figures/fig3_forest.png", "nmakit/figures/fig4_beading.pdf", "nmakit/figures/fig4_beading.png", "nmakit/figures/figS1_netsplit.pdf", "nmakit/figures/figS1_netsplit.png", "nmakit/figures/figS2_rankogram.pdf", "nmakit/figures/figS2_rankogram.png", "nmakit/figures/figS3_funnel.pdf", "nmakit/figures/figS3_funnel.png"],
-    "tables": ["nmakit/tables/league_table.csv", "nmakit/tables/league_table.xlsx", "nmakit/tables/cinema_preassessment.csv", "nmakit/tables/effects_vs_reference.csv", "nmakit/tables/netsplit.csv", "nmakit/tables/ranking.csv"],
+    "figures": ["nmakit/figures/fig1_network.pdf", "nmakit/figures/fig1_network.png", "nmakit/figures/fig1_network.tiff", "nmakit/figures/fig2_league.pdf", "nmakit/figures/fig2_league.png", "nmakit/figures/fig2_league.tiff", "nmakit/figures/fig3_forest.pdf", "nmakit/figures/fig3_forest.png", "nmakit/figures/fig3_forest.tiff", "nmakit/figures/fig4_beading.pdf", "nmakit/figures/fig4_beading.png", "nmakit/figures/fig4_beading.tiff", "nmakit/figures/figS1_netsplit.pdf", "nmakit/figures/figS1_netsplit.png", "nmakit/figures/figS1_netsplit.tiff", "nmakit/figures/figS2_rankogram.pdf", "nmakit/figures/figS2_rankogram.png", "nmakit/figures/figS2_rankogram.tiff", "nmakit/figures/figS3_funnel.pdf", "nmakit/figures/figS3_funnel.png", "nmakit/figures/figS3_funnel.tiff"],
+    "tables": ["nmakit/tables/league_table.csv", "nmakit/tables/league_table.xlsx", "nmakit/tables/cinema_preassessment.csv", "nmakit/tables/effects_vs_reference.csv", "nmakit/tables/evidence_profile.csv", "nmakit/tables/evidence_profile.md", "nmakit/tables/netsplit.csv", "nmakit/tables/ranking.csv"],
     "report": "nmakit/report.md",
     "fit": "nmakit/nma_fit.rds"
   }

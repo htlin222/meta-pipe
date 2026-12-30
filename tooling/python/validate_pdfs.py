@@ -17,6 +17,9 @@ Statuses written to manifest.csv `retrieval_status`:
     registry_only   no PDF or abstract, but a registry record exists
     unavailable     nothing retrievable -- PRISMA "reports not retrieved"
 
+When 04_fulltext/manifest.csv does not exist it is built first, one row per record that advanced
+at screening (each active round's 03_screening/<round>/included.bib).
+
 Usage:
     uv run tooling/python/validate_pdfs.py --project <name>
 """
@@ -28,6 +31,11 @@ import csv
 import os
 from collections import Counter
 from pathlib import Path
+
+
+# Notes this script writes itself (so a rerun may replace them).
+OWN_NOTES = ("validated PDF on disk", "open access via Unpaywall", "no OA PDF", "no PDF on disk", "download produced a non-PDF",
+             "file on disk is not a usable PDF", "PDF on disk is not usable as full text")
 
 
 def _root() -> Path:
@@ -70,6 +78,53 @@ def text_problem(path: Path, min_chars: int) -> str:
     return ""
 
 
+MANIFEST_COLUMNS = ["record_id", "doi", "pmid", "nctid", "title", "file_path", "retrieval_status",
+                    "data_source", "needs_pdf", "access_notes"]
+
+
+def screening_rows(proj: Path) -> list[dict]:
+    """Rows of every screening database of the project: the project-wide file and one per search round.
+
+    A project with several search rounds keeps a database in each `03_screening/<round>/`; reading
+    only the project-wide file left every such record without an abstract at the full-text stage.
+    """
+    rows: list[dict] = []
+    for path in [proj / "03_screening" / "screening-database.csv",
+                 *sorted((proj / "03_screening").glob("round-*/screening-database.csv"))]:
+        if path.is_file():
+            with open(path, encoding="utf-8") as fh:
+                rows.extend(csv.DictReader(fh))
+    return rows
+
+
+def build_manifest(proj: Path) -> list[dict]:
+    """One manifest row per record that advanced at screening, from each active round's included.bib.
+
+    Nothing else in the pipeline writes 04_fulltext/manifest.csv, so without this the documented
+    Stage 04 commands stop at "manifest.csv not found".
+    """
+    import yaml
+    from bibtexparser import loads
+
+    pico = proj / "01_protocol" / "pico.yaml"
+    protocol = yaml.safe_load(pico.read_text(encoding="utf-8")) if pico.is_file() else {}
+    superseded = set((protocol or {}).get("superseded_search_rounds") or {})
+    rows: dict[str, dict] = {}
+    for bib in sorted((proj / "03_screening").glob("round-*/included.bib")):
+        if bib.parent.name in superseded:
+            continue
+        for e in loads(bib.read_text(encoding="utf-8")).entries:
+            rid = (e.get("ID") or "").strip()
+            if rid and rid not in rows:
+                rows[rid] = {**dict.fromkeys(MANIFEST_COLUMNS, ""), "record_id": rid, "doi": e.get("doi", ""),
+                             "pmid": e.get("pmid", ""), "nctid": e.get("nctid", ""),
+                             "title": " ".join((e.get("title") or "").split())}
+    if not rows:
+        raise SystemExit(f"ERROR: no 03_screening/round-*/included.bib with records in {proj}: run "
+                         "resolve_screening_conflicts.py first; manifest.csv was not written")
+    return list(rows.values())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
@@ -79,18 +134,22 @@ def main() -> None:
     proj = _root() / "projects" / args.project
     man = proj / "04_fulltext" / "manifest.csv"
     pdf_dir = proj / "04_fulltext" / "pdf"
-    screening_db = proj / "03_screening" / "screening-database.csv"
 
     abstracts = {}
-    if screening_db.exists():
-        with open(screening_db, encoding="utf-8") as fh:
-            for r in csv.DictReader(fh):
-                abstracts[r["RecordID"]] = (r.get("Abstract") or "").strip()
+    for r in screening_rows(proj):
+        abstracts[r["RecordID"]] = (r.get("Abstract") or "").strip() or abstracts.get(r["RecordID"], "")
 
-    with open(man, encoding="utf-8") as fh:
-        reader = csv.DictReader(fh)
-        fields = list(reader.fieldnames or [])
-        rows = list(reader)
+    if man.is_file():
+        with open(man, encoding="utf-8") as fh:
+            reader = csv.DictReader(fh)
+            fields = list(reader.fieldnames or [])
+            rows = list(reader)
+        # a manifest made from the template has none of the status columns this script fills
+        fields += [c for c in MANIFEST_COLUMNS if c not in fields]
+    else:
+        fields, rows = list(MANIFEST_COLUMNS), build_manifest(proj)
+        man.parent.mkdir(parents=True, exist_ok=True)
+        print(f"manifest.csv did not exist: built from included.bib ({len(rows)} records)")
 
     stats = Counter()
     no_text: list[str] = []
@@ -111,16 +170,19 @@ def main() -> None:
                 r["retrieval_status"] = "retrieved_pdf"
                 r["file_path"] = str(cand.relative_to(proj))
                 r["data_source"] = "pdf_fulltext"
-                r["access_notes"] = "open access via Unpaywall"
+                # How the file was obtained is not known here (it may have been added by hand),
+                # so a note a person wrote is kept and only this script's own notes are replaced.
+                if not r.get("access_notes") or r["access_notes"].startswith(OWN_NOTES):
+                    r["access_notes"] = "validated PDF on disk"
                 r["needs_pdf"] = "FALSE"
                 stats["retrieved_pdf"] += 1
                 continue
             if not unusable:
-                r["access_notes"] = f"download produced a non-PDF: {why}"
-                try:
-                    cand.unlink()
-                except Exception:  # noqa: BLE001
-                    pass
+                # Set aside, not deleted: the file may be a short real PDF or a page worth reading.
+                kept = cand.with_suffix(".not-a-pdf")
+                cand.replace(kept)
+                r["access_notes"] = f"file on disk is not a usable PDF: {why}; moved to {kept.relative_to(proj)}"
+                r["file_path"] = ""
                 stats["pdf_invalid"] += 1
 
         abstract = abstracts.get(rid, "")
@@ -129,7 +191,7 @@ def main() -> None:
             r["data_source"] = "abstract"
             r["needs_pdf"] = "TRUE"
             if not r.get("access_notes"):
-                r["access_notes"] = "no OA PDF; abstract is the available source"
+                r["access_notes"] = "no PDF on disk; abstract is the available source"
             stats["abstract_only"] += 1
         elif (r.get("nctid") or "").strip():
             r["retrieval_status"] = "registry_only"
@@ -141,7 +203,7 @@ def main() -> None:
             r["data_source"] = ""
             r["needs_pdf"] = "TRUE"
             if not r.get("access_notes"):
-                r["access_notes"] = "no OA PDF, no abstract, no registry record"
+                r["access_notes"] = "no PDF on disk, no abstract, no registry record"
             stats["unavailable"] += 1
 
     with open(man, "w", newline="", encoding="utf-8") as fh:

@@ -13,7 +13,8 @@ try:
     import bibtexparser
 except ImportError:
     print(
-        "ERROR: bibtexparser not installed. Run: uv add bibtexparser", file=sys.stderr
+        "ERROR: bibtexparser is not available: run this script inside the pipeline's Python project,\n"
+        "  uv run --project tooling/python " + sys.argv[0] + " ...", file=sys.stderr
     )
     sys.exit(1)
 

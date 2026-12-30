@@ -35,30 +35,34 @@ def split_terms(value: Any, in_list: bool = False) -> List[str]:
     return []
 
 
-def pico_terms(value: Any) -> List[str]:
+def pico_terms(value: Any, prose: List[str] | None = None) -> List[str]:
     """Terms from any PICO element shape Stage 01 or a template may write (#111).
 
     Accepts a plain string, a list of strings, a dict with ``terms`` / ``description`` /
-    ``name``, or a list of such dicts.
+    ``name``, or a list of such dicts. Terms cut from a plain string (not items of a
+    list) are also appended to ``prose``: they may be a sentence, see read_concepts().
     """
     if isinstance(value, dict):
         for key in ("terms", "description", "name"):
             if value.get(key):
-                return pico_terms(value[key])
+                return pico_terms(value[key], prose)
         return []
     if isinstance(value, list):
         terms: List[str] = []
         for item in value:
-            terms.extend(pico_terms(item) if isinstance(item, (dict, list)) else split_terms(item, in_list=True))
+            terms.extend(pico_terms(item, prose) if isinstance(item, (dict, list)) else split_terms(item, in_list=True))
         return terms
-    return split_terms(value)
+    terms = split_terms(value)
+    if prose is not None:
+        prose.extend(terms)
+    return terms
 
 
-def outcome_terms(block: Any) -> List[str]:
+def outcome_terms(block: Any, prose: List[str] | None = None) -> List[str]:
     """Outcome terms from ``outcomes`` as a string, a list, or a primary/secondary mapping."""
     if isinstance(block, dict) and ({"primary", "secondary"} & block.keys()):
-        return pico_terms(block.get("primary")) + pico_terms(block.get("secondary"))
-    return pico_terms(block)
+        return pico_terms(block.get("primary"), prose) + pico_terms(block.get("secondary"), prose)
+    return pico_terms(block, prose)
 
 
 def quote(term: str) -> str:
@@ -102,6 +106,52 @@ CONCEPT_KEYS = {
 }
 
 TAG_RE = re.compile(r"\[([^\]]+)\]\s*$")
+
+# Pipeline setting. A term cut from a description or a one-line string is searched as one exact
+# phrase; with more words than this it is taken for a sentence ("Adults with HER2-positive early
+# breast cancer"), which finds almost nothing. Items of a list (terms: [...]) are never judged.
+MAX_PROSE_WORDS = 4
+
+
+def read_concepts(pico: dict, source: Any, expanded: bool = False) -> dict[str, List[str]]:
+    """The search terms of each PICO concept, or SystemExit when a concept would be lost or garbled."""
+    # Each concept is read under any of the names the repo's own templates, fixtures
+    # and scripts use. Only `comparison` used to be read, so a protocol that wrote
+    # `comparator:` (tests/fixtures, generate_prospero_protocol.py) lost that concept
+    # without a word; the same for `interventions:` and `outcome:`.
+    concepts: dict[str, List[str]] = {}
+    for concept, names in CONCEPT_KEYS.items():
+        present = [n for n in names if pico.get(n)]
+        if len(present) > 1:
+            raise SystemExit(f"{source}: {' and '.join(present)} both given; keep one name for the {concept} element")
+        prose: List[str] = []
+        if not present:
+            terms = []
+        elif expanded:
+            terms = split_terms(pico[present[0]])
+        else:
+            terms = (outcome_terms if concept == "outcomes" else pico_terms)(pico[present[0]], prose)
+        if present and not terms:
+            raise SystemExit(
+                f"{source}: '{present[0]}' is filled in but holds no search terms (looked for a string, a list, "
+                "or terms / description / name). The query would be built without this concept."
+            )
+        # A sentence split on its commas leaves halves of a bracket or of a quoted
+        # phrase ("any HER2 expression (positive", "ultralow)"), and the stray
+        # bracket regroups the whole Boolean query.
+        broken = [t for t in terms if t.count("(") != t.count(")") or t.count('"') % 2]
+        sentences = [t for t in prose if "[" not in t and '"' not in t and len(t.split()) > MAX_PROSE_WORDS]
+        if broken or sentences:
+            raise SystemExit(
+                f"{source}: '{present[0]}' is a description, not search terms: "
+                + "; ".join(repr(t) for t in (broken + [t for t in sentences if t not in broken])[:5])
+                + (" (unpaired bracket or quote after splitting on commas)" if broken else
+                   f" (more than {MAX_PROSE_WORDS} words would be searched as one exact phrase)")
+                + f". List the search terms and synonyms for {concept}, e.g.\n"
+                + f"  {present[0]}:\n    description: <the sentence>\n    terms: [term one, term two]"
+            )
+        concepts[concept] = terms
+    return concepts
 
 
 def split_field_tag(term: str) -> tuple[str, str]:
@@ -234,46 +284,13 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    if args.expanded:
-        source = Path(args.expanded)
-        if not source.exists():
-            raise SystemExit(f"Missing expanded terms file: {source}")
-        read, read_outcomes = split_terms, split_terms
-    else:
-        source = Path(args.pico)
-        if not source.exists():
-            raise SystemExit(f"Missing PICO file: {source}")
-        read, read_outcomes = pico_terms, outcome_terms
+    source = Path(args.expanded or args.pico)
+    if not source.exists():
+        raise SystemExit(f"Missing {'expanded terms' if args.expanded else 'PICO'} file: {source}")
     pico = yaml.safe_load(source.read_text(encoding="utf-8")) or {}
     if not isinstance(pico, dict):
         raise SystemExit(f"{source}: not a mapping of PICO elements")
-
-    # Each concept is read under any of the names the repo's own templates, fixtures
-    # and scripts use. Only `comparison` used to be read, so a protocol that wrote
-    # `comparator:` (tests/fixtures, generate_prospero_protocol.py) lost that concept
-    # without a word; the same for `interventions:` and `outcome:`.
-    concepts: dict[str, List[str]] = {}
-    for concept, names in CONCEPT_KEYS.items():
-        present = [n for n in names if pico.get(n)]
-        if len(present) > 1:
-            raise SystemExit(f"{source}: {' and '.join(present)} both given; keep one name for the {concept} element")
-        terms = (read_outcomes if concept == "outcomes" else read)(pico[present[0]]) if present else []
-        if present and not terms:
-            raise SystemExit(
-                f"{source}: '{present[0]}' is filled in but holds no search terms (looked for a string, a list, "
-                "or terms / description / name). The query would be built without this concept."
-            )
-        # A sentence split on its commas leaves halves of a bracket or of a quoted
-        # phrase ("any HER2 expression (positive", "ultralow)"), and the stray
-        # bracket regroups the whole Boolean query.
-        broken = [t for t in terms if t.count("(") != t.count(")") or t.count('"') % 2]
-        if broken:
-            raise SystemExit(
-                f"{source}: '{present[0]}' gives term(s) with an unpaired bracket or quote: "
-                + "; ".join(repr(t) for t in broken[:5])
-                + ". A sentence was split on its commas. List the search terms (terms: [..]) instead."
-            )
-        concepts[concept] = terms
+    concepts = read_concepts(pico, source, expanded=bool(args.expanded))
     population, intervention = concepts["population"], concepts["intervention"]
     comparison, outcomes = concepts["comparison"], concepts["outcomes"]
     if not (population or intervention):

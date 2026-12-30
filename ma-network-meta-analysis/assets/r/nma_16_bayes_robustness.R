@@ -4,8 +4,10 @@
 # Run after nma_15_bayes_armlevel.R (main). Reads the saved main fit and adds what
 # recent methods guidance expects (ma-network-meta-analysis/references/nma-sota-methods.md):
 #   1. 95% prediction intervals (PrI) for every contrast vs the reference and for chosen pairs
+#      (random-effects fit only: empty for a fixed-effect fit)
 #   2. median rank with 95% CrI (not only SUCRA / P(best))
-#   3. absolute effects per 1000 from a baseline risk (pooled reference arms)
+#   3. absolute effects per 1000 from a baseline risk (pooled reference arms, taken as fixed:
+#      the interval covers the relative effect only, and the table says so)
 #   4. GRADE minimally contextualised classification against the reference (null threshold)
 #   5. unrelated mean effects (UME) model: DIC / residual deviance vs the consistency model,
 #      and the list of contrasts whose inconsistency cannot be assessed (no independent loop)
@@ -154,7 +156,9 @@ pred <- function(x) x + rnorm(length(x), 0, tau)   # predictive draw for a new t
 MID_STR <- Sys.getenv("NMA_MID", "")
 MID_OR  <- if (nzchar(MID_STR)) suppressWarnings(as.numeric(MID_STR)) else NA_real_
 row_of <- function(name, x, comp) {
-  a <- q3(exp(x)); p <- q3(exp(pred(x)))
+  # A prediction interval needs a between-trial SD. A fixed-effect fit has none: the columns
+  # used to repeat the credible interval under the name "PrI". They are now empty.
+  a <- q3(exp(x)); p <- if (res$model$linearModel == "random") q3(exp(pred(x))) else rep(NA_real_, 3)
   out <- data.frame(contrast = name, comparator = comp, OR = a[1], CrI_lo = a[2], CrI_hi = a[3], PrI_lo = p[2], PrI_hi = p[3])
   if (!is.na(MID_OR) && MID_OR > 0) {
     out$P_benefit <- mean(DIRN * x > 0)
@@ -169,6 +173,7 @@ getd <- function(t) if (t == REF) rep(0, nrow(S)) else S[, t]
 for (pr in pairs) if (length(pr) == 2 && all(pr %in% trts))
   pi_tab <- bind_rows(pi_tab, row_of(lab[pr[1]], getd(pr[1]) - getd(pr[2]), lab[pr[2]]))
 write_csv(pi_tab, sprintf("tables/bayes_prediction_%s.csv", tag))
+if (res$model$linearModel != "random") message("Fixed-effect fit: no prediction interval exists; PrI_lo and PrI_hi are empty in tables/bayes_prediction_", tag, ".csv")
 
 # 2. median rank with 95% CrI ---------------------------------------------------------
 D <- cbind(0, S); colnames(D)[1] <- REF
@@ -180,6 +185,12 @@ rank_tab <- data.frame(treatment = colnames(D), label = lab[colnames(D)],
 write_csv(rank_tab, sprintf("tables/bayes_rank_ci_%s.csv", tag))
 
 # 3. absolute effects per 1000 (baseline = pooled reference arms, logit scale) -------------
+# The relative effect is applied to one baseline risk, as in a summary-of-findings table
+# [guyatt2013sof]: the events over the participants of the fitted trials' reference arms, taken as
+# a fixed number. The interval is therefore the uncertainty of the relative effect only. It is not
+# the baseline model of [dias2013baseline] (a separate synthesis of the reference arms whose
+# predictive distribution carries the variation in baseline risk between trials). The table says
+# so in baseline_note; it used to give the interval with no word on what it left out.
 ra <- d0 |> filter(treatment == REF)
 base_logit <- if (nrow(ra)) qlogis(sum(ra$event) / sum(ra$n)) else NA
 abs_tab <- if (is.na(base_logit)) NULL else bind_rows(lapply(colnames(D), function(t) {
@@ -189,6 +200,8 @@ abs_tab <- if (is.na(base_logit)) NULL else bind_rows(lapply(colnames(D), functi
 }))
 if (!is.null(abs_tab)) {
   abs_tab$baseline_per_1000 <- round(1000 * plogis(base_logit))
+  abs_tab$baseline_note <- sprintf(paste0("baseline risk: %g events in %g participants, pooled over the %d reference arm(s) (%s) of the fitted trials, ",
+    "taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"), sum(ra$event), sum(ra$n), nrow(ra), REF)
   write_csv(abs_tab, sprintf("tables/bayes_absolute_%s.csv", tag))
 }
 
@@ -288,11 +301,16 @@ write_run <- function(r, newtag) {
   tq <- q3(as.matrix(r$samples)[, "sd.d"])
   writeLines(sprintf("tau median %.3f (95%% CrI %.3f to %.3f); PSRF %.3f", tq[1], tq[2], tq[3], gelman.diag(r$samples)$mpsrf),
              sprintf("tables/bayes_tau_%s.txt", newtag))
+  # Saved like the nma_15 fits, so a script that reads bayes_fit_<tag>.rds for every model
+  # (contrasts between two non-reference treatments) finds the empirical-prior models too.
+  saveRDS(list(res = r, net = net, id_map = fit$id_map, meta = utils::modifyList(as.list(fit$meta), list(prior = newtag))),
+          sprintf("bayes_fit_%s.rds", newtag))
 }
 for (nm in setdiff(names(fits), "ume")) {
   if (!is.null(fits[[nm]])) write_run(fits[[nm]], nm) else {
     # no table of an earlier run may stand in for a model that failed or did not converge this time
-    old <- c(sprintf("tables/bayes_%s_%s.csv", c("or_vs_ref", "sucra"), nm), sprintf("tables/bayes_tau_%s.txt", nm))
+    old <- c(sprintf("tables/bayes_%s_%s.csv", c("or_vs_ref", "sucra"), nm), sprintf("tables/bayes_tau_%s.txt", nm),
+             sprintf("bayes_fit_%s.rds", nm))
     file.remove(old[file.exists(old)])
   }
 }

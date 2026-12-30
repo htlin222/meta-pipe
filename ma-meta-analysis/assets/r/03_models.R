@@ -44,11 +44,20 @@ HK_ADHOC <- tolower(Sys.getenv("MA_HK_ADHOC", "ci"))
 if (!HK_ADHOC %in% c("ci", "se", "none")) stop("MA_HK_ADHOC must be ci, se or none (found '", HK_ADHOC, "').")
 HK_ADHOC_META <- if (HK_ADHOC == "none") "" else HK_ADHOC
 
+# Study labels. escalc(slab = study) keeps the labels as an attribute of yi, not as a column:
+# `cont_es$slab` is NULL, and metagen(studlab = NULL) numbers the studies. Every forest plot,
+# funnel plot and leave-one-out table of this chain therefore showed 1, 2, 3 for the studies.
+study_labels <- function(es) {
+  lab <- if (!is.null(es$study)) es$study else if (!is.null(es$slab)) es$slab else attr(es$yi, "slab")
+  if (is.null(lab) || length(lab) != nrow(es) || anyNA(lab)) stop("No study label for every row of the effect sizes: run 02_effect_sizes.R.")
+  as.character(lab)
+}
+
 if (exists("cont_es")) {
   cont_model <- metagen(
     TE = cont_es$yi,
     seTE = sqrt(cont_es$vi),
-    studlab = cont_es$slab,
+    studlab = study_labels(cont_es),
     sm = "SMD",
     method.tau = "REML",
     method.random.ci = "HK",
@@ -61,7 +70,7 @@ if (exists("bin_es")) {
   bin_model <- metagen(
     TE = bin_es$yi,
     seTE = sqrt(bin_es$vi),
-    studlab = bin_es$slab,
+    studlab = study_labels(bin_es),
     sm = "RR",
     method.tau = "REML",
     method.random.ci = "HK",

@@ -43,6 +43,7 @@ CLI is identical to ``cochrane_fetch.py`` plus a few extra options::
 
 from __future__ import annotations
 
+import hashlib
 import argparse
 import datetime as dt
 import json
@@ -104,6 +105,20 @@ def sanitize_key(text: str) -> str:
     return cleaned[:40] or "key"
 
 
+def stable_suffix(index: int, *identity: object) -> str:
+    """Last part of a record key: taken from the record itself, not from its place in the results.
+
+    The key used to end in the record's position in the result list, so the same paper got
+    another RecordID whenever the search was run again or a new record sorted in front of it,
+    and screening decisions keyed on RecordID no longer matched their records.
+    """
+    for value in identity:
+        text = str(value or "").strip().lower()
+        if text:
+            return hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+    return str(index)
+
+
 def bib_escape(text: str) -> str:
     if text is None:
         return ""
@@ -136,7 +151,7 @@ def build_bib_entry(entry: dict[str, Any], note: str, index: int) -> str | None:
     first_author = authors.split(",")[0].strip() if authors else "unknown"
     # Try to get a lastname-like key
     key_parts = re.findall(r"[A-Za-z]+", first_author)
-    key = sanitize_key(f"{''.join(key_parts[:2])}{year}{index}")
+    key = sanitize_key(f"{''.join(key_parts[:2])}{year}") + stable_suffix(index, doi, title)
 
     fields = {
         "title": title,

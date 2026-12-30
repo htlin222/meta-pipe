@@ -195,7 +195,9 @@ long <- do.call(rbind, lapply(seq_along(sm), function(ch) {
   m <- as.matrix(sm[[ch]]); data.frame(iter = rep(stats::time(sm[[ch]]), ncol(m)), chain = factor(ch),
                                        par = rep(colnames(m), each = nrow(m)), value = as.vector(m))
 }))
-psrf <- coda::gelman.diag(sm, multivariate = FALSE)$psrf[, 1]
+# autoburnin = FALSE: the R-hat of all saved draws, the number in tables/bayes_diagnostics_<tag>.csv and the
+# one the convergence check uses. The default drops the first half of each chain and gave another value.
+psrf <- coda::gelman.diag(sm, autoburnin = FALSE, multivariate = FALSE)$psrf[, 1]
 nice <- function(p) {
   if (p == "sd.d") return("Heterogeneity SD")
   q <- strsplit(sub("^d\\.", "", p), ".", fixed = TRUE)[[1]]

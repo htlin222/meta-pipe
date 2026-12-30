@@ -2,7 +2,7 @@
 
 **Time**: 30-45 minutes per outcome
 **Standard**: GRADE Working Group (Guyatt et al., 2011-2013)
-**Output**: GRADE Summary of Findings (SoF) table
+**Output**: GRADE certainty table (`08_reviews/grade_summary.csv`); the effect columns of a Summary of Findings (SoF) table are added by hand
 
 ---
 
@@ -302,7 +302,7 @@ grep -i "p-value" 06_analysis/nma_05_inconsistency_output.txt
 **Pipeline check**:
 ```bash
 # Compare study characteristics across comparisons
-cat 05_extraction/round-01/extraction.csv | awk -F',' '{print $3,$5,$8}' # intervention, age, stage
+cat 05_extraction/extraction.csv | awk -F',' '{print $3,$5,$8}' # intervention, age, stage
 ```
 
 ### **Imprecision in NMA** (Domain 4)
@@ -429,13 +429,15 @@ Output format per outcome × domain (in `grade_detailed.md`):
 - Flag indirectness concerns (not computable automatically)
 - Document rationale for any overrides
 
-### **Step 4: Render SoF Table**
+### **Step 5: Render the certainty table**
 ```bash
-uv run ../../ma-peer-review/scripts/render_sof_table.py \
-  --grade ../../projects/<project>/08_reviews/grade_summary.csv \
-  --out ../../projects/<project>/07_manuscript/tables/sof_table.png \
-  --dpi 300
+cd ../../projects/<project>/06_analysis
+Rscript ../../../ma-publication-quality/assets/r/12_sof_table.R   # writes tables/grade_summary.{csv,html}
 ```
+
+This table holds the domain judgements and the rating per outcome. No script fills the other
+columns of a summary of findings table (studies and participants, relative effect, absolute
+effects for a stated baseline risk): add them by hand from `06_analysis/tables/`, in the format above.
 
 ---
 

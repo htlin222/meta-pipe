@@ -77,7 +77,7 @@ def _nma15(work: Path, data: str, tag: str, chains: dict, env: dict | None = Non
         shutil.copy(R_DIR / "nma_15_bayes_figures.R", work)
     (work / f"arms_{tag}.csv").write_text(data, encoding="utf-8")
     return subprocess.run([RSCRIPT, "nma_15_bayes_armlevel.R", f"arms_{tag}.csv", tag], cwd=work, capture_output=True, text=True,
-                          timeout=300, env=_env({"NMA_REF_TREAT": "Usual care", "NMA_NODESPLIT_ITER": "300", **chains, **(env or {})}))
+                          timeout=300, env=_env({"NMA_REF_TREAT": "Usual care", "NMA_NODESPLIT_ITER": "20000", **chains, **(env or {})}))
 
 
 def _nma16(work: Path, infile: str, tag: str, env: dict | None = None):

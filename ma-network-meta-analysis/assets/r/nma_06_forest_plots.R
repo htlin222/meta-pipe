@@ -77,8 +77,12 @@ for (pk in unique(nma_data$.pair)) {
   t1 <- sub$treat1[1]; t2 <- sub$treat2[1]
   flip <- sub$treat1 != t1                      # same pair entered the other way round
   sub$TE[flip] <- -sub$TE[flip]
+  # Hartung-Knapp, never narrower than the conventional interval (adhoc.hakn.ci = "ci"), as in the
+  # pairwise 03_models.R: with trials that agree closely the unmodified interval is far too
+  # narrow [jackson2017; vanaert2019]. Choosing this correction is a pipeline setting.
   pw <- metagen(TE = sub$TE, seTE = sub$seTE, studlab = sub$studlab, sm = NMA_SM,
                 method.tau = "REML", method.random.ci = if (nrow(sub) >= 3) "HK" else "classic",
+                adhoc.hakn.ci = if (nrow(sub) >= 3) "ci" else "",
                 common = FALSE, random = nrow(sub) > 1)
   fname <- file.path(FIG_DIR, paste0("nma_forest_direct_", gsub("[^A-Za-z0-9]+", "_", t1),
                                       "_vs_", gsub("[^A-Za-z0-9]+", "_", t2), ".png"))

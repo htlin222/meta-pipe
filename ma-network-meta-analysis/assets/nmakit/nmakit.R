@@ -771,19 +771,34 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
 #' QC loop can iterate on a cheap 150-dpi preview before the 600-dpi export.
 .spec <- function(draw, name, w, h, cfg, font) list(draw = draw, name = name, width = w, height = h)
 
-.plot_it <- function(draw, font) {
-  if (inherits(draw, "ggplot")) print(draw)
-  else if (inherits(draw, "gtable")) { grid::grid.newpage(); grid::grid.draw(draw) }
-  else { graphics::par(family = font); draw() }
+# Width of text in inches. Measured at 600 dpi: at 72 dpi the glyph advances are rounded to whole
+# pixels and an 8 pt label came out 6% too narrow (2.60 in for 2.77 in), so a column sized from it
+# was overprinted by the next one.
+.str_in <- function(s, font, size_pt, weight = "normal")
+  systemfonts::string_width(s, family = font, size = size_pt, weight = weight, res = 600) / 600
+
+# pad (inches): draw the figure at its own size in the middle of a canvas that is `pad` larger on
+# every side, without clipping, so that anything the real canvas would cut off lands in the border.
+.plot_it <- function(draw, font, pad = 0, w = NULL, h = NULL) {
+  if (inherits(draw, "ggplot") || inherits(draw, "gtable")) {
+    g <- if (inherits(draw, "ggplot")) ggplotGrob(draw) else draw
+    grid::grid.newpage()
+    if (pad > 0) grid::pushViewport(grid::viewport(width = grid::unit(w, "in"), height = grid::unit(h, "in"), clip = "off"))
+    grid::grid.draw(g)
+  } else { graphics::par(family = font); draw(pad) }
 }
 
+.qc_pad <- 1  # inches of border around the QC rendering
 .render_preview <- function(sp, cfg, font) {
   pv <- file.path(cfg$outdir, "figures", ".preview", paste0(sp$name, ".png"))
   dir.create(dirname(pv), showWarnings = FALSE, recursive = TRUE)
   ragg::agg_png(pv, width = sp$width, height = sp$height, units = "in", res = 150, background = "white")
-  on.exit(grDevices::dev.off())
-  .plot_it(sp$draw, font)
-  c(sp, list(preview = pv, files = character(0)))
+  .plot_it(sp$draw, font); grDevices::dev.off()
+  # second rendering with a border, read by nma_qc_figure(): ink in the border is content outside the canvas
+  pvp <- sub("\\.png$", "_padded.png", pv)
+  ragg::agg_png(pvp, width = sp$width + 2 * .qc_pad, height = sp$height + 2 * .qc_pad, units = "in", res = 150, background = "white")
+  .plot_it(sp$draw, font, pad = .qc_pad, w = sp$width, h = sp$height); grDevices::dev.off()
+  c(sp, list(preview = pv, padded = pvp, files = character(0)))
 }
 
 #' Export one figure to all requested formats (vector + raster).
@@ -912,7 +927,7 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
 # NULL if it needs more than max_lines or a single token is too wide.
 .fit_label <- function(x, width_in, size_pt, font, max_lines = 3, hyphenate = FALSE) {
   tok <- regmatches(x, gregexpr("[^ -]+-?|[^ -]+", x))[[1]]
-  wd <- function(s) systemfonts::string_width(s, family = font, size = size_pt, weight = "bold", res = 72) / 72
+  wd <- function(s) .str_in(s, font, size_pt, "bold")
   if (hyphenate) {   # break a word that is wider than the cell at the longest prefix that fits ("Anthra-" / "cycline-")
     out <- character()
     for (t in tok) {
@@ -957,18 +972,21 @@ fig_network <- function(net, cfg, font, scale = 1) {
   st <- .style(cfg)
   labs <- .lab(net$trts, cfg)
   labs <- vapply(labs, function(s) paste(strwrap(s, 16), collapse = "\n"), "")
-  lab_in <- max(systemfonts::string_width(unlist(strsplit(labs, "\n")), family = font,
-                                          size = 12 * 1.0 * cfg$base_size / 8, res = 72)) / 72
+  lab_pt <- 12 * 1.0 * cfg$base_size / 8
+  lab_in <- max(.str_in(unlist(strsplit(labs, "\n")), font, lab_pt))
   side <- min(lab_in, 1.7) + 0.12
-  w <- min(.journal_width(cfg$journal), 6.5); h <- max(3.2, w - 2 * side + 0.9)
-  mai <- c(0.4, side, 0.4, side) * scale
+  # A label hangs above or below its node by its whole height, so the top and bottom margins hold the
+  # tallest label (0.4 in was room for one line: the last lines of a five-line label were not drawn).
+  vert <- max(0.4, 0.2 + max(lengths(strsplit(labs, "\n"))) * lab_pt * 1.2 / 72)
+  w <- min(.journal_width(cfg$journal), 6.5); h <- max(3.2, w - 2 * side + 2 * vert + 0.1)
+  mai <- c(vert, side, vert, side) * scale
   size_var <- if (!is.null(net$n.trts) && all(!is.na(net$n.trts))) net$n.trts else net$k.trts
   # node AREA proportional to size_var (diameter ~ sqrt), no offset, so "proportional" in the legend is true
   cexp <- 5.8 * sqrt(size_var / max(size_var))
   journal <- st$name != "heat"
   seq <- switch(st$network_order, alphabetical = sort(net$trts), optimal = "optimal", .circle_order(net))
-  draw <- function() {
-    graphics::par(mai = mai, family = font, xpd = NA)
+  draw <- function(pad = 0) {   # pad: wider margins around the same plot region (netgraph clips to the figure region)
+    graphics::par(mai = mai + pad, family = font, xpd = NA)
     netmeta::netgraph(net, seq = seq, start.layout = "circle", iterate = FALSE, plastic = FALSE, points = TRUE, scale = 1.05,
                       cex.points = cexp[net$trts], col.points = st$node_line, bg.points = st$node, pch.points = 21,
                       thickness = "number.of.studies", lwd.max = if (journal) 6 else 9, lwd.min = if (journal) 0.6 else 1.2,
@@ -1036,7 +1054,7 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
   # published league tables (e.g. Karlsson 2024 BMJ) print cell text at 6.5-7 pt
   wide <- cl$ci2[which.max(nchar(cl$ci2))]
   for (f in c(7, 6.5, 6, 5.5)) {
-    if (systemfonts::string_width(wide, family = font, size = f, weight = "bold", res = 72) / 72 <= 0.97 * cell || f == 5.5) { fs_cell <- max(fs, f); break }
+    if (.str_in(wide, font, f, "bold") <= 0.97 * cell || f == 5.5) { fs_cell <- max(fs, f); break }
   }
   cl$tsize <- ifelse(cl$part == "diag", dsize[as.character(cl$rowf)], fs_cell)
   heat <- st$name == "heat"
@@ -1075,8 +1093,11 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
           plot.caption.position = "plot", plot.margin = margin(5, 5, 5, 5),
           legend.position = "bottom", legend.justification = "left", legend.text = element_text(size = cfg$base_size - 1),
           legend.key.size = unit(9, "pt"), legend.margin = margin(4, 0, 0, 0))
-  if (!heat) p <- p + guides(fill = guide_legend(override.aes = list(colour = "grey40", linewidth = 0.3)))
-  h <- n * cell + 0.25 + cap$height + if (heat) 0 else 0.25
+  # the two legend entries side by side need about 4.3 in: under a narrower table (three or four
+  # treatments) they are stacked, or the second ran off the canvas ("Direct estimate (row vs col")
+  stack <- !heat && sum(.str_in(names(fills)[-1], font, cfg$base_size - 1)) + 0.75 > w - 0.14
+  if (!heat) p <- p + guides(fill = guide_legend(override.aes = list(colour = "grey40", linewidth = 0.3), ncol = if (stack) 1 else 2))
+  h <- n * cell + 0.25 + cap$height + if (heat) 0 else if (stack) 0.4 else 0.25
   .spec(p, "fig2_league", w, h, cfg, font)
 }
 
@@ -1159,11 +1180,20 @@ fig_forest <- function(vr, net, cfg, font, scale = 1, q = NULL) {
     annotate("segment", x = -Inf, xend = Inf, y = n + 0.55, yend = n + 0.55, linewidth = 0.25, colour = "grey45"))
   tw <- function(s, bold = FALSE) {
     s <- unlist(strsplit(s[nzchar(s)], "\n")); if (!length(s)) return(0)
-    max(systemfonts::string_width(s, family = font, weight = if (bold) "bold" else "normal", size = cfg$base_size, res = 72)) / 72
+    max(.str_in(s, font, cfg$base_size, if (bold) "bold" else "normal"))
   }
   lcols <- c("lab", "kd"); lheads <- c(sprintf("Compared with %s", refl), "Direct\nstudies")
   rcols <- c("eff", if (rnd) "pi", "ps"); rheads <- c(sprintf("%s (95%% CI)", sm), if (rnd) "95% PI", "P-score")
   colw <- function(cols, heads) vapply(seq_along(cols), function(i) max(tw(df[[cols[i]]]), tw(heads[i], TRUE)) + 0.16, 0)
+  # A treatment name that would push the figure past the journal width goes on two lines (a row holds two),
+  # split at the space that leaves the shorter longest line.
+  avail <- .journal_width(cfg$journal) * scale - sum(colw(rcols, rheads)) - colw("kd", lheads[2]) - 1.6 - 0.61 - 0.16
+  df$lab <- vapply(df$lab, function(x) {
+    sp <- gregexpr(" ", x, fixed = TRUE)[[1]]
+    if (tw(x) <= avail || sp[1] < 0) return(x)
+    two <- paste0(substring(x, 1, sp - 1), "\n", substring(x, sp + 1))
+    two[which.min(vapply(two, tw, 0))]
+  }, "", USE.NAMES = FALSE)
   lw <- colw(lcols, lheads); rw <- colw(rcols, rheads)
   txt_panel <- function(cols, heads, widths) {
     starts <- c(0, cumsum(widths))[seq_along(cols)] + 0.06
@@ -1374,20 +1404,34 @@ fig_funnel <- function(net, rank, cfg, font, scale = 1) {
 }
 
 # ---------------------------------------------------------- figure QC loop ----
-#' Pixel-level QC on the preview PNG: ink touching edges (clipping), excess
-#' whitespace, file presence/size, resolution. Returns data.frame of checks.
+.ink <- function(f) {
+  img <- png::readPNG(f)
+  (if (length(dim(img)) == 3) rowMeans(img[, , 1:3, drop = FALSE], dims = 2) else img) < 0.92
+}
+# sides where ink touches the canvas edge: the rule of ma-publication-quality/scripts/figure_qc.py
+# (strip of dpi/150 pixels, more than 0.2% of it inked), which is what the manuscript build applies
+.edge_ink <- function(ink, dpi) {
+  H <- nrow(ink); W <- ncol(ink); b <- max(2, round(dpi / 150))
+  e <- c(top = mean(ink[1:b, ]), bottom = mean(ink[(H - b + 1):H, ]), left = mean(ink[, 1:b]), right = mean(ink[, (W - b + 1):W]))
+  names(e)[e > 0.002]
+}
+
+#' Pixel-level QC: content outside the canvas (clipping), excess whitespace, file
+#' presence/size, resolution. Returns data.frame of checks.
+#' Clipping is read from the padded rendering: ink in the border is content that the canvas cuts
+#' off. Ink at the edge of the preview alone misses a label whose last lines fall wholly outside,
+#' and a legend cut between two letters.
 nma_qc_figure <- function(fig, cfg) {
   res <- list(figure = basename(tools::file_path_sans_ext(fig$preview)))
-  img <- png::readPNG(fig$preview)
-  g <- if (length(dim(img)) == 3) rowMeans(img[, , 1:3, drop = FALSE], dims = 2) else img
-  ink <- g < 0.92
-  H <- nrow(ink); W <- ncol(ink); b <- 2
-  edges <- c(top = mean(ink[1:b, ]), bottom = mean(ink[(H - b + 1):H, ]), left = mean(ink[, 1:b]), right = mean(ink[, (W - b + 1):W]))
-  edges <- edges * 10  # any text crossing the border (>0.1% of edge pixels) counts as clipping
+  ink <- .ink(fig$preview)
+  H <- nrow(ink); W <- ncol(ink)
+  pad <- .ink(fig$padded); b <- round(.qc_pad * 150); PH <- nrow(pad); PW <- ncol(pad)
+  out <- c(top = any(pad[1:b, ]), bottom = any(pad[(PH - b + 1):PH, ]), left = any(pad[, 1:b]), right = any(pad[, (PW - b + 1):PW]))
+  clipped <- union(names(out)[out], .edge_ink(ink, 150))
   rr <- which(rowSums(ink) > 0); cc <- which(colSums(ink) > 0)
   fill_w <- if (length(cc)) (max(cc) - min(cc) + 1) / W else 0
   fill_h <- if (length(rr)) (max(rr) - min(rr) + 1) / H else 0
-  res$clipped_edges <- paste(names(edges)[edges > 0.01], collapse = ",")
+  res$clipped_edges <- paste(clipped, collapse = ",")
   res$fill_w <- round(fill_w, 3); res$fill_h <- round(fill_h, 3)
   res$blank <- !any(ink)
   res$width_in <- round(fig$width, 2); res$height_in <- round(fig$height, 2)
@@ -1456,7 +1500,10 @@ nma_figures <- function(fit, cfg = nma_defaults()) {
     fg <- if (inherits(exp[[nm]], "try-error") || is.null(exp[[nm]]$files)) .export_fig(figs[[nm]], cfg, font) else exp[[nm]]
     chk <- qc[[nm]]
     chk$files_ok <- length(fg$files) == length(cfg$formats) && all(file.size(fg$files) > 1000)
-    chk$pass <- chk$pass && chk$files_ok
+    # the exported PNG is the file the manuscript embeds: it must pass the same edge rule
+    png_f <- grep("\\.png$", fg$files, value = TRUE)
+    if (length(png_f)) chk$clipped_edges <- paste(union(strsplit(chk$clipped_edges, ",")[[1]], .edge_ink(.ink(png_f[1]), cfg$dpi)), collapse = ",")
+    chk$pass <- chk$pass && chk$files_ok && chk$clipped_edges == ""
     figs[[nm]] <- fg; qc[[nm]] <- chk
     .msg(cfg, sprintf("%-10s %s (iter %d, %.2f x %.2f in)", nm, if (chk$pass) "PASS" else "CHECK", chk$iteration, fg$width, fg$height))
   }
@@ -1518,8 +1565,12 @@ nma_report <- function(fit, figs, cfg) {
     else if (is.na(q$ranking$loo_top_stable)) "; ranking stability could not be examined, because removing any one study drops a treatment or disconnects the network"
     else sprintf(", and remained top-ranked in %.0f%% of the %d leave-one-study-out analyses that were possible", 100 * q$ranking$loo_top_stable, q$ranking$loo_n))
   legends <- c(
-    fig1_network = sprintf("Network of eligible comparisons. Node size is proportional to the number of %s; edge width and numbers show the number of studies directly comparing each pair%s.",
-                           if (!is.null(net$n.trts)) "participants randomised" else "studies", if (g$n_multiarm > 0) "; shaded areas mark multi-arm trials" else ""),
+    # the legend names only what fig_network() draws: edge numbers and multi-arm shading exist in the "heat" style only
+    fig1_network = sprintf("Network of eligible comparisons. Node size is proportional to the number of %s; %s.",
+                           if (!is.null(net$n.trts) && all(!is.na(net$n.trts))) "participants randomised" else "studies",
+                           if (.style(cfg)$name == "heat") paste0("edge width and numbers show the number of studies directly comparing each pair",
+                                                                  if (g$n_multiarm > 0) "; shaded areas mark multi-arm trials" else "")
+                           else "edge width is proportional to the number of studies directly comparing each pair"),
     fig2_league = sprintf("League table of all pairwise comparisons (%s, 95%% CI). Lower-left triangle: network estimates (row vs column); upper-right triangle: direct estimates. Bold: 95%% CI excludes %s. Treatments ordered by P-score.", sm, nul),
     fig3_forest = sprintf("Forest plot of network estimates for each treatment versus %s (%s, 95%% CI%s), ordered by P-score.", .lab(net$reference.group, cfg), sm, if (cfg$model == "random") "; grey lines: 95% prediction intervals" else ""),
     fig4_beading = "Beading plot of ranking metrics. Each bead is one treatment placed on a 0-1 scale for P-score, SUCRA and probability of being best; beads further right indicate better ranking.",
@@ -1544,11 +1595,15 @@ nma_report <- function(fit, figs, cfg) {
           paste0("_Automated rules for the domains shown as assessed; the reviewer must confirm them. Reporting bias and indirectness are ",
                  "never assessed here, and a domain shown as \"not assessed\" or \"not assessable\" is not a domain without concerns: ",
                  "no overall confidence is given until every domain has been judged._"), "", fl(q$cinema), "",
+          # with no figure (figures = character(0): tables only) this used to stop with "invalid 'times' argument"
+          if (!length(figs$figures)) c("## Figures", "", "No figure was produced.") else c(
           "## Figure legends", "", paste0("**", names(figs$figures), "** \u2014 ", legends[vapply(names(figs$figures), function(n) grep(n, names(legends), value = TRUE)[1] %||% "", "")], "\n"),
-          "## Figure QC", "", fl(figs$qc[, c("figure", "pass", "clipped_edges", "fill_w", "fill_h", "width_in", "height_in", "iteration")]))
+          "## Figure QC", "", fl(figs$qc[, c("figure", "pass", "clipped_edges", "fill_w", "fill_h", "width_in", "height_in", "iteration")])))
   # map legend keys properly
-  keys <- vapply(figs$figures, function(f) tools::file_path_sans_ext(basename(f$preview)), "")
-  md[grepl("^\\*\\*", md)] <- paste0("**", keys, "** \u2014 ", legends[keys], "\n")
+  if (length(figs$figures)) {
+    keys <- vapply(figs$figures, function(f) tools::file_path_sans_ext(basename(f$preview)), "")
+    md[grepl("^\\*\\*", md)] <- paste0("**", keys, "** \u2014 ", legends[keys], "\n")
+  }
   f <- file.path(cfg$outdir, "report.md"); writeLines(md, f, useBytes = TRUE)
   f
 }
@@ -1597,7 +1652,7 @@ nma_run <- function(data, ..., config = NULL) {
   rep <- nma_report(fit, figs, cfg)
   saveRDS(fit, file.path(cfg$outdir, "nma_fit.rds"))
   summ <- list(
-    status = if (all(figs$qc$pass)) "ok" else "check_figures",
+    status = if (!length(figs$figures)) "no_figures" else if (all(figs$qc$pass)) "ok" else "check_figures",
     nmakit = NMAKIT_VERSION, seconds = round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1),
     outdir = normalizePath(cfg$outdir), format = prep$format, sm = fit$net$sm, model = cfg$model,
     reference = fit$net$reference.group, small_values = cfg$small_values,

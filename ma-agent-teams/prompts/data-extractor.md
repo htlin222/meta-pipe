@@ -58,7 +58,7 @@ make check-stage STAGE=05 PROJECT={{project-name}}
 ```
 
 ## Outputs Required
-- `05_extraction/round-01/extraction.csv` — structured data from all included studies
+- `05_extraction/extraction.csv` — structured data from all included studies
 - `05_extraction/data-dictionary.md` — field definitions and coding rules
 - `05_extraction/rob_assessment.csv` — risk of bias ratings per study per domain
 

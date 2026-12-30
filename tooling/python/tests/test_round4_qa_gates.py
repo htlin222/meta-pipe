@@ -283,7 +283,10 @@ def _build_fixture(tmp_path: Path):
     _put(manuscript, "references.bib", BUILD_BIB)
     snippet = _put(project, "06_analysis/manuscript_snippets/robustness_main_results.md", "The pooled RR was 0.80.\n")
     # MA_PIPE_ROOT: collect_snippets.py resolves the links and would look in this checkout
-    env = {**os.environ, "MA_PIPE_ROOT": str(repo), "LENGTH_BENCHMARK": str(tmp_path / "no-benchmark.json")}  # length check not under test
+    # lengths are not under test: the check runs (a missing benchmark fails the build) against a range any text meets
+    _put(manuscript, "01_introduction.qmd", "# Introduction\n\nA sentence of the introduction.\n")
+    bench = _put(tmp_path, "length-benchmark.json", '{"label": "fixture", "papers": [], "summary": {"main_text": [0, 100000]}}')
+    env = {**os.environ, "MA_PIPE_ROOT": str(repo), "LENGTH_BENCHMARK": str(bench)}
     script = repo / "ma-manuscript-quarto/scripts/build_manuscript.sh"
 
     def run():

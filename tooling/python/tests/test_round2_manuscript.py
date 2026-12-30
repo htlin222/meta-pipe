@@ -107,9 +107,12 @@ class Build:
         stub = put(tmp_path, "bin/quarto_stub.py", QUARTO_STUB)
         quarto = put(tmp_path, "bin/quarto", f'#!/bin/sh\nexec "{sys.executable}" "{stub}" "$@"\n')
         quarto.chmod(0o755)
-        # No benchmark file: the length comparison with published articles is skipped (not under test).
+        # The length check runs (a missing benchmark fails the build) against a range any text meets:
+        # lengths are not under test here.
+        put(self.manuscript, "01_introduction.qmd", "# Introduction\n\nA sentence of the introduction.\n")
+        bench = put(tmp_path, "length-benchmark.json", '{"label": "fixture", "papers": [], "summary": {"main_text": [0, 100000]}}')
         self.env = {**os.environ, "PATH": f"{quarto.parent}{os.pathsep}{os.environ['PATH']}",
-                    "LENGTH_BENCHMARK": str(tmp_path / "no-benchmark.json")}
+                    "LENGTH_BENCHMARK": str(bench)}
 
     def run(self, *args):
         script = self.repo / "ma-manuscript-quarto/scripts/build_manuscript.sh"

@@ -38,6 +38,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -217,9 +218,12 @@ class PublicCache:
             return
         path = self.directory / namespace / f"{key}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"created_at": time.time(), "data": data}, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(path)
+        # A temporary name of its own for each writer: two scans writing the same key shared
+        # "<key>.tmp" and the second rename raised FileNotFoundError.
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f"{key}.", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump({"created_at": time.time(), "data": data}, handle, ensure_ascii=False)
+        os.replace(tmp, path)
 
 
 # --------------------------------------------------------------------------- client
@@ -527,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
                    "max_records_cap": MAX_RECORDS_PER_SEARCH, "hits": [h.to_dict() for h in hits]})
         else:
             sys.stdout.write(export_hits(hits, args.format))
-        return 0
+        return 2 if truncated else 0      # a truncated search is not a finished one
     except ProsperoError as error:
         _emit({"ok": False, "error": error.to_dict()})
         return 2

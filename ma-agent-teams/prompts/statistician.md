@@ -14,7 +14,7 @@ You OWN and may write to:
 You may READ but NOT write to any other project directories.
 
 ## Read-Only Inputs
-- `projects/{{project-name}}/05_extraction/round-01/extraction.csv` — extracted study data
+- `projects/{{project-name}}/05_extraction/extraction.csv` — extracted study data
 - `projects/{{project-name}}/05_extraction/data-dictionary.md` — field definitions
 - `projects/{{project-name}}/01_protocol/pico.yaml` — PICO framework (check analysis_type.confirmed)
 - `projects/{{project-name}}/01_protocol/analysis-type-decision.md` — pairwise vs NMA decision

@@ -36,8 +36,11 @@ Run reproducible database searches, capture the search strategy, and produce ver
    - An item of a YAML list is one term and keeps its commas (`Receptor, ErbB-2[mh]`); a plain string is split
      on `;`, `|` and `,`. `comparator`, `interventions` and `outcome` are read like `comparison`,
      `intervention` and `outcomes`. The header of `queries.txt` lists the concepts combined with AND and those
-     not in the query. The script stops when an element is filled in but gives no term, or when a sentence
-     split on its commas leaves an unpaired bracket or quote: list the terms (`terms: [...]`) instead
+     not in the query. The script stops when an element is filled in but gives no term, or when it holds
+     a sentence instead of search terms (a description of more than 4 words, a pipeline setting, or one that
+     leaves an unpaired bracket or quote when split on its commas): a sentence is searched as one exact
+     phrase and finds nothing. Keep the sentence as `description:` and list the terms under `terms: [...]`;
+     `expand_terms.py` reads `pico.yaml` the same way
    - Write to `02_search/round-01/queries.txt`
 2. Initialize Python tooling with uv in `tooling/python/` using `uv init` and `uv add` dependencies.
 3. Run search scripts with `uv run` from `tooling/python/` (avoid direct `python3` calls).
@@ -50,7 +53,7 @@ Run reproducible database searches, capture the search strategy, and produce ver
      the script exits non-zero; rerun later or with a smaller `--count`.
      Each record keeps its Scopus `eid`. A placeholder entry (`{"error": ...}`), a titleless record or a
      record repeated across pages is not exported and makes the search incomplete (`unusable_records`,
-     `repeated_records` in `scopus.log`; non-zero exit under `--strict-cap`, which the multi-DB wrapper uses).
+     `repeated_records` in `scopus.log`). Any search that is not complete exits non-zero after writing its files.
 4. Use `uv tool` for any one-off CLI utilities (do not install them globally).
 5. **Always search PubMed + Scopus as the mandatory minimum** (the pipeline minimum). Optionally extend to Embase and Cochrane if defined in the protocol.
 6. Export results to `.bib` and record the run date, database, and query hash in `log.md`.
@@ -61,9 +64,8 @@ Run reproducible database searches, capture the search strategy, and produce ver
    - Use `scripts/dedupe_bib.py`
    - Write to `02_search/round-01/dedupe.bib`
 8. If running updates, increment the round folder name and record deltas.
-9. **Generate PRISMA flowchart** after search completion using `generate_prisma_flowchart.R` (see below).
-   - Use `scripts/generate_prisma_flowchart.R`
-   - Output: `02_search/prisma-flow.png` (300 DPI minimum)
+9. **Generate the PRISMA flow diagram** with `scripts/prisma2020_flow.R` ([below](#prisma-flowchart-generation)); it
+   stops when the counts do not add up.
 
 ## PubMed Implementation Notes
 
@@ -180,14 +182,13 @@ face value. `--with 'bibtexparser<2' --with requests` also works but pins versio
 
 ### R Scripts (PRISMA Flowchart)
 
-- `scripts/generate_prisma_flowchart.R` generates PRISMA 2020 compliant flow diagrams in PNG/PDF/SVG/HTML formats.
+- `scripts/prisma2020_flow.R` draws the PRISMA 2020 flow diagram from a YAML spec of the counts and checks their arithmetic.
 
 ### Reference Documentation
 
 - `references/pubmed-eutils.md` summarizes the E-utilities workflow.
 - `references/database-auth.md` summarizes authentication per database.
 - `references/emtree-synonyms-template.csv` provides a template for Emtree synonyms.
-- `references/prisma-flowchart-guide.md` provides complete PRISMA 2020 flowchart generation guide.
 
 ## Notes
 
@@ -196,7 +197,7 @@ face value. `--with 'bibtexparser<2' --with requests` also works but pins versio
 
 ## PRISMA Flowchart Generation
 
-**Preferred: computed-layout generator** `scripts/prisma2020_flow.R` (grid only, no hand placement).
+**Computed-layout generator** `scripts/prisma2020_flow.R` (grid only, no hand placement).
 Write a YAML spec of the counts (template in the script header; example:
 `projects/tdxd-neoadjuvant-bc/06_analysis/prisma_spec.yaml`), then:
 
@@ -210,48 +211,6 @@ box edges, checks the arithmetic (exit 2 if counts do not add up) and writes `pr
 **Figure polish loop (always)**: open the PNG, compare it with published PRISMA 2020 diagrams, fix the
 spec (wording, `font_size`, `col_weights`) and re-render until the QC checklist passes, then run the
 independent figure review (`ma-publication-quality/references/figure-review-protocol.md`).
-
-### Legacy generator
-
-**Purpose**: Generate publication-quality PRISMA 2020 flow diagrams automatically.
-
-**When**: After completing database searches and deduplication.
-
-**Command**:
-
-```bash
-cd ma-search-bibliography/scripts
-
-Rscript generate_prisma_flowchart.R \
-  DB_RECORDS \
-  SCREENED \
-  EXCLUDED \
-  FULLTEXT \
-  INCLUDED \
-  [PARTICIPANTS] \
-  [OUTPUT_DIR]
-```
-
-**Example** (after search completion, before screening):
-
-```bash
-# Count database records
-DB_RECORDS=$(wc -l < ../../projects/<project-name>/02_search/round-01/dedupe.bib | xargs)
-
-# Generate initial flowchart (screening numbers TBD)
-Rscript generate_prisma_flowchart.R $DB_RECORDS 0 0 0 0 NA ../../projects/<project-name>/figures/
-```
-
-**Outputs**:
-
-- `prisma_flowchart.png` (300 DPI, for manuscript)
-- `prisma_flowchart.pdf` (vector, for publication)
-- `prisma_flowchart.svg` (scalable, for presentations)
-- `prisma_flowchart_interactive.html` (interactive, for supplementary materials)
-
-**Time**: 30 seconds to 2 minutes
-
-**See**: `references/prisma-flowchart-guide.md` for complete documentation
 
 ## Validation
 

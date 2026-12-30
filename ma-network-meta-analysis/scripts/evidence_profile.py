@@ -53,6 +53,8 @@ from pathlib import Path
 
 RATIO = {"OR", "RR", "HR", "IRR", "ROM"}
 TRUE = {"1", "yes", "y", "true", "t"}
+FALSE = {"0", "no", "n", "false", "f"}
+UNKNOWN = {"", "na", "n/a", "nr", "nan", "null", "none", "unknown", "unclear"}
 STUDY = ["study", "studlab", "study_id", "trial_id", "trial", "studyid", "author", "id"]
 TREAT = ["treatment", "treat", "node", "arm", "intervention", "trt", "drug"]
 
@@ -127,16 +129,31 @@ def mid_category(te, lo, hi, mid, ratio) -> str:
 
 
 def restriction_shares(data_rows, study_c, trt_c, cols):
-    """{treatment: {col: (restricted_trials, trials)}}"""
+    """{treatment: {col: (restricted_trials, trials, trials_with_unknown_status)}}
+
+    A trial is restricted when a row says yes, not restricted when a row says no, and unknown when
+    the cell is empty or "NA". An empty cell used to count as "not restricted", so a treatment whose
+    trials had not been coded looked like one studied in unrestricted populations. Any other value
+    is an input error.
+    """
     by_study: dict[str, dict] = {}
     trts: dict[str, set] = {}
     for r in data_rows:
         s, t = r[study_c].strip(), r[trt_c].strip()
         trts.setdefault(t, set()).add(s)
-        flags = by_study.setdefault(s, {c: False for c in cols})
+        flags = by_study.setdefault(s, {c: None for c in cols})
         for c in cols:
-            flags[c] = flags[c] or str(r.get(c, "")).strip().lower() in TRUE
-    return {t: {c: (sum(by_study[s][c] for s in ss), len(ss)) for c in cols} for t, ss in trts.items()}
+            v = str(r.get(c) or "").strip().lower()
+            if v in TRUE:
+                flags[c] = True
+            elif v in FALSE:
+                flags[c] = bool(flags[c])
+            elif v not in UNKNOWN:
+                raise ValueError(f"restriction column '{c}', study '{s}': '{r.get(c)}' is not yes/no (1/0, true/false) or empty")
+    return {
+        t: {c: (sum(by_study[s][c] is True for s in ss), len(ss), sum(by_study[s][c] is None for s in ss)) for c in cols}
+        for t, ss in trts.items()
+    }
 
 
 def fmt_effect(te, lo, hi, ratio, digits=2) -> str:
@@ -167,11 +184,13 @@ def build(vs_ref, netsplit, ref, sm, mid, shares, indirect_threshold, few_direct
         if k is not None and 0 < k <= few_direct:
             flags.append(f"only {k} direct trial{'s' if k > 1 else ''}")
         restr = []
-        for col, (n_r, n) in (shares.get(trt, {}) or {}).items():
-            if n_r:
-                restr.append(f"{col}: {n_r}/{n}")
-                if n and n_r / n >= share_threshold:
-                    flags.append(f"{n_r} of {n} trials {col}")
+        for col, (n_r, n, n_unknown) in (shares.get(trt, {}) or {}).items():
+            if n_r or n_unknown:
+                restr.append(f"{col}: {n_r}/{n}" + (f" ({n_unknown} not recorded)" if n_unknown else ""))
+            if n_r and n and n_r / n >= share_threshold:
+                flags.append(f"{n_r} of {n} trials {col}")
+            if n_unknown:
+                flags.append(f"{col} not recorded for {n_unknown} of {n} trials")
         cat = mid_category(te, lo, hi, mid, ratio)
         if cat.startswith("point estimate below MID"):
             flags.append("below MID")

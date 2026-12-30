@@ -83,10 +83,12 @@ def extract_row(entry: Dict[str, str], payload: Dict[str, Any]) -> Dict[str, str
         "title": entry.get("title", ""),
         "is_oa": str(payload.get("is_oa", "")),
         "oa_status": str(payload.get("oa_status", "")),
-        "best_oa_url": str(best.get("url", "")),
-        "best_oa_pdf_url": str(best.get("url_for_pdf", "")),
-        "host_type": str(best.get("host_type", "")),
-        "license": str(best.get("license", "")),
+        # Unpaywall sends null for a location with no PDF link; str(None) wrote the text "None"
+        # into the CSV, and the downloader then requested the URL "None".
+        "best_oa_url": str(best.get("url") or ""),
+        "best_oa_pdf_url": str(best.get("url_for_pdf") or ""),
+        "host_type": str(best.get("host_type") or ""),
+        "license": str(best.get("license") or ""),
         "updated": str(payload.get("updated", "")),
     }
     if payload.get("error"):
@@ -126,6 +128,14 @@ def main() -> None:
         rows.append(extract_row(entry, payload))
         if args.sleep:
             time.sleep(args.sleep)
+
+    # Every record of the input is a row. One that was not looked up (no DOI, or beyond
+    # --max-records) used to be absent, so nothing downstream showed it still needs a full text.
+    looked_up = {entry["record_id"] for entry in targets}
+    for entry in entries:
+        if entry["record_id"] not in looked_up:
+            has_doi = bool(list(iter_dois([entry])))
+            rows.append({**extract_row(entry, {}), "oa_status": "not_queried" if has_doi else "no_doi"})
 
     out_csv = Path(args.out_csv)
     out_csv.parent.mkdir(parents=True, exist_ok=True)

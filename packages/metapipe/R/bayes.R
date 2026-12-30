@@ -190,15 +190,28 @@ mp_bayes_nma <- function(data, reference = NULL, small_values = c("undesirable",
         ns <- list(status = "not_applicable", detail = "no comparison has both direct and independent indirect evidence")
       } else {
         set.seed(as.integer(seed) + 1L)   # its own seed: node-splitting does not depend on what ran before
-        nss <- tryCatch(summary(with_parallel_chains(
+        nsr <- tryCatch(with_parallel_chains(
           gemtc::mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
                                n.adapt = n_adapt, n.iter = nodesplit_iter, thin = thin, hy.prior = hy),
-          parallel = parallel)), error = function(e) e)
-        if (inherits(nss, "error")) {
-          ns <- list(status = "failed", detail = gsub("\\s+", " ", conditionMessage(nss)))
-          nss <- NULL
-          warning("node-splitting failed (", ns$detail, "): inconsistency has not been assessed", call. = FALSE)
-        } else ns <- list(status = "done", detail = sprintf("%d comparison(s) split", nrow(ns_comp)))
+          parallel = parallel), error = function(e) e)
+        # Each node-split model is held to the convergence criteria of the main model (as in the script)
+        ns_conv <- if (inherits(nsr, "error")) NULL else vapply(nsr, function(r) tryCatch({
+          g <- coda::gelman.diag(r$samples, autoburnin = FALSE, multivariate = FALSE)$psrf[, 1]
+          c(rhat = max(g), ess = min(coda::effectiveSize(r$samples)[names(g)]))
+        }, error = function(e) c(rhat = NA_real_, ess = NA_real_)), numeric(2))
+        ns_bad <- if (is.null(ns_conv)) character(0) else
+          colnames(ns_conv)[!(is.finite(ns_conv["rhat", ]) & ns_conv["rhat", ] < 1.05 & is.finite(ns_conv["ess", ]) & ns_conv["ess", ] >= 400)]
+        if (inherits(nsr, "error")) {
+          ns <- list(status = "failed", detail = gsub("\\s+", " ", conditionMessage(nsr)))
+        } else if (length(ns_bad)) {
+          ns <- list(status = "failed", detail = sprintf(
+            "%d of %d node-splitting model(s) did not converge (%s; max R-hat %.3f, min effective sample size %.0f; needed: R-hat < %g and effective sample size >= %g): rerun with a larger nodesplit_iter",
+            length(ns_bad), ncol(ns_conv), paste(ns_bad, collapse = ", "), max(ns_conv["rhat", ]), min(ns_conv["ess", ]), 1.05, 400))
+        } else {
+          nss <- summary(nsr)
+          ns <- list(status = "done", detail = sprintf("%d comparison(s) split", nrow(ns_comp)))
+        }
+        if (ns$status == "failed") warning("node-splitting failed (", ns$detail, "): inconsistency has not been assessed", call. = FALSE)
       }
     }
     }
@@ -271,6 +284,8 @@ mp_write <- function(x, dir = ".", tag = "main") {
   readr::write_csv(x$sucra, file.path(dir, "tables", sprintf("bayes_sucra_%s.csv", tag)))
   readr::write_csv(x$or_vs_ref, file.path(dir, "tables", sprintf("bayes_or_vs_ref_%s.csv", tag)))
   utils::write.csv(x$league, file.path(dir, "tables", sprintf("bayes_league_%s.csv", tag)))
+  if (is.null(x$nodesplit)) unlink(file.path(dir, c(sprintf("tables/bayes_nodesplit_%s.txt", tag), sprintf("bayes_nodesplit_%s_summary.rds", tag),
+                                                   sprintf("figures/bayes_nodesplit_%s.%s", tag, c("png", "pdf")))))
   if (!is.null(x$nodesplit)) {
     writeLines(utils::capture.output(print(x$nodesplit)), file.path(dir, "tables", sprintf("bayes_nodesplit_%s.txt", tag)))
     saveRDS(x$nodesplit, file.path(dir, sprintf("bayes_nodesplit_%s_summary.rds", tag)))

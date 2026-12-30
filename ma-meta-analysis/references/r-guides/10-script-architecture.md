@@ -14,7 +14,7 @@ Never put multiple figures in one script. Each script should produce exactly one
 
 ```
 06_analysis/
-  01_setup.R                    # Package install (run once)
+  01_setup.R                    # Package check + renv.lock    
   02_load_data.R                # Shared data loading (sourced by all)
   03a_forest_efs.R              # Figure 1: EFS forest
   03b_forest_os.R               # Figure 2: OS forest
@@ -46,7 +46,7 @@ library(tidyverse)
 library(meta)
 library(metafor)
 
-data <- read_csv("../05_extraction/round-01/extraction.csv", show_col_types = FALSE)
+data <- read_csv("../05_extraction/extraction.csv", show_col_types = FALSE)
 
 # Pre-compute derived columns ONCE
 data$efs_se <- (log(data$efs_hr_95ci_upper) - log(data$efs_hr_95ci_lower)) / (2 * 1.96)
@@ -286,11 +286,11 @@ cat("Saved:", normalizePath("figures/figure1.png"), "\n")
 
 **Solution**: When a funnel plot is re-drawn inside an if-block, keep ALL style parameters (legend position, font sizes, contour colors) identical between both branches.
 
-### 7. Hakn with Small Subgroups
+### 7. Hartung-Knapp with Small Subgroups
 
-**Problem**: Hartung-Knapp adjustment (`method.random.ci = "HK"`) with k=2 studies in a subgroup produces unreliable confidence intervals.
+**Problem**: With 2 studies in a subgroup the Hartung-Knapp interval uses t on 1 degree of freedom and is very wide; when the two studies happen to agree it is far too narrow instead.
 
-**Solution**: Omit `method.random.ci = "HK"` for subgroup analyses where any subgroup has fewer than 3 studies.
+**Solution**: Keep `method.random.ci = "HK"` with `adhoc.hakn.ci = "ci"` (never narrower than the conventional interval), as `03_models.R` does, and share one τ² across subgroups when any subgroup has fewer than 5 studies (`tau.common = TRUE`, as `04_subgroups_meta_regression.R` does). Do not drop the adjustment to get a narrower interval: a wide interval is what two studies support.
 
 ---
 
@@ -397,10 +397,11 @@ model <- metagen(TE = efs_log_hr,
                  studlab = trial_name,
                  data = data,
                  sm = "HR",
-                 fixed = FALSE,
+                 common = FALSE,
                  random = TRUE,
-                 method.tau = "DL",
+                 method.tau = "REML",
                  method.random.ci = "HK",
+                 adhoc.hakn.ci = "ci",
                  prediction = FALSE)
 
 print(summary(model))

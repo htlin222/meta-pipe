@@ -21,6 +21,7 @@
 #   MR_MIN_K       trials needed per coefficient (default 10, Cochrane Handbook 10.11.5.1)
 #   MA_MEASURE     RR | OR | HR | MD | SMD (default RR)
 #   MR_PERM        permutations for the permutation P value (default 1000; 0 = skip)
+#   MA_HK_ADHOC    ci (default: no interval narrower than the conventional one) | se | none, as in 03_models.R
 #   MA_SEED        RNG seed (default 20260101)
 # Outputs: tables/meta_regression_<tag>.csv, figures/meta_regression_<tag>_<covariate>.png,
 #          manuscript_snippets/meta_regression_<tag>_{methods,results}.md
@@ -38,6 +39,17 @@ RATIO   <- SM %in% c("RR", "OR", "HR")
 MIN_K   <- as.numeric(env("MR_MIN_K", "10"))
 NPERM   <- as.integer(env("MR_PERM", "1000"))
 SEED    <- as.integer(env("MA_SEED", "20260101"))
+# The Hartung-Knapp tests of the coefficients [knapp2003] scale the conventional variance by
+# the residual mean square, which falls far below 1 when the trials agree more closely than
+# their standard errors predict: 30 trials in three groups gave "C vs A" 0.39 to 0.41 where the
+# conventional interval is 0.19 to 0.61. The primary model guards against this (03_models.R:
+# the wider of the two intervals [jackson2017; vanaert2019]); the meta-regression did not.
+# Those two papers study the pooled mean; applying their rule to each coefficient and to the
+# omnibus test (the larger of the two P values) is a pipeline setting. MA_HK_ADHOC=se is
+# metafor's test = "adhoc", the truncation at 1 that [knapp2003] proposed for meta-regression.
+HK_ADHOC <- tolower(env("MA_HK_ADHOC", "ci"))
+if (!HK_ADHOC %in% c("ci", "se", "none")) stop("MA_HK_ADHOC must be ci, se or none (found '", HK_ADHOC, "').")
+HK_TEST <- if (HK_ADHOC == "se") "adhoc" else "knha"
 for (dd in c("tables", "figures", "manuscript_snippets")) dir.create(dd, showWarnings = FALSE)
 
 # --- planned covariates (keep identical in nma_12_meta_regression.R) ----------
@@ -106,7 +118,7 @@ d <- d[usable, ]
 
 row <- function(cv, type, status, reason = "", ...) {
   r <- data.frame(covariate = cv$name, type = type, status = status, reason = reason, term = "", per = cv$per,
-                  k = NA, k_missing = NA, estimate = NA, lo = NA, hi = NA, p = NA, p_model = NA, p_perm = NA,
+                  k = NA, k_missing = NA, estimate = NA, lo = NA, hi = NA, p = NA, interval = "", p_model = NA, p_perm = NA,
                   tau2_unadjusted = NA, tau2_residual = NA, r2_pct = NA, i2_residual = NA)
   x <- list(...); for (n in names(x)) r[[n]] <- x[[n]]
   r
@@ -132,10 +144,15 @@ fit_one <- function(cv) {
             if (km) sprintf(" (%d of %d trials have no value)", km, k + km) else "", MIN_K * ncoef, MIN_K), k = k, k_missing = km))
   z <- data.frame(yi = d$yi[ok], vi = d$vi[ok], study = d$study[ok])
   z$x <- if (type == "categorical") x else (x - mean(x)) / cv$per
-  m <- tryCatch(list(m0 = rma(yi, vi, data = z, method = "REML", test = "knha"),   # same trials as the regression
-                     m1 = rma(yi, vi, mods = ~ x, data = z, method = "REML", test = "knha")), error = function(e) conditionMessage(e))
+  m <- tryCatch(list(m0 = rma(yi, vi, data = z, method = "REML", test = HK_TEST),   # same trials as the regression
+                     m1 = rma(yi, vi, mods = ~ x, data = z, method = "REML", test = HK_TEST),
+                     mz = rma(yi, vi, mods = ~ x, data = z, method = "REML", test = "z")), error = function(e) conditionMessage(e))
   if (is.character(m)) return(row(cv, type, "failed", m, k = k, k_missing = km))
-  m0 <- m$m0; m1 <- m$m1
+  m0 <- m$m0; m1 <- m$m1; mz <- m$mz
+  # Per coefficient: the conventional interval and P value when the Hartung-Knapp interval is the narrower one.
+  conv <- HK_ADHOC == "ci" & (m1$ci.ub - m1$ci.lb) < (mz$ci.ub - mz$ci.lb)
+  lo <- ifelse(conv, mz$ci.lb, m1$ci.lb); hi <- ifelse(conv, mz$ci.ub, m1$ci.ub); pv <- ifelse(conv, mz$pval, m1$pval)
+  p_model <- if (HK_ADHOC == "ci") max(m1$QMp, mz$QMp) else m1$QMp
   set.seed(SEED)
   pp <- if (NPERM > 0) tryCatch({ pt <- permutest(m1, iter = NPERM, progbar = FALSE)
                                   (if (is.null(pt$QMp)) pt$pval else pt$QMp)[1] }, error = function(e) NA) else NA
@@ -151,17 +168,24 @@ fit_one <- function(cv) {
            las = 1, log = if (RATIO) "y" else "", xlim = c(0.5, nlevels(x) + 0.5), xlab = cv$name, ylab = if (RATIO) paste(SM, "(log scale)") else SM)
       axis(1, seq_len(nlevels(x)), levels(x)); abline(h = if (RATIO) 1 else 0, lty = 2)
       q <- predict(m1, newmods = rbind(0, diag(nlevels(x) - 1)))
+      if (HK_ADHOC == "ci") { qz <- predict(mz, newmods = rbind(0, diag(nlevels(x) - 1)))   # same guard for the level means
+                              q$ci.lb <- pmin(q$ci.lb, qz$ci.lb); q$ci.ub <- pmax(q$ci.ub, qz$ci.ub) }
       segments(seq_len(nlevels(x)), tr(q$ci.lb), y1 = tr(q$ci.ub), lwd = 2)
       points(seq_len(nlevels(x)), tr(q$pred), pch = 18, cex = 1.8)
     }
   }, finally = dev.off())
   terms <- if (type == "categorical") sprintf("%s vs %s", levels(x)[-1], levels(x)[1]) else sprintf("per %g increase", cv$per)
   do.call(rbind, lapply(seq_len(ncoef), function(j) row(cv, type, "fitted", term = terms[j], k = k, k_missing = km,
-    estimate = tr(m1$b[j + 1]), lo = tr(m1$ci.lb[j + 1]), hi = tr(m1$ci.ub[j + 1]), p = m1$pval[j + 1], p_model = m1$QMp, p_perm = pp,
+    estimate = tr(m1$b[j + 1]), lo = tr(lo[j + 1]), hi = tr(hi[j + 1]), p = pv[j + 1],
+    interval = if (conv[j + 1]) "conventional (Hartung-Knapp was narrower)" else if (HK_ADHOC == "se") "Hartung-Knapp, truncated" else "Hartung-Knapp",
+    p_model = p_model, p_perm = pp,
     tau2_unadjusted = m0$tau2, tau2_residual = m1$tau2, r2_pct = if (is.null(m1$R2)) NA else m1$R2, i2_residual = m1$I2)))
 }
 out <- do.call(rbind, lapply(covs, fit_one))
-# Holm adjustment across covariates (one omnibus test each)
+# Holm adjustment across the covariates that were tested (one omnibus test each). A planned
+# covariate that could not be fitted has no test, so it is not in the count; the Methods
+# sentence gives the count (it used to list every planned covariate and say "adjusted for
+# the number of covariates").
 one <- !duplicated(out$covariate) & out$status == "fitted"
 adj <- setNames(p.adjust(out$p_model[one], "holm"), out$covariate[one])
 out$p_holm <- unname(adj[out$covariate])
@@ -173,16 +197,29 @@ fp <- function(p) if (is.na(p)) "not available" else if (p < 0.001) "<0.001" els
 fit <- out[out$status == "fitted", ]; not <- out[out$status != "fitted", ]
 writeLines(sprintf(paste0(
   "We explored study-level sources of heterogeneity with univariable random-effects meta-regression ",
-  "(restricted maximum likelihood, Hartung-Knapp tests) for %s. A covariate was analysed only when at least %g trials ",
-  "per coefficient reported it.%s P values were adjusted for the number of covariates with the Holm method. ",
+  "(restricted maximum likelihood, Hartung-Knapp tests%s) for %s. A covariate was analysed only when at least %g trials ",
+  "per coefficient reported it.%s %s ",
   "These are between-trial associations and are open to ecological bias. Analyses used metafor version %s."),
+  c(ci = "; where a Hartung-Knapp interval was narrower than the conventional one, the conventional interval and P value are reported",
+    se = ", with the variance scaling factor not allowed below 1", none = "")[[HK_ADHOC]],
   paste(unique(out$covariate), collapse = ", "), MIN_K,
-  if (NPERM > 0) sprintf(" We also calculated permutation P values (%d permutations).", NPERM) else "", packageVersion("metafor")),
+  if (NPERM > 0) sprintf(" We also calculated permutation P values (%d permutations).", NPERM) else "",
+  if (sum(one) > 1) sprintf("The P value of each covariate (one test of all its coefficients) was adjusted with the Holm method for the %d covariates analysed.", sum(one))
+  else if (sum(one) == 1) "One covariate was analysed, so its P value needed no adjustment for multiple testing."
+  else "No covariate could be analysed.", packageVersion("metafor")),
   sprintf("manuscript_snippets/meta_regression_%s_methods.md", tag))
-res <- c(if (nrow(fit)) vapply(seq_len(nrow(fit)), function(i) { r <- fit[i, ]
-  sprintf("For %s (%s; %d trials), the %s was %s (95%% confidence interval %s to %s; Holm-adjusted P%s); between-trial variance was %s without and %s with the covariate.",
-          r$covariate, r$term, r$k, if (RATIO) paste("ratio of", c(RR = "risk ratios", OR = "odds ratios", HR = "hazard ratios")[[SM]]) else "difference in effect",
-          f2(r$estimate), f2(r$lo), f2(r$hi), fp(r$p_holm), formatC(r$tau2_unadjusted, format = "f", digits = 3), formatC(r$tau2_residual, format = "f", digits = 3)) }, ""),
+# One sentence per covariate. The Holm-adjusted P value belongs to the test of the covariate as
+# a whole. With three or more categories it was printed after each coefficient's interval:
+# "B vs A ... -0.00 (95% confidence interval -0.01 to 0.01; Holm-adjusted P<0.001)".
+what <- if (RATIO) paste("ratio of", c(RR = "risk ratios", OR = "odds ratios", HR = "hazard ratios")[[SM]]) else "difference in effect"
+res <- c(vapply(unique(fit$covariate), function(cvn) { r <- fit[fit$covariate == cvn, ]
+  est <- sprintf("%s (95%% confidence interval %s to %s%s)", f2(r$estimate), f2(r$lo), f2(r$hi),
+                 ifelse(grepl("^conventional", r$interval), ", conventional interval", ""))
+  tau <- sprintf("between-trial variance was %s without and %s with the covariate.",
+                 formatC(r$tau2_unadjusted[1], format = "f", digits = 3), formatC(r$tau2_residual[1], format = "f", digits = 3))
+  if (nrow(r) == 1) sprintf("For %s (%s; %d trials), the %s was %s, Holm-adjusted P%s; %s", cvn, r$term, r$k, what, est, fp(r$p_holm), tau)
+  else sprintf("For %s (%d trials), the %s was %s; the test of the covariate as a whole gave Holm-adjusted P%s; %s",
+               cvn, r$k[1], what, paste(sprintf("%s for %s", est, r$term), collapse = ", "), fp(r$p_holm[1]), tau) }, ""),
   if (nrow(not)) sprintf("Meta-regression on %s was planned but not possible (%s).", not$covariate, not$reason),
   if (length(no_effect)) sprintf("%d trial%s without an estimable effect (%s) could not enter any meta-regression.",
                                  length(no_effect), if (length(no_effect) > 1) "s" else "", paste(no_effect, collapse = ", ")))

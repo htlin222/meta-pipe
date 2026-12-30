@@ -1,0 +1,133 @@
+{
+  "round": "round-03",
+  "selected_sources": [
+    "pubmed",
+    "scopus"
+  ],
+  "databases": [
+    {
+      "database": "pubmed",
+      "endpoint": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+      "status": "complete",
+      "issue": "",
+      "query": "((\"trastuzumab deruxtecan\"[tiab] OR \"fam-trastuzumab deruxtecan-nxki\"[tiab] OR \"trastuzumab deruxtecan\"[nm] OR \"T-DXd\"[tiab] OR \"DS-8201\"[tiab] OR \"DS-8201a\"[tiab] OR Enhertu[tiab]) AND (\"Breast Neoplasms\"[Mesh] OR breast[tiab]) AND (\"Neoadjuvant Therapy\"[Mesh] OR neoadjuvant[tiab] OR preoperative[tiab] OR \"pathologic complete response\"[tiab] OR \"pathological complete response\"[tiab] OR pCR[tiab] OR \"early breast cancer\"[tiab] OR \"early-stage\"[tiab])) AND (\"2015/01/01\"[dp] : \"2026/12/08\"[dp])",
+      "query_hash": "68baefc88017bb191f157519d3a2be99c779fb8c07626f46cb51e181986586e1",
+      "params": {
+        "date": "2026-12-30T12:09:49.929901Z",
+        "query": "((\"trastuzumab deruxtecan\"[tiab] OR \"fam-trastuzumab deruxtecan-nxki\"[tiab] OR \"trastuzumab deruxtecan\"[nm] OR \"T-DXd\"[tiab] OR \"DS-8201\"[tiab] OR \"DS-8201a\"[tiab] OR Enhertu[tiab]) AND (\"Breast Neoplasms\"[Mesh] OR breast[tiab]) AND (\"Neoadjuvant Therapy\"[Mesh] OR neoadjuvant[tiab] OR preoperative[tiab] OR \"pathologic complete response\"[tiab] OR \"pathological complete response\"[tiab] OR pCR[tiab] OR \"early breast cancer\"[tiab] OR \"early-stage\"[tiab])) AND (\"2015/01/01\"[dp] : \"2026/12/08\"[dp])",
+        "count": "129",
+        "retrieved": "129",
+        "total_available": "129",
+        "esearch_count": "129",
+        "unretrievable_ids": "",
+        "complete": "true",
+        "mindate": "",
+        "maxdate": "",
+        "datetype": "pdat",
+        "batch_size": "200"
+      },
+      "log_path": "log.md",
+      "export": "results.bib",
+      "export_sha256": "2b45c48d47b42581eafd27b8be05e61a770e37e4870e4257ef8b9c3508ce095b"
+    },
+    {
+      "database": "scopus",
+      "endpoint": "https://api.elsevier.com/content/search/scopus",
+      "status": "complete",
+      "issue": "",
+      "query": "TITLE-ABS-KEY((\"trastuzumab deruxtecan\" OR \"T-DXd\" OR \"DS-8201\" OR \"DS-8201a\" OR enhertu) AND breast AND (neoadjuvant OR preoperative OR \"pathologic complete response\" OR \"pathological complete response\" OR pCR OR \"early breast cancer\" OR \"early-stage\")) AND PUBYEAR > 2014 AND LANGUAGE(english)",
+      "query_hash": "fde33b3a523fe8250509e26d4b551fc271733052a0df8f23fe8862d2d0731439",
+      "params": {
+        "date": "2026-12-30T12:10:05.903450Z",
+        "query": "TITLE-ABS-KEY((\"trastuzumab deruxtecan\" OR \"T-DXd\" OR \"DS-8201\" OR \"DS-8201a\" OR enhertu) AND breast AND (neoadjuvant OR preoperative OR \"pathologic complete response\" OR \"pathological complete response\" OR pCR OR \"early breast cancer\" OR \"early-stage\")) AND PUBYEAR > 2014 AND LANGUAGE(english)",
+        "total_available": "323",
+        "retrieved": "323",
+        "cap_hit": "False",
+        "exported": "323",
+        "unusable_records": "0",
+        "repeated_records": "0",
+        "unidentified_records": "0",
+        "complete": "True",
+        "start": "0",
+        "count": "25",
+        "max_records": "",
+        "fields": "dc:title,dc:creator,prism:publicationName,prism:coverDate,dc:description,prism:doi,eid,dc:identifier"
+      },
+      "log_path": "scopus.log",
+      "export": "scopus.bib",
+      "export_sha256": "b5e5da0a5f5d850edecdb550b0a2bc91341fea1e87709f8baceb8bf3aab01fcf"
+    },
+    {
+      "database": "embase",
+      "endpoint": "https://api.elsevier.com/content/embase/article",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "embase.log",
+      "export": "embase.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "cochrane",
+      "endpoint": "https://api.cochrane.org/reviews",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "cochrane.log",
+      "export": "cochrane.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "ctgov",
+      "endpoint": "https://clinicaltrials.gov/api/v2/studies",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "ctgov_log.txt",
+      "export": "ctgov.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "zotero",
+      "endpoint": "https://api.zotero.org",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "zotero.log",
+      "export": "zotero.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "cinahl",
+      "endpoint": "https://research.ebsco.com (manual export)",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "cinahl.log",
+      "export": "cinahl.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "central",
+      "endpoint": "https://www.cochranelibrary.com/central (manual export)",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "central.log",
+      "export": "central.bib",
+      "export_sha256": null
+    }
+  ]
+}

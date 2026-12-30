@@ -30,7 +30,8 @@
 #   NMA_REF_TREAT  reference node (default: most connected node)
 #   NMA_MEASURE    OR | RR | HR | MD | SMD, contrast input only
 #   NMA_PRIOR      unif2 (default) | hn05: heterogeneity prior, ratio measures, as in nma_15
-#   MR_ITER        iterations per chain (default 20000; rerun once at 5x if R-hat > 1.05)
+#   MR_ITER        iterations per chain (default 20000; rerun once at 5x if not converged:
+#                  R-hat < 1.05 and effective sample size >= 400 for every parameter)
 #   NMA_SEED       RNG seed (default 20260101)
 # Outputs: tables/meta_regression_<tag>.csv, tables/meta_regression_<tag>_effects.csv,
 #          figures/meta_regression_<tag>_<covariate>.png,
@@ -139,7 +140,12 @@ connected <- function(z) {
   repeat { nxt <- unique(z$treatment[z$study %in% z$study[z$treatment %in% seen]]); if (length(nxt) == length(seen)) break; seen <- nxt }
   length(seen) == length(unique(z$treatment))
 }
+# Convergence, as in nma_15: R-hat < 1.05 [brooks1998] and an effective sample size of at least 400
+# [vehtari2021] for every parameter (pipeline settings). Only R-hat used to be checked, and a slope
+# from chains worth 193 independent draws was reported as "fitted".
 max_rhat <- function(f) max(gelman.diag(f$samples, autoburnin = FALSE, multivariate = FALSE)$psrf[, 1], na.rm = TRUE)
+min_ess  <- function(f) min(effectiveSize(f$samples))
+converged <- function(f) isTRUE(max_rhat(f) < 1.05 && min_ess(f) >= 400)
 fit <- function(net, regressor = NULL) {
   a <- list(net, linearModel = "random", n.chain = 4)
   if (fmt_in == "binary") a <- c(a, list(likelihood = "binom", link = "logit"))
@@ -149,7 +155,7 @@ fit <- function(net, regressor = NULL) {
   f <- NULL
   for (it in ITER * c(1, 5)) {                     # one longer run if the chains have not mixed
     f <- mtc_run_par(do.call(mtc.model, a), n.adapt = 5000, n.iter = it, thin = max(1, it %/% 5000))
-    if (max_rhat(f) <= 1.05) break
+    if (converged(f)) break
   }
   f
 }
@@ -196,8 +202,10 @@ fit_one <- function(cv) {
   if (is.character(m)) return(row(cv, type, "failed", m, k = k, k_missing = km, k_informative = ki))
   S <- as.matrix(m$m1$samples)
   B <- S[, "B"] / m$m1$model$regressor$scale * per          # gemtc fits the covariate centred and scaled
-  rhat <- max(max_rhat(m$m0), max_rhat(m$m1))
-  if (rhat > 1.05) return(row(cv, type, "failed", sprintf("did not converge (R-hat %.2f); raise MR_ITER", rhat), k = k, k_missing = km, k_informative = ki, rhat_max = rhat))
+  rhat <- max(max_rhat(m$m0), max_rhat(m$m1)); ess <- min(min_ess(m$m0), min_ess(m$m1))
+  if (!converged(m$m0) || !converged(m$m1)) return(row(cv, type, "failed",
+    sprintf("did not converge (R-hat %.2f, effective sample size %.0f; needed: below 1.05 and at least 400); raise MR_ITER", rhat, ess),
+    k = k, k_missing = km, k_informative = ki, rhat_max = rhat, ess_min = ess))
   # effects vs the reference across the covariate range seen in trials with the reference arm
   at <- if (type == "categorical") 0:1 else seq(min(inf), max(inf), length.out = 9)
   others <- setdiff(unique(as.character(z$treatment)), ref)
@@ -217,7 +225,7 @@ fit_one <- function(cv) {
   e <- tr(q3(B)); sdq <- function(f) median(as.matrix(f$samples)[, "sd.d"])
   row(cv, type, "fitted", term = term, per = per, k = k, k_missing = km, k_informative = ki, estimate = e[1], lo = e[2], hi = e[3],
       p_positive = mean(B > 0), sd_unadjusted = sdq(m$m0), sd_residual = sdq(m$m1),
-      dic_unadjusted = m$m0$deviance$DIC, dic_adjusted = m$m1$deviance$DIC, rhat_max = rhat, ess_min = min(effectiveSize(m$m1$samples)))
+      dic_unadjusted = m$m0$deviance$DIC, dic_adjusted = m$m1$deviance$DIC, rhat_max = rhat, ess_min = ess)
 }
 out <- do.call(rbind, lapply(covs, fit_one))
 write.csv(out, sprintf("tables/meta_regression_%s.csv", tag), row.names = FALSE, na = "")
@@ -242,4 +250,7 @@ res <- c(if (nrow(ok)) vapply(seq_len(nrow(ok)), function(i) { r <- ok[i, ]
 writeLines(paste(res, collapse = " "), sprintf("manuscript_snippets/meta_regression_%s_results.md", tag))
 print(out[c("covariate", "status", "term", "k", "k_informative", "estimate", "lo", "hi", "reason")], digits = 3)
 bad <- out$covariate[out$status %in% c("missing_column", "failed")]
-if (length(bad)) message("ACTION NEEDED, Stage 06 will not pass: ", paste(unique(bad), collapse = ", "))
+if (length(bad)) {    # after everything is written: a covariate that was not analysed is not a finished run
+  message("ACTION NEEDED, Stage 06 will not pass: ", paste(unique(bad), collapse = ", "))
+  quit(status = 1)
+}

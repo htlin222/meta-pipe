@@ -169,7 +169,7 @@
 ├── 09_influence_diagnostics.R                   {{STATUS_ICON_9}} Influence analysis
 ├── 10_hakn_prediction.R                         {{STATUS_ICON_10}} Prediction intervals
 ├── 11_grade_assessment.R                        {{STATUS_ICON_11}} GRADE evidence
-├── 12_sof_table.R                               {{STATUS_ICON_12}} Summary of findings
+├── 12_sof_table.R                               {{STATUS_ICON_12}} GRADE certainty table
 │
 ├── figures/
 │   ├── forest_plot_{{PRIMARY_OUTCOME}}.png

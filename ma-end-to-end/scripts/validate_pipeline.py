@@ -25,16 +25,12 @@ if str(_TOOLING) not in sys.path:
 from project_meta import DRAFT_MODE, get_quality_mode
 
 
+# The checklist init_project.py writes. This list used to name a CHECKLIST.md in each of the nine
+# stage folders, files that no script or template has ever created: in strict mode the check
+# failed with nine "Missing checklist" lines for every project, finished or not, and the one
+# checklist a project does have was read by nothing.
 CHECKLISTS = [
-    "01_protocol/CHECKLIST.md",
-    "02_search/CHECKLIST.md",
-    "03_screening/CHECKLIST.md",
-    "04_fulltext/CHECKLIST.md",
-    "05_extraction/CHECKLIST.md",
-    "06_analysis/CHECKLIST.md",
-    "07_manuscript/CHECKLIST.md",
-    "08_reviews/CHECKLIST.md",
-    "09_qa/CHECKLIST.md",
+    "09_qa/pipeline-checklist.md",
 ]
 
 UNCHECKED_RE = re.compile(r"^\s*-\s*\[\s*\]\s+", re.IGNORECASE)

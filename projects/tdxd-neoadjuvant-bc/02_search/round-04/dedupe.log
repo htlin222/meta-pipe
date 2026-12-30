@@ -1,0 +1,10 @@
+inputs:
+- projects/tdxd-neoadjuvant-bc/02_search/round-04/results.bib: 103
+- projects/tdxd-neoadjuvant-bc/02_search/round-04/scopus.bib: 150
+merged_records: 253
+deduped_records: 157
+collisions: 88
+title_only_matches: 1
+already_in_earlier_rounds: 8
+ai_restricted_records: 0
+removed, held by an earlier round (projects/tdxd-neoadjuvant-bc/02_search/round-03/dedupe.bib): ChenW202641508104, HarbeckN202641130363, KarlssonP20268, KhouryK202441, KleemanSO202642715513, MatikasA202540866060, OSullivanCC202642911610, ShatskyRA202442

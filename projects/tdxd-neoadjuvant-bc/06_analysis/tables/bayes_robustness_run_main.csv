@@ -1,0 +1,10 @@
+field,value
+reference,A_HP
+reference source,saved fit (same as the environment variable)
+primary reference,A_HP
+small_values,undesirable
+small_values source,saved fit (same as the environment variable)
+primary small_values,undesirable
+ume model,ok
+turner15 model,ok
+turner12 model,ok

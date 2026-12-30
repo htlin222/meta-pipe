@@ -78,6 +78,13 @@ def count_fulltext(path: Path) -> Optional[int]:
 
 FULLTEXT_DECISIONS = "04_fulltext/fulltext_decisions.csv"
 
+# Column widths. Pandoc sets them from the dash counts once a line is longer than 72 characters,
+# and four equal columns left the Source column narrower than "fulltext_decisions.csv": in the
+# Typst PDF the path ran out of its cell and past the text block, and the build still passed (#96).
+# The rule is longer than 72 characters so the widths apply for any round name: 13/27/20/40%.
+# A path breaks only after "/", so the Source column has to hold the longest file name.
+TABLE_RULE = "| " + " | ".join("-" * n for n in (12, 24, 18, 36)) + " |"
+
 
 def count_final_studies(root: Path) -> Tuple[Optional[int], str]:
     """Studies in the synthesis: full-text includes, mapped report -> study (as prisma_flow.py).
@@ -142,7 +149,7 @@ def build_table(root: Path, round_name: str, decisions_column: str) -> tuple[str
         "### Traceability Table",
         "",
         "| Stage | Artifact | Count/Status | Source |",
-        "| --- | --- | --- | --- |",
+        TABLE_RULE,
     ]
     for stage, artifact, count, source in rows:
         lines.append(f"| {stage} | {artifact} | {count} | `{source}` |")

@@ -198,6 +198,8 @@ def main():
             for i, row in enumerate(reader, 1):
                 record_id = row.get("record_id", "").strip()
                 pdf_url = row.get("best_oa_pdf_url", "").strip()
+                if pdf_url in ("None", "nan"):  # a results file written before unpaywall_fetch.py stopped writing str(None)
+                    pdf_url = ""
                 is_oa = row.get("is_oa", "").strip()
 
                 if is_oa != "True" or not pdf_url:

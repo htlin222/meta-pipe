@@ -17,6 +17,15 @@ recorded in `pcr_derivation` so Stage 06 can drop the derived rows and re-run:
 A percentage is never multiplied by a denominator borrowed from a different
 population, and an arm N is never inferred from a trial total.
 
+The event columns keep their first project's names (`pcr_*`); the `outcome` column
+says which outcome a row holds. The registry arms (extract_ctgov_arms.py) are always
+pathological complete response, so the merge stops when the extracted arms hold
+another outcome: registry arms would replace them under the same column names.
+
+A registry arm has no treatment node of its own. It takes the node of the extracted
+arm of the same trial with the same arm label; where no label matches, `node` stays
+blank, the row says so in `extraction_notes`, and the run lists those trials.
+
 Usage:
     uv run tooling/python/consolidate_extraction.py --project <name>
 """
@@ -30,7 +39,10 @@ import json
 import os
 import re
 import sqlite3
+import sys
 from pathlib import Path
+
+from extract_ctgov_arms import PCR_TITLE
 
 COLS = [
     "trial_id",
@@ -48,6 +60,7 @@ COLS = [
     "cycles",
     "n_randomized",
     "n_evaluable",
+    "outcome",
     "pcr_events",
     "pcr_pct",
     "pcr_denominator",
@@ -139,10 +152,39 @@ def main() -> None:
     t1_ncts = {r["nctid"] for r in ct if r["source_tier"] == "tier1_ctgov_results"}
     rows = []
 
+    # The registry arms hold pathological complete response and nothing else. Extracted arms of
+    # another outcome sit in the same pcr_* columns: merging would replace them, trial by trial,
+    # with pCR counts, and the two outcomes would be pooled as one.
+    other = sorted({(r.get("outcome") or "").strip() for r in llm} - {""})
+    other = [o for o in other if not PCR_TITLE.search(o)]
+    if other and any(r["source_tier"] == "tier1_ctgov_results" and (r["pcr_events"] or r["pcr_pct"]) for r in ct):
+        sys.exit(
+            f"error: the extracted arms hold {', '.join(repr(o) for o in other)}, but ctgov_arms.csv holds pathological "
+            "complete response (the only outcome extract_ctgov_arms.py reads). Nothing was written: the registry arms "
+            "cannot be merged into this project's extraction."
+        )
+
+    def label_key(text: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
+
+    # node of the extracted arm with the same trial and arm label ("NR" / "other" are not nodes)
+    llm_node: dict[tuple[str, str], set[str]] = {}
+    for r in llm:
+        node = (r.get("node") or "").strip()
+        if node and node.upper() != "NR":
+            for nct in re.findall(r"NCT\d{8}", r.get("nctid") or ""):
+                llm_node.setdefault((nct, label_key(r.get("arm_label", ""))), set()).add(node)
+    nodes_in_use = bool(llm_node)
+
     # --- Tier 1 arms, authoritative ---
     for r in ct:
         if r["source_tier"] != "tier1_ctgov_results":
             continue
+        found = llm_node.get((r["nctid"], label_key(r["arm_label"])), set())
+        node = next(iter(found)) if len(found) == 1 else ""
+        note = f"registry outcome: {r['pcr_outcome_title'][:80]}"
+        if nodes_in_use and not node:
+            note += " | NODE NOT ASSIGNED: no extracted arm of this trial has this arm label"
         rows.append(
             {c: "" for c in COLS}
             | {
@@ -155,8 +197,9 @@ def main() -> None:
                 "design": r["allocation"],
                 "country_region": r["country_region"],
                 "arm_label": r["arm_label"],
-                "node": "",
+                "node": node,
                 "n_randomized": r["arm_n_enrolled"],
+                "outcome": r["pcr_outcome_title"],
                 "pcr_events": r["pcr_events"],
                 "pcr_pct": r["pcr_pct"],
                 "pcr_denominator": r["pcr_denom"],
@@ -168,7 +211,7 @@ def main() -> None:
                 "serious_ae_atrisk": r["serious_ae_N"],
                 "source": r["source"],
                 "source_tier": r["source_tier"],
-                "extraction_notes": f"registry outcome: {r['pcr_outcome_title'][:80]}",
+                "extraction_notes": note,
             }
         )
 
@@ -246,6 +289,14 @@ def main() -> None:
     print(
         "  source_tier   :", dict(collections.Counter(r["source_tier"] for r in rows))
     )
+    no_node = sorted({r["trial_id"] for r in rows if nodes_in_use and not r["node"].strip()})
+    if no_node:
+        print(
+            f"ACTION NEEDED: {sum(1 for r in rows if not r['node'].strip())} arm(s) have no treatment node "
+            f"(trials: {', '.join(no_node)}). An arm without a node is not in the network: assign `node` in "
+            "extraction.csv before Stage 06.",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":

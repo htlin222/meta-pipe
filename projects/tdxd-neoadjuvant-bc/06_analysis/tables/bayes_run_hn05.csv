@@ -1,0 +1,10 @@
+field,value
+model,random
+prior,hn05
+prior_distribution,"std.dev ~ dhnorm(0, 4) [2nd argument is a precision]"
+reference,A_HP
+small_values,undesirable
+nodesplit,not_requested
+nodesplit_detail,node-splitting runs for the main random-effects model only
+convergence,converged
+convergence_detail,"max R-hat 1.001, min effective sample size 3183; needed: R-hat < 1.05 and effective sample size >= 400 for every parameter"
