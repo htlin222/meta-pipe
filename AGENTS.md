@@ -106,7 +106,7 @@ meta-pipe/
 | 06b   | `/ma-network-meta-analysis` | NMA (R scripts nma_01-14)           | Use skill for detailed commands  |
 | 06c   | `/ma-diagnostic-accuracy`   | DTA: bivariate GLMM, SROC, DTA-NMA  | Test-accuracy questions only     |
 | 07    | `/ma-manuscript-quarto`     | Manuscript assembly, rendering      | Use skill for detailed commands  |
-| 08    | `/ma-peer-review`           | GRADE assessment, SoF table         | Use skill for detailed commands  |
+| 08    | `/ma-peer-review`           | GRADE assessment, certainty table   | Use skill for detailed commands  |
 | 09    | `/ma-publication-quality`   | QA, overclaim audit, readiness      | Use skill for detailed commands  |
 | 10    | `/ma-submission-prep`       | PROSPERO, final checks, submit      | Use skill for detailed commands  |
 

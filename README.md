@@ -140,7 +140,7 @@ and Claude Code also blocks it with a hook. Not sure how to start? Say **"set up
 | 06a Pairwise MA | [`ma-meta-analysis`](ma-meta-analysis/SKILL.md) | forest/funnel plots, subgroups, sensitivity |
 | 06b Network MA | [`ma-network-meta-analysis`](ma-network-meta-analysis/SKILL.md) | gemtc + netmeta, league table, SUCRA, nmakit figures |
 | 07 Manuscript | [`ma-manuscript-quarto`](ma-manuscript-quarto/SKILL.md) | Quarto manuscript, PRISMA 2020 checklist |
-| 08 Certainty | [`ma-peer-review`](ma-peer-review/SKILL.md) | GRADE summary of findings, CINeMA |
+| 08 Certainty | [`ma-peer-review`](ma-peer-review/SKILL.md) | GRADE certainty table, CINeMA |
 | 09 QA | [`ma-publication-quality`](ma-publication-quality/SKILL.md) | overclaim audit, publication-readiness score |
 | 10 Submission | [`ma-submission-prep`](ma-submission-prep/SKILL.md) | journal checklists, final package |
 

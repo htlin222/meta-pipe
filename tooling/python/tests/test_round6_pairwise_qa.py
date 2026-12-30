@@ -242,3 +242,25 @@ def test_r_guides_show_the_hartung_knapp_settings_of_the_templates():
                 assert "adhoc.hakn.ci" in nearby, f"{path.name}:{i + 1} shows Hartung-Knapp without adhoc.hakn.ci"
     arch = (refs / "r-guides" / "10-script-architecture.md").read_text(encoding="utf-8")
     assert 'Omit `method.random.ci = "HK"`' not in arch and 'method.tau = "DL"' not in arch
+
+
+# --- the "summary of findings" table ----------------------------------------------------
+
+def test_grade_table_is_not_called_a_summary_of_findings(tmp_path):
+    """The table has the GRADE domains and the rating, and no relative or absolute effect: it was written,
+    and documented, as the summary of findings table. The guide also rendered it with a script that does not exist."""
+    guide = (REPO / "ma-peer-review" / "references" / "grade-assessment-guide.md").read_text(encoding="utf-8")
+    assert "render_sof_table.py" not in guide and not (REPO / "ma-peer-review" / "scripts" / "render_sof_table.py").exists()
+    skill = (REPO / "ma-publication-quality" / "SKILL.md").read_text(encoding="utf-8")
+    assert "Generate GRADE Summary of Findings table" not in skill
+    assert "sof_table.csv" not in (REPO / "ma-agent-teams" / "prompts" / "qa-auditor.md").read_text(encoding="utf-8")
+    need("readr", "dplyr")
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    _write(tmp_path / "08_reviews" / "grade_summary.csv",
+           "outcome_id,outcome_name,risk_of_bias,inconsistency,indirectness,imprecision,publication_bias,certainty,notes\n"
+           "os,Overall survival,Not serious,Serious,Not serious,Not serious,Not assessed,Moderate,\n")
+    res = _r(f'source("{REPO}/ma-publication-quality/assets/r/12_sof_table.R")', work)
+    assert res.returncode == 0, res.stderr[-2000:]
+    assert "not a complete summary of findings table" in res.stderr
+    assert (work / "tables" / "grade_summary.csv").exists()

@@ -307,7 +307,7 @@ def test_sof_table_stops_without_a_grade_file_and_the_text_fallback_is_complete(
     work = tmp_path / "06_analysis"
     work.mkdir()
     res = _r(f'source("{PUBQ}/12_sof_table.R")', work)
-    assert res.returncode != 0 and "No summary of findings table written" in res.stderr
+    assert res.returncode != 0 and "No GRADE certainty table written" in res.stderr
     (tmp_path / "08_reviews").mkdir()
     columns = ["outcome", "studies", "effect", "risk_of_bias", "inconsistency", "indirectness", "imprecision",
                "publication_bias", "certainty", "reasons_for_the_rating_in_full_sentences"]
