@@ -1,0 +1,10 @@
+database,retrieved,log_path
+pubmed,129,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/log.md
+scopus,323,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/scopus.log
+embase,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/embase.log
+cochrane,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/cochrane.log
+ctgov,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/ctgov_log.txt
+zotero,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/zotero.log
+cinahl,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/cinahl.log
+central,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-03/central.log
+total,452,-

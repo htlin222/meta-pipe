@@ -17,6 +17,9 @@ subgroups: ["HER2-positive vs HER2-low/ultralow", "HR status", "T-DXd monotherap
 databases: ["PubMed", "Scopus"]   # round-01 T-DXd; round-02 comparator RCTs
 date_limits: "round-01 2015-01-01, round-02 2010-01-01, to 2026-12-08"
 language: "English"
+superseded_search_rounds:      # 2026-12-30: both strategies rerun with the current pipeline (same queries, PubMed limited to the original search date)
+  round-01: {replacement: round-03, reason: "rerun of the T-DXd strategy with a search audit; round-01 predates the audit and has no per-round record of completeness"}
+  round-02: {replacement: round-04, reason: "rerun of the comparator-RCT strategy with a search audit and its own deduplicated file; round-02 was deduplicated together with round-01"}
 analysis_plan:                 # methods contract read by ma-end-to-end/scripts/methods_gate.py (added 2026-12-11, post hoc)
   reference: "Anthracycline-THP"
   outcomes:

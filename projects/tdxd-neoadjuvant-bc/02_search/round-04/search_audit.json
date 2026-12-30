@@ -1,0 +1,133 @@
+{
+  "round": "round-04",
+  "selected_sources": [
+    "pubmed",
+    "scopus"
+  ],
+  "databases": [
+    {
+      "database": "pubmed",
+      "endpoint": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/",
+      "status": "complete",
+      "issue": "",
+      "query": "((\"Breast Neoplasms\"[Mesh] OR breast[tiab]) AND (\"Receptor, ErbB-2\"[Mesh] OR HER2[tiab] OR ERBB2[tiab] OR \"HER-2\"[tiab]) AND (\"Neoadjuvant Therapy\"[Mesh] OR neoadjuvant[tiab] OR preoperative[tiab]) AND (pertuzumab[tiab] OR \"trastuzumab emtansine\"[tiab] OR T-DM1[tiab] OR \"trastuzumab deruxtecan\"[tiab] OR T-DXd[tiab]) AND (randomized controlled trial[pt] OR randomi*[tiab]) AND (pathologic*[tiab] OR pCR[tiab])) AND (\"2010/01/01\"[dp] : \"2026/12/08\"[dp])",
+      "query_hash": "d5f5f74b7c46e9974d88b9ece64b066534945942307c8e6026235a2e420697ff",
+      "params": {
+        "date": "2026-12-30T12:10:09.089237Z",
+        "query": "((\"Breast Neoplasms\"[Mesh] OR breast[tiab]) AND (\"Receptor, ErbB-2\"[Mesh] OR HER2[tiab] OR ERBB2[tiab] OR \"HER-2\"[tiab]) AND (\"Neoadjuvant Therapy\"[Mesh] OR neoadjuvant[tiab] OR preoperative[tiab]) AND (pertuzumab[tiab] OR \"trastuzumab emtansine\"[tiab] OR T-DM1[tiab] OR \"trastuzumab deruxtecan\"[tiab] OR T-DXd[tiab]) AND (randomized controlled trial[pt] OR randomi*[tiab]) AND (pathologic*[tiab] OR pCR[tiab])) AND (\"2010/01/01\"[dp] : \"2026/12/08\"[dp])",
+        "count": "103",
+        "retrieved": "103",
+        "total_available": "103",
+        "esearch_count": "103",
+        "unretrievable_ids": "",
+        "complete": "true",
+        "mindate": "",
+        "maxdate": "",
+        "datetype": "pdat",
+        "batch_size": "200"
+      },
+      "log_path": "log.md",
+      "export": "results.bib",
+      "export_sha256": "42931b132e33b34e5afed16156ecf4760103484b2b75f79a46e18407b8afe28d"
+    },
+    {
+      "database": "scopus",
+      "endpoint": "https://api.elsevier.com/content/search/scopus",
+      "status": "complete",
+      "issue": "",
+      "query": "TITLE-ABS-KEY(breast AND (HER2 OR ERBB2 OR \"HER-2\") AND (neoadjuvant OR preoperative) AND (pertuzumab OR \"trastuzumab emtansine\" OR \"T-DM1\" OR \"trastuzumab deruxtecan\" OR \"T-DXd\") AND randomi* AND (pathologic* OR pCR)) AND PUBYEAR > 2009 AND LANGUAGE(english) AND (DOCTYPE(ar) OR DOCTYPE(cp))",
+      "query_hash": "65d5a2dc8ef1ba1d8469209894cdb36d958ad57688b28efd5920c886b014149b",
+      "params": {
+        "date": "2026-12-30T12:10:17.083445Z",
+        "query": "TITLE-ABS-KEY(breast AND (HER2 OR ERBB2 OR \"HER-2\") AND (neoadjuvant OR preoperative) AND (pertuzumab OR \"trastuzumab emtansine\" OR \"T-DM1\" OR \"trastuzumab deruxtecan\" OR \"T-DXd\") AND randomi* AND (pathologic* OR pCR)) AND PUBYEAR > 2009 AND LANGUAGE(english) AND (DOCTYPE(ar) OR DOCTYPE(cp))",
+        "total_available": "150",
+        "retrieved": "150",
+        "cap_hit": "False",
+        "exported": "150",
+        "unusable_records": "0",
+        "repeated_records": "0",
+        "unidentified_records": "0",
+        "complete": "True",
+        "start": "0",
+        "count": "25",
+        "max_records": "",
+        "fields": "dc:title,dc:creator,prism:publicationName,prism:coverDate,dc:description,prism:doi,eid,dc:identifier"
+      },
+      "log_path": "scopus.log",
+      "export": "scopus.bib",
+      "export_sha256": "9ae1da51e99a47f96294d6cf4edf4675cc2beb0bc93b3d07b6a1308729194253"
+    },
+    {
+      "database": "embase",
+      "endpoint": "https://api.elsevier.com/content/embase/article",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "embase.log",
+      "export": "embase.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "cochrane",
+      "endpoint": "https://api.cochrane.org/reviews",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "cochrane.log",
+      "export": "cochrane.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "ctgov",
+      "endpoint": "https://clinicaltrials.gov/api/v2/studies",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "ctgov_log.txt",
+      "export": "ctgov.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "zotero",
+      "endpoint": "https://api.zotero.org",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "zotero.log",
+      "export": "zotero.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "cinahl",
+      "endpoint": "https://research.ebsco.com (manual export)",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "cinahl.log",
+      "export": "cinahl.bib",
+      "export_sha256": null
+    },
+    {
+      "database": "central",
+      "endpoint": "https://www.cochranelibrary.com/central (manual export)",
+      "status": "not_run",
+      "issue": "Source not selected for this round",
+      "query": "",
+      "query_hash": "1107e6d9e0d67de77afb535282747ff9e6da9104a8c5b85bda99be66102374b0",
+      "params": {},
+      "log_path": "central.log",
+      "export": "central.bib",
+      "export_sha256": null
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+database,query,retrieved,log_path
+pubmed,"((""Breast Neoplasms""[Mesh] OR breast[tiab]) AND (""Receptor, ErbB-2""[Mesh] OR HER2[tiab] OR ERBB2[tiab] OR ""HER-2""[tiab]) AND (""Neoadjuvant Therapy""[Mesh] OR neoadjuvant[tiab] OR preoperative[tiab]) AND (pertuzumab[tiab] OR ""trastuzumab emtansine""[tiab] OR T-DM1[tiab] OR ""trastuzumab deruxtecan""[tiab] OR T-DXd[tiab]) AND (randomized controlled trial[pt] OR randomi*[tiab]) AND (pathologic*[tiab] OR pCR[tiab])) AND (""2010/01/01""[dp] : ""2026/12/08""[dp])",103,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-04/log.md
+scopus,"TITLE-ABS-KEY(breast AND (HER2 OR ERBB2 OR ""HER-2"") AND (neoadjuvant OR preoperative) AND (pertuzumab OR ""trastuzumab emtansine"" OR ""T-DM1"" OR ""trastuzumab deruxtecan"" OR ""T-DXd"") AND randomi* AND (pathologic* OR pCR)) AND PUBYEAR > 2009 AND LANGUAGE(english) AND (DOCTYPE(ar) OR DOCTYPE(cp))",150,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-04/scopus.log
+embase,,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-04/embase.log
+cochrane,,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-04/cochrane.log
+ctgov,,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-04/ctgov_log.txt
+cinahl,,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-04/cinahl.log
+central,,NA,/home/user/meta-pipe/projects/tdxd-neoadjuvant-bc/02_search/round-04/central.log
