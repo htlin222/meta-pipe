@@ -135,6 +135,32 @@ EMBASE_API_KEY=your_elsevier_key
 
 **Off-campus?** Contact library for `INST_TOKEN`.
 
+**In a cloud sandbox (Codex Cloud, Claude Code on the web, ...) two settings must both allow Scopus.**
+The key (`SCOPUS_API_KEY`, or a platform secret for the host `api.elsevier.com`, header `X-ELS-APIKey`)
+and, separately, the environment's outbound network list, which must contain `api.elsevier.com`. A domain
+set on a secret only says where the secret may be sent; it does not open the network. In Codex Cloud a
+secret exists only while the setup script runs ([docs](https://developers.openai.com/codex/cloud/environments),
+read 2026-12-30), so have the setup script write it to `.env` or use the key sheet above. PubMed differs:
+`eutils.ncbi.nlm.nih.gov` answers without a key, at 3 requests per second.
+
+Check the network without sending a key:
+
+```bash
+curl -sS --max-time 15 -o /dev/null -w 'CONNECT %{http_connect}, HTTP %{http_code}\n' \
+  https://api.elsevier.com/content/search/scopus
+```
+
+| Result | Meaning | Fix |
+| --- | --- | --- |
+| `CONNECT 403, HTTP 000`; `scopus_fetch.py` says "the network proxy refused the connection" | The sandbox blocked the host before Elsevier saw the request | Allow `api.elsevier.com` in the environment's network settings |
+| `HTTP 401` | Elsevier reached; no key was sent, or the key is not valid | Set or replace the key |
+| `HTTP 403` from Elsevier | The key is not entitled to Scopus Search from this network | Institutional token (`SCOPUS_INST_TOKEN`) or campus network |
+| `HTTP 429` | Rate limit or weekly quota | Wait and rerun |
+
+In every case `scopus.log` keeps `complete: False` and Stage 02 does not pass. There is no import route
+for a Scopus web export (`import_export.py` takes CINAHL and CENTRAL only): run the search where the API
+is reachable, and do not edit `scopus.log` by hand.
+
 </details>
 
 <details>

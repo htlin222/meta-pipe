@@ -204,3 +204,41 @@ def test_stage_06_gate_needs_output_not_empty_directories(tmp_path):
         assert gate().returncode == 0
     finally:
         link.unlink()
+
+
+# --------------------------------------------------------------------------- #132
+
+
+def test_scopus_proxy_refusal_names_the_host_and_is_not_retried(tmp_path, monkeypatch):
+    """A CONNECT 403 from the sandbox proxy was retried four times and reported as a bare ProxyError."""
+    import requests
+    sys.path.insert(0, str(SEARCH))
+    import scopus_fetch
+
+    calls, sleeps = [], []
+
+    def refused(*a, **k):
+        calls.append(1)
+        raise requests.exceptions.ProxyError(
+            "HTTPSConnectionPool(host='api.elsevier.com', port=443): Max retries exceeded with url: "
+            "/content/search/scopus?query=q (Caused by ProxyError('Unable to connect to proxy', "
+            "OSError('Tunnel connection failed: 403 Forbidden')))")
+
+    monkeypatch.setattr(scopus_fetch.requests, "get", refused)
+    monkeypatch.setattr(scopus_fetch.time, "sleep", sleeps.append)
+    monkeypatch.setattr(sys, "argv", ["scopus_fetch.py", "--query", "q", "--api-key", "SECRET-KEY",
+                                      "--out-json", str(tmp_path / "s.json"), "--out-bib", str(tmp_path / "s.bib"),
+                                      "--out-log", str(tmp_path / "s.log")])
+    with pytest.raises(SystemExit) as stop:
+        scopus_fetch.main()
+    log = (tmp_path / "s.log").read_text()
+    assert len(calls) == 1 and sleeps == []
+    assert "api.elsevier.com" in str(stop.value) and "network" in str(stop.value)
+    assert "Tunnel connection failed: 403 Forbidden" in log and "complete: False" in log and "retrieved: 0" in log
+    assert "SECRET-KEY" not in log + str(stop.value)
+
+    class Denied:
+        status_code = 401
+
+    with pytest.raises(scopus_fetch.FetchFailed, match="API key"):
+        scopus_fetch.fetch_page("k", None, "q", 0, 25, "eid", session=type("S", (), {"get": lambda *a, **k: Denied()})())
