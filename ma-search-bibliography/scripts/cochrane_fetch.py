@@ -39,12 +39,17 @@ def extract_year(value: str) -> str:
     return match.group(0) if match else ""
 
 
-def extract_entries(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
-    if "items" in payload and isinstance(payload["items"], list):
-        return payload["items"]
-    if "results" in payload and isinstance(payload["results"], list):
-        return payload["results"]
-    return []
+def extract_entries(payload: Any) -> Optional[List[Dict[str, Any]]]:
+    """The page's records, or None when the payload holds no result list.
+
+    None is not an empty page: an error object or a changed response format used to be
+    read as "no more records", which ended the search as complete.
+    """
+    if isinstance(payload, dict):
+        for key in ("items", "results"):
+            if isinstance(payload.get(key), list):
+                return payload[key]
+    return None
 
 
 def build_bib_entry(entry: Dict[str, Any], note: str, index: int) -> Optional[str]:
@@ -100,7 +105,8 @@ def main() -> None:
     parser.add_argument("--password", default=None, help="Basic auth password (or COCHRANE_PASSWORD env)")
     parser.add_argument("--page", type=int, default=1, help="Page number")
     parser.add_argument("--per-page", type=int, default=50, help="Results per page")
-    parser.add_argument("--max-pages", type=int, default=1, help="Max pages to fetch")
+    parser.add_argument("--max-pages", type=int, default=None,
+                        help="Stop after this many pages (default: fetch to the end; a capped search is not complete)")
     parser.add_argument("--note", default="round-01;source=cochrane", help="Note for BibTeX")
     parser.add_argument("--out-json", required=True, help="Output JSON path")
     parser.add_argument("--out-bib", required=True, help="Output BibTeX path")
@@ -116,20 +122,27 @@ def main() -> None:
     entries: List[Dict[str, Any]] = []
     page = args.page
     ended = False
+    error = ""
 
-    for _ in range(args.max_pages):
+    # The end of the search is an empty page. A short page is not taken as the end: the response
+    # states no total to check it against, and a server may return fewer records than --per-page.
+    while args.max_pages is None or page - args.page < args.max_pages:
         params = {"q": args.query, "page": page, "per_page": args.per_page}
         resp = requests.get(COCHRANE_ENDPOINT, headers=headers, params=params, timeout=60)
         resp.raise_for_status()
         data = resp.json()
         page_entries = extract_entries(data)
+        if page_entries is None:
+            keys = ", ".join(sorted(map(str, data))[:8]) if isinstance(data, dict) else type(data).__name__
+            error = f"response for page {page} held no result list (got: {keys})"
+            break
         if not page_entries:
             ended = True
             break
-        entries.extend(page_entries)
-        if len(page_entries) < args.per_page:
-            ended = True
+        if entries and page_entries == entries[-len(page_entries):]:
+            error = f"page {page} repeats the page before it (the page number was ignored?)"
             break
+        entries.extend(page_entries)
         page += 1
 
     out_json = Path(args.out_json)
@@ -156,6 +169,7 @@ def main() -> None:
     out_bib.parent.mkdir(parents=True, exist_ok=True)
     out_bib.write_text("\n".join(bib_entries))
 
+    complete = not error and args.page == 1 and ended and len(bib_entries) == len(entries)
     out_log = Path(args.out_log)
     out_log.parent.mkdir(parents=True, exist_ok=True)
     log_lines = [
@@ -164,10 +178,18 @@ def main() -> None:
         f"retrieved: {len(entries)}",
         f"page_start: {args.page}",
         f"per_page: {args.per_page}",
-        f"max_pages: {args.max_pages}",
-        f"complete: {args.page == 1 and ended and len(bib_entries) == len(entries)}",
+        f"max_pages: {args.max_pages or ''}",
+        f"complete: {complete}",
     ]
+    if error:
+        log_lines.append(f"error: {error}")
     out_log.write_text("\n".join(log_lines) + "\n")
+    if error:
+        raise SystemExit(f"Cochrane retrieval stopped after {len(entries)} records: {error}. "
+                         "The partial export and the log (complete: False) were written.")
+    if not complete:
+        raise SystemExit(f"Cochrane search is not complete: stopped by --max-pages or --page after "
+                         f"{len(entries)} records (log: complete: False).")
 
 
 if __name__ == "__main__":

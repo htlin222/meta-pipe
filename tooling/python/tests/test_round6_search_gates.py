@@ -242,3 +242,59 @@ def test_scopus_proxy_refusal_names_the_host_and_is_not_retried(tmp_path, monkey
 
     with pytest.raises(scopus_fetch.FetchFailed, match="API key"):
         scopus_fetch.fetch_page("k", None, "q", 0, 25, "eid", session=type("S", (), {"get": lambda *a, **k: Denied()})())
+
+
+# --------------------------------------------------------------------------- search scripts: an incomplete search
+
+
+class _Page:
+    status_code = 200
+
+    def __init__(self, payload):
+        self._payload = payload
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self._payload
+
+
+def _run_fetch(module_name, monkeypatch, tmp_path, responder, *args):
+    """Run a fetch script's main() with requests.get replayed; returns (exit, log text, bib text)."""
+    sys.path.insert(0, str(SEARCH))
+    mod = _load(SEARCH / f"{module_name}.py", f"{module_name}_r6")
+    monkeypatch.setattr(mod.requests, "get", responder)
+    if hasattr(mod, "time"):
+        monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sys, "argv", [f"{module_name}.py", *map(str, args), "--out-json", str(tmp_path / "o.json"),
+                                      "--out-bib", str(tmp_path / "o.bib"), "--out-log", str(tmp_path / "o.log")])
+    try:
+        mod.main()
+        code = 0
+    except SystemExit as stop:
+        code = stop.code if stop.code is not None else 0
+    log = (tmp_path / "o.log").read_text() if (tmp_path / "o.log").exists() else ""
+    bib = (tmp_path / "o.bib").read_text() if (tmp_path / "o.bib").exists() else ""
+    return code, log, bib
+
+
+def test_cochrane_unrecognised_page_is_not_the_end_of_the_search(tmp_path, monkeypatch):
+    """An error object, or records under an unknown key, ended the search with `complete: True`, 0 records."""
+    code, log, _ = _run_fetch("cochrane_fetch", monkeypatch, tmp_path,
+                              lambda *a, **k: _Page({"message": "quota exceeded"}), "--query", "q")
+    assert code not in (0, None) and "complete: False" in log and "held no result list" in log
+
+
+def test_cochrane_short_page_is_not_the_end_of_the_search(tmp_path, monkeypatch):
+    """A server that returns 25 a page when 50 were asked for: 25 of 60 was logged complete."""
+    records = [{"title": f"Review {i}", "doi": f"10.1002/x{i}"} for i in range(60)]
+
+    def server(url, headers=None, params=None, timeout=None):
+        start = (params["page"] - 1) * 25
+        return _Page({"items": records[start:start + 25]})
+
+    code, log, bib = _run_fetch("cochrane_fetch", monkeypatch, tmp_path, server, "--query", "q")
+    assert code == 0 and "retrieved: 60" in log and "complete: True" in log and bib.count("@article") == 60
+    code, log, _ = _run_fetch("cochrane_fetch", monkeypatch, tmp_path, server, "--query", "q", "--max-pages", "1")
+    assert code not in (0, None) and "retrieved: 25" in log and "complete: False" in log
