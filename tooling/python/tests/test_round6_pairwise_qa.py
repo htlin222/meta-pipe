@@ -384,3 +384,18 @@ def test_ai_disclosure_counts_records_with_one_reviewer(tmp_path):
     _write(proj / "03_screening" / "round-01" / "decisions.csv", "\n".join(rows[:5]) + "\n")
     md, methods = mod.build(proj)
     assert "| 4 |" in md and "one reviewer only" not in md and "with two decisions" not in methods
+
+
+# --- where the extraction sheet lives ---------------------------------------------------
+
+def test_status_and_docs_use_the_extraction_path_the_gates_read(tmp_path):
+    """Stage assertions, validate_extraction.py and the R templates read 05_extraction/extraction.csv;
+    project_status.py and the agent-team prompts named 05_extraction/round-01/extraction.csv, so a
+    project that passed the Stage 05 gate was shown with Stage 05 not done."""
+    sys.path.insert(0, str(PY))
+    import project_status
+    _write(tmp_path / "05_extraction" / "extraction.csv", "study_id,outcome_id\nS1,os\n")
+    assert project_status.check_stage_status(tmp_path, "05_extraction")["validated"] is True
+    docs = [REPO / "ma-agent-teams" / "SKILL.md", *sorted((REPO / "ma-agent-teams" / "prompts").glob("*.md"))]
+    for doc in docs:
+        assert "round-01/extraction.csv" not in doc.read_text(encoding="utf-8"), doc.name

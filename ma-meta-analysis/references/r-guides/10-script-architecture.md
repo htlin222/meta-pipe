@@ -46,7 +46,7 @@ library(tidyverse)
 library(meta)
 library(metafor)
 
-data <- read_csv("../05_extraction/round-01/extraction.csv", show_col_types = FALSE)
+data <- read_csv("../05_extraction/extraction.csv", show_col_types = FALSE)
 
 # Pre-compute derived columns ONCE
 data$efs_se <- (log(data$efs_hr_95ci_upper) - log(data$efs_hr_95ci_lower)) / (2 * 1.96)

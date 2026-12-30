@@ -303,7 +303,7 @@ EXCLUDED=$(grep -c "exclude" 03_screening/round-01/decisions.csv || echo 0)
 FULLTEXT=$((SCREENED - EXCLUDED))
 
 # Included
-INCLUDED=$(tail -n +2 05_extraction/round-01/extraction.csv | cut -d',' -f1 | sort -u | wc -l | xargs)
+INCLUDED=$(tail -n +2 05_extraction/extraction.csv | cut -d',' -f1 | sort -u | wc -l | xargs)
 ```
 
 ---

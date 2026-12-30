@@ -16,7 +16,7 @@ You may READ but NOT write to any other project directories.
 
 ## Read-Only Inputs
 - `projects/{{project-name}}/06_analysis/` — all analysis outputs
-- `projects/{{project-name}}/05_extraction/round-01/extraction.csv` — study data
+- `projects/{{project-name}}/05_extraction/extraction.csv` — study data
 - `projects/{{project-name}}/05_extraction/rob_assessment.csv` — risk of bias
 - `projects/{{project-name}}/07_manuscript/index.qmd` — manuscript draft (when available)
 - `projects/{{project-name}}/01_protocol/pico.yaml` — PICO framework

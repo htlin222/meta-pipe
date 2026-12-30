@@ -35,8 +35,10 @@ STAGES = {
     },
     "05_extraction": {
         "name": "Data Extraction",
-        "key_files": ["round-01/extraction.csv", "data-dictionary.md"],
-        "required_files": ["round-01/extraction.csv"],
+        # The file the Stage 05 assertions, validate_extraction.py and the R templates read. The status
+        # looked for round-01/extraction.csv, which no script writes: Stage 05 never showed as done.
+        "key_files": ["extraction.csv", "data-dictionary.md"],
+        "required_files": ["extraction.csv"],
     },
     "06_analysis": {
         "name": "Meta-Analysis",

@@ -302,7 +302,7 @@ grep -i "p-value" 06_analysis/nma_05_inconsistency_output.txt
 **Pipeline check**:
 ```bash
 # Compare study characteristics across comparisons
-cat 05_extraction/round-01/extraction.csv | awk -F',' '{print $3,$5,$8}' # intervention, age, stage
+cat 05_extraction/extraction.csv | awk -F',' '{print $3,$5,$8}' # intervention, age, stage
 ```
 
 ### **Imprecision in NMA** (Domain 4)

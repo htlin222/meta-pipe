@@ -142,10 +142,10 @@ When meta-analysis is complete:
 
 ```bash
 # Count included studies
-INCLUDED=$(tail -n +2 05_extraction/round-01/extraction.csv | cut -d',' -f1 | sort -u | wc -l | xargs)
+INCLUDED=$(tail -n +2 05_extraction/extraction.csv | cut -d',' -f1 | sort -u | wc -l | xargs)
 
 # Calculate total N
-PARTICIPANTS=$(tail -n +2 05_extraction/round-01/extraction.csv | awk -F',' '{sum+=$X} END {print sum}')
+PARTICIPANTS=$(tail -n +2 05_extraction/extraction.csv | awk -F',' '{sum+=$X} END {print sum}')
 
 # Final flowchart
 Rscript ../../ma-search-bibliography/scripts/generate_prisma_flowchart.R \
