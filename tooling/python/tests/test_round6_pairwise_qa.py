@@ -166,3 +166,63 @@ def test_setup_writes_a_lockfile_with_the_analysis_packages_and_no_project_libra
     res = _rscript(PAIRWISE / "01_setup.R", [], work, env)
     assert res.returncode != 0 and "meta (lockfile 1.0-0" in res.stderr
     assert json.loads((work / "renv.lock").read_text())["Packages"]["meta"]["Version"] == "1.0-0"
+
+
+# --- 10_robustness.R --------------------------------------------------------------------
+
+def _robust(tmp_path: Path, csv_text: str, env: dict) -> tuple[dict, str, str]:
+    need("metafor", "ggplot2")
+    infile = _write(tmp_path / "in.csv", csv_text)
+    res = _rscript(PAIRWISE / "10_robustness.R", [str(infile), "t"], tmp_path, env)
+    assert res.returncode == 0, res.stderr[-2500:]
+    rows = {r["analysis"]: r for r in _rows(tmp_path / "tables" / "robustness_t.csv")}
+    snip = tmp_path / "manuscript_snippets"
+    return rows, (snip / "robustness_t_methods.md").read_text(), (snip / "robustness_t_results.md").read_text()
+
+
+def test_pet_peese_interval_does_not_collapse_when_trials_agree(tmp_path):
+    """Six SMDs of -0.49 to -0.51: PET-PEESE -0.50 (-0.51 to -0.49) beside a primary interval of -0.68 to -0.32."""
+    data = "study,yi,sei\nA,-0.50,0.2\nB,-0.51,0.25\nC,-0.49,0.3\nD,-0.505,0.22\nE,-0.50,0.5\nF,-0.495,0.15\n"
+    rows, _, _ = _robust(tmp_path, data, {"MA_MEASURE": "SMD"})
+    (pp,) = [r for a, r in rows.items() if a.startswith("PET-PEESE")]
+    prim = rows["Primary: REML + Hartung-Knapp"]
+    assert float(pp["hi"]) - float(pp["lo"]) >= float(prim["hi"]) - float(prim["lo"])
+    assert "dispersion below 1 was set to 1" in pp["note"]
+    # heterogeneous trials: the dispersion is above 1 and the interval is the plain WLS one
+    data = "study,yi,sei\nA,-0.9,0.2\nB,-0.1,0.25\nC,-0.5,0.3\nD,0.2,0.22\nE,-0.7,0.5\nF,-0.3,0.15\n"
+    rows, _, _ = _robust(tmp_path, data, {"MA_MEASURE": "SMD"})
+    (pp,) = [r for a, r in rows.items() if a.startswith("PET-PEESE")]
+    assert "dispersion" not in pp["note"]
+
+
+def test_methods_text_names_the_conventional_interval_when_nothing_else_ran(tmp_path):
+    """Two trials, no Bayesian model: 'None of the planned sensitivity analyses ... could be run' beside a fitted row."""
+    rows, methods, _ = _robust(tmp_path, "study,yi,sei\nA,-5,2\nB,-9,2.5\n", {"MA_MEASURE": "MD", "MA_TAU_SCALE": ""})
+    assert rows["Sensitivity: REML, conventional (Wald) interval"]["status"] == "fitted"
+    assert [a for a, r in rows.items() if r["status"] == "fitted"] == [
+        "Primary: REML + Hartung-Knapp", "Sensitivity: REML, conventional (Wald) interval"]
+    assert "we report the conventional (Wald) random-effects interval" in methods
+    assert "None of the other planned sensitivity analyses" in methods
+    assert "None of the planned" not in methods
+
+
+TSA_TRIALS = ("study,year,eI,nI,eC,nC\nA,2010,10,100,30,100\nB,2011,150,1500,160,1500\nC,2012,8,120,25,120\n"
+              "D,2013,200,2000,205,2000\nE,2014,12,150,30,150\n")
+
+
+def test_tsa_uses_the_trials_and_the_model_of_the_primary_analysis(tmp_path):
+    """A double-zero trial added its 800 participants to the accrued information (and a look) while every
+    other analysis left it out, and the row's estimate was tsaskill's DerSimonian-Laird one (0.60 beside 0.57)."""
+    need("tsaskill")
+    (tmp_path / "a").mkdir(); (tmp_path / "b").mkdir()
+    with_z, _, results = _robust(tmp_path / "a", TSA_TRIALS + "Z,2015,0,400,0,400\n", {"MA_MEASURE": "RR"})
+    without, _, results0 = _robust(tmp_path / "b", TSA_TRIALS, {"MA_MEASURE": "RR"})
+    tsa, tsa0 = with_z["TSA-adjusted CI"], without["TSA-adjusted CI"]
+    assert tsa["status"] == "fitted"
+    # the trial changes nothing but the note
+    for col in ("est", "lo", "hi"):
+        assert float(tsa[col]) == pytest.approx(float(tsa0[col]), rel=1e-9)
+    assert tsa["note"].replace("; without Z (no estimable effect)", "") == tsa0["note"] and "without Z" in tsa["note"]
+    assert "after the last of 5 trials" in results and "after the last of 5 trials" in results0
+    # the estimate is the primary model's
+    assert float(tsa["est"]) == pytest.approx(float(with_z["Primary: REML + Hartung-Knapp"]["est"]), rel=1e-4)
