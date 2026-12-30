@@ -300,12 +300,25 @@ saveRDS(list(res = res, net = net, id_map = id_map, meta = run_meta), sprintf("b
 # so the figures and tables always show the same draws. Re-run it alone to restyle figures.
 figs <- file.path(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1]))),
                   "nma_15_bayes_figures.R")
+# The figures of an earlier run must not stand next to the new tables: when the figure script
+# is not there they are removed and the run says so; when it fails the run ends with an error
+# (it used to be a warning, and the run ended "done").
+FIG_FAILED <- FALSE
 if (file.exists(figs)) {
-  st <- system2("Rscript", c(shQuote(figs), tag))
-  if (st != 0) warning("nma_15_bayes_figures.R failed for ", tag)
-} else message("nma_15_bayes_figures.R not found next to this script: run it to draw the figures")
+  FIG_FAILED <- system2("Rscript", c(shQuote(figs), tag)) != 0
+} else {
+  old <- Sys.glob(sprintf("figures/bayes_*_%s.png", tag))
+  file.remove(old)
+  message("nma_15_bayes_figures.R not found next to this script: no figure was drawn",
+          if (length(old)) sprintf(" and %d figure(s) of an earlier run were removed", length(old)) else "",
+          ". Run it to draw the figures.")
+}
 if (NS$status == "failed") {
   stop("node-splitting failed (", NS$detail, "). The other outputs are written; the failure is recorded in tables/bayes_run_",
        tag, ".csv. Inconsistency has not been assessed.", call. = FALSE)
+}
+if (FIG_FAILED) {
+  stop("nma_15_bayes_figures.R failed: the tables for ", tag, " are written, the figures are not. Any figures/bayes_*_",
+       tag, ".png on disk are from an earlier run.", call. = FALSE)
 }
 cat("done", tag, "\n")

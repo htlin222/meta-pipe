@@ -464,3 +464,26 @@ def test_standalone_nma14_takes_the_binary_measure_from_the_environment(tmp_path
     assert "NMA_SM = OR (from environment variable)" in res.stdout
     summary = (work / "nmakit" / "summary.json").read_text(encoding="utf-8")
     assert '"sm": "OR"' in summary and '"small_values": "desirable"' in summary
+
+
+@needs_bayes
+def test_empirical_prior_fits_are_saved_and_stale_figures_do_not_survive(tmp_path):
+    """nma_16 wrote the tables of the Turner-prior models and no fit, so a script that reads bayes_fit_<tag>.rds
+    for every model stopped (tdxd key contrasts). nma_15 without its figure script left the figures of an
+    earlier run next to the new tables."""
+    shutil.copy(R_DIR / "nma_15_bayes_armlevel.R", tmp_path)
+    shutil.copy(R_DIR / "nma_16_bayes_robustness.R", tmp_path)
+    (tmp_path / "arms.csv").write_text(ARMS, encoding="utf-8")
+    (tmp_path / "figures").mkdir()
+    (tmp_path / "figures/bayes_forest_main.png").write_text("figure of an earlier run")
+    env = _env({"NMA_REF_TREAT": "Usual care", "NMA_TURNER": "yes", **LONG})
+    r = subprocess.run([RSCRIPT, "nma_15_bayes_armlevel.R", "arms.csv", "main"], cwd=tmp_path, capture_output=True, text=True, timeout=600, env=env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert not (tmp_path / "figures/bayes_forest_main.png").exists() and "1 figure(s) of an earlier run were removed" in r.stderr
+    r = subprocess.run([RSCRIPT, "nma_16_bayes_robustness.R", "arms.csv", "main"], cwd=tmp_path, capture_output=True, text=True, timeout=600, env=env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    for tag in ("turner15", "turner12"):
+        assert (tmp_path / f"tables/bayes_or_vs_ref_{tag}.csv").exists() and (tmp_path / f"bayes_fit_{tag}.rds").exists()
+    r = subprocess.run([RSCRIPT, "-e", 'f <- readRDS("bayes_fit_turner15.rds"); stopifnot(inherits(f$res, "mtc.result"), f$meta$prior == "turner15", sum(names(f$meta) == "prior") == 1)'],
+                       cwd=tmp_path, capture_output=True, text=True, timeout=120, env=env)
+    assert r.returncode == 0, r.stderr[-800:]

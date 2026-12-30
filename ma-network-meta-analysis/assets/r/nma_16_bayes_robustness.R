@@ -301,11 +301,16 @@ write_run <- function(r, newtag) {
   tq <- q3(as.matrix(r$samples)[, "sd.d"])
   writeLines(sprintf("tau median %.3f (95%% CrI %.3f to %.3f); PSRF %.3f", tq[1], tq[2], tq[3], gelman.diag(r$samples)$mpsrf),
              sprintf("tables/bayes_tau_%s.txt", newtag))
+  # Saved like the nma_15 fits, so a script that reads bayes_fit_<tag>.rds for every model
+  # (contrasts between two non-reference treatments) finds the empirical-prior models too.
+  saveRDS(list(res = r, net = net, id_map = fit$id_map, meta = utils::modifyList(as.list(fit$meta), list(prior = newtag))),
+          sprintf("bayes_fit_%s.rds", newtag))
 }
 for (nm in setdiff(names(fits), "ume")) {
   if (!is.null(fits[[nm]])) write_run(fits[[nm]], nm) else {
     # no table of an earlier run may stand in for a model that failed or did not converge this time
-    old <- c(sprintf("tables/bayes_%s_%s.csv", c("or_vs_ref", "sucra"), nm), sprintf("tables/bayes_tau_%s.txt", nm))
+    old <- c(sprintf("tables/bayes_%s_%s.csv", c("or_vs_ref", "sucra"), nm), sprintf("tables/bayes_tau_%s.txt", nm),
+             sprintf("bayes_fit_%s.rds", nm))
     file.remove(old[file.exists(old)])
   }
 }

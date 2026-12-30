@@ -158,3 +158,25 @@ def test_a_record_key_does_not_depend_on_its_place_in_the_results():
     assert other != first
     for name in ("embase_fetch.py", "cochrane_fetch.py", "cochrane_erm_fetch.py"):
         assert "stable_suffix(" in (REPO / "ma-search-bibliography/scripts" / name).read_text()
+
+
+def test_full_text_kappa_leaves_out_reports_no_reviewer_could_read(tmp_path):
+    """ai_screen.py writes a fixed 'unclear' without calling the model when a report has no readable full
+    text. In the tdxd rerun 81 such pairs gave kappa 0.88, 86 analysed, from 5 real judgements."""
+    f = tmp_path / "fulltext_decisions.csv"
+    none = "No readable full-text content. Retrieve or inspect the report manually."
+    rows = [("include", "seen", "include", "seen"), ("exclude", "seen", "exclude", "seen"),
+            ("include", "seen", "exclude", "seen"), ("exclude", "seen", "exclude", "seen")] + [("unclear", none, "unclear", none)] * 20
+    f.write_text("record_id,FT_Reviewer1_Decision,FT_Reviewer1_Reason,FT_Reviewer2_Decision,FT_Reviewer2_Reason\n"
+                 + "".join(f"r{i},{a},{ra},{b},{rb}\n" for i, (a, ra, b, rb) in enumerate(rows)))
+    script = REPO / "ma-screening-quality/scripts/dual_review_agreement.py"
+    out = tmp_path / "agreement.md"
+    r = _run(script, "--file", f, "--col-a", "FT_Reviewer1_Decision", "--col-b", "FT_Reviewer2_Decision", "--out", out)
+    text = out.read_text()
+    assert r.returncode == 0, r.stderr
+    assert "Records analyzed: 4" in text and "left out): 20" in text and "Cohen's kappa: 0.500" in text
+    f.write_text("record_id,FT_Reviewer1_Decision,FT_Reviewer1_Reason,FT_Reviewer2_Decision,FT_Reviewer2_Reason\n"
+                 + "".join(f"r{i},unclear,{none},unclear,{none}\n" for i in range(5)))
+    r = _run(script, "--file", f, "--col-a", "FT_Reviewer1_Decision", "--col-b", "FT_Reviewer2_Decision", "--out", out)
+    assert r.returncode == 1 and "Records analyzed: 0" in out.read_text()
+
