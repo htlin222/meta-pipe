@@ -1537,11 +1537,15 @@ nma_report <- function(fit, figs, cfg) {
           paste0("_Automated rules for the domains shown as assessed; the reviewer must confirm them. Reporting bias and indirectness are ",
                  "never assessed here, and a domain shown as \"not assessed\" or \"not assessable\" is not a domain without concerns: ",
                  "no overall confidence is given until every domain has been judged._"), "", fl(q$cinema), "",
+          # with no figure (figures = character(0): tables only) this used to stop with "invalid 'times' argument"
+          if (!length(figs$figures)) c("## Figures", "", "No figure was produced.") else c(
           "## Figure legends", "", paste0("**", names(figs$figures), "** \u2014 ", legends[vapply(names(figs$figures), function(n) grep(n, names(legends), value = TRUE)[1] %||% "", "")], "\n"),
-          "## Figure QC", "", fl(figs$qc[, c("figure", "pass", "clipped_edges", "fill_w", "fill_h", "width_in", "height_in", "iteration")]))
+          "## Figure QC", "", fl(figs$qc[, c("figure", "pass", "clipped_edges", "fill_w", "fill_h", "width_in", "height_in", "iteration")])))
   # map legend keys properly
-  keys <- vapply(figs$figures, function(f) tools::file_path_sans_ext(basename(f$preview)), "")
-  md[grepl("^\\*\\*", md)] <- paste0("**", keys, "** \u2014 ", legends[keys], "\n")
+  if (length(figs$figures)) {
+    keys <- vapply(figs$figures, function(f) tools::file_path_sans_ext(basename(f$preview)), "")
+    md[grepl("^\\*\\*", md)] <- paste0("**", keys, "** \u2014 ", legends[keys], "\n")
+  }
   f <- file.path(cfg$outdir, "report.md"); writeLines(md, f, useBytes = TRUE)
   f
 }
@@ -1590,7 +1594,7 @@ nma_run <- function(data, ..., config = NULL) {
   rep <- nma_report(fit, figs, cfg)
   saveRDS(fit, file.path(cfg$outdir, "nma_fit.rds"))
   summ <- list(
-    status = if (all(figs$qc$pass)) "ok" else "check_figures",
+    status = if (!length(figs$figures)) "no_figures" else if (all(figs$qc$pass)) "ok" else "check_figures",
     nmakit = NMAKIT_VERSION, seconds = round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 1),
     outdir = normalizePath(cfg$outdir), format = prep$format, sm = fit$net$sm, model = cfg$model,
     reference = fit$net$reference.group, small_values = cfg$small_values,

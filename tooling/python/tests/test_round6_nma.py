@@ -285,3 +285,26 @@ def test_direct_evidence_hartung_knapp_intervals_are_not_narrower_than_the_conve
       cat(exp(m$lower.random), exp(m$upper.random))''', tmp_path)
     lo, hi = (float(x) for x in conv.stdout.split())
     assert float(direct["lo"]) <= lo + 1e-6 and float(direct["hi"]) >= hi - 1e-6, (direct, lo, hi)
+
+
+# --------------------------------------------------------------------------------------
+# nmakit: a tables-only run finishes, and its status does not say the figures passed
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.skipif(not _has_r_pkgs("meta", "netmeta", "ggplot2", "ragg", "systemfonts", "jsonlite"), reason="R with nmakit's packages needed")
+def test_nmakit_run_without_figures_writes_tables_and_report(tmp_path):
+    """nma_run(figures = character(0), extras = character(0)) stopped in nma_report with
+    "invalid 'times' argument" after the fit, before summary.json was written."""
+    res = _r(f'''
+      source("{NMAKIT}")
+      d <- data.frame(study = c("s1", "s2", "s3", "s4"), treat1 = c("B", "B", "C", "C"), treat2 = c("A", "A", "A", "B"),
+                      TE = c(.2, .3, .4, .1), seTE = .2)
+      r <- nma_run(d, sm = "OR", small_values = "desirable", reference = "A", figures = character(0), extras = character(0),
+                   outdir = "out", verbose = FALSE)
+      stopifnot(r$summary$status == "no_figures", file.exists("out/summary.json"), file.exists("out/tables/ranking.csv"),
+                any(grepl("No figure was produced", readLines("out/report.md"))))
+    ''', tmp_path)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    # the package copy has the same code
+    for needle in ('"No figure was produced."', 'status = if (!length(figs$figures)) "no_figures"'):
+        assert needle in NMAKIT.read_text(encoding="utf-8") and needle in (PKG_R / "nmakit.R").read_text(encoding="utf-8")
