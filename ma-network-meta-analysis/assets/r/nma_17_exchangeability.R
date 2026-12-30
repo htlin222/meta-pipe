@@ -103,6 +103,19 @@ const <- num[vapply(num, function(v) all(tapply(d[[v]], d$study, function(x) len
 mods <- c(const, "study_level")
 lab_mod <- function(v) if (v == "study_level") "Trial risk level (mean logit risk of its arms)" else v
 
+# --- figure layout ------------------------------------------------------------
+# Every panel is 7.2 in wide whatever the treatment names are, so the names are wrapped and the
+# bottom legend takes as many columns as fit that width (one long name used to push the legend off
+# both edges), and the right margin holds half a tick label (a tick at the end of the axis was cut).
+wrap_trt <- scales::label_wrap(30)
+leg_cols <- function(trts) {
+  longest <- max(nchar(unlist(strsplit(wrap_trt(trts), "\n"))))
+  max(1, min(length(trts), floor((7.2 - 1.0) / (0.065 * longest + 0.35))))   # 9 pt base: about 0.065 in per character, 0.35 in key
+}
+leg_rows <- function(trts) sum(vapply(split(lengths(strsplit(wrap_trt(trts), "\n")), ceiling(seq_along(trts) / leg_cols(trts))), max, 0))
+leg_guide <- function(trts) guides(colour = guide_legend(ncol = leg_cols(trts), byrow = TRUE))
+fig_margin <- theme(plot.margin = margin(6, 18, 6, 6))
+
 # --- 1. arms vs modifiers -----------------------------------------------------
 long <- bind_rows(lapply(mods, function(v) d %>% transmute(study, treatment, logit, modifier = lab_mod(v), x = .data[[v]])))
 long <- long %>% filter(!is.na(x))
@@ -117,11 +130,13 @@ p1 <- ggplot(long, aes(x, logit, colour = treatment)) +
   geom_point(size = 1.9, alpha = 0.9) +
   facet_wrap(~modifier, scales = "free_x") +
   scale_x_continuous(breaks = bin_breaks, labels = bin_labels) +
+  scale_colour_discrete(labels = wrap_trt) + leg_guide(unique(long$treatment)) +
   labs(x = NULL, y = sprintf("Arm %s risk (logit)", OUT), colour = "Treatment",
        title = "Absolute outcome of every arm against candidate effect modifiers",
        subtitle = "Grey lines join arms of the same trial. Exchangeable contrasts: within-trial gaps\nsimilar across the x-axis. Exchangeable risks: arm levels overlap across trials.") +
-  theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot")
-ggsave("figures/exchangeability_arms.png", p1, width = 7.2, height = 3 + 2.2 * ceiling(length(mods) / 2), dpi = 300, bg = "white")
+  theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot", panel.spacing.x = unit(1.5, "lines")) + fig_margin
+ggsave("figures/exchangeability_arms.png", p1, width = 7.2,
+       height = 3 + 2.2 * ceiling(length(mods) / 2) + 0.17 * leg_rows(unique(long$treatment)), dpi = 300, bg = "white")
 
 # --- 2. where was each treatment tested? -------------------------------------
 tl <- d %>% group_by(treatment) %>%
@@ -133,12 +148,13 @@ write_csv(tl, "tables/exchangeability_trial_level_by_treatment.csv")
 p2 <- ggplot(d, aes(reorder(treatment, study_level, median), study_level)) +
   geom_boxplot(outlier.shape = NA, fill = "grey95", colour = "grey55") +
   geom_jitter(aes(colour = treatment), width = 0.12, height = 0, size = 1.8, show.legend = FALSE) +
+  scale_x_discrete(labels = wrap_trt) +
   coord_flip() +
   labs(x = NULL, y = "Risk level of the trials it appears in (mean logit risk of the trial's arms)",
        title = "In which trials was each treatment tested?",
        subtitle = sprintf("Kruskal-Wallis P = %s (descriptive). Large shifts mean average-risk estimators\n(arm-based, causal MA) partly compare trial populations, not treatments.",
                           ifelse(is.na(kw), "NA", format.pval(kw, digits = 2)))) +
-  theme_minimal(base_size = 9) + theme(plot.title.position = "plot")
+  theme_minimal(base_size = 9) + theme(plot.title.position = "plot") + fig_margin
 ggsave("figures/exchangeability_baseline.png", p2, width = 7.2, height = 1.6 + 0.35 * nrow(tl), dpi = 300, bg = "white")
 
 # --- 3. relative effect vs comparator-arm risk (L'Abbe-type) ------------------
@@ -157,8 +173,9 @@ if (nrow(lab)) {
          title = "Is the comparator-arm risk a relative-effect modifier?",
          subtitle = sprintf("Pooled weighted slope %.2f (P = %s). Note: regression to the mean biases this slope;\ntreat it as a prompt for meta-regression on baseline risk, not a test.",
                             slope["slope"], format.pval(slope["p"], digits = 2))) +
-    theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot")
-  ggsave("figures/exchangeability_labbe.png", p3, width = 7.2, height = 4.6, dpi = 300, bg = "white")
+    scale_colour_discrete(labels = wrap_trt) + leg_guide(unique(lab$treatment)) +
+    theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot") + fig_margin
+  ggsave("figures/exchangeability_labbe.png", p3, width = 7.2, height = 4.6 + 0.17 * leg_rows(unique(lab$treatment)), dpi = 300, bg = "white")
 }
 
 # --- 4. model comparison ------------------------------------------------------
@@ -216,11 +233,11 @@ p4 <- ggplot(res, aes(or, treatment, colour = method)) +
   geom_linerange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.6), na.rm = TRUE) +
   geom_point(aes(shape = is.na(lo)), position = position_dodge(width = 0.6), size = 1.9) +
   scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 4), guide = "none") +
-  scale_x_log10() +
+  scale_x_log10() + scale_y_discrete(labels = wrap_trt) +
   labs(x = sprintf("Odds ratio vs %s (log scale)", REF), y = NULL, colour = NULL,
        title = "Same data, different exchangeability assumptions",
        subtitle = "Contrast-based models keep each trial's own baseline; arm-based and naive estimates compare average risks.") +
-  theme_minimal(base_size = 9) + theme(legend.position = "bottom", legend.direction = "vertical", plot.title.position = "plot")
+  theme_minimal(base_size = 9) + theme(legend.position = "bottom", legend.direction = "vertical", plot.title.position = "plot") + fig_margin
 ggsave("figures/exchangeability_models.png", p4, width = 7.2, height = 2.4 + 0.45 * length(trts) + 0.25 * length(lv), dpi = 300, bg = "white")
 
 # --- verdicts -----------------------------------------------------------------
