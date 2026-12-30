@@ -34,7 +34,7 @@ from datetime import datetime, timezone
 from typing import Optional, Dict, List
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ma-end-to-end" / "scripts"))
-from validate_stage_transition import manifest_source_path, source_revision  # noqa: E402
+from validate_stage_transition import SOURCE_ABSENT, manifest_source_path, source_revision  # noqa: E402
 
 
 def _resolve_meta_pipe_root() -> Path:
@@ -778,6 +778,7 @@ def supersede_stale_votes(record: dict, revision: str) -> Optional[dict]:
     screens again, and any adjudication of those votes is set aside with them.
     Returns the row as it was (for the superseded log), or None if nothing was stale.
     A vote recorded before revisions were tracked is bound to the current file.
+    A file that is not on disk (git-ignored PDFs in a fresh clone) was not replaced: its votes stay.
     """
     stale = []
     for n in (1, 2):
@@ -787,7 +788,7 @@ def supersede_stale_votes(record: dict, revision: str) -> Optional[dict]:
             continue
         if not reviewed:
             record[f"FT_Reviewer{n}_Source_SHA256"] = revision
-        elif reviewed != revision:
+        elif reviewed != revision and revision != SOURCE_ABSENT:
             stale.append(n)
     if not stale:
         return None
@@ -885,7 +886,10 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         if not rid:
             continue
         status = (m.get("retrieval_status") or "").strip()
-        if status in NOT_RETRIEVABLE:
+        # A row that names a saved source is a retrieved report whatever its status says: a study
+        # known only from its registry record (status registry_only) has that record as its report.
+        source = manifest_source_path(project_path, m.get("file_path") or "")
+        if status in NOT_RETRIEVABLE and not (source and source.is_file()):
             row = existing.get(rid) or {k: "" for k in ft_fieldnames}
             row.update(
                 {

@@ -25,6 +25,13 @@ def _try_float(value: str) -> float | None:
         return None
 
 
+# Columns that say which arm, outcome or time point of a study a row holds.
+_ROW_LEVEL = re.compile(
+    r"arm|arm_id|arm_label|treatment|node|group|outcome|outcome_id|outcome_name|time_?point|subgroup",
+    re.IGNORECASE,
+)
+
+
 def _find_column(headers: list[str], target: str) -> str | None:
     """Case-insensitive column lookup."""
     target_lower = target.lower()
@@ -47,18 +54,25 @@ def validate(
             issues.append(f"Row {i}: missing study_id")
 
     # --- 2. Duplicate study_id ---
+    # A long sheet has one row per arm, outcome or time point (the data dictionary template, the
+    # repository's own fixture and every NMA are laid out that way), so there a study_id repeats by
+    # design and only a repeated study + arm/outcome/time is a duplicate. A sheet with none of
+    # these columns has one row per study, and a repeated study_id is the duplicate.
     sid_col = _find_column(headers, "study_id")
+    level_cols = [h for h in headers if _ROW_LEVEL.fullmatch(h)]
     if sid_col:
-        seen: dict[str, int] = {}
+        seen: dict[tuple, int] = {}
         for i, row in enumerate(rows, 1):
             val = row.get(sid_col, "").strip()
             if val and not _is_missing(val):
-                if val in seen:
+                key = (val, *((row.get(c) or "").strip() for c in level_cols))
+                if key in seen:
+                    what = f" with the same {', '.join(level_cols)}" if level_cols else ""
                     issues.append(
-                        f"Row {i}: duplicate study_id '{val}' (first at row {seen[val]})"
+                        f"Row {i}: duplicate study_id '{val}'{what} (first at row {seen[key]})"
                     )
                 else:
-                    seen[val] = i
+                    seen[key] = i
 
     # --- 3. Missing critical fields ---
     for field in critical_fields:

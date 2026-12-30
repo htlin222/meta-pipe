@@ -22,6 +22,18 @@ superseded_search_rounds:      # 2026-12-30: both strategies rerun with the curr
   round-02: {replacement: round-04, reason: "rerun of the comparator-RCT strategy with a search audit and its own deduplicated file; round-02 was deduplicated together with round-01"}
 analysis_plan:                 # methods contract read by ma-end-to-end/scripts/methods_gate.py (added 2026-12-11, post hoc)
   reference: "Anthracycline-THP"
+  nodes:                       # treatment nodes, copied 2026-12-30 from the table in 04_fulltext/nma_eligibility.md (2026-12-08); read by extract_arms_llm.py
+    - "TDXd_THP T-DXd x4 followed by paclitaxel + trastuzumab + pertuzumab x4 (DESTINY-Breast11)"
+    - "TDXd T-DXd monotherapy x8"
+    - "A_HP anthracycline-containing chemotherapy (sequential or concurrent) with trastuzumab + pertuzumab during the taxane/platinum phase (ddAC-THP, EC-THP, FEC-THP, FEC+HP->THP, FEC-HP->PTC-HP)"
+    - "TCbHP taxane + carboplatin + trastuzumab + pertuzumab, no anthracycline (TCHP, PCbHP, PTC-HP)"
+    - "THP taxane + trastuzumab + pertuzumab, no anthracycline / platinum"
+    - "TDM1P T-DM1 + pertuzumab"
+    - "TDM1 T-DM1 alone (with or without endocrine therapy)"
+    - "HP trastuzumab + pertuzumab without chemotherapy (with or without endocrine therapy)"
+    - "TH taxane + trastuzumab (no pertuzumab)"
+    - "TP docetaxel + pertuzumab (no trastuzumab)"
+    - "SHRA1811 trastuzumab rezetecan (SHR-A1811) monotherapy"
   outcomes:
     - name: "pCR (ypT0/is ypN0)"
       measure: OR
