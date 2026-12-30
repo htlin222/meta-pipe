@@ -1,0 +1,40 @@
+record_id,study_id,role,first_run_record_id,link_source
+BianchiniG201526387142,NeoSphere 2012,companion report,BianchiniG201526387142,04_fulltext/trials_for_fulltext.csv
+BianchiniG2017129,NeoSphere 2012,companion report,BianchiniG2017127,04_fulltext/trials_for_fulltext.csv
+ChenXC202539612919,HELEN-006 2025,report the extraction rows are linked to (sources: source_locator),ChenXC202539612919,04_fulltext/trials_for_fulltext.csv
+GaoHF202641576297,neoCARHP 2026,report the extraction rows are linked to (sources: source_locator),GaoHF202641576297,04_fulltext/trials_for_fulltext.csv
+GarcaJMP202456,PHERGain 2021,companion report,GarcaJMP202454,04_fulltext/trials_for_fulltext.csv
+GarcaMosqueraJJ202541202503,PHERGain 2021,companion report,GarcaMosqueraJJ202541202503,04_fulltext/trials_for_fulltext.csv
+GianniL201222153890,NeoSphere 2012,report the extraction rows are linked to (sources: source_locator),GianniL201222153890,04_fulltext/trials_for_fulltext.csv
+GianniL201627179402,NeoSphere 2012,companion report,GianniL201627179402,04_fulltext/trials_for_fulltext.csv
+GionM202450,PHERGain 2021,companion report,GionM202448,full text: exploratory analysis of group A of PHERGain (FT_Adjudication_Reason in 04_fulltext/fulltext_decisions.csv)
+GluzO202337166817,WSG-TP-II 2023,report the extraction rows are linked to (sources: source_locator),GluzO202337166817,04_fulltext/trials_for_fulltext.csv
+GluzO202642150145,WSG-TP-II 2023,companion report,GluzO202642150145,04_fulltext/trials_for_fulltext.csv
+GraeserM202336441798,WSG-ADAPT HER2+/HR- 2017,companion report,GraeserM202336441798,04_fulltext/trials_for_fulltext.csv
+HarbeckN202641130363,DESTINY-Breast11 2026,report the extraction rows are linked to (sources: source_locator),HarbeckN202641130363,04_fulltext/trials_for_fulltext.csv
+HatschekT202134165503,PREDIX HER2 2021,report the extraction rows are linked to (sources: source_locator),HatschekT202134165503,04_fulltext/trials_for_fulltext.csv
+HuangL202438461323,PEONY 2020,companion report,HuangL202438461323,04_fulltext/trials_for_fulltext.csv
+HurvitzSA201829175149,KRISTINE 2018,report the extraction rows are linked to (sources: source_locator),HurvitzSA201829175149,04_fulltext/trials_for_fulltext.csv
+HurvitzSA2019110,KRISTINE 2018,companion report,HurvitzSA2019108,04_fulltext/trials_for_fulltext.csv
+IgnatiadisM201929788230,TRYPHAENA 2013,companion report,IgnatiadisM201929788230,04_fulltext/trials_for_fulltext.csv
+LiJJ202540049447,Li 2025 (SHR-A1811),report the extraction rows are linked to (sources: source_locator),LiJJ202540049447,04_fulltext/trials_for_fulltext.csv
+LlombartCussacA202438587643,PHERGain 2021,companion report,LlombartCussacA202438587643,04_fulltext/trials_for_fulltext.csv
+LlombartCussacA202438995291,PHERGain 2021,report the extraction rows are linked to (sources: source_locator),LlombartCussacA202438995291,04_fulltext/trials_for_fulltext.csv
+MasudaN202031953696,Neo-peaks 2020,report the extraction rows are linked to (sources: source_locator),MasudaN202031953696,04_fulltext/trials_for_fulltext.csv
+MatikasA202336449695,PREDIX HER2 2021,companion report,MatikasA202336449695,04_fulltext/trials_for_fulltext.csv
+NCT04553770,TALENT,report the extraction rows are linked to (sources: source_locator),,04_fulltext/other_sources.csv (ClinicalTrials.gov record)
+NitzU202235405088,WSG-ADAPT HER2+/HR- 2017,companion report,NitzU202235405088,04_fulltext/trials_for_fulltext.csv
+NitzUA201728945833,WSG-ADAPT HER2+/HR- 2017,report the extraction rows are linked to (sources: source_locator),NitzUA201728945833,04_fulltext/trials_for_fulltext.csv
+OSullivanCC202642911610,I-SPY2.2,report the extraction rows are linked to (sources: source_locator),OSullivanCC202642911610,04_fulltext/trials_for_fulltext.csv
+OSullivanCC202646,I-SPY2.2,companion report,OSullivanCC202639,04_fulltext/trials_for_fulltext.csv
+PrezGarcaJM202134019819,PHERGain 2021,companion report,PrezGarcaJM202134019819,04_fulltext/trials_for_fulltext.csv
+SchneeweissA201323704196,TRYPHAENA 2013,report the extraction rows are linked to (sources: source_locator),SchneeweissA201323704196,04_fulltext/trials_for_fulltext.csv
+SchneeweissA201829223479,TRYPHAENA 2013,companion report,SchneeweissA201829223479,04_fulltext/trials_for_fulltext.csv
+ShaoZ202031647503,PEONY 2020,report the extraction rows are linked to (sources: source_locator),ShaoZ202031647503,04_fulltext/trials_for_fulltext.csv
+SunX202098,PEONY 2020,companion report,SunX202096,04_fulltext/trials_for_fulltext.csv
+TakanoT202438767786,Neo-peaks 2020,companion report,TakanoT202438767786,04_fulltext/trials_for_fulltext.csv
+ZhuY202438175448,PREDIX HER2 2021,companion report,ZhuY202438175448,04_fulltext/trials_for_fulltext.csv
+deHaasSL202336631725,KRISTINE 2018,companion report,deHaasSL202336631725,04_fulltext/trials_for_fulltext.csv
+vanRamshorstMS201627498129,TRAIN-2 2018,companion report,vanRamshorstMS201627498129,04_fulltext/trials_for_fulltext.csv
+vanRamshorstMS201830413379,TRAIN-2 2018,report the extraction rows are linked to (sources: source_locator),vanRamshorstMS201830413379,04_fulltext/trials_for_fulltext.csv
+vanderVoortA202134014249,TRAIN-2 2018,companion report,vanderVoortA202134014249,04_fulltext/trials_for_fulltext.csv
