@@ -80,6 +80,24 @@ def extract_json_from_response(text):
     return None, "No JSON found in response"
 
 
+def schema_error(extracted_data, fields):
+    """Why a parsed response is not a usable extraction, or None if it is.
+
+    The prompt asks for one JSON object keyed by the data-dictionary field names.
+    Anything else (null, an array, a scalar, an object with none of those fields)
+    is a schema error, not an extraction of zero fields.
+    """
+    if not isinstance(extracted_data, dict):
+        kind = "null" if extracted_data is None else type(extracted_data).__name__
+        return f"Schema error: response is JSON {kind}, expected an object of field values"
+    if not extracted_data:
+        return "Schema error: response object is empty, no requested field returned"
+    if fields and not set(extracted_data) & set(fields):
+        got = ", ".join(sorted(map(str, extracted_data))[:5])
+        return f"Schema error: response has none of the requested fields (got: {got})"
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description="LLM extraction through any LLM backend")
     parser.add_argument("--pdf-jsonl", required=True, help="PDF texts from extract_pdf_text.py")
@@ -181,12 +199,13 @@ def main():
                 # Parse JSON from response
                 extracted_data, parse_error = extract_json_from_response(response)
                 
-                if parse_error:
-                    print(f"⚠️  {parse_error}")
+                invalid = None if parse_error else schema_error(extracted_data, unique_fields)
+                if parse_error or invalid:
+                    print(f"⚠️  {parse_error or invalid}")
                     result = {
                         "record_id": record_id,
-                        "status": "parse_error",
-                        "error": parse_error,
+                        "status": "parse_error" if parse_error else "schema_error",
+                        "error": parse_error or invalid,
                         "raw_response": response[:500],
                         "extracted_data": None,
                     }
@@ -211,6 +230,9 @@ def main():
     print(f"   ❌ Errors: {error_count}/{len(pdf_records)}")
     print(f"   📁 Output: {out_jsonl}")
     print(f"{'='*60}")
+    if error_count:
+        # Every record has a disposition in the JSONL; the run is still not a success.
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

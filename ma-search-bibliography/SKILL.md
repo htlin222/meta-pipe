@@ -43,6 +43,9 @@ Run reproducible database searches, capture the search strategy, and produce ver
      and 5xx with exponential backoff (`--timeout 90 --retries 4 --backoff 5`). If a page still fails, the
      records fetched so far, `scopus.log` with `complete: False`, `error` and `next_start` are written and
      the script exits non-zero; rerun later or with a smaller `--count`.
+     Each record keeps its Scopus `eid`. A placeholder entry (`{"error": ...}`), a titleless record or a
+     record repeated across pages is not exported and makes the search incomplete (`unusable_records`,
+     `repeated_records` in `scopus.log`; non-zero exit under `--strict-cap`, which the multi-DB wrapper uses).
 4. Use `uv tool` for any one-off CLI utilities (do not install them globally).
 5. **Always search PubMed + Scopus as the mandatory minimum** (the pipeline minimum). Optionally extend to Embase and Cochrane if defined in the protocol.
 6. Export results to `.bib` and record the run date, database, and query hash in `log.md`.

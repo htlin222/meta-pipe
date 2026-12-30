@@ -50,7 +50,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
     ap.add_argument("--round", default="round-01")
-    ap.add_argument("--in-bib", default=None, help="corpus .bib for included.bib extraction")
+    ap.add_argument("--in-bib", default=None,
+                    help="corpus .bib for included.bib extraction (default: 02_search/<round>/dedupe.bib)")
     args = ap.parse_args()
 
     root = _resolve_meta_pipe_root()
@@ -59,6 +60,16 @@ def main() -> None:
     dec_csv = round_dir / "decisions.csv"
     if not dec_csv.exists():
         sys.exit(f"ERROR: {dec_csv} not found -- run merge_screening_shards.py first")
+
+    # The corpus is the dedupe.bib of the round being resolved, never another
+    # round's. Check it before decisions.csv is rewritten, so a missing corpus
+    # leaves the screening data untouched.
+    in_bib = Path(args.in_bib) if args.in_bib else proj / "02_search" / args.round / "dedupe.bib"
+    if not in_bib.is_file():
+        sys.exit(
+            f"ERROR: corpus bib not found: {in_bib} -- pass --in-bib if the corpus "
+            f"of {args.round} lives elsewhere; decisions.csv was not changed"
+        )
 
     with open(dec_csv, encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
@@ -121,10 +132,7 @@ def main() -> None:
 
     # ---- included.bib: everything advancing to full text ----
     advance = {r["RecordID"] for r in rows if (r.get("Final_Decision") or "") in ("include", "unclear", "maybe")}
-    in_bib = Path(args.in_bib) if args.in_bib else proj / "02_search" / "round-03" / "dedupe.bib"
     out_bib = round_dir / "included.bib"
-    if not in_bib.exists():
-        sys.exit(f"ERROR: corpus bib not found: {in_bib}")
 
     import bibtexparser
 

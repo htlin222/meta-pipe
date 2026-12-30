@@ -53,7 +53,9 @@ GROUPS: list[tuple[str, str, str]] = [
     ("analysis", "06_analysis", ".Rprofile"),
     ("analysis", "06_analysis/renv", "activate.R"),
     ("analysis", "06_analysis/manuscript_snippets", "*.md"),
-    ("analysis", "06_analysis/nmakit", "summary.json"),
+    # nmakit writes the tables and figures an NMA manuscript reports (effects_vs_reference.csv,
+    # league table, forest...), not only summary.json: a changed estimate must change the digest (#84).
+    ("analysis", "06_analysis/nmakit", "**/*.*"),
     ("analysis", "06_analysis/tables", "**/*.*"),
     ("analysis", "06_analysis/figures", "**/*.*"),
     ("manuscript", "07_manuscript", "*.qmd"),
@@ -113,6 +115,8 @@ def build(root: Path) -> dict:
                 continue
             if p.name.startswith(".") and relative not in {".ma_meta.json", "06_analysis/.Rprofile"}:
                 continue
+            if any(part.startswith(".") for part in p.relative_to(root).parts[:-1]):
+                continue  # hidden folders hold scratch files (nmakit/.cache, figures/.preview)
             if not p.resolve().is_relative_to(root.resolve()):
                 raise ValueError(f"Artifact points outside the project: {relative}")
             groups.setdefault(group, {})[relative] = sha256(p)
