@@ -383,3 +383,28 @@ def test_expand_terms_reads_every_pico_shape(tmp_path, monkeypatch, pico):
     assert set(out["intervention"]) >= {"mosunetuzumab", "epcoritamab"} and "overall survival" in out["outcomes"]
     res = _run(SEARCH / "build_queries.py", "--expanded", tmp_path / "e.yaml", "--out", tmp_path / "q.txt")
     assert res.returncode == 0 and "epcoritamab[tiab]" in (tmp_path / "q.txt").read_text()
+
+
+# --------------------------------------------------------------------------- full-text retrieval
+
+
+@pytest.mark.parametrize("script", ["unpaywall_fetch.py", "unpaywall_fetch_robust.py"])
+def test_unpaywall_lists_the_records_it_did_not_look_up(tmp_path, monkeypatch, script):
+    """3 included records, 1 without a DOI: the CSV held 2 rows and the third was nowhere."""
+    mod = _load(FULLTEXT / script, script[:-3] + "_r6")
+    monkeypatch.setattr(mod.requests, "get", lambda url, params=None, timeout=None: _Page(
+        {"is_oa": True, "oa_status": "gold", "best_oa_location": {"url_for_pdf": "https://example.org/a.pdf"}}))
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    (tmp_path / "in.bib").write_text(
+        "@article{a, title={A}, doi={10.1/a}}\n@article{b, title={B}, pmid={123}}\n@article{c, title={C}, doi={10.1/c}}\n")
+    monkeypatch.setattr(sys, "argv", [script, "--in-bib", str(tmp_path / "in.bib"), "--email", "x@example.org",
+                                      "--max-records", "1", "--out-csv", str(tmp_path / "u.csv"),
+                                      "--out-log", str(tmp_path / "u.log")])
+    try:
+        mod.main()
+    except SystemExit as stop:
+        assert not stop.code
+    rows = {r["record_id"]: r for r in _read(tmp_path / "u.csv")}
+    assert set(rows) == {"a", "b", "c"}
+    assert (rows["a"]["oa_status"], rows["b"]["oa_status"], rows["c"]["oa_status"]) == ("gold", "no_doi", "not_queried")
+    assert rows["b"]["is_oa"] == "" and rows["b"]["pmid"] == "123" and rows["b"]["best_oa_pdf_url"] == ""

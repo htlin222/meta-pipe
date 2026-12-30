@@ -127,6 +127,14 @@ def main() -> None:
         if args.sleep:
             time.sleep(args.sleep)
 
+    # Every record of the input is a row. One that was not looked up (no DOI, or beyond
+    # --max-records) used to be absent, so nothing downstream showed it still needs a full text.
+    looked_up = {entry["record_id"] for entry in targets}
+    for entry in entries:
+        if entry["record_id"] not in looked_up:
+            has_doi = bool(list(iter_dois([entry])))
+            rows.append({**extract_row(entry, {}), "oa_status": "not_queried" if has_doi else "no_doi"})
+
     out_csv = Path(args.out_csv)
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     with out_csv.open("w", newline="", encoding="utf-8") as handle:
