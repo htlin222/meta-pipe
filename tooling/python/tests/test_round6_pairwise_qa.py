@@ -97,3 +97,46 @@ def test_meta_regression_interval_guard_holm_count_and_omnibus_wording(tmp_path)
     assert run.returncode == 0, run.stderr
     raw = {r["term"]: r for r in _rows(tmp_path / "tables" / "meta_regression_n.csv")}
     assert float(raw["C vs A"]["hi"]) - float(raw["C vs A"]["lo"]) < 0.05
+
+
+# --- 07_sensitivity.R -------------------------------------------------------------------
+
+EXTRACTION_HEADER = "study_id,outcome_id,arm_label,n,mean,sd,events,total,outcome_type"
+MODELS = f'source("{PAIRWISE}/02_effect_sizes.R"); source("{PAIRWISE}/03_models.R")'
+
+
+def _pairwise_project(tmp_path: Path, trials: list[tuple]) -> Path:
+    rows = []
+    for study, e1, n1, e2, n2 in trials:
+        rows += [f"{study},dth,Drug,,,,{e1},{n1},binary", f"{study},dth,Placebo,,,,{e2},{n2},binary"]
+    _write(tmp_path / "05_extraction" / "extraction.csv", EXTRACTION_HEADER + "\n" + "\n".join(rows) + "\n")
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    return work
+
+
+def test_leave_one_out_is_written_to_tables(tmp_path):
+    """The leave-one-out result stayed in the R session: no table, nothing for the manuscript to cite."""
+    need("meta", "metafor", "dplyr", "readr")
+    work = _pairwise_project(tmp_path, [("A", 12, 100, 20, 100), ("B", 5, 100, 10, 100), ("C", 8, 120, 15, 118), ("D", 30, 300, 36, 290)])
+    res = _r(MODELS + f'; source("{PAIRWISE}/07_sensitivity.R")' + '''
+      out <- read.csv("tables/leave_one_out_binary.csv")
+      stopifnot(identical(as.character(out$omitted), c("A", "B", "C", "D", "none")), all(out$k == c(3, 3, 3, 3, 4)))
+      # each row is the primary model refitted without that study; the last row is the primary model
+      for (i in 1:4) {
+        m <- update(bin_model, subset = -i)
+        stopifnot(abs(out$estimate[i] - exp(m$TE.random)) < 1e-6, abs(out$lo[i] - exp(m$lower.random)) < 1e-6,
+                  abs(out$hi[i] - exp(m$upper.random)) < 1e-6)
+      }
+      stopifnot(abs(out$estimate[5] - exp(bin_model$TE.random)) < 1e-9, abs(out$hi[5] - exp(bin_model$upper.random)) < 1e-9)
+    ''', work)
+    assert res.returncode == 0, res.stderr[-2500:]
+
+
+def test_primary_model_labels_studies_by_name(tmp_path):
+    """`bin_es$slab` is NULL (escalc keeps slab as an attribute), so every study was labelled 1, 2, 3 in
+    the forest plot, the funnel plot and the leave-one-out output."""
+    need("meta", "metafor", "dplyr", "readr")
+    work = _pairwise_project(tmp_path, [("Smith 2020", 12, 100, 20, 100), ("Lee 2021", 5, 100, 10, 100), ("Zero 2022", 0, 50, 0, 60)])
+    res = _r(MODELS + '; stopifnot(setequal(bin_model$studlab, c("Smith 2020", "Lee 2021")), bin_model$k == 2)', work)
+    assert res.returncode == 0, res.stderr[-2500:]
