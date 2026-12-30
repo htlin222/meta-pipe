@@ -86,3 +86,35 @@ def test_concurrent_cache_writers_both_finish(tmp_path, monkeypatch):
     assert errors == []
     assert cache.get("search", "k")["writer"] in (0, 1)
     assert [p.name for p in (tmp_path / "search").iterdir()] == ["k.json"]
+
+
+# --------------------------------------------------------------------------- #80
+
+# Text of https://inplasy.com/inplasy-2024-3-0009/ as the WordPress API returned it (Dec 2026),
+# markup reduced: the protocol is two page images and a PDF link; no accession, no title.
+INPLASY_IMAGE_ONLY = (
+    '<div><img src="https://i0.wp.com/inplasy.com/wp-content/uploads/2024/03/INPLASY-Protocol-5952-1.png"></div>'
+    '<div><p>Keywords: hot medicinal compress therapy;Knee Osteoarthritis.</p></div>'
+    '<div><a href="https://inplasy.com/wp-content/uploads/2024/03/INPLASY-Protocol-5952.pdf">'
+    'Download PDF - 202420009</a></div><div><p>Review Status: Ongoing</p></div>')
+
+
+def test_inplasy_record_with_metadata_only_in_pdf_goes_to_adjudication():
+    """One such page stopped the whole search with "[PARSE] no INPLASY accession in page"."""
+    from tests import test_topic_competitor_scan as T
+
+    page = {"id": 94571, "date": "2024-03-02T16:26:23", "slug": "inplasy-2024-3-0009",
+            "link": "https://inplasy.com/inplasy-2024-3-0009/", "content": {"rendered": INPLASY_IMAGE_ONLY}}
+    hit = T.ic.parse_protocol_page(page)
+    assert (hit.accession_number, hit.title, hit.review_status, hit.year_first_published) == \
+        ("INPLASY202430009", "", "Ongoing", 2024)
+    # the slug rule gives the accession printed on a normal page
+    assert T.ic.parse_protocol_page(T.wp_page("inplasy-2021-12-0133", INPLASY_IMAGE_ONLY)).accession_number == \
+        T.ic.parse_protocol_page(T.wp_page("inplasy-2021-12-0133", T.OLD_LAYOUT)).accession_number
+    # a page that is not a protocol record and names no accession is still an error
+    with pytest.raises(T.ic.InplasyError):
+        T.ic.parse_protocol_page(T.wp_page("published-articles", INPLASY_IMAGE_ONLY))
+    # in the scan the record is not cleared: it waits for a person
+    res = T.run(T.client(T.FakeResponse(payload=T.search_payload([]))), T.FakePubMed(), inplasy=T.FakeInplasy([hit]))
+    assert res.decision == "PENDING_REVIEW"
+    assert [h["accession_number"] for h in res.needs_adjudication] == ["INPLASY202430009"]

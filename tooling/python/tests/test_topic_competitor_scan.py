@@ -397,7 +397,7 @@ def test_inplasy_parses_both_layouts():
 
 def test_inplasy_unparseable_page_raises():
     with pytest.raises(ic.InplasyError):
-        ic.parse_protocol_page(wp_page("inplasy-2026-1-0001", "<p>nothing here</p>"))
+        ic.parse_protocol_page(wp_page("some-other-page", "<p>nothing here</p>"))
 
 
 def test_inplasy_drops_listing_pages_and_corrects_total():
