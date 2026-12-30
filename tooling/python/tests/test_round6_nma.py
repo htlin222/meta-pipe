@@ -107,3 +107,44 @@ def test_nma15_node_splitting_that_did_not_converge_is_not_done(tmp_path):
     assert (tmp_path / "tables" / "bayes_or_vs_ref_main.csv").exists()
     # the package copy applies the same check
     assert "node-splitting model(s) did not converge" in (PKG_R / "bayes.R").read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------------------
+# nma_12: a meta-regression is "fitted" only when R-hat AND the effective sample size pass
+# --------------------------------------------------------------------------------------
+
+@pytest.mark.skipif(not _has_r_pkgs("gemtc", "rjags", "coda", "ggplot2", "yaml"), reason="R with gemtc/rjags (JAGS) needed")
+def test_nma12_low_effective_sample_size_is_not_fitted_and_the_run_fails(tmp_path):
+    """MR_ITER=400: after the one longer rerun R-hat was 1.04 and the effective sample size 193.
+    The row said "fitted" with a slope and its interval, and the script exited 0."""
+    import math
+
+    def events(logit: float, n: int = 2000) -> int:
+        return round(n / (1 + math.exp(-logit)))
+    lines = ["study,treatment,event,n,x"]
+    for i in range(12):
+        x, drug, base = i * 5, ["Drug A", "Drug-B"][i % 2], -1 + 0.05 * (i % 3)
+        for t, eff in (("Std care", 0.0), (drug, [0.2, -0.3][i % 2] + 0.05 * x)):
+            lines.append(f"Trial {i},{t},{events(base + eff)},2000,{x}")
+    (tmp_path / "d.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    r = subprocess.run([RSCRIPT, str(R_DIR / "nma_12_meta_regression.R"), "d.csv", "t"], cwd=tmp_path, capture_output=True, text=True,
+                       timeout=300, env=_env({"NMA_REF_TREAT": "Std care", "MR_ITER": "400", "MR_COVARIATES": "x:continuous:10"}))
+    row = _rows(tmp_path / "tables" / "meta_regression_t.csv")[0]
+    assert row["status"] == "failed" and "effective sample size" in row["reason"], row
+    assert row["estimate"] == "" and float(row["ess_min"]) < 400 and float(row["rhat_max"]) < 1.05   # R-hat alone passed
+    assert r.returncode == 1 and "ACTION NEEDED" in r.stderr, r.stderr[-1500:]
+    assert "planned but not possible" in (tmp_path / "manuscript_snippets" / "meta_regression_t_results.md").read_text(encoding="utf-8")
+
+    # a two-level covariate with a real effect (+0.4 log OR at "yes" sites) is fitted and the run passes
+    noise = [0.19, -0.11, 0.05, -0.2, 0.12, 0.02, -0.07, 0.16, -0.14, 0.08, -0.03, 0.1]
+    lines = ["study,treatment,event,n,site"]
+    for i in range(12):
+        drug, base, site = ["Drug A", "Drug-B"][i % 2], -1 + 0.05 * (i % 3), i % 3 != 0
+        for t, eff in (("Std care", 0.0), (drug, [0.2, -0.3][i % 2] + (0.4 if site else 0) + noise[i])):
+            lines.append(f"Trial {i},{t},{events(base + eff, 300)},300,{'yes' if site else 'no'}")
+    (tmp_path / "d2.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    r = subprocess.run([RSCRIPT, str(R_DIR / "nma_12_meta_regression.R"), "d2.csv", "c"], cwd=tmp_path, capture_output=True, text=True,
+                       timeout=300, env=_env({"NMA_REF_TREAT": "Std care", "MR_ITER": "5000", "MR_COVARIATES": "site:categorical"}))
+    row = _rows(tmp_path / "tables" / "meta_regression_c.csv")[0]
+    assert r.returncode == 0 and row["status"] == "fitted" and row["term"] == "yes vs no", (row, r.stderr[-1500:])
+    assert float(row["ess_min"]) >= 400 and float(row["rhat_max"]) < 1.05 and float(row["estimate"]) > 1
