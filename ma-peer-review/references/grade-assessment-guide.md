@@ -406,11 +406,11 @@ This script will compute per-domain suggestions with rationale:
 
 | Domain | Computable input | Suggested logic | Reference |
 |--------|-----------------|-----------------|-----------|
-| **Inconsistency** | I², prediction interval | I²>50% + PI crossing null → "serious" | Cochrane Handbook §14.4.4 |
-| **Imprecision** | Total events, CI width | <300 events → "serious"; CI crosses null → "serious" | Guyatt et al. 2011 (PMID: 21208779) |
-| **Publication bias** | Egger's test | Egger p<0.10 → "serious" (caveat if <10 studies) | Sterne et al. 2011 (PMID: 21952616) |
+| **Inconsistency** | I², prediction interval | I²>50% + PI crossing null → "serious" (pipeline heuristic; GRADE gives no I² cut-off) | Guyatt et al. 2011 (PMID: 21803546) |
+| **Imprecision** | Total events, CI width | <300 events → "serious"; CI crosses null → "serious" | Guyatt et al. 2011 (PMID: 21839614) |
+| **Publication bias** | Egger's test | Egger p<0.10 → "serious"; fewer than 10 studies → not assessed by test | Sterne et al. 2011 (PMID: 21784880) |
 | **Risk of bias** | RoB 2 per-study assessments | >25% high risk → "serious" | Sterne et al. 2019 (PMID: 31462531) |
-| **Indirectness** | PICO vs study characteristics | Flag for human review | Guyatt et al. 2011 (PMID: 21208780) |
+| **Indirectness** | PICO vs study characteristics | Flag for human review | Guyatt et al. 2011 (PMID: 21802903) |
 
 Output format per outcome × domain (in `grade_detailed.md`):
 ```

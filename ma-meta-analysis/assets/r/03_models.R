@@ -5,8 +5,9 @@ library(metafor)
 #
 # Defaults: REML + Hartung-Knapp (Cochrane mandate, July 2025)
 #   method.tau = "REML"  -> replaces DerSimonian-Laird for tau² estimation
-#   hakn = TRUE          -> Hartung-Knapp-Sidik-Jonkman adjustment for CIs/p-values
-#   test = "knha"        -> metafor equivalent of hakn = TRUE
+#   method.random.ci = "HK" -> Hartung-Knapp-Sidik-Jonkman adjustment for CIs/p-values
+#                             (`hakn = TRUE` is the deprecated spelling: meta 8 warns)
+#   test = "knha"           -> metafor equivalent
 
 if (exists("cont_es")) {
   cont_model <- metagen(
@@ -15,7 +16,7 @@ if (exists("cont_es")) {
     studlab = cont_es$slab,
     sm = "SMD",
     method.tau = "REML",
-    hakn = TRUE
+    method.random.ci = "HK"
   )
 }
 
@@ -26,7 +27,7 @@ if (exists("bin_es")) {
     studlab = bin_es$slab,
     sm = "RR",
     method.tau = "REML",
-    hakn = TRUE
+    method.random.ci = "HK"
   )
 }
 

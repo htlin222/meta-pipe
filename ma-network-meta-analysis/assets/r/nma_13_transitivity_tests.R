@@ -212,45 +212,43 @@ cat("(This complements node-splitting in nma_05_inconsistency.R)\n\n")
 
 # Get node-splitting results (direct vs indirect vs NMA)
 ns <- netsplit(net_re)
-ns_df <- as.data.frame(ns)
+# netsplit objects have no as.data.frame method: build the table from its parts.
+ns_df <- data.frame(
+  comparison  = ns$comparison,
+  TE.nma      = ns$random$TE,
+  TE.direct   = ns$direct.random$TE,
+  TE.indirect = ns$indirect.random$TE,
+  p.value     = ns$compare.random$p,
+  stringsAsFactors = FALSE)
+ns_df <- ns_df[!is.na(ns_df$p.value), ]
+n_sig   <- sum(ns_df$p.value < 0.10)
+n_total <- nrow(ns_df)
 
-if (nrow(ns_df) > 0 && "direct" %in% names(ns_df) && "nma" %in% names(ns_df)) {
-  cat("Comparisons with both direct and indirect evidence:\n\n")
+if (n_total > 0) {
+  cat("Comparisons with both direct and indirect evidence:", n_total, "\n\n")
+  ns_df$diff_direct_nma <- abs(ns_df$TE.direct - ns_df$TE.nma)
+  for (i in seq_len(n_total)) {
+    cat(sprintf("  %s: |direct - NMA| = %.3f%s\n", ns_df$comparison[i], ns_df$diff_direct_nma[i],
+                if (ns_df$p.value[i] < 0.10) " ** (p < 0.10)" else ""))
+  }
+  cat("\nComparisons with p < 0.10 (local inconsistency):", n_sig, "/", n_total, "\n")
 
-  # Calculate absolute differences between direct and NMA estimates
-  if ("TE.direct" %in% names(ns_df) && "TE.nma" %in% names(ns_df)) {
-    ns_df$diff_direct_nma <- abs(ns_df$TE.direct - ns_df$TE.nma)
-
-    cat("Direct vs NMA estimate differences:\n")
-    for (i in seq_len(nrow(ns_df))) {
-      cat(sprintf("  %s: |direct - NMA| = %.3f",
-                  ns_df$comparison[i],
-                  ns_df$diff_direct_nma[i]))
-      if (!is.na(ns_df$p.value[i]) && ns_df$p.value[i] < 0.10) {
-        cat(" ** (p < 0.10)")
-      }
-      cat("\n")
-    }
-
-    # Overall assessment
-    n_sig <- sum(ns_df$p.value < 0.10, na.rm = TRUE)
-    n_total <- sum(!is.na(ns_df$p.value))
-
-    cat("\nComparisons with p < 0.10 (local inconsistency):",
-        n_sig, "/", n_total, "\n")
-
-    if (n_sig == 0) {
-      cat("→ No significant direct-indirect discrepancies.\n")
-      cat("  Transitivity assumption appears supported by evidence.\n")
-    } else if (n_sig / n_total < 0.20) {
-      cat("→ Few discrepancies detected. Investigate specific comparisons.\n")
-    } else {
-      cat("→ Multiple discrepancies. Transitivity may be violated.\n")
-      cat("  Consider meta-regression to identify the effect modifier.\n")
-    }
+  # A non-significant test is not evidence of transitivity: these tests have low power
+  # and cannot see an effect modifier that is balanced within loops
+  # [veroniki2013; song2012; salanti2012; altman1995].
+  if (n_sig == 0) {
+    cat("→ No direct-indirect disagreement detected at p < 0.10.\n")
+    cat("  This does not establish transitivity: the tests have low power. Judge transitivity\n")
+    cat("  from the distribution of effect modifiers across comparisons (protocol table).\n")
+  } else if (n_sig / n_total < 0.20) {
+    cat("→ Few discrepancies detected. Investigate specific comparisons.\n")
+  } else {
+    cat("→ Multiple discrepancies. Transitivity may be violated.\n")
+    cat("  Consider meta-regression to identify the effect modifier.\n")
   }
 } else {
-  cat("Node-splitting results not available or insufficient for comparison.\n")
+  cat("No comparison has both direct and indirect evidence: nothing to compare.\n")
+  cat("Consistency cannot be checked statistically in this network.\n")
 }
 
 # =============================================================================
@@ -340,7 +338,8 @@ if (nrow(traffic_light) > 0) {
   cat("Moderate concern modifiers:", n_mod, "\n")
 
   if (n_high == 0 && n_mod == 0) {
-    cat("→ All modifiers balanced. Statistical evidence supports transitivity.\n")
+    cat("→ No imbalance detected in the tested modifiers. Absence of a significant difference\n")
+    cat("  is not evidence of balance (few studies per comparison): confirm clinically.\n")
   } else if (n_high == 0) {
     cat("→ Some imbalance detected. Clinical assessment should confirm.\n")
   } else {
@@ -379,7 +378,7 @@ if (length(regression_proxy_results) > 0) {
 }
 
 cat("\n--- Direct vs NMA Comparison ---\n")
-if (exists("ns_df") && nrow(ns_df) > 0) {
+if (n_total > 0) {
   cat("Comparisons with local inconsistency (p < 0.10):", n_sig, "/", n_total, "\n")
 }
 

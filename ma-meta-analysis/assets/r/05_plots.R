@@ -47,13 +47,12 @@ if (exists("cont_model")) {
   forest(cont_model, spacing = 1.5)
   dev.off()
 
-  # Funnel plot on log scale for symmetric shading
-  # backtransf=FALSE keeps the x-axis on the log(effect) scale, which makes
-  # the confidence region symmetric and easier to judge for publication bias.
+  # SMD and MD are already on an additive scale: there is no log to take, and an
+  # axis labelled "Log SMD" misstates what is plotted.
   png("figures/funnel_continuous.png",
       width = 7, height = 6, units = "in", res = 300)
-  funnel(cont_model, backtransf = FALSE,
-         xlab = paste0("Log ", cont_model$sm),
+  funnel(cont_model,
+         xlab = cont_model$sm,
          studlab = TRUE, cex.studlab = 0.8,
          col = "navy", pch = 16)
   dev.off()

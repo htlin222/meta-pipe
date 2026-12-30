@@ -14,8 +14,14 @@ cat("Generating comparison-adjusted funnel plot...\n")
 png(file.path(FIG_DIR, "nma_funnel.png"),
     width = FIG_WIDTH, height = FIG_HEIGHT, units = "in", res = FIG_DPI)
 
+# `order` is the order of the treatments (a vector of names or a permutation), from
+# the treatment expected to be favoured in small studies to the other end; a vector of
+# P-scores is neither and netmeta stops. Here: best to worst by P-score, direction
+# from NMA_SMALL_VALUES [chaimani2013; rucker2015].
+funnel_order <- names(sort(netrank(net_re, small.values = NMA_SMALL_VALUES)$ranking.random,
+                           decreasing = TRUE))
 funnel(net_re,
-       order = netrank(net_re)$Pscore.random,
+       order = funnel_order,
        pch = 16,
        col = "steelblue",
        legend = TRUE)

@@ -288,9 +288,9 @@ cat("Saved:", normalizePath("figures/figure1.png"), "\n")
 
 ### 7. Hakn with Small Subgroups
 
-**Problem**: Hartung-Knapp adjustment (`hakn = TRUE`) with k=2 studies in a subgroup produces unreliable confidence intervals.
+**Problem**: Hartung-Knapp adjustment (`method.random.ci = "HK"`) with k=2 studies in a subgroup produces unreliable confidence intervals.
 
-**Solution**: Omit `hakn = TRUE` for subgroup analyses where any subgroup has fewer than 3 studies.
+**Solution**: Omit `method.random.ci = "HK"` for subgroup analyses where any subgroup has fewer than 3 studies.
 
 ---
 
@@ -400,7 +400,7 @@ model <- metagen(TE = efs_log_hr,
                  fixed = FALSE,
                  random = TRUE,
                  method.tau = "DL",
-                 hakn = TRUE,
+                 method.random.ci = "HK",
                  prediction = FALSE)
 
 print(summary(model))

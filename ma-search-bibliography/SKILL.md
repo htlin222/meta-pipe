@@ -258,3 +258,7 @@ Rscript generate_prisma_flowchart.R $DB_RECORDS 0 0 0 0 NA ../../projects/<proje
 | Prev | `/ma-topic-intake`      | 01 Protocol & PICO          |
 | Next | `/ma-screening-quality` | 03 Screening & Quality      |
 | All  | `/ma-end-to-end`        | Full pipeline orchestration |
+
+## Methods sources
+
+`references/methods-audit.md` maps each methods choice in this module to its source in `references/methods.bib` (entries fetched from PubMed with `tooling/python/methods_bib.py`).

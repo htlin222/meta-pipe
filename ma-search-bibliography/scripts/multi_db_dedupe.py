@@ -13,8 +13,14 @@ def norm_doi(value: str) -> str:
     if not value:
         return ""
     value = value.strip().lower()
-    value = value.replace("https://doi.org/", "").replace("http://doi.org/", "")
-    return value
+    value = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", "", value)
+    return value.rstrip(". ")
+
+
+def norm_pmid(value: str) -> str:
+    """Digits only: 'PMID: 123', '123 ' and '123' are one record."""
+    digits = re.sub(r"\D", "", value or "")
+    return digits.lstrip("0")
 
 
 def norm_title(value: str) -> str:
@@ -41,7 +47,7 @@ def rank(entry: Dict[str, str]) -> Tuple[bool, int, int]:
 
 
 def has_identifier(entry: Dict[str, str]) -> bool:
-    return bool(norm_doi(entry.get("doi", "")) or entry.get("pmid", "").strip())
+    return bool(norm_doi(entry.get("doi", "")) or norm_pmid(entry.get("pmid", "")))
 
 
 def same_year(a: Dict[str, str], b: Dict[str, str]) -> bool:
@@ -50,28 +56,99 @@ def same_year(a: Dict[str, str], b: Dict[str, str]) -> bool:
     return all(re.fullmatch(r"\d{4}", y) for y in years) and abs(int(years[0]) - int(years[1])) <= 1
 
 
-def match_by_title(deduped: Dict[str, Dict[str, str]]) -> Tuple[int, list]:
-    """Fold records with no DOI and no PMID into the one identified record with the same title.
+def merge_copies(copies: list) -> Dict[str, str]:
+    """Keep the best-ranked copy and give it the identifiers the other copies carry."""
+    best = max(copies, key=rank)
+    for other in copies:
+        for field in ("doi", "pmid"):
+            if not best.get(field, "").strip() and other.get(field, "").strip():
+                best[field] = other[field]
+    return best
 
-    Some exports (EBSCOhost BibTeX) carry no identifier, so the DOI/PMID key never
-    meets them. Titles under five words, or with several candidates, stay separate.
+
+def group_by_identifier(entries: list) -> list:
+    """Group records that share a DOI or a PMID (either one is enough).
+
+    One key per record (`doi or pmid`) misses a pair in which one database exported
+    the DOI and the other exported both DOI and PMID under a different first key, and
+    never joins a third copy that shares only the PMID. Union-find over both
+    identifiers joins every such chain. Records with neither stay alone.
+    """
+    parent = list(range(len(entries)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    seen: Dict[str, int] = {}
+    for i, entry in enumerate(entries):
+        keys = []
+        doi, pmid = norm_doi(entry.get("doi", "")), norm_pmid(entry.get("pmid", ""))
+        if doi:
+            keys.append("doi:" + doi)
+        if pmid:
+            keys.append("pmid:" + pmid)
+        if not keys:
+            title = norm_title(entry.get("title", ""))
+            keys.append("title:" + title if title else "id:" + str(entry.get("ID")))
+        for key in keys:
+            if key in seen:
+                parent[find(i)] = find(seen[key])
+            else:
+                seen[key] = i
+    groups: Dict[int, list] = {}
+    for i, entry in enumerate(entries):
+        groups.setdefault(find(i), []).append(entry)
+    return list(groups.values())
+
+
+def compatible(a: Dict[str, str], b: Dict[str, str]) -> bool:
+    """Two records can be one paper only if no identifier they both carry differs."""
+    for norm, field in ((norm_doi, "doi"), (norm_pmid, "pmid")):
+        x, y = norm(a.get(field, "")), norm(b.get(field, ""))
+        if x and y and x != y:
+            return False
+    return True
+
+
+def match_by_title(records: list) -> Tuple[list, int, list]:
+    """Join records that title and year say are one paper but no shared identifier links.
+
+    Two cases. A record with no DOI and no PMID (EBSCOhost BibTeX), and a pair in which
+    one database gave only the DOI and the other only the PMID. Both are joined to the
+    single record with the same normalised title, a year within one, and no conflicting
+    identifier. Titles under five words, or with several candidates, stay separate and
+    are listed for a check by hand (Bramer et al. 2016, PMID: 27366130).
     """
     by_title: Dict[str, list] = {}
-    for entry in deduped.values():
-        if has_identifier(entry):
-            by_title.setdefault(norm_title(entry.get("title", "")), []).append(entry)
-    matched, ambiguous = 0, []
-    for key, entry in list(deduped.items()):
+    for idx, entry in enumerate(records):
+        by_title.setdefault(norm_title(entry.get("title", "")), []).append(idx)
+
+    def candidates(idx: int) -> list:
+        entry = records[idx]
         title = norm_title(entry.get("title", ""))
-        if has_identifier(entry) or len(title.split()) < 5:
+        if len(title.split()) < 5:
+            return []
+        return [c for c in by_title.get(title, [])
+                if c != idx and same_year(entry, records[c]) and compatible(entry, records[c])]
+
+    cands = {idx: candidates(idx) for idx in range(len(records))}
+    gone: set = set()
+    matched = 0
+    ambiguous = [records[idx].get("ID", "") for idx, c in cands.items() if len(c) > 1]
+    for idx, c in cands.items():
+        # A pair is joined only when each is the other's single candidate: a record that
+        # could be either of two papers is joined to neither.
+        if len(c) != 1 or idx in gone or c[0] in gone or cands[c[0]] != [idx]:
             continue
-        candidates = [c for c in by_title.get(title, []) if same_year(entry, c)]
-        if len(candidates) == 1:
-            del deduped[key]
-            matched += 1
-        elif candidates:
-            ambiguous.append(entry.get("ID", ""))
-    return matched, ambiguous
+        other = c[0]
+        keep, drop = (idx, other) if rank(records[idx]) >= rank(records[other]) else (other, idx)
+        records[keep] = merge_copies([records[keep], records[drop]])
+        gone.add(drop)
+        matched += 1
+    return [r for i, r in enumerate(records) if i not in gone], matched, ambiguous
 
 
 def main() -> None:
@@ -95,26 +172,11 @@ def main() -> None:
 
     merged_count = len(all_entries)
 
-    deduped: Dict[str, Dict[str, str]] = {}
-    collisions = 0
+    groups = group_by_identifier(all_entries)
+    records = [merge_copies(g) for g in groups]
+    collisions = merged_count - len(records)
 
-    for entry in all_entries:
-        doi = norm_doi(entry.get("doi", ""))
-        pmid = entry.get("pmid", "").strip()
-        title = norm_title(entry.get("title", ""))
-
-        key = doi or pmid or title
-        if not key:
-            key = entry.get("ID")
-
-        if key in deduped:
-            collisions += 1
-            if rank(entry) > rank(deduped[key]):
-                deduped[key] = entry
-        else:
-            deduped[key] = entry
-
-    title_matches, ambiguous = match_by_title(deduped)
+    records, title_matches, ambiguous = match_by_title(records)
     collisions += title_matches
 
     writer = BibTexWriter()
@@ -122,7 +184,7 @@ def main() -> None:
     writer.order_entries_by = None
 
     out_db = loads("")
-    out_db.entries = list(deduped.values())
+    out_db.entries = records
     Path(args.out_bib).write_text(writer.write(out_db), encoding="utf-8")
 
     if args.out_merged:
@@ -139,7 +201,7 @@ def main() -> None:
             f"deduped_records: {len(out_db.entries)}",
             f"collisions: {collisions}",
             f"title_only_matches: {title_matches}",
-            f"ai_restricted_records: {sum(ai_restricted(e) for e in deduped.values())}",
+            f"ai_restricted_records: {sum(ai_restricted(e) for e in records)}",
         ]
     )
     if ambiguous:

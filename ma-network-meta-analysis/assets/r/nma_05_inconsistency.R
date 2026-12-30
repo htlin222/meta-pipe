@@ -14,11 +14,20 @@ cat("=== Design Decomposition (Consistency Assessment) ===\n")
 dd <- decomp.design(net_re)
 print(dd)
 
-cat("\nQ_total:", dd$Q.decomp$Q[1], "(p =", dd$Q.decomp$pval[1], ")\n")
-cat("Q_between-designs:", dd$Q.decomp$Q[2], "(p =", dd$Q.decomp$pval[2], ")\n")
-cat("Q_within-designs:", dd$Q.decomp$Q[3], "(p =", dd$Q.decomp$pval[3], ")\n")
+# Rows are read by name. netmeta orders them Total / Within designs / Between designs;
+# reading the second row as "between designs" tested heterogeneity, not inconsistency
+# [krahn2013; higgins2012].
+qd <- dd$Q.decomp
+stopifnot(all(c("Total", "Within designs", "Between designs") %in% rownames(qd)))
+q_row <- function(r) sprintf("%.2f (df = %d, p = %s)", qd[r, "Q"], qd[r, "df"], format.pval(qd[r, "pval"], digits = 3))
+cat("\nQ_total:", q_row("Total"), "\n")
+cat("Q_within-designs (heterogeneity):", q_row("Within designs"), "\n")
+cat("Q_between-designs (inconsistency):", q_row("Between designs"), "\n")
+p_between <- qd["Between designs", "pval"]
 
-if (dd$Q.decomp$pval[2] < 0.05) {
+if (is.na(p_between)) {
+  cat("No closed loop: between-designs inconsistency cannot be tested in this network.\n")
+} else if (p_between < 0.05) {
   warning("Significant between-designs inconsistency detected (p < 0.05).")
   cat("Consider investigating sources of inconsistency.\n")
 } else {
@@ -49,15 +58,31 @@ print(ns)
 
 # Identify comparisons with significant inconsistency
 cat("\n--- Comparisons with significant inconsistency (p < 0.10) ---\n")
-ns_df <- as.data.frame(ns)
-if ("p.value" %in% names(ns_df)) {
-  sig_inconsistency <- ns_df[ns_df$p.value < 0.10, ]
-  if (nrow(sig_inconsistency) > 0) {
-    print(sig_inconsistency)
-  } else {
-    cat("No comparisons with significant local inconsistency.\n")
-  }
+# A netsplit object has no as.data.frame method; the direct, indirect and difference
+# estimates sit in separate data frames (back-calculation method [konig2013; dias2010]).
+netsplit_table <- function(ns) {
+  data.frame(
+    comparison = ns$comparison,
+    k_direct   = ns$k,
+    TE.nma      = ns$random$TE,
+    TE.direct   = ns$direct.random$TE,
+    TE.indirect = ns$indirect.random$TE,
+    diff        = ns$compare.random$TE,
+    p.value     = ns$compare.random$p,
+    stringsAsFactors = FALSE)
 }
+ns_df <- netsplit_table(ns)
+testable <- ns_df[!is.na(ns_df$p.value), ]
+cat("Comparisons with both direct and indirect evidence:", nrow(testable), "of", nrow(ns_df), "\n")
+sig_inconsistency <- testable[testable$p.value < 0.10, ]
+if (nrow(testable) == 0) {
+  cat("No comparison has both direct and indirect evidence: local inconsistency cannot be assessed.\n")
+} else if (nrow(sig_inconsistency) > 0) {
+  print(sig_inconsistency)
+} else {
+  cat("No comparison with direct-indirect disagreement at p < 0.10 (low power: not evidence of consistency).\n")
+}
+write_csv(ns_df, file.path(TBL_DIR, "nma_node_splitting.csv"))
 
 # --- 4. Forest plot of node-splitting results ---
 png(file.path(FIG_DIR, "netsplit_forest.png"),

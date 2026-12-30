@@ -25,7 +25,8 @@
 # Configuration (environment variables):
 #   MA_MEASURE          RR | OR | HR | MD | SMD   (default RR; HR/MD/SMD need the generic format)
 #   MA_LOWER_IS_BETTER  "true" if values below the null favour the intervention (default true)
-#   MA_MID              minimal important effect on the measure's scale, e.g. 0.90 for RR,
+#   MA_MID              minimal important effect on the measure's scale, e.g. 0.90 for RR
+#                       (its direction follows MA_LOWER_IS_BETTER: 0.90 and 1.11 are the same MID),
 #                       -2 for MD (default: 0.90 for ratios, none for differences)
 #   TSA_RRR             anticipated relative risk reduction for TSA (default 0.20; binary only)
 #   TSA_PC              control event proportion for TSA (default "observed")
@@ -54,12 +55,22 @@ if (binary) {
   stopifnot(all(c("study", "yi", "sei") %in% names(d)))
   es <- escalc(measure = "GEN", yi = yi, sei = sei, data = d, slab = study)
 }
+dropped <- as.character(es$study[!(is.finite(es$yi) & is.finite(es$vi))])
+if (length(dropped)) message("No estimable effect, left out of every analysis below: ", paste(dropped, collapse = ", "))
 es <- es[is.finite(es$yi) & is.finite(es$vi), ]
 k <- nrow(es)
 tr  <- function(x) if (RATIO) exp(x) else x
 fmt <- function(x) formatC(tr(x), format = "f", digits = 2)
 null <- 0
-mid_t <- if (is.na(MID)) NA else if (RATIO) log(MID) else MID
+# MID as a distance from the null on the analysis scale, then signed by the direction of
+# benefit. So 0.90 and 1.11 mean the same ratio MID, and a mean-difference MID of 5 is
+# read as -5 when lower is better. Before this, a higher-is-better ratio outcome with the
+# default MID 0.90 reported P(RR > 0.90) as "P(beyond MID)".
+mid_abs  <- if (is.na(MID)) NA else abs(if (RATIO) log(MID) else MID)
+if (!is.na(mid_abs) && mid_abs == 0) stop("MA_MID equals the null value: give the smallest effect that matters.")
+mid_t    <- if (LIB) -mid_abs else mid_abs      # benefit threshold
+harm_t   <- -mid_t                              # harm threshold, same size, other side
+MID_SHOW <- if (is.na(MID)) NA else if (RATIO) round(exp(mid_t), 2) else mid_t
 good <- function(x) if (LIB) x < null else x > null   # direction of benefit on the analysis scale
 rows <- list()
 add <- function(analysis, est, lo, hi, note = "") rows[[length(rows) + 1]] <<-
@@ -83,10 +94,10 @@ if (requireNamespace("bayesmeta", quietly = TRUE)) {
     q <- b$qposterior(theta.p = c(0.025, 0.975)); med <- b$qposterior(theta.p = 0.5)
     p_benefit <- if (LIB) b$pposterior(mu = 0) else 1 - b$pposterior(mu = 0)
     p_mid <- if (is.na(mid_t)) NA else if (LIB) b$pposterior(mu = mid_t) else 1 - b$pposterior(mu = mid_t)
-    p_harm_mid <- if (is.na(mid_t)) NA else if (LIB) 1 - b$pposterior(mu = -mid_t) else b$pposterior(mu = -mid_t)
+    p_harm_mid <- if (is.na(mid_t)) NA else if (LIB) 1 - b$pposterior(mu = harm_t) else b$pposterior(mu = harm_t)
     add(sprintf("Bayesian RE, tau ~ half-normal(%.1f)", sc), med, q[1], q[2],
         sprintf("P(benefit) %.1f%%%s", 100 * p_benefit,
-                if (is.na(p_mid)) "" else sprintf("; P(beyond MID %s) %.1f%%; P(harm beyond MID) %.1f%%", MID, 100 * p_mid, 100 * p_harm_mid)))
+                if (is.na(p_mid)) "" else sprintf("; P(benefit beyond MID %s) %.1f%%; P(harm beyond MID) %.1f%%", MID_SHOW, 100 * p_mid, 100 * p_harm_mid)))
     if (sc == 0.5) bayes <- list(p_benefit = p_benefit, p_mid = p_mid, med = med, lo = q[1], hi = q[2])
   }
 }
@@ -95,11 +106,25 @@ if (requireNamespace("bayesmeta", quietly = TRUE)) {
 few <- k < 10
 caveat <- if (few) sprintf(" (k = %d < 10: low power, interpret with caution)", k) else ""
 es$sei <- sqrt(es$vi)
-pet <- rma(yi, vi, mods = ~ sei, data = es, method = "FE")
-use_peese <- pet$pval[1] < 0.10 && good(pet$b[1])   # PET intercept shows an effect -> PEESE
-pp <- if (use_peese) rma(yi, vi, mods = ~ vi, data = es, method = "FE") else pet
-add(if (use_peese) "PET-PEESE (PEESE selected)" else "PET-PEESE (PET selected)",
-    pp$b[1], pp$ci.lb[1], pp$ci.ub[1], paste0("conditional estimator (Stanley & Doucouliagos 2014)", caveat))
+# PET-PEESE is weighted least squares with weights 1/vi; its standard errors come from the
+# residual variance of that regression (a multiplicative dispersion), with t on k - 2 df
+# [stanley2014]. rma(method = "FE") has the same coefficients but fixes the dispersion at 1,
+# so its interval is too narrow whenever there is heterogeneity, and the PET test that
+# picks between PET and PEESE rejects too often.
+if (k >= 3) {
+  wls <- function(f) {
+    fit <- lm(f, data = es, weights = 1 / vi)
+    co <- summary(fit)$coefficients; ci <- confint(fit)
+    list(b = co[1, 1], lo = ci[1, 1], hi = ci[1, 2], p = co[1, 4])
+  }
+  pet <- wls(yi ~ sei)
+  use_peese <- is.finite(pet$p) && pet$p < 0.10 && good(pet$b)   # PET intercept shows an effect -> PEESE
+  pp <- if (use_peese) wls(yi ~ vi) else pet
+  add(if (use_peese) "PET-PEESE (PEESE selected)" else "PET-PEESE (PET selected)",
+      pp$b, pp$lo, pp$hi, paste0("conditional estimator, WLS with t interval (Stanley & Doucouliagos 2014)", caveat))
+} else {
+  message("PET-PEESE needs at least 3 studies: skipped.")
+}
 sel <- tryCatch(selmodel(rma(yi, vi, data = es, method = "ML"), type = "stepfun",
                          steps = c(0.025), alternative = if (LIB) "less" else "greater"),
                 error = function(e) NULL)
@@ -149,11 +174,11 @@ write.csv(res, file.path("tables", paste0("robustness_", tag, ".csv")), row.name
 res$analysis <- factor(res$analysis, levels = rev(res$analysis))
 g <- ggplot(res, aes(est, analysis)) +
   geom_vline(xintercept = if (RATIO) 1 else 0, colour = "grey50") +
-  { if (!is.na(MID)) geom_vline(xintercept = MID, linetype = 2, colour = "grey60") } +
+  { if (!is.na(MID)) geom_vline(xintercept = MID_SHOW, linetype = 2, colour = "grey60") } +
   geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y", na.rm = TRUE) +
   geom_point(size = 2) +
   { if (RATIO) scale_x_log10() } +
-  labs(x = sprintf("%s (95%% CI or CrI)%s", SM, if (!is.na(MID)) sprintf("; dashed line = MID %s", MID) else ""), y = NULL,
+  labs(x = sprintf("%s (95%% CI or CrI)%s", SM, if (!is.na(MID)) sprintf("; dashed line = MID %s", MID_SHOW) else ""), y = NULL,
        title = "Robustness of the pooled estimate", subtitle = sprintf("%d trials", k)) +
   theme_minimal(base_size = 9) + theme(plot.title.position = "plot")
 ggsave(file.path("figures", paste0("robustness_", tag, ".png")), g, width = 7.2, height = 1.4 + 0.38 * nrow(res), dpi = 300, bg = "white")
@@ -166,7 +191,7 @@ writeLines(c(sprintf("# Robustness analyses (%s)", tag), "", tab), paste0("robus
 methods <- paste0(
   "As sensitivity analyses we assessed the robustness of the pooled estimate in three ways. ",
   if (!is.null(bayes)) sprintf("First, we fitted Bayesian random-effects models with a vague normal prior on the pooled effect and half-normal priors on the between-trial standard deviation (scale 0.5 and 1.0), and report posterior probabilities of any benefit%s. ",
-                               if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID) else "") else "",
+                               if (!is.na(MID)) sprintf(" and of an effect beyond the minimal important difference (%s %s)", SM, MID_SHOW) else "") else "",
   if (!is.null(tsa)) sprintf("Second, as a supplementary analysis (Cochrane Handbook chapter 22 advises against sequential methods for the main conclusions), we performed trial sequential analysis with Lan-DeMets O'Brien-Fleming monitoring and non-binding futility boundaries (two-sided alpha 5%%, power 80%%), an anticipated relative risk reduction of %.0f%%, the observed control event proportion and a diversity-adjusted required information size; results were checked across a range of anticipated effects and heterogeneity corrections. ",
                          100 * as.numeric(env("TSA_RRR", "0.20"))) else "",
   "Third, we judged the risk of bias due to missing evidence with ROB-ME and examined small-study effects with contour-enhanced funnel plots and adjusted the estimate with PET-PEESE, a three-parameter selection model and limit meta-analysis, with trim-and-fill shown for comparison only",

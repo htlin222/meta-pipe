@@ -40,7 +40,7 @@ Analyze extracted data using standard meta-analysis methods and produce validate
 All models must use **REML + Hartung-Knapp** (Cochrane mandate, July 2025):
 
 ```r
-# meta:    metagen(..., method.tau = "REML", hakn = TRUE)
+# meta:    metagen(..., method.tau = "REML", method.random.ci = "HK")
 # metafor: rma(..., method = "REML", test = "knha")
 ```
 
@@ -56,8 +56,9 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
    - Copy templates 02-09 similarly
 3. Compute effect sizes with `metafor::escalc` for the outcome type.
    - In `06_analysis/02_effect_sizes.R` (use `metafor::escalc()` function)
+   - Effects are intervention vs comparator. The script finds the comparator from an `arm_role` column, `MA_CONTROL_ARM` or the arm label, and pools one outcome (`MA_OUTCOME_ID` when the sheet has several); it stops when either is unclear.
 4. Fit primary models using `meta` and/or `metafor` with REML + Hartung-Knapp defaults.
-   - In `06_analysis/03_models.R` (L10-30: metagen(..., method.tau = "REML", hakn = TRUE))
+   - In `06_analysis/03_models.R` (L10-30: metagen(..., method.tau = "REML", method.random.ci = "HK"))
 5. Assess heterogeneity (I2, Q, tau2) and subgroups in `06_analysis/04_subgroups_meta_regression.R`.
    **Meta-regression** (always, for the covariates in `analysis_plan.meta_regression`):
    `Rscript 12_meta_regression.R [infile] [tag] [covariate_csv]`. It writes a row for every planned covariate,
@@ -91,6 +92,7 @@ Run DerSimonian-Laird as sensitivity analysis for comparison, but REML + HKSJ is
 
 - `assets/r/` provides a scaffolded R workflow that maps to the standard steps.
 - `references/r-meta-roadmap.md` summarizes the expected analysis tasks.
+- `references/methods-audit.md` maps each methods choice to its source in `references/methods.bib`.
 - `references/robustness-analyses.md` — Bayesian / TSA / publication-bias set and how to read disagreement.
 - `references/meta-regression.md` — planning, running and reading meta-regression (pairwise and NMA).
 - `references/dose-response.md` — dose-response best practice and input format.

@@ -10,8 +10,8 @@ suggestions with computed rationale.
 References
 ----------
 - Cochrane Handbook §14.4.4 (inconsistency)
-- Guyatt et al. 2011 (PMID: 21208779) — imprecision
-- Sterne et al. 2011 (PMID: 21952616) — publication bias
+- Guyatt et al. 2011 (PMID: 21839614): imprecision
+- Sterne et al. 2011 (PMID: 21784880): publication bias
 """
 
 from __future__ import annotations
