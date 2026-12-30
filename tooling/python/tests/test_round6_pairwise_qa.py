@@ -399,3 +399,26 @@ def test_status_and_docs_use_the_extraction_path_the_gates_read(tmp_path):
     docs = [REPO / "ma-agent-teams" / "SKILL.md", *sorted((REPO / "ma-agent-teams" / "prompts").glob("*.md"))]
     for doc in docs:
         assert "round-01/extraction.csv" not in doc.read_text(encoding="utf-8"), doc.name
+
+
+# --- check-stage.sh on a freshly initialised project ------------------------------------
+
+def test_stage_06_gate_does_not_pass_on_the_empty_folders_of_a_new_project(tmp_path):
+    """init_project.py creates 06_analysis/figures and tables empty; `make check-stage STAGE=06` on the new
+    project exited 0 (every other stage failed, as it should)."""
+    project = tmp_path / "p"
+    for sub in ("figures", "tables"):
+        (project / "06_analysis" / sub).mkdir(parents=True)
+    link = REPO / "projects" / "zz-round6-empty-analysis-fixture"
+    link.symlink_to(project, target_is_directory=True)
+    try:
+        gate = ["bash", str(REPO / "tooling/hooks/check-stage.sh"), "--project", link.name, "06"]
+        empty = subprocess.run(gate, capture_output=True, text=True)
+        assert empty.returncode == 2 and "06_analysis/figures not found or empty" in empty.stdout
+        _write(project / "06_analysis/figures/forest.png", "x")
+        half = subprocess.run(gate, capture_output=True, text=True)
+        assert half.returncode == 2 and "06_analysis/tables not found or empty" in half.stdout
+        _write(project / "06_analysis/tables/primary_interval.csv", "outcome\nbinary\n")
+        assert subprocess.run(gate, capture_output=True, text=True).returncode == 0
+    finally:
+        link.unlink()

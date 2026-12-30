@@ -43,9 +43,14 @@ if [ "${#stages[@]}" -eq 0 ]; then
 fi
 
 need() {  # need <kind f|d> <relative path> <why>
-  local test="-s"
-  if [ "$1" = d ]; then test="-d"; fi
-  if ! [ $test "$P/$2" ]; then
+  if [ "$1" = d ]; then
+    # A directory counts when it holds a non-empty file: init_project.py creates 06_analysis/figures
+    # and tables empty, and Stage 06 of a project with no analysis passed.
+    [ -n "$(find "$P/$2" -type f -size +0c ! -name '.*' -print -quit 2>/dev/null)" ] && return 0
+    echo "Stage incomplete ($project): $2 not found or empty. $3"
+    exit 2
+  fi
+  if ! [ -s "$P/$2" ]; then
     echo "Stage incomplete ($project): $2 not found. $3"
     exit 2
   fi
