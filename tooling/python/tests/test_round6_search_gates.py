@@ -469,3 +469,78 @@ def test_registry_search_cli_exits_nonzero_when_truncated(registry, monkeypatch,
         monkeypatch.setattr(mod, cls, lambda *a, **k: fake())
         assert mod.main(["search", "x"]) == expected
     capsys.readouterr()
+
+
+# --------------------------------------------------------------------------- ai_screen.py
+
+
+def test_fulltext_screening_sends_the_whole_report_and_notes_a_cut(tmp_path, monkeypatch):
+    """The full-text stage sent the first 10 pages / 15,000 characters and wrote nothing about it:
+    an exclusion criterion stated on page 12 never reached the reviewer."""
+    from types import SimpleNamespace
+
+    import ai_screen
+    from tests.test_round5_search_retrieval import FILLER, _pdf
+
+    pages = [f"page {i}. " + FILLER for i in range(11)] + ["Page twelve: all participants were zebrafish."]
+    (tmp_path / "01_protocol").mkdir()
+    (tmp_path / "01_protocol/eligibility.md").write_text("Adult RCTs only.")
+    (tmp_path / "04_fulltext/pdf").mkdir(parents=True)
+    (tmp_path / "04_fulltext/pdf/r1.pdf").write_bytes(_pdf(pages))
+    (tmp_path / "04_fulltext/manifest.csv").write_text(
+        "record_id,title,file_path,retrieval_status\nr1,Study 1,pdf/r1.pdf,retrieved\n")
+    stub = tmp_path / "reviewer.sh"
+    stub.write_text("if grep -q 'zebrafish'; then\n"
+                    "  printf 'DECISION: EXCLUDE\\nREASON: animal study\\nCONFIDENCE: HIGH\\nEXCLUSION_CODE: S3\\n'\n"
+                    "else\n"
+                    "  printf 'DECISION: INCLUDE\\nREASON: meets criteria\\nCONFIDENCE: HIGH\\nEXCLUSION_CODE: NONE\\n'\n"
+                    "fi\n")
+    monkeypatch.setenv("MA_LLM_BACKEND", "cmd")
+    monkeypatch.setenv("MA_LLM_CMD", f"sh {stub}")
+    monkeypatch.setattr(ai_screen.llm_backend, "record_use", lambda *a, **k: None)
+    screen = lambda: ai_screen.run_fulltext_screening(
+        SimpleNamespace(project="fixture", reviewer=1, workers=1), tmp_path)
+
+    screen()
+    row = _read(tmp_path / "04_fulltext/fulltext_decisions.csv")[0]
+    assert row["FT_Reviewer1_Decision"] == "exclude" and "SOURCE CUT" not in row["FT_Reviewer1_Reason"]
+
+    # a report longer than the limit: the row says what the reviewer did not see
+    (tmp_path / "04_fulltext/fulltext_decisions.csv").unlink()
+    monkeypatch.setenv("MA_LLM_SOURCE_CHARS", "500")
+    screen()
+    row = _read(tmp_path / "04_fulltext/fulltext_decisions.csv")[0]
+    assert row["FT_Reviewer1_Decision"] == "include" and "SOURCE CUT: only the first 500" in row["FT_Reviewer1_Reason"]
+
+
+def test_batched_screening_logs_only_the_records_it_sent(tmp_path, monkeypatch):
+    """--batch reruns logged every record of the file again; the AI-use disclosure adds the runs up
+    (4 records screened once were disclosed as 8 after a rerun that sent nothing)."""
+    from types import SimpleNamespace
+
+    import ai_screen
+
+    logged = []
+    monkeypatch.setattr(ai_screen.llm_backend, "record_use",
+                        lambda project, step, n, output="", note="", n_failed=0: logged.append((n, n_failed)))
+    records = [{"RecordID": f"r{i}", "Title": "t", "Abstract": "a", "Reviewer1_Decision": "", "Reviewer1_Reason": "",
+                "Notes": ""} for i in range(4)]
+
+    def fake_batched(recs, *a, **k):
+        pending = [r for r in recs if not r["Reviewer1_Decision"]]
+        for r in pending:
+            r["Reviewer1_Decision"], r["Reviewer1_Reason"] = "include", "ok"
+        return pending
+
+    args = SimpleNamespace(reviewer=1)
+    for _ in range(2):                                   # the second run finds everything decided
+        asked = fake_batched(records)
+        ai_screen._write_and_summarise(records, list(records[0]), tmp_path / "decisions.csv", "Reviewer1_Decision",
+                                       args, tmp_path / "03_screening" / "round-01", None, asked)
+    assert logged == [(4, 0), (0, 0)]
+    # and the real batch runner hands back exactly what it sent
+    monkeypatch.setattr(ai_screen.llm_backend, "map_ordered", lambda fn, items, *a, **k: [(None, RuntimeError("x"))] * len(items))
+    fresh = [{"RecordID": "n1", "Title": "t", "Abstract": "a", "Reviewer1_Decision": "", "Reviewer1_Reason": ""},
+             {"RecordID": "n2", "Title": "t", "Abstract": "a", "Reviewer1_Decision": "include", "Reviewer1_Reason": "ok"}]
+    sent = ai_screen._run_batched(fresh, 5, "criteria", "Reviewer1_Decision", "Reviewer1_Reason", 1, 1)
+    assert [r["RecordID"] for r in sent] == ["n1"]
