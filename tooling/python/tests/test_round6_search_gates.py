@@ -298,3 +298,39 @@ def test_cochrane_short_page_is_not_the_end_of_the_search(tmp_path, monkeypatch)
     assert code == 0 and "retrieved: 60" in log and "complete: True" in log and bib.count("@article") == 60
     code, log, _ = _run_fetch("cochrane_fetch", monkeypatch, tmp_path, server, "--query", "q", "--max-pages", "1")
     assert code not in (0, None) and "retrieved: 25" in log and "complete: False" in log
+
+
+def test_ctgov_capped_search_says_incomplete_and_exits_nonzero(tmp_path, monkeypatch):
+    """--max-pages stopped the search at 2 of 5 studies: exit 0 and no `complete:` line."""
+    studies = [{"protocolSection": {"identificationModule": {"nctId": f"NCT0000000{i}", "briefTitle": f"Trial {i}"}}}
+               for i in range(5)]
+
+    def server(url, params=None, timeout=None):
+        start = int(params.get("pageToken") or 0)
+        nxt = start + params["pageSize"]
+        return _Page({"totalCount": 5, "studies": studies[start:nxt],
+                      **({"nextPageToken": str(nxt)} if nxt < 5 else {})})
+
+    code, log, _ = _run_fetch("ctgov_fetch", monkeypatch, tmp_path, server,
+                              "--term", "x", "--page-size", 1, "--max-pages", 2)
+    assert code not in (0, None) and "retrieved: 2" in log and "complete: False" in log
+    code, log, _ = _run_fetch("ctgov_fetch", monkeypatch, tmp_path, server, "--term", "x", "--page-size", 2)
+    assert code == 0 and "retrieved: 5" in log and "complete: True" in log
+    # a response that states no total cannot be shown complete
+    code, log, _ = _run_fetch("ctgov_fetch", monkeypatch, tmp_path, lambda *a, **k: _Page({"studies": []}),
+                              "--term", "y")
+    assert code not in (0, None)
+
+
+def test_scopus_capped_search_exits_nonzero_without_strict_cap(tmp_path, monkeypatch):
+    """--max-records 2 of 5: `complete: False` in the log, but exit 0 unless --strict-cap was passed."""
+    def server(url, headers=None, params=None, timeout=None):
+        entries = [{"dc:title": f"T{i}", "eid": f"2-s2.0-{i}", "prism:doi": f"10.1/{i}", "prism:coverDate": "2020-01-01"}
+                   for i in range(params["start"], min(params["start"] + params["count"], 5))]
+        return _Page({"search-results": {"opensearch:totalResults": "5", "entry": entries}})
+
+    code, log, _ = _run_fetch("scopus_fetch", monkeypatch, tmp_path, server,
+                              "--query", "q", "--api-key", "k", "--count", 2, "--max-records", 2)
+    assert "complete: False" in log and code not in (0, None)
+    code, log, _ = _run_fetch("scopus_fetch", monkeypatch, tmp_path, server, "--query", "q", "--api-key", "k", "--count", 2)
+    assert "complete: True" in log and code == 0

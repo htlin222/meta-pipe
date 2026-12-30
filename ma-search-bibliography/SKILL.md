@@ -50,7 +50,7 @@ Run reproducible database searches, capture the search strategy, and produce ver
      the script exits non-zero; rerun later or with a smaller `--count`.
      Each record keeps its Scopus `eid`. A placeholder entry (`{"error": ...}`), a titleless record or a
      record repeated across pages is not exported and makes the search incomplete (`unusable_records`,
-     `repeated_records` in `scopus.log`; non-zero exit under `--strict-cap`, which the multi-DB wrapper uses).
+     `repeated_records` in `scopus.log`). Any search that is not complete exits non-zero after writing its files.
 4. Use `uv tool` for any one-off CLI utilities (do not install them globally).
 5. **Always search PubMed + Scopus as the mandatory minimum** (the pipeline minimum). Optionally extend to Embase and Cochrane if defined in the protocol.
 6. Export results to `.bib` and record the run date, database, and query hash in `log.md`.

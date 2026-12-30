@@ -187,7 +187,7 @@ def main() -> None:
     parser.add_argument(
         "--strict-cap",
         action="store_true",
-        help="Exit non-zero if total results exceeds --max-records (silent truncation guard)",
+        help="Kept for existing commands: an incomplete search now always exits non-zero",
     )
     args = parser.parse_args()
     if not 0 <= args.sleep < float("inf"):
@@ -254,9 +254,9 @@ def main() -> None:
     )
     if cap_hit:
         print(
-            f"WARNING: --max-records={args.max_records} truncated "
-            f"{total_available - args.max_records} records silently. "
-            f"Re-run with a larger cap or add --strict-cap to fail fast."
+            f"WARNING: --max-records={args.max_records} left "
+            f"{total_available - args.max_records} records unfetched. "
+            f"Re-run with a larger cap."
         )
 
     out_json = Path(args.out_json)
@@ -330,7 +330,7 @@ def main() -> None:
             f"Scopus retrieval stopped after {total_fetched} records: {error}. Partial export and log "
             f"written; rerun later (or with a smaller --count / larger --timeout)."
         )
-    if not complete and args.strict_cap:
+    if not complete:
         raise SystemExit(
             f"Incomplete Scopus retrieval: {len(bib_entries)} of {total_available} "
             f"records exported (start={args.start}, max_records={args.max_records})"
