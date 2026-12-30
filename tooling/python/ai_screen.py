@@ -591,8 +591,13 @@ def _write_and_summarise(
 
 def run_abstract_screening(args, project_path: Path) -> None:
     """Run title/abstract screening (original Stage 03 behavior)."""
-    screening_db = project_path / "03_screening" / "screening-database.csv"
     round_dir = project_path / "03_screening" / args.round
+    # A project with several search rounds screens each round against that round's own records
+    # (the stage checks compare <round>/decisions.csv with 02_search/<round>/dedupe.bib), so a
+    # database inside the round directory takes precedence over the project-wide one.
+    screening_db = round_dir / "screening-database.csv"
+    if not screening_db.exists():
+        screening_db = project_path / "03_screening" / "screening-database.csv"
 
     shard_i = getattr(args, "shard_index", None)
     shard_n = getattr(args, "shard_total", None)
@@ -835,13 +840,13 @@ def run_fulltext_screening(args, project_path: Path) -> None:
     # reviewer has nothing to judge and returns "unable to determine".
     abstracts: Dict[str, str] = {}
     restricted: set = set()
-    sdb = project_path / "03_screening" / "screening-database.csv"
-    if sdb.exists():
-        with open(sdb, "r", encoding="utf-8") as fh:
-            for row in csv.DictReader(fh):
-                abstracts[row.get("RecordID", "")] = (row.get("Abstract") or "").strip()
-                if ai_restricted(row):
-                    restricted.add(row.get("RecordID", ""))
+    from validate_pdfs import screening_rows  # the project-wide database and each round's
+
+    for row in screening_rows(project_path):
+        rid = row.get("RecordID", "")
+        abstracts[rid] = (row.get("Abstract") or "").strip() or abstracts.get(rid, "")
+        if ai_restricted(row):
+            restricted.add(rid)
 
     # Read manifest
     with open(manifest_csv, "r", encoding="utf-8") as f:

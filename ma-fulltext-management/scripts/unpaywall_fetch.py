@@ -83,10 +83,12 @@ def extract_row(entry: Dict[str, str], payload: Dict[str, Any]) -> Dict[str, str
         "title": entry.get("title", ""),
         "is_oa": str(payload.get("is_oa", "")),
         "oa_status": str(payload.get("oa_status", "")),
-        "best_oa_url": str(best.get("url", "")),
-        "best_oa_pdf_url": str(best.get("url_for_pdf", "")),
-        "host_type": str(best.get("host_type", "")),
-        "license": str(best.get("license", "")),
+        # Unpaywall sends null for a location with no PDF link; str(None) wrote the text "None"
+        # into the CSV, and the downloader then requested the URL "None".
+        "best_oa_url": str(best.get("url") or ""),
+        "best_oa_pdf_url": str(best.get("url_for_pdf") or ""),
+        "host_type": str(best.get("host_type") or ""),
+        "license": str(best.get("license") or ""),
         "updated": str(payload.get("updated", "")),
     }
     if payload.get("error"):
