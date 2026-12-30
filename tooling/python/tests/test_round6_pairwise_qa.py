@@ -333,3 +333,33 @@ def test_length_lint_reads_the_yaml_abstract_and_fails_when_there_is_none(tmp_pa
     _write(ms / "index.qmd", '---\ntitle: "T"\nabstract: "One two three four five six seven eight nine."\n---\n')
     res = _py(MANUSCRIPT / "length_lint.py", "--dir", str(ms), "--benchmark", str(bench), "--json", str(out))
     assert res.returncode == 0 and json.loads(out.read_text())["abstract"] == 9
+
+
+# --- prisma_flow.py ---------------------------------------------------------------------
+
+def test_prisma_flow_does_not_take_the_pubmed_count_for_all_databases(tmp_path):
+    """db_counts.csv with PubMed 8 and Scopus 7 and no `total` row: "Records identified (n=8)", the PubMed
+    count of log.md, under --strict with "Counts reconcile"."""
+    root = tmp_path
+    _write(root / "02_search/round-01/db_counts.csv", "database,retrieved\npubmed,8\nscopus,7\n")
+    _write(root / "02_search/round-01/log.md", "query: x\ncount: 8\n")
+    _write(root / "02_search/round-01/dedupe.bib",
+           "".join(f"@article{{r{i:02d},\n title={{T {i}}},\n year={{2020}}\n}}\n" for i in range(1, 9)))
+    decisions = ["include", "include"] + ["exclude"] * 6
+    _write(root / "03_screening/round-01/decisions.csv", "record_id,final_decision\n"
+           + "".join(f"r{i:02d},{d}\n" for i, d in enumerate(decisions, 1)))
+    _write(root / "04_fulltext/fulltext_decisions.csv", "record_id,FT_Final_Decision,FT_Exclusion_Code\nr01,include,\nr02,exclude,WRONG_DESIGN\n")
+    _write(root / "05_extraction/study_map.csv", "record_id,study_id\nr01,S1\n")
+    flow = MANUSCRIPT / "prisma_flow.py"
+    args = ["--root", str(root), "--out", str(root / "flow.md")]
+    done = _py(flow, *args)
+    text = (root / "flow.md").read_text(encoding="utf-8")
+    assert "Records identified (n=8)" not in text and "Records identified: 8" not in text
+    assert "no usable `total` row" in text
+    strict = _py(flow, *args, "--strict")
+    assert strict.returncode != 0 and "total" in strict.stderr
+    # with the total row the same project passes
+    _write(root / "02_search/round-01/db_counts.csv", "database,retrieved\npubmed,8\nscopus,7\ntotal,15\n")
+    strict = _py(flow, *args, "--strict")
+    assert strict.returncode == 0, strict.stderr
+    assert "Records identified (n=15)" in (root / "flow.md").read_text(encoding="utf-8")

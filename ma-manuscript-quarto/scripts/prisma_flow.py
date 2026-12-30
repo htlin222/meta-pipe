@@ -182,9 +182,14 @@ def build_prisma_summary(
     all_have_dedupe = bool(rounds)
     for name in rounds:
         search_round = search_dir / name
-        total = load_db_total(search_round / "db_counts.csv")
+        db_counts = search_round / "db_counts.csv"
+        total = load_db_total(db_counts)
         total_source = "db_counts.csv"
-        if total is None:
+        if total is None and db_counts.is_file():
+            # The file is there and its `total` row is missing or not a number. The PubMed count of
+            # log.md is not the total of a multi-database search: it was shown as "Records identified".
+            screening_issues.append(f"{name}: db_counts.csv has no usable `total` row; rerun db_counts.py")
+        elif total is None:
             total, total_source = read_kv(search_round / "log.md", "count"), "log.md (PubMed only; db_counts.csv missing)"
         totals.append(total)
         dedupe_bib = search_round / "dedupe.bib"
