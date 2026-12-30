@@ -58,3 +58,24 @@ def test_saved_registry_record_can_be_adjudicated(tmp_path, monkeypatch):
     # the reviewers could not read a JSON record: the inclusion rests on the adjudication alone
     assert rows["NCT1"]["FT_Reviewer1_Decision"] == rows["NCT1"]["FT_Reviewer2_Decision"] == "unclear"
     assert rows["NCT2"]["FT_Final_Decision"] == "not_retrieved"
+
+
+# --- Stage 05: validate_extraction.py on an arm-level sheet -------------------------------------
+
+def test_arm_level_extraction_is_not_all_duplicates():
+    """One row per arm repeats the study_id by design. The validator called every second arm a
+    duplicate, so no NMA extraction (and not the repository's own fixture) could pass it."""
+    from validate_extraction import validate
+
+    fixture = read_rows(REPO / "tests/fixtures/05_extraction/extraction.csv")
+    assert not [i for i in validate(fixture, list(fixture[0]), ["study_id"]) if "duplicate" in i]
+
+    headers = ["study_id", "treatment", "events", "n"]
+    arms = [{"study_id": "T1", "treatment": "A", "events": "1", "n": "9"},
+            {"study_id": "T1", "treatment": "B", "events": "2", "n": "9"}]
+    assert validate(arms, headers, ["study_id"]) == []
+    twice = validate(arms + [dict(arms[0])], headers, ["study_id"])
+    assert len(twice) == 1 and "duplicate study_id 'T1' with the same treatment" in twice[0]
+    # one row per study: a repeated study_id is still the duplicate
+    wide = [{"study_id": "S1", "n_total": "10"}, {"study_id": "S1", "n_total": "12"}]
+    assert any("duplicate study_id 'S1' (first at row 1)" in i for i in validate(wide, ["study_id", "n_total"], []))
