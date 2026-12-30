@@ -1093,8 +1093,11 @@ fig_league <- function(lg, net, cfg, font, scale = 1) {
           plot.caption.position = "plot", plot.margin = margin(5, 5, 5, 5),
           legend.position = "bottom", legend.justification = "left", legend.text = element_text(size = cfg$base_size - 1),
           legend.key.size = unit(9, "pt"), legend.margin = margin(4, 0, 0, 0))
-  if (!heat) p <- p + guides(fill = guide_legend(override.aes = list(colour = "grey40", linewidth = 0.3)))
-  h <- n * cell + 0.25 + cap$height + if (heat) 0 else 0.25
+  # the two legend entries side by side need about 4.3 in: under a narrower table (three or four
+  # treatments) they are stacked, or the second ran off the canvas ("Direct estimate (row vs col")
+  stack <- !heat && sum(.str_in(names(fills)[-1], font, cfg$base_size - 1)) + 0.75 > w - 0.14
+  if (!heat) p <- p + guides(fill = guide_legend(override.aes = list(colour = "grey40", linewidth = 0.3), ncol = if (stack) 1 else 2))
+  h <- n * cell + 0.25 + cap$height + if (heat) 0 else if (stack) 0.4 else 0.25
   .spec(p, "fig2_league", w, h, cfg, font)
 }
 
@@ -1497,7 +1500,10 @@ nma_figures <- function(fit, cfg = nma_defaults()) {
     fg <- if (inherits(exp[[nm]], "try-error") || is.null(exp[[nm]]$files)) .export_fig(figs[[nm]], cfg, font) else exp[[nm]]
     chk <- qc[[nm]]
     chk$files_ok <- length(fg$files) == length(cfg$formats) && all(file.size(fg$files) > 1000)
-    chk$pass <- chk$pass && chk$files_ok
+    # the exported PNG is the file the manuscript embeds: it must pass the same edge rule
+    png_f <- grep("\\.png$", fg$files, value = TRUE)
+    if (length(png_f)) chk$clipped_edges <- paste(union(strsplit(chk$clipped_edges, ",")[[1]], .edge_ink(.ink(png_f[1]), cfg$dpi)), collapse = ",")
+    chk$pass <- chk$pass && chk$files_ok && chk$clipped_edges == ""
     figs[[nm]] <- fg; qc[[nm]] <- chk
     .msg(cfg, sprintf("%-10s %s (iter %d, %.2f x %.2f in)", nm, if (chk$pass) "PASS" else "CHECK", chk$iteration, fg$width, fg$height))
   }
