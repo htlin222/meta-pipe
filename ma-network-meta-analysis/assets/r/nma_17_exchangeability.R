@@ -134,7 +134,7 @@ p1 <- ggplot(long, aes(x, logit, colour = treatment)) +
   labs(x = NULL, y = sprintf("Arm %s risk (logit)", OUT), colour = "Treatment",
        title = "Absolute outcome of every arm against candidate effect modifiers",
        subtitle = "Grey lines join arms of the same trial. Exchangeable contrasts: within-trial gaps\nsimilar across the x-axis. Exchangeable risks: arm levels overlap across trials.") +
-  theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot")
+  theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot", panel.spacing.x = unit(1.5, "lines")) + fig_margin
 ggsave("figures/exchangeability_arms.png", p1, width = 7.2,
        height = 3 + 2.2 * ceiling(length(mods) / 2) + 0.17 * leg_rows(unique(long$treatment)), dpi = 300, bg = "white")
 
