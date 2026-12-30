@@ -155,7 +155,8 @@ class OsfClient:
             raise OsfError("QUERY", "empty title filter")
         params = {"filter[title]": title, "page[size]": PAGE_SIZE, "sort": "-date_created"}
         if since:
-            params["filter[date_created][gte]"] = since.replace(year=since.year - 1).isoformat()
+            # 366 days, not replace(year=...): that raises on 29 February.
+            params["filter[date_created][gte]"] = (since - dt.timedelta(days=366)).isoformat()
         hits: dict[str, OsfHit] = {}
         url, total = self.base_url, None
         while url:
@@ -208,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     shown = [h for h in hits if h.is_review] if args.reviews_only else hits
     print(json.dumps({"ok": total <= len(hits), "total_hits": total, "retrieved": len(hits),
                       "hits": [h.to_dict() for h in shown]}, indent=2, ensure_ascii=False))
-    return 0
+    return 0 if total <= len(hits) else 2      # a truncated search is not a finished one
 
 
 if __name__ == "__main__":

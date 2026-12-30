@@ -106,7 +106,10 @@ def fetch_studies(
         data = resp.json()
 
         if page == 0:
-            total = int(data.get("totalCount", 0))
+            # Asked for with countTotal=true. Without it nothing shows that the search reached its end.
+            if not isinstance(data, dict) or not str(data.get("totalCount", "")).isdecimal():
+                raise SystemExit("ClinicalTrials.gov response did not state totalCount; nothing written")
+            total = int(data["totalCount"])
 
         batch = data.get("studies", []) or []
         if not batch:
@@ -178,6 +181,7 @@ def main() -> None:
     out_bib.parent.mkdir(parents=True, exist_ok=True)
     out_bib.write_text("\n".join(entries))
 
+    complete = len(studies) == total and len(entries) == len(studies)
     out_log = Path(args.out_log)
     out_log.parent.mkdir(parents=True, exist_ok=True)
     out_log.write_text(
@@ -191,11 +195,16 @@ def main() -> None:
                 f"bib_entries: {len(entries)}",
                 f"page_size: {args.page_size}",
                 f"max_pages: {args.max_pages}",
+                f"complete: {complete}",
             ]
         )
         + "\n"
     )
     print(f"ClinicalTrials.gov: total={total} retrieved={len(studies)} bib={len(entries)}")
+    if not complete:
+        raise SystemExit(f"ClinicalTrials.gov search is not complete: {len(entries)} of {total} records exported "
+                         f"(--max-pages {args.max_pages} x --page-size {args.page_size}). The partial export "
+                         "and the log (complete: False) were written.")
 
 
 if __name__ == "__main__":

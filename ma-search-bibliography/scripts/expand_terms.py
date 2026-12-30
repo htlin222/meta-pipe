@@ -4,29 +4,13 @@
 from __future__ import annotations
 
 import argparse
-import json
-import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Dict, List
 
 import yaml
 
+from build_queries import read_concepts
 from mesh_expand import expand_terms
-
-
-def split_terms(value: Any) -> List[str]:
-    if not value:
-        return []
-    if isinstance(value, list):
-        terms = []
-        for item in value:
-            terms.extend(split_terms(item))
-        return terms
-    if isinstance(value, str):
-        raw = value.replace("|", ";")
-        parts = [p.strip() for p in re.split(r";|,", raw) if p.strip()]
-        return parts
-    return []
 
 
 def read_emtree_csv(path: Path) -> Dict[str, List[str]]:
@@ -56,13 +40,12 @@ def merge_emtree(terms: List[str], emtree_map: Dict[str, List[str]]) -> List[str
 
 
 def expand_block(
-    block: Any,
+    base_terms: List[str],
     lookup_url: str,
     match: str,
     emtree_map: Dict[str, List[str]],
     cache_path: Path | None,
 ) -> List[str]:
-    base_terms = split_terms(block)
     mesh_terms = expand_terms(base_terms, lookup_url, match, None, cache_path=cache_path)
     if emtree_map:
         return merge_emtree(mesh_terms, emtree_map)
@@ -83,31 +66,21 @@ def main() -> None:
     if not pico_path.exists():
         raise SystemExit(f"Missing PICO file: {pico_path}")
 
-    pico = yaml.safe_load(pico_path.read_text()) or {}
+    pico = yaml.safe_load(pico_path.read_text(encoding="utf-8")) or {}
+    if not isinstance(pico, dict):
+        raise SystemExit(f"{pico_path}: not a mapping of PICO elements")
     lookup_url = args.lookup_url or "https://id.nlm.nih.gov/mesh/lookup/descriptor"
-
     emtree_map = read_emtree_csv(Path(args.emtree_csv)) if args.emtree_csv else {}
-
     cache_path = Path(args.cache) if args.cache else None
 
-    expanded = {
-        "population": expand_block(pico.get("population", {}).get("description"), lookup_url, args.match, emtree_map, cache_path),
-        "intervention": expand_block(pico.get("intervention", {}).get("description"), lookup_url, args.match, emtree_map, cache_path),
-        "comparison": expand_block(pico.get("comparison", {}).get("description"), lookup_url, args.match, emtree_map, cache_path),
-        "outcomes": [],
-    }
-
-    outcomes_block = pico.get("outcomes", {})
-    for outcome in outcomes_block.get("primary", []) or []:
-        expanded["outcomes"].extend(
-            expand_block(outcome.get("name"), lookup_url, args.match, emtree_map, cache_path)
-        )
-    for outcome in outcomes_block.get("secondary", []) or []:
-        expanded["outcomes"].extend(
-            expand_block(outcome.get("name"), lookup_url, args.match, emtree_map, cache_path)
-        )
-
-    expanded["outcomes"] = sorted(set(expanded["outcomes"]))
+    # The same reader as build_queries.py: every shape of pico.yaml it accepts (plain strings,
+    # lists, terms / description / name), and the same stops. This script used to read only
+    # `<element>.description`, so `terms:` were ignored and a plain-string pico was a crash.
+    concepts = read_concepts(pico, pico_path)
+    if not any(concepts.values()):
+        raise SystemExit(f"{pico_path}: no PICO terms found")
+    expanded = {concept: sorted(set(expand_block(terms, lookup_url, args.match, emtree_map, cache_path)))
+                for concept, terms in concepts.items()}
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)

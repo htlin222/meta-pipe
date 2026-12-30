@@ -108,6 +108,13 @@ def build_bib_entry(entry: Dict[str, Any], note: str, index: int) -> Optional[st
 
 
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+SCOPUS_HOST = "api.elsevier.com"
+
+
+def _proxy_reason(exc: Exception) -> str:
+    """The proxy's own words (e.g. "Tunnel connection failed: 403 Forbidden"), without the URL."""
+    found = re.search(r"Tunnel connection failed: [^'\")]+|\b407\b[^'\")]*", str(exc))
+    return found.group(0).strip() if found else "ProxyError"
 
 
 class FetchFailed(Exception):
@@ -150,15 +157,29 @@ def fetch_page(
             sleep(wait)
         try:
             resp = session.get(SCOPUS_ENDPOINT, headers=headers, params=params, timeout=timeout)
+        except requests.exceptions.ProxyError as exc:
+            # The proxy refused the tunnel before Elsevier saw the request, so the key was never
+            # checked and a retry cannot help (#132).
+            raise FetchFailed(
+                f"the network proxy refused the connection to {SCOPUS_HOST} ({_proxy_reason(exc)}). This is the "
+                f"outbound network policy of this environment, not the API key: allow {SCOPUS_HOST} in its "
+                "network settings") from None
         except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
             last_error = f"{type(exc).__name__}: {exc}"
             continue
         if resp.status_code in RETRYABLE_STATUS:
             last_error = f"HTTP {resp.status_code}"
             continue
+        if resp.status_code in (401, 403):
+            raise FetchFailed(
+                f"Elsevier answered HTTP {resp.status_code}: " + (
+                    "the API key is missing or not valid" if resp.status_code == 401 else
+                    "the key is not entitled to Scopus Search from this network (an institutional "
+                    "token, SCOPUS_INST_TOKEN, may be needed)"))
         resp.raise_for_status()
         return resp.json()
-    raise FetchFailed(f"Scopus page start={start} failed after {retries + 1} attempts ({last_error})")
+    raise FetchFailed(f"Scopus page start={start} failed after {retries + 1} attempts ({last_error})"
+                      + ("; HTTP 429 is Elsevier's rate limit or weekly quota" if last_error == "HTTP 429" else ""))
 
 
 def main() -> None:
@@ -182,7 +203,7 @@ def main() -> None:
     parser.add_argument(
         "--strict-cap",
         action="store_true",
-        help="Exit non-zero if total results exceeds --max-records (silent truncation guard)",
+        help="Kept for existing commands: an incomplete search now always exits non-zero",
     )
     args = parser.parse_args()
     if not 0 <= args.sleep < float("inf"):
@@ -249,9 +270,9 @@ def main() -> None:
     )
     if cap_hit:
         print(
-            f"WARNING: --max-records={args.max_records} truncated "
-            f"{total_available - args.max_records} records silently. "
-            f"Re-run with a larger cap or add --strict-cap to fail fast."
+            f"WARNING: --max-records={args.max_records} left "
+            f"{total_available - args.max_records} records unfetched. "
+            f"Re-run with a larger cap."
         )
 
     out_json = Path(args.out_json)
@@ -325,7 +346,7 @@ def main() -> None:
             f"Scopus retrieval stopped after {total_fetched} records: {error}. Partial export and log "
             f"written; rerun later (or with a smaller --count / larger --timeout)."
         )
-    if not complete and args.strict_cap:
+    if not complete:
         raise SystemExit(
             f"Incomplete Scopus retrieval: {len(bib_entries)} of {total_available} "
             f"records exported (start={args.start}, max_records={args.max_records})"

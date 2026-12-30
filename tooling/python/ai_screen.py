@@ -29,6 +29,7 @@ import sys
 from pathlib import Path
 
 import llm_backend
+import source_text
 from datetime import datetime, timezone
 from typing import Optional, Dict, List
 
@@ -117,29 +118,19 @@ def screen_fulltext_one(
     Uses local PDF text. Missing or unparseable source text requires review.
     Returns dict with decision, reason, confidence, exclusion_code.
     """
-    pdf_text = ""
+    pdf_text = source_note = ""
     if pdf_path and pdf_path.exists():
         print(f"   (Extracting text from {pdf_path.name}...)")
-        try:
-            # The module is extract_pdf_text.py and the function is
-            # extract_text_from_pdf. The previous `from llm_extract import
-            # extract_pdf_text` named a module that does not exist in this repo,
-            # so every downloaded PDF was silently ignored and full-text
-            # screening degraded to a web search for every record.
-            from extract_pdf_text import extract_text_from_pdf
-
-            _res = extract_text_from_pdf(pdf_path, max_pages=10)
-            # returns a dict with metadata, not a bare string
-            pdf_text = _res.get("text", "") if isinstance(_res, dict) else str(_res)
-            if isinstance(_res, dict) and _res.get("error"):
-                print(f"   (PDF extraction reported: {_res['error']})")
-        except Exception as e:
-            print(f"   (PDF extraction failed: {e})")
-            pdf_text = ""
+        # The whole report, up to MA_LLM_SOURCE_CHARS, as the RoB and arm-extraction steps send
+        # it (source_text.py). This stage used to send the first 10 pages / 15,000 characters and
+        # say so nowhere: a criterion settled on a later page was judged without it.
+        pdf_text, problem, source_note = source_text.pdf_text(pdf_path)
+        if problem:
+            print(f"   (PDF extraction reported: {problem})")
 
     prompt_context = f"STUDY TO SCREEN:\nRecord ID: {record_id}\nTitle: {title}\nDOI: {doi}\nPMID: {pmid}\n"
     if pdf_text.strip():
-        prompt_context += f"\nFULL TEXT CONTENT (first 10 pages):\n{pdf_text[:15000]}\n"
+        prompt_context += f"\nFULL TEXT CONTENT:\n{pdf_text}\n"
         search_instruction = (
             "2. EVIDENCE AVAILABLE: the full text is provided above. Evaluate ALL "
             "eligibility criteria against it. Reserve UNCLEAR for genuine ambiguity "
@@ -216,6 +207,8 @@ Exclusion codes:
     if parsed["decision"] not in ("include", "exclude") or "reason" not in fields_seen or not parsed["reason"]:
         parsed["decision"] = "unclear"
 
+    if source_note:  # written on the row with the reason
+        parsed["reason"] = f"{parsed['reason']} [{source_note}]"
     return parsed
 
 
@@ -449,7 +442,7 @@ def _run_batched(
     reason_col: str,
     reviewer: int,
     workers: int | None = None,
-) -> None:
+) -> List[dict]:
     """Screen in batches, falling back to one-by-one for anything not returned.
 
     A record the model omits is NEVER left undecided or dropped: it is retried
@@ -497,6 +490,7 @@ def _run_batched(
             f"{len(undecided)} records left undecided — refusing to write a partial "
             "decisions file (a missing decision corrupts the PRISMA flow)"
         )
+    return pending
 
 
 def _column_fill_counts(path: Path, fieldnames: List[str]) -> Dict[str, int]:
@@ -553,7 +547,7 @@ def _report_needs_review(records: List[dict], reason_col: str) -> None:
 
 
 def _write_and_summarise(
-    records, fieldnames, output_csv, decision_col, args, round_dir, prior_counts=None
+    records, fieldnames, output_csv, decision_col, args, round_dir, prior_counts=None, asked=None
 ) -> None:
     owned = {
         f"Reviewer{args.reviewer}_Decision",
@@ -579,11 +573,14 @@ def _write_and_summarise(
     print(f"{'=' * 60}")
     _report_needs_review(records, f"Reviewer{args.reviewer}_Reason")
     print(f"\nOutput: {output_csv}")
-    ai_errors = sum((r.get(f"Reviewer{args.reviewer}_Reason") or "").startswith("AI error") for r in records)
+    # Only the records this run sent to the model: a rerun that found everything decided
+    # used to log the whole file again, and the disclosure adds the runs up.
+    asked = records if asked is None else asked
+    ai_errors = sum((r.get(f"Reviewer{args.reviewer}_Reason") or "").startswith("AI error") for r in asked)
     llm_backend.record_use(
         Path(round_dir).parent.parent,
         f"title/abstract screening, reviewer {args.reviewer}",
-        sum(not ai_restricted(r) for r in records) - ai_errors,
+        len(asked) - ai_errors,
         str(output_csv),
         n_failed=ai_errors,
     )
@@ -676,12 +673,12 @@ def run_abstract_screening(args, project_path: Path) -> None:
 
     batch_size = getattr(args, "batch", 1) or 1
     if batch_size > 1:
-        _run_batched(
+        asked = _run_batched(
             records, batch_size, eligibility, decision_col, reason_col, args.reviewer,
             getattr(args, "workers", None),
         )
         _write_and_summarise(
-            records, fieldnames, output_csv, decision_col, args, round_dir, prior_counts
+            records, fieldnames, output_csv, decision_col, args, round_dir, prior_counts, asked
         )
         return
 
@@ -812,19 +809,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
     """
     manifest_csv = project_path / "04_fulltext" / "manifest.csv"
 
-    shard_i = getattr(args, "shard_index", None)
-    shard_n = getattr(args, "shard_total", None)
-    ft_sharded = shard_i is not None
-    if ft_sharded:
-        output_csv = (
-            project_path
-            / "04_fulltext"
-            / "shards"
-            / f"fulltext_decisions.r{args.reviewer}.shard-{shard_i:03d}-of-{shard_n:03d}.csv"
-        )
-        output_csv.parent.mkdir(parents=True, exist_ok=True)
-    else:
-        output_csv = project_path / "04_fulltext" / "fulltext_decisions.csv"
+    output_csv = project_path / "04_fulltext" / "fulltext_decisions.csv"
 
     if not manifest_csv.exists():
         print(
@@ -941,13 +926,6 @@ def run_fulltext_screening(args, project_path: Path) -> None:
             f"{len(records)} assessable records will be screened"
         )
 
-    if ft_sharded:
-        total_in = len(records)
-        # Same stride partition as the abstract stage: shard i takes positions
-        # i-1, i-1+n, ... so the shards partition the corpus exactly.
-        records = records[shard_i - 1 :: shard_n]
-        print(f"Shard {shard_i}/{shard_n}: {len(records)} of {total_in} records")
-
     decision_col = f"FT_Reviewer{args.reviewer}_Decision"
     reason_col = f"FT_Reviewer{args.reviewer}_Reason"
     revision_col = f"FT_Reviewer{args.reviewer}_Source_SHA256"
@@ -1059,9 +1037,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
 
     # Keep only the current manifest's records. Removed reports cannot retain
     # a stale inclusion when a revised manifest is screened.
-    out_rows = records
-    if not ft_sharded:
-        out_rows = records + unretrieved
+    out_rows = records + unretrieved
     with open(output_csv, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=ft_fieldnames, extrasaction="ignore")
         writer.writeheader()
@@ -1147,7 +1123,7 @@ def main() -> None:
             "touches <round>/decisions.csv, so N shards can run concurrently. "
             "Each process already runs --workers calls in parallel; shard on "
             "top of that for very large corpora or several machines, then merge "
-            "with merge_screening_shards.py."
+            "with merge_screening_shards.py. Title/abstract stage only."
         ),
     )
     parser.add_argument(
@@ -1190,6 +1166,11 @@ def main() -> None:
             parser.error(
                 f"--shard i/n requires 1 <= i <= n and n >= 1 (got {args.shard!r})"
             )
+        if args.stage == "fulltext":
+            # Full-text shard files had no merge step and left out the reports not retrieved,
+            # so no fulltext_decisions.csv was ever written from them.
+            parser.error("--shard is for the title/abstract stage; run the full-text stage once "
+                         "per reviewer and set --workers for parallel calls")
         args.shard_index, args.shard_total = _i, _n
     else:
         args.shard_index, args.shard_total = None, None

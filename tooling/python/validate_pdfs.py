@@ -33,6 +33,11 @@ from collections import Counter
 from pathlib import Path
 
 
+# Notes this script writes itself (so a rerun may replace them).
+OWN_NOTES = ("validated PDF on disk", "open access via Unpaywall", "no OA PDF", "no PDF on disk", "download produced a non-PDF",
+             "file on disk is not a usable PDF", "PDF on disk is not usable as full text")
+
+
 def _root() -> Path:
     env = os.environ.get("MA_PIPE_ROOT")
     r = Path(env).resolve() if env else Path(__file__).resolve().parent.parent.parent
@@ -165,16 +170,19 @@ def main() -> None:
                 r["retrieval_status"] = "retrieved_pdf"
                 r["file_path"] = str(cand.relative_to(proj))
                 r["data_source"] = "pdf_fulltext"
-                r["access_notes"] = "open access via Unpaywall"
+                # How the file was obtained is not known here (it may have been added by hand),
+                # so a note a person wrote is kept and only this script's own notes are replaced.
+                if not r.get("access_notes") or r["access_notes"].startswith(OWN_NOTES):
+                    r["access_notes"] = "validated PDF on disk"
                 r["needs_pdf"] = "FALSE"
                 stats["retrieved_pdf"] += 1
                 continue
             if not unusable:
-                r["access_notes"] = f"download produced a non-PDF: {why}"
-                try:
-                    cand.unlink()
-                except Exception:  # noqa: BLE001
-                    pass
+                # Set aside, not deleted: the file may be a short real PDF or a page worth reading.
+                kept = cand.with_suffix(".not-a-pdf")
+                cand.replace(kept)
+                r["access_notes"] = f"file on disk is not a usable PDF: {why}; moved to {kept.relative_to(proj)}"
+                r["file_path"] = ""
                 stats["pdf_invalid"] += 1
 
         abstract = abstracts.get(rid, "")
@@ -183,7 +191,7 @@ def main() -> None:
             r["data_source"] = "abstract"
             r["needs_pdf"] = "TRUE"
             if not r.get("access_notes"):
-                r["access_notes"] = "no OA PDF; abstract is the available source"
+                r["access_notes"] = "no PDF on disk; abstract is the available source"
             stats["abstract_only"] += 1
         elif (r.get("nctid") or "").strip():
             r["retrieval_status"] = "registry_only"
@@ -195,7 +203,7 @@ def main() -> None:
             r["data_source"] = ""
             r["needs_pdf"] = "TRUE"
             if not r.get("access_notes"):
-                r["access_notes"] = "no OA PDF, no abstract, no registry record"
+                r["access_notes"] = "no PDF on disk, no abstract, no registry record"
             stats["unavailable"] += 1
 
     with open(man, "w", newline="", encoding="utf-8") as fh:

@@ -25,8 +25,9 @@ Page layouts parsed (both carry accession, title and review status):
               Current review stage / Ongoing"
 
 Fail-closed contract: every failure (network, HTTP, non-JSON, missing X-WP-Total, a page
-that cannot be parsed) raises InplasyError, never an empty list, because callers would read
-it as "no competing registrations". A search with more hits than max_records is reported
+that cannot be identified) raises InplasyError, never an empty list, because callers would read
+it as "no competing registrations". A protocol page with no title in its text (page images plus
+a PDF link) is a hit with an empty title: the caller must not read it as "no overlap". A search with more hits than max_records is reported
 as truncated by the caller.
 
 CLI (JSON on stdout):
@@ -93,13 +94,23 @@ def _text_lines(rendered: str) -> list[str]:
 
 
 def parse_protocol_page(page: dict) -> InplasyHit:
-    """Turn one WP page object into a hit; raise InplasyError if it is not parseable."""
+    """Turn one WP page object into a hit; raise InplasyError if the record cannot be identified.
+
+    A protocol page whose title is not in the page text is returned with an empty title.
+    """
     slug = page.get("slug") or ""
     lines = _text_lines((page.get("content") or {}).get("rendered", ""))
     acc_idx = next((i for i, ln in enumerate(lines) if ACCESSION.search(ln)), None)
-    if acc_idx is None:
+    slug_match = PROTOCOL_SLUG.match(slug)
+    if acc_idx is not None:
+        accession = "INPLASY" + ACCESSION.search(lines[acc_idx]).group(1)
+    elif slug_match:
+        # Some records (2024) are page images plus a PDF link: accession and title are not in the
+        # page text. The slug is the accession (inplasy-2024-3-0009 = INPLASY202430009); the title
+        # stays empty, which the competitor scan sends to adjudication instead of clearing it.
+        accession = "INPLASY" + slug[len("inplasy-"):].replace("-", "")
+    else:
         raise InplasyError("PARSE", f"{slug}: no INPLASY accession in page")
-    accession = "INPLASY" + ACCESSION.search(lines[acc_idx]).group(1)
 
     title = ""
     status = None
@@ -113,14 +124,14 @@ def parse_protocol_page(page: dict) -> InplasyHit:
             m = re.match(r"(?:current\s+)?review\s+status\s*:\s*(.+)", ln, re.IGNORECASE)
             if m and status is None:
                 status = m.group(1).strip()
-    if not title:  # 2020-2025 layout: the title is the line after the accession
+    if not title and acc_idx is not None:  # 2020-2025 layout: the title is the line after the accession
         nxt = lines[acc_idx + 1] if acc_idx + 1 < len(lines) else ""
         if nxt and not nxt.lower().startswith(("keywords", "download", "review status")):
             title = nxt
-    if not title:
+    if not title and not slug_match:
         raise InplasyError("PARSE", f"{slug}: protocol title not found")
 
-    m = PROTOCOL_SLUG.match(slug)
+    m = slug_match
     year = int(m.group(1)) if m else (int(accession[7:11]) if len(accession) >= 11 else None)
     return InplasyHit(accession_number=accession, title=title, review_status=status,
                       year_first_published=year, date=(page.get("date") or "")[:10],
@@ -237,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     print(json.dumps({"ok": total <= len(hits), "total_hits": total, "retrieved": len(hits),
                       "hits": [h.to_dict() for h in hits]}, indent=2, ensure_ascii=False))
-    return 0
+    return 0 if total <= len(hits) else 2      # a truncated search is not a finished one
 
 
 if __name__ == "__main__":
