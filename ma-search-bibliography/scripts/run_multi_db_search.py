@@ -234,6 +234,17 @@ def main() -> None:
         if not bib.is_file():
             raise SystemExit(f"Missing selected search export: {bib}")
         dedupe_cmd.extend(["--in-bib", str(bib)])
+    # A paper an earlier round already holds is screened there: remove it from this round.
+    # Rounds that pico.yaml lists under superseded_search_rounds are not counted, so the
+    # round that replaces one keeps its records.
+    superseded: set = set()
+    pico_file = root / "01_protocol" / "pico.yaml"
+    if pico_file.is_file():
+        import yaml
+        superseded = set((yaml.safe_load(pico_file.read_text(encoding="utf-8")) or {}).get("superseded_search_rounds") or {})
+    for earlier in sorted((root / "02_search").glob("round-*/dedupe.bib")):
+        if earlier.parent.name < args.round and earlier.parent.name not in superseded:
+            dedupe_cmd.extend(["--known-bib", str(earlier)])
     run(dedupe_cmd)
 
     run(

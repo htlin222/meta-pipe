@@ -151,8 +151,33 @@ def match_by_title(records: list) -> Tuple[list, int, list]:
     return [r for i, r in enumerate(records) if i not in gone], matched, ambiguous
 
 
+def drop_known(records: list, known: list) -> Tuple[list, list]:
+    """Remove records an earlier search round already holds (they are screened there).
+
+    Same rule as inside a round: a shared DOI or PMID, or the same title (five words or
+    more), a year within one and no conflicting identifier. Without this a paper found by
+    two rounds was screened twice, could get two different decisions, and was counted
+    twice in the PRISMA flow.
+    """
+    ids = {k for e in known for k in (("doi:" + norm_doi(e.get("doi", ""))) if norm_doi(e.get("doi", "")) else "",
+                                      ("pmid:" + norm_pmid(e.get("pmid", ""))) if norm_pmid(e.get("pmid", "")) else "") if k}
+    titles: Dict[str, list] = {}
+    for e in known:
+        titles.setdefault(norm_title(e.get("title", "")), []).append(e)
+    kept, dropped = [], []
+    for r in records:
+        doi, pmid, title = norm_doi(r.get("doi", "")), norm_pmid(r.get("pmid", "")), norm_title(r.get("title", ""))
+        hit = ("doi:" + doi in ids if doi else False) or ("pmid:" + pmid in ids if pmid else False)
+        if not hit and len(title.split()) >= 5:
+            hit = any(same_year(r, k) and compatible(r, k) for k in titles.get(title, []))
+        (dropped if hit else kept).append(r)
+    return kept, dropped
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Merge and deduplicate BibTeX files.")
+    parser.add_argument("--known-bib", action="append", default=[],
+                        help="dedupe.bib of an earlier search round (repeatable): records it holds are removed here")
     parser.add_argument("--in-bib", action="append", required=True, help="Input .bib (repeatable)")
     parser.add_argument("--out-bib", required=True, help="Output deduped .bib")
     parser.add_argument("--out-log", required=True, help="Output log file")
@@ -179,6 +204,9 @@ def main() -> None:
     records, title_matches, ambiguous = match_by_title(records)
     collisions += title_matches
 
+    known = [e for path in args.known_bib for e in loads(Path(path).read_text(encoding="utf-8")).entries]
+    records, in_earlier_rounds = drop_known(records, known)
+
     writer = BibTexWriter()
     writer.indent = "  "
     writer.order_entries_by = None
@@ -201,9 +229,13 @@ def main() -> None:
             f"deduped_records: {len(out_db.entries)}",
             f"collisions: {collisions}",
             f"title_only_matches: {title_matches}",
+            f"already_in_earlier_rounds: {len(in_earlier_rounds)}",
             f"ai_restricted_records: {sum(ai_restricted(e) for e in records)}",
         ]
     )
+    if in_earlier_rounds:
+        log_lines.append("removed, held by an earlier round (" + ", ".join(args.known_bib) + "): "
+                         + ", ".join(sorted(e.get("ID", "") for e in in_earlier_rounds)))
     if ambiguous:
         log_lines.append("ambiguous_title_matches (kept, check by hand): " + ", ".join(sorted(ambiguous)))
     Path(args.out_log).write_text("\n".join(log_lines) + "\n", encoding="utf-8")

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import argparse
 import datetime as dt
 import json
@@ -26,6 +27,20 @@ DEFAULT_FIELDS = "dc:title,dc:creator,prism:publicationName,prism:coverDate,dc:d
 def sanitize_key(text: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9]+", "", text)
     return cleaned[:40] or "key"
+
+
+def stable_suffix(index: int, *identity: object) -> str:
+    """Last part of a record key: taken from the record itself, not from its place in the results.
+
+    The key used to end in the record's position in the result list, so the same paper got
+    another RecordID whenever the search was run again or a new record sorted in front of it,
+    and screening decisions keyed on RecordID no longer matched their records.
+    """
+    for value in identity:
+        text = str(value or "").strip().lower()
+        if text:
+            return hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
+    return str(index)
 
 
 def bib_escape(text: str) -> str:
@@ -71,7 +86,8 @@ def build_bib_entry(entry: Dict[str, Any], note: str, index: int) -> Optional[st
         authors = str(creator) if creator else ""
 
     first_author = authors.split(" and ")[0] if authors else "unknown"
-    key = sanitize_key(f"{first_author}{year}{index}")
+    key = sanitize_key(f"{first_author}{year}") + stable_suffix(
+        index, entry.get("eid"), entry.get("dc:identifier"), doi, title)
 
     fields = {
         "title": title,

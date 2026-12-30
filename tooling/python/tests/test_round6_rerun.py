@@ -116,3 +116,45 @@ def test_a_queries_file_with_comment_headings_says_what_is_wrong(tmp_path):
         assert "[pubmed] on a line of their own" in str(e)
     else:
         raise AssertionError("a file without a [pubmed] section was accepted")
+
+
+def test_a_paper_an_earlier_round_holds_is_not_screened_again(tmp_path):
+    """Two search rounds with different strategies both found the same papers (8 in the tdxd rerun). Each round
+    was deduplicated alone, so those papers were screened twice, could get two decisions, and were counted twice."""
+    def bib(path, entries):
+        path.write_text("".join(
+            "@article{%s,\n  title = {%s},\n  year = {%s}%s\n}\n" % (k, t, y, "".join(f",\n  {f} = {{{v}}}" for f, v in extra.items()))
+            for k, t, y, extra in entries))
+    earlier = tmp_path / "earlier.bib"
+    bib(earlier, [("A2024", "A randomised trial of drug one in early breast cancer", "2024", {"doi": "10.1/a"}),
+                  ("B2023", "Long term follow up of the second randomised trial", "2023", {"pmid": "222"})])
+    new = tmp_path / "new.bib"
+    bib(new, [("A2024x", "A Randomised Trial of Drug One in Early Breast Cancer.", "2024", {"doi": "10.1/A"}),
+              ("B2023x", "Long term follow up of the second randomised trial", "2023", {"doi": "10.1/b"}),
+              ("C2025", "A new trial nobody has seen before in this review", "2025", {"doi": "10.1/c"}),
+              ("D2020", "Long term follow up of the second randomised trial", "2020", {})])
+    out, log = tmp_path / "dedupe.bib", tmp_path / "dedupe.log"
+    script = REPO / "ma-search-bibliography/scripts/multi_db_dedupe.py"
+    r = _run(script, "--in-bib", new, "--out-bib", out, "--out-log", log, "--known-bib", earlier)
+    assert r.returncode == 0, r.stderr
+    text = out.read_text()
+    assert "{C2025," in text and "{D2020," in text and "{A2024x," not in text and "{B2023x," not in text
+    assert "already_in_earlier_rounds: 2" in log.read_text() and "A2024x, B2023x" in log.read_text()
+    r = _run(script, "--in-bib", new, "--out-bib", out, "--out-log", log)
+    assert out.read_text().count("@article") == 4 and "already_in_earlier_rounds: 0" in log.read_text()
+
+
+def test_a_record_key_does_not_depend_on_its_place_in_the_results():
+    """Scopus, Embase and Cochrane keys ended in the record's position in the result list: the same paper got
+    another RecordID on every rerun (KhouryK202439 became KhouryK202441 in the tdxd rerun)."""
+    sys.path.insert(0, str(REPO / "ma-search-bibliography" / "scripts"))
+    scopus = _load(REPO / "ma-search-bibliography/scripts/scopus_fetch.py", "scopus_fetch_r6")
+    entry = {"dc:title": "A trial", "dc:creator": "Khoury K", "prism:coverDate": "2024-05-01",
+             "prism:doi": "10.1/x", "eid": "2-s2.0-85100000001"}
+    key = lambda text: text.split("{", 1)[1].split(",", 1)[0]
+    first, later = key(scopus.build_bib_entry(entry, "n", 39)), key(scopus.build_bib_entry(entry, "n", 41))
+    assert first == later and first.startswith("KhouryK2024")
+    other = key(scopus.build_bib_entry({**entry, "eid": "2-s2.0-85100000002", "prism:doi": "10.1/y"}, "n", 39))
+    assert other != first
+    for name in ("embase_fetch.py", "cochrane_fetch.py", "cochrane_erm_fetch.py"):
+        assert "stable_suffix(" in (REPO / "ma-search-bibliography/scripts" / name).read_text()
