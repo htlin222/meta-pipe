@@ -224,3 +224,64 @@ def test_nma18_frequentist_table_is_the_reml_estimate_with_its_wald_and_predicti
     assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
     text = script.read_text(encoding="utf-8")
     assert 'sm = if (IS_RATIO) "HR"' not in text and "95%% CrI" not in text    # the figure names the interval it shows
+
+
+# --------------------------------------------------------------------------------------
+# nma_06 / nma_17: pairwise Hartung-Knapp intervals are never narrower than the conventional ones
+# --------------------------------------------------------------------------------------
+
+HK_SETUP = '''
+NMA_SM <- "OR"; NMA_REF_TREAT <- "A"; NMA_SMALL_VALUES <- "desirable"
+FIG_WIDTH <- 8; FIG_HEIGHT <- 6; FIG_DPI <- 40; FIG_DIR <- "figures"; TBL_DIR <- "tables"
+dir.create(FIG_DIR, showWarnings = FALSE); dir.create(TBL_DIR, showWarnings = FALSE)
+suppressMessages({ library(netmeta); library(meta) })
+'''
+# three trials of B vs A that agree closely, and one of C vs A
+HK_DATA = '''source("nma_01_setup.R")
+nma_data <- data.frame(studlab = c("T1", "T2", "T3", "T4"), treat1 = c("C", "B", "B", "B"), treat2 = "A",
+                       TE = c(-0.2, -0.50, -0.51, -0.49), seTE = c(0.3, 0.2, 0.25, 0.22), stringsAsFactors = FALSE)
+'''
+HK_MODEL = '''
+source("nma_02_data_prep.R")
+net_re <- netmeta(TE, seTE, treat1, treat2, studlab, data = nma_data, sm = NMA_SM, random = TRUE, common = TRUE,
+                  method.tau = "REML", reference.group = NMA_REF_TREAT)
+bayes_re <- net_re
+'''
+
+
+@pytest.mark.skipif(not _has_r_pkgs("netmeta", "meta", "readr", "dplyr", "ggplot2"), reason="R with netmeta/meta needed")
+def test_direct_evidence_hartung_knapp_intervals_are_not_narrower_than_the_conventional_ones(tmp_path):
+    """Three trials that agree closely (log OR -0.50, -0.51, -0.49): the direct-evidence interval
+    was 0.593 to 0.621 where the conventional random-effects interval is 0.473 to 0.779."""
+    chain = tmp_path / "chain"
+    chain.mkdir()
+    shutil.copy(R_DIR / "nma_06_forest_plots.R", chain)
+    (chain / "nma_01_setup.R").write_text(HK_SETUP, encoding="utf-8")
+    (chain / "nma_02_data_prep.R").write_text(HK_DATA, encoding="utf-8")
+    (chain / "nma_04_models.R").write_text(HK_MODEL, encoding="utf-8")
+    res = _r('''
+      source("nma_06_forest_plots.R")
+      stopifnot(pw$k == 3)                       # the last pair drawn: B vs A
+      conv <- metagen(pw$TE, pw$seTE, sm = "OR", method.tau = "REML", common = FALSE)
+      stopifnot(abs(exp(conv$lower.random) - 0.473) < 0.001, pw$method.random.ci == "HK",
+                pw$lower.random <= conv$lower.random + 1e-12, pw$upper.random >= conv$upper.random - 1e-12)
+    ''', chain)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+
+    # nma_17: the "direct evidence only" row of the model comparison
+    lines = ["study,treatment,event,n"]
+    for i, (a, b) in enumerate([(300, 200), (301, 201), (299, 199)], 1):
+        lines += [f"AB{i},A,{a},1000", f"AB{i},B,{b},1000"]
+    lines += ["AC1,A,30,100", "AC1,C,25,100", "AC2,A,28,100", "AC2,C,31,100"]
+    (tmp_path / "arms.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    res = subprocess.run([RSCRIPT, str(R_DIR / "nma_17_exchangeability.R"), "arms.csv"], cwd=tmp_path, capture_output=True, text=True,
+                         timeout=300, env={**os.environ, "NMA_EXCH_ARMBASED": "0", "NMA_REF_TREAT": "A"})
+    assert res.returncode == 0, res.stderr[-2500:]
+    direct = [r for r in _rows(tmp_path / "tables" / "exchangeability_model_comparison.csv")
+              if r["method"].startswith("Direct evidence only") and r["treatment"] == "B"][0]
+    conv = _r('''suppressMessages(library(meta)); d <- read.csv("arms.csv"); d <- d[grepl("^AB", d$study), ]
+      m <- metabin(d$event[d$treatment == "B"], d$n[d$treatment == "B"], d$event[d$treatment == "A"], d$n[d$treatment == "A"],
+                   sm = "OR", method = "Inverse", common = FALSE)
+      cat(exp(m$lower.random), exp(m$upper.random))''', tmp_path)
+    lo, hi = (float(x) for x in conv.stdout.split())
+    assert float(direct["lo"]) <= lo + 1e-6 and float(direct["hi"]) >= hi - 1e-6, (direct, lo, hi)
