@@ -21,6 +21,14 @@ Resolution rules, in order:
    cost of a false include is one full text read, the cost of a false exclude is
    a missed study that never resurfaces.
 
+0. **A documented adjudication wins over every rule.** Add the columns
+   `Adjudicated_Decision` and `Adjudication_Reason` to decisions.csv and fill both
+   for a record a third reviewer decided (the same convention as the full-text
+   stage's FT_Adjudicated_Decision). Without them this script recomputes
+   Final_Decision from the two reviewers on every run, so a final decision typed
+   into the file by hand was replaced without a word; it now reports how many
+   final decisions on file it changed.
+
 Usage:
     uv run tooling/python/resolve_screening_conflicts.py --project <name> [--round round-01]
 """
@@ -95,9 +103,25 @@ def main() -> None:
             f"(or blank): {shown}{' ...' if len(unknown) > 10 else ''}. Correct them; decisions.csv was not changed."
         )
 
+    # A documented adjudication: both cells or neither, and a decision this script knows.
+    half = [r.get("RecordID", "") for r in rows
+            if bool((r.get("Adjudicated_Decision") or "").strip()) != bool((r.get("Adjudication_Reason") or "").strip())
+            or (r.get("Adjudicated_Decision") or "").strip().lower() not in RANK]
+    if half:
+        sys.exit(f"ERROR: {len(half)} row(s) in {dec_csv} have an Adjudicated_Decision that is not include, exclude, "
+                 f"maybe or unclear, or lack one of Adjudicated_Decision / Adjudication_Reason: "
+                 f"{', '.join(half[:10])}. decisions.csv was not changed.")
+
     n_in = len(rows)
     stats = Counter()
+    on_file = {id(r): (r.get("Final_Decision") or "").strip().lower() for r in rows}
     for r in rows:
+        adjudicated = (r.get("Adjudicated_Decision") or "").strip().lower()
+        if adjudicated:
+            r["Final_Decision"] = adjudicated
+            r["Final_Reason"] = f"Adjudicated: {(r.get('Adjudication_Reason') or '').strip()}"
+            stats[f"adjudicated:{adjudicated}"] += 1
+            continue
         r1 = (r.get("Reviewer1_Decision") or "").strip().lower()
         r2 = (r.get("Reviewer2_Decision") or "").strip().lower()
         track = (r.get("RecordTrack") or "").strip()
@@ -171,6 +195,12 @@ def main() -> None:
     assert len(rows) == n_in, "row count changed during resolution"
 
     print(f"Resolved {len(rows)} records -> {dec_csv}")
+    replaced = [r.get("RecordID", "") for r in rows
+                if on_file[id(r)] and on_file[id(r)] != (r.get("Final_Decision") or "").strip().lower()]
+    if replaced:
+        print(f"NOTE: {len(replaced)} Final_Decision value(s) that were on file were replaced by the rules above "
+              f"({', '.join(replaced[:10])}{' ...' if len(replaced) > 10 else ''}). To keep a third reviewer's "
+              "decision, record it in Adjudicated_Decision and Adjudication_Reason and run this again.")
     for k, v in sorted(stats.items()):
         print(f"  {k:36s} {v}")
     final = Counter((r.get("Final_Decision") or "").lower() for r in rows)

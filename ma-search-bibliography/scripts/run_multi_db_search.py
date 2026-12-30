@@ -269,7 +269,11 @@ def read_query(path: Path, section: str) -> str:
             start = i + 1
             break
     if start is None:
-        raise SystemExit(f"Missing [{section}] in {path}")
+        hint = ""
+        if any(line.strip().lower().lstrip("# ").startswith(section) for line in content if line.strip().startswith("#")):
+            hint = (f' The file has a "# {section}"-style comment heading: queries.txt sections are written '
+                    f"[{section}] on a line of their own, and lines starting with # are comments.")
+        raise SystemExit(f"Missing [{section}] in {path}.{hint}")
     query_lines = []
     for line in content[start:]:
         if line.strip().startswith("["):
