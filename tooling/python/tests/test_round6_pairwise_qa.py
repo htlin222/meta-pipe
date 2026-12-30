@@ -264,3 +264,72 @@ def test_grade_table_is_not_called_a_summary_of_findings(tmp_path):
     assert res.returncode == 0, res.stderr[-2000:]
     assert "not a complete summary of findings table" in res.stderr
     assert (work / "tables" / "grade_summary.csv").exists()
+
+
+# --- build_manuscript.sh and length_lint.py ---------------------------------------------
+
+MANUSCRIPT = REPO / "ma-manuscript-quarto" / "scripts"
+BUILD_INDEX = '---\ntitle: "Fixture review"\nbibliography: references.bib\n---\n\n{{< include 01_introduction.qmd >}}\n'
+BUILD_BIB = "@article{Page2021,\n  author = {Page, Matthew J.},\n  title = {The PRISMA 2020 statement},\n  journal = {BMJ},\n  year = {2021},\n  doi = {10.1136/bmj.n71}\n}\n"
+
+
+def _build(tmp_path: Path, benchmark: str | None) -> subprocess.CompletedProcess:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for name in ("ma-manuscript-quarto", "ma-end-to-end", "ma-publication-quality", "tooling"):
+        (repo / name).symlink_to(REPO / name, target_is_directory=True)
+    manuscript = repo / "projects" / "fixture" / "07_manuscript"
+    _write(manuscript / "index.qmd", BUILD_INDEX)
+    _write(manuscript / "01_introduction.qmd", "# Introduction\n\nWe followed PRISMA 2020 [@Page2021].\n")
+    _write(manuscript / "references.bib", BUILD_BIB)
+    env = {**os.environ, "MA_PIPE_ROOT": str(repo)}
+    env.pop("LENGTH_BENCHMARK", None)
+    if benchmark is not None:
+        env["LENGTH_BENCHMARK"] = benchmark
+    return subprocess.run(["bash", str(repo / "ma-manuscript-quarto/scripts/build_manuscript.sh"), "--project", "fixture"],
+                          capture_output=True, text=True, env=env, timeout=300)
+
+
+def test_build_fails_when_the_length_benchmark_does_not_exist(tmp_path):
+    """LENGTH_BENCHMARK with a typing error: a warning, no length check, ALL CHECKS PASSED."""
+    bench = _write(tmp_path / "bench.json", '{"label": "fixture", "papers": [], "summary": {"main_text": [0, 100000]}}')
+    (tmp_path / "good").mkdir(); (tmp_path / "bad").mkdir()
+    good = _build(tmp_path / "good", str(bench))
+    assert good.returncode == 0 and "ALL CHECKS PASSED" in good.stdout, good.stdout + good.stderr
+    bad = _build(tmp_path / "bad", str(tmp_path / "bench.jsno"))
+    assert bad.returncode != 0 and "ALL CHECKS PASSED" not in bad.stdout
+    assert "Lengths: not checked, benchmark not found" in bad.stdout
+
+
+def test_build_runs_the_length_linter_with_the_default_benchmark(tmp_path):
+    """`uv run --locked length_lint.py`: uv asked for a lockfile of the script (it has inline metadata) and
+    exited 2 before the linter started, so the step read "could not run" in every build."""
+    res = _build(tmp_path, None)
+    assert "Length lint against BMJ network meta-analyses" in res.stdout, res.stdout[-3000:]
+    assert "could not run" not in res.stdout and "Unable to find lockfile" not in res.stdout
+    assert res.returncode != 0 and "outside the published range" in res.stdout     # a one-sentence manuscript
+
+
+LL_BENCH = {"label": "t", "papers": [], "summary": {"abstract": [8, 12], "main_text": [0, 1000]}}
+
+
+def test_length_lint_reads_the_yaml_abstract_and_fails_when_there_is_none(tmp_path):
+    """An abstract written as `abstract: |` in index.qmd was not counted, and with no abstract at all the
+    Abstract row was simply missing: exit 0."""
+    bench = _write(tmp_path / "bench.json", json.dumps(LL_BENCH))
+    ms = tmp_path / "ms"
+    _write(ms / "01_introduction.qmd", "# Introduction\n\nSome words of introduction here.\n")
+    _write(ms / "index.qmd", '---\ntitle: "T"\n---\n\n{{< include 01_introduction.qmd >}}\n')
+    out = tmp_path / "out.json"
+    res = _py(MANUSCRIPT / "length_lint.py", "--dir", str(ms), "--benchmark", str(bench), "--json", str(out))
+    assert res.returncode == 1, res.stdout + res.stderr
+    (row,) = [r for r in json.loads(out.read_text())["rows"] if r["item"].startswith("Abstract")]
+    assert row["status"] == "FAIL" and row["value"] == 0 and "no abstract found" in row["note"]
+    _write(ms / "index.qmd", '---\ntitle: "T"\nabstract: |\n  **Background:** One two three four five.\n\n'
+                             '  **Results:** Six seven eight nine ten.\nkeywords: [a]\n---\n\n{{< include 01_introduction.qmd >}}\n')
+    res = _py(MANUSCRIPT / "length_lint.py", "--dir", str(ms), "--benchmark", str(bench), "--json", str(out))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert json.loads(out.read_text())["abstract"] == 10
+    _write(ms / "index.qmd", '---\ntitle: "T"\nabstract: "One two three four five six seven eight nine."\n---\n')
+    res = _py(MANUSCRIPT / "length_lint.py", "--dir", str(ms), "--benchmark", str(bench), "--json", str(out))
+    assert res.returncode == 0 and json.loads(out.read_text())["abstract"] == 9
