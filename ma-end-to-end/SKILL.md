@@ -157,7 +157,7 @@ See `ma-agent-teams/SKILL.md` for complete orchestration details.
 
 ## Resources
 
-- `scripts/init_project.py` creates the numbered folder tree and a checklist.
+- `tooling/python/init_project.py` creates the numbered folder tree, the checklist and `.ma_meta.json` (the `gate_version` that makes the stage assertions binding).
 - `scripts/run_robustness_checks.py` generates agreement statistics, a reconciled PRISMA flow, and artifact hashes.
 - `scripts/validate_pipeline.py` enforces checklist completion before final render.
 - `scripts/publication_readiness_score.py` reports checklist and artifact coverage (8 components): `uv run ma-end-to-end/scripts/publication_readiness_score.py --root projects/<name> --out 09_qa/readiness_score.md`.
