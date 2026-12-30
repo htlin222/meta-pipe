@@ -311,7 +311,10 @@ def test_pet_peese_interval_is_the_wls_interval(tmp_path):
       suppressMessages(library(metafor))
       d <- read.csv("{tmp_path / "in.csv"}"); es <- escalc("RR", ai = eI, n1i = nI, ci = eC, n2i = nC, data = d)
       es$sei <- sqrt(es$vi); f <- if (grepl("PEESE selected", "{pet["analysis"]}")) yi ~ vi else yi ~ sei
-      ci <- exp(confint(lm(f, data = es, weights = 1 / vi))[1, ])
+      fit <- lm(f, data = es, weights = 1 / vi); sig <- summary(fit)$sigma; b <- coef(fit)[1]
+      # round 6: a residual dispersion below 1 is set to 1 (the interval is never narrower than the
+      # one the trials' own standard errors give); above 1 this is the plain WLS interval
+      ci <- exp(b + c(-1, 1) * qt(0.975, fit$df.residual) * summary(fit)$coefficients[1, 2] / min(sig, 1))
       stopifnot(abs(ci[1] - {pet["lo"]}) < 1e-6, abs(ci[2] - {pet["hi"]}) < 1e-6)
     ''', tmp_path)
     assert res.returncode == 0, res.stderr[-1500:]
