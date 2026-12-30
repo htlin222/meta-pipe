@@ -14,6 +14,10 @@ raw <- read_csv(
   "../05_extraction/extraction.csv", show_col_types = FALSE,
   col_types = cols(study_id = col_character(), outcome_id = col_character(), outcome_type = col_character())
 )
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs("../05_extraction/extraction.csv")
 if (!all(c("study_id", "outcome_id", "outcome_type") %in% names(raw))) {
   stop("extraction.csv needs study_id, outcome_id and outcome_type.")
 }

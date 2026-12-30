@@ -5,6 +5,10 @@
 # and passed a sheet with an empty study_id (read as "", not NA), 150 events among 100
 # participants, negative events, a total of 0 and studies with one arm.
 raw <- read.csv("../05_extraction/extraction.csv", stringsAsFactors = FALSE, na.strings = c("", "NA"))
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs("../05_extraction/extraction.csv")
 
 problems <- character()
 flag <- function(bad, what) {

@@ -50,6 +50,10 @@ if (!TAU %in% c("common", "by_test")) stop("DTA_TAU must be 'common' or 'by_test
 for (dd in c("tables", "figures", "manuscript_snippets")) dir.create(dd, showWarnings = FALSE)
 
 d <- read.csv(infile, stringsAsFactors = FALSE)
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs(infile, run = tag)
 stopifnot(all(c("study", "test", "TP", "FP", "FN", "TN") %in% names(d)))
 counts <- d[c("TP", "FP", "FN", "TN")]
 if (!nrow(d) || anyNA(d[c("study", "test")]) ||

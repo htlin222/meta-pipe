@@ -86,6 +86,10 @@ if (!main_conv$ok) {
        "re-run nma_15_bayes_armlevel.R with a larger NMA_ITER / NMA_ADAPT first.", call. = FALSE)
 }
 d0 <- read_csv(infile, show_col_types = FALSE)
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs(c(infile, sprintf("bayes_fit_%s.rds", tag)), run = tag)
 # The baseline risk (absolute effects) and the number of data points (UME table) describe the data
 # the model was fitted to. They were read from infile, whose default is the main input: called with
 # a sensitivity tag and the main file, the script gave 25 data points for a model fitted to 16 arms

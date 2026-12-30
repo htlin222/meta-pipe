@@ -38,6 +38,10 @@ TARGET <- env("DTA_TARGET", "the target condition")
 for (dd in c("tables", "figures", "manuscript_snippets")) dir.create(dd, showWarnings = FALSE)
 
 d <- read.csv(infile)
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs(infile, run = tag)
 stopifnot(all(c("study", "TP", "FP", "FN", "TN") %in% names(d)))
 if (!"test" %in% names(d)) d$test <- "Index test"
 d$test <- as.character(d$test)

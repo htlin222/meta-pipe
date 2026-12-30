@@ -102,6 +102,10 @@ slug <- function(x) gsub("^_+|_+$", "", gsub("[^A-Za-z0-9]+", "_", x))
 
 covs <- planned_covariates()
 d <- read.csv(infile, check.names = FALSE)
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs(c(infile, if (file.exists(covfile)) covfile), run = tag)
 if (!all(c("study", "treatment") %in% names(d)) || anyDuplicated(d[c("study", "treatment")])) {
   stop(infile, ": expected one row per study/treatment arm")
 }

@@ -48,6 +48,7 @@ Analyze extracted data comparing three or more treatments using network meta-ana
    - Creates `06_analysis/renv.lock`
 2. Copy NMA R templates from `ma-network-meta-analysis/assets/r/` into `06_analysis/` and adapt to study schema.
    - Copy `assets/r/nma_01_setup.R` through `nma_10_tables.R` → `06_analysis/`
+   - The templates that read `05_extraction/` call `mp_record_inputs()` (`tooling/r/mp_record_inputs.R`), which writes the MD5 of every input to `06_analysis/analysis_inputs.csv`. Keep that call in adapted or new scripts: stage assertion A06.1 fails when the extraction data change after the analysis ran, or when no run recorded its inputs.
 3. Prepare data in contrast-based or arm-based format for gemtc.
    - Read from `05_extraction/extraction.csv` (columns: study_id, treat1, treat2, TE, seTE)
    - In `06_analysis/nma_02_prepare_data.R`
