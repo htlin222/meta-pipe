@@ -334,3 +334,30 @@ def test_scopus_capped_search_exits_nonzero_without_strict_cap(tmp_path, monkeyp
     assert "complete: False" in log and code not in (0, None)
     code, log, _ = _run_fetch("scopus_fetch", monkeypatch, tmp_path, server, "--query", "q", "--api-key", "k", "--count", 2)
     assert "complete: True" in log and code == 0
+
+
+# --------------------------------------------------------------------------- build_queries.py / expand_terms.py
+
+
+def test_a_description_sentence_is_not_a_search_term(tmp_path):
+    """The template's `description:` sentence became one exact [tiab] phrase: PubMed found 0 records, exit 0."""
+    pico = tmp_path / "pico.yaml"
+    pico.write_text("population:\n  description: Adults with HER2-positive early breast cancer\n"
+                    "intervention:\n  description: Trastuzumab deruxtecan given before surgery\n", encoding="utf-8")
+    res = _run(SEARCH / "build_queries.py", "--pico", pico, "--out", tmp_path / "q.txt")
+    assert res.returncode != 0 and not (tmp_path / "q.txt").exists()
+    assert "'population' is a description, not search terms" in res.stderr and "terms: [" in res.stderr
+    # the same sentence next to listed terms is fine, and a listed term is never judged by its length
+    pico.write_text("population:\n  description: Adults with HER2-positive early breast cancer\n"
+                    "  terms: [breast cancer, human epidermal growth factor receptor 2 positive]\n"
+                    "intervention: trastuzumab deruxtecan; T-DXd\n", encoding="utf-8")
+    res = _run(SEARCH / "build_queries.py", "--pico", pico, "--out", tmp_path / "q.txt")
+    assert res.returncode == 0, res.stderr
+    assert '"human epidermal growth factor receptor 2 positive"[tiab]' in (tmp_path / "q.txt").read_text()
+
+
+@pytest.mark.parametrize("project", ["tdxd-neoadjuvant-bc", "dlbcl-frontline-nma"])
+def test_the_example_projects_description_only_pico_is_refused_with_the_fix(tmp_path, project):
+    res = _run(SEARCH / "build_queries.py", "--pico", REPO / "projects" / project / "01_protocol" / "pico.yaml",
+               "--out", tmp_path / "q.txt")
+    assert res.returncode != 0 and "is a description, not search terms" in res.stderr

@@ -1,11 +1,16 @@
+# description: one sentence for people. terms: the search terms and synonyms, one per item;
+# build_queries.py builds the queries from terms and stops on a sentence.
 population:
   description: ""
+  terms: []
   age_range: ""
   condition: ""
 intervention:
   description: ""
+  terms: []
 comparison:
   description: ""
+  terms: []
 outcomes:
   primary:
     - name: ""

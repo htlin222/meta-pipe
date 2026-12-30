@@ -36,8 +36,11 @@ Run reproducible database searches, capture the search strategy, and produce ver
    - An item of a YAML list is one term and keeps its commas (`Receptor, ErbB-2[mh]`); a plain string is split
      on `;`, `|` and `,`. `comparator`, `interventions` and `outcome` are read like `comparison`,
      `intervention` and `outcomes`. The header of `queries.txt` lists the concepts combined with AND and those
-     not in the query. The script stops when an element is filled in but gives no term, or when a sentence
-     split on its commas leaves an unpaired bracket or quote: list the terms (`terms: [...]`) instead
+     not in the query. The script stops when an element is filled in but gives no term, or when it holds
+     a sentence instead of search terms (a description of more than 4 words, a pipeline setting, or one that
+     leaves an unpaired bracket or quote when split on its commas): a sentence is searched as one exact
+     phrase and finds nothing. Keep the sentence as `description:` and list the terms under `terms: [...]`;
+     `expand_terms.py` reads `pico.yaml` the same way
    - Write to `02_search/round-01/queries.txt`
 2. Initialize Python tooling with uv in `tooling/python/` using `uv init` and `uv add` dependencies.
 3. Run search scripts with `uv run` from `tooling/python/` (avoid direct `python3` calls).
