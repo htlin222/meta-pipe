@@ -148,3 +148,16 @@ def test_nma12_low_effective_sample_size_is_not_fitted_and_the_run_fails(tmp_pat
     row = _rows(tmp_path / "tables" / "meta_regression_c.csv")[0]
     assert r.returncode == 0 and row["status"] == "fitted" and row["term"] == "yes vs no", (row, r.stderr[-1500:])
     assert float(row["ess_min"]) >= 400 and float(row["rhat_max"]) < 1.05 and float(row["estimate"]) > 1
+
+
+# --------------------------------------------------------------------------------------
+# nma_15 figures: the trace panels show the R-hat of the diagnostics table
+# --------------------------------------------------------------------------------------
+
+def test_trace_panel_rhat_is_the_one_in_the_diagnostics_table():
+    """gelman.diag() drops the first half of each chain unless autoburnin = FALSE. On a converged fit
+    (4,000 iterations) the panels read 1.02 / 1.01 / 1.01 / 1.03 where bayes_diagnostics_<tag>.csv,
+    and the convergence check, had 1.01 / 1.00 / 1.01 / 1.02."""
+    for path in (R_DIR / "nma_15_bayes_figures.R", PKG_R / "bayes_figures.R"):
+        calls = [line for line in path.read_text(encoding="utf-8").splitlines() if "gelman.diag(" in line and not line.lstrip().startswith("#")]
+        assert calls and all("autoburnin = FALSE" in line for line in calls), (path.name, calls)
