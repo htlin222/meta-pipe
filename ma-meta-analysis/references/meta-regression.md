@@ -22,7 +22,7 @@ analysis_plan:
 
 | Analysis | Command | Model |
 |---|---|---|
-| Pairwise | `Rscript 12_meta_regression.R [infile] [tag] [covariate_csv]` | `metafor::rma`, REML + Hartung-Knapp, permutation P, Holm across covariates |
+| Pairwise | `Rscript 12_meta_regression.R [infile] [tag] [covariate_csv]` | `metafor::rma`, REML + Hartung-Knapp (never narrower than the conventional interval, `MA_HK_ADHOC`), permutation P, Holm across the covariates analysed |
 | Network | `Rscript nma_12_meta_regression.R [infile] [tag] [covariate_csv]` | gemtc, one shared interaction versus the reference |
 
 Options are listed in each script's header. Without a protocol: `MR_COVARIATES="hr_positive_pct:continuous:10"`.
