@@ -408,3 +408,30 @@ def test_unpaywall_lists_the_records_it_did_not_look_up(tmp_path, monkeypatch, s
     assert set(rows) == {"a", "b", "c"}
     assert (rows["a"]["oa_status"], rows["b"]["oa_status"], rows["c"]["oa_status"]) == ("gold", "no_doi", "not_queried")
     assert rows["b"]["is_oa"] == "" and rows["b"]["pmid"] == "123" and rows["b"]["best_oa_pdf_url"] == ""
+
+
+def test_validate_pdfs_claims_no_source_and_deletes_nothing(tmp_path):
+    """Every valid PDF was noted "open access via Unpaywall", also one obtained by hand, and a file that
+    failed the check (here a 2 kB PDF) was deleted."""
+    from tests.test_round5_search_retrieval import FILLER, _pdf
+
+    proj = tmp_path / "projects" / "demo"
+    (proj / "04_fulltext/pdf").mkdir(parents=True)
+    for rid in ("hand", "auto"):
+        (proj / f"04_fulltext/pdf/{rid}.pdf").write_bytes(_pdf([f"page {i}. " + FILLER for i in range(40)]))
+    small = b"%PDF-1.4\n" + b"x" * 2000
+    (proj / "04_fulltext/pdf/small.pdf").write_bytes(small)
+    cols = ["record_id", "retrieval_status", "file_path", "data_source", "access_notes", "needs_pdf", "nctid"]
+    _write(proj / "04_fulltext/manifest.csv", cols, [
+        {"record_id": "hand", "access_notes": "institutional access, library, 2026-12-01"},
+        {"record_id": "auto", "access_notes": "no OA PDF; abstract is the available source"},   # an earlier run's note
+        {"record_id": "small"}])
+    res = _run(HERE / "validate_pdfs.py", "--project", "demo", env={"MA_PIPE_ROOT": str(tmp_path)})
+    assert res.returncode == 0, res.stderr
+    rows = {x["record_id"]: x for x in _read(proj / "04_fulltext/manifest.csv")}
+    assert rows["hand"]["retrieval_status"] == rows["auto"]["retrieval_status"] == "retrieved_pdf"
+    assert rows["hand"]["access_notes"] == "institutional access, library, 2026-12-01"
+    assert rows["auto"]["access_notes"] == "validated PDF on disk"
+    assert not any("Unpaywall" in r["access_notes"] for r in rows.values())
+    assert rows["small"]["retrieval_status"] == "unavailable" and "small.not-a-pdf" in rows["small"]["access_notes"]
+    assert (proj / "04_fulltext/pdf/small.not-a-pdf").read_bytes() == small
