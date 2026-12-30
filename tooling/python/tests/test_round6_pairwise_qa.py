@@ -414,10 +414,10 @@ def test_stage_06_gate_does_not_pass_on_the_empty_folders_of_a_new_project(tmp_p
     try:
         gate = ["bash", str(REPO / "tooling/hooks/check-stage.sh"), "--project", link.name, "06"]
         empty = subprocess.run(gate, capture_output=True, text=True)
-        assert empty.returncode == 2 and "06_analysis/figures not found or empty" in empty.stdout
+        assert empty.returncode == 2 and "no output in 06_analysis/figures" in empty.stdout
         _write(project / "06_analysis/figures/forest.png", "x")
         half = subprocess.run(gate, capture_output=True, text=True)
-        assert half.returncode == 2 and "06_analysis/tables not found or empty" in half.stdout
+        assert half.returncode == 2 and "no output in 06_analysis/tables" in half.stdout
         _write(project / "06_analysis/tables/primary_interval.csv", "outcome\nbinary\n")
         assert subprocess.run(gate, capture_output=True, text=True).returncode == 0
     finally:
