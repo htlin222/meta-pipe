@@ -1,1 +1,1 @@
-tau median 0.222 (95% CrI 0.068 to 0.554); PSRF 1.002
+tau median 0.228 (95% CrI 0.068 to 0.588); PSRF 1.003

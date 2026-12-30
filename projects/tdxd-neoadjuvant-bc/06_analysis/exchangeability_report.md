@@ -6,8 +6,8 @@ Reference: Anthracycline-THP. Margin for disagreement: ratio of ORs outside 0.80
 |---|---|
 | Trial risk level differs by treatment (Kruskal-Wallis, descriptive) | P = 0.39 |
 | Comparator-arm risk vs log OR (weighted slope) | -0.14 (P = 0.95) |
-| Arm-based vs contrast-based disagree | T-DM1, T-DXd-THP, TH, THP, TP |
-| Direct-only vs network disagree | none |
+| Arm-based vs contrast-based disagree | T-DM1, TH, THP, TP |
+| Direct-only vs network disagree | none (compared: T-DXd, T-DXd-THP, TCbHP; no direct comparison with Anthracycline-THP: HP (chemotherapy-free start), SHR-A1811, T-DM1, T-DM1+P, TH, THP, TP) |
 
 ## How to read this
 - Look at the figures before the numbers. If arm levels shift with a modifier but within-trial gaps stay parallel, contrasts are exchangeable and the contrast-based model is the defensible primary analysis.

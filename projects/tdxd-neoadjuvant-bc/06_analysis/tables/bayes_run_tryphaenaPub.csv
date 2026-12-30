@@ -1,0 +1,10 @@
+field,value
+model,random
+prior,unif2
+prior_distribution,"std.dev ~ dunif(0, 2)"
+reference,A_HP
+small_values,undesirable
+nodesplit,not_requested
+nodesplit_detail,node-splitting runs for the main random-effects model only
+convergence,converged
+convergence_detail,"max R-hat 1.003, min effective sample size 2881; needed: R-hat < 1.05 and effective sample size >= 400 for every parameter"
