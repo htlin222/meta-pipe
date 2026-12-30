@@ -468,3 +468,25 @@ def test_screening_quality_audit_flags_failed_ai_votes_and_refuses_a_file_it_can
         audit.audit_decisions(_write(tmp_path / "other.csv", "record_id,FT_Final_Decision\nr1,include\n"))
     with pytest.raises(SystemExit, match="nothing audited"):
         audit.audit_decisions(tmp_path / "absent.csv")
+
+
+# --- session_log.py ---------------------------------------------------------------------
+
+def test_session_log_does_not_lose_or_misreport_an_unfinished_session(tmp_path):
+    """`update` with no session printed "Session updated" (exit 0) and stored nothing; `resume` after a
+    session that was never ended said "This is a new project"; `start` then overwrote it."""
+    log = PY / "session_log.py"
+    project = tmp_path / "proj"
+    project.mkdir()
+    lost = _py(log, "--project", str(project), "update", "--task", "screened 200 records")
+    assert lost.returncode != 0 and "Session updated" not in lost.stdout
+    assert _py(log, "--project", str(project), "start").returncode == 0
+    assert _py(log, "--project", str(project), "update", "--stage", "03_screening", "--task", "screened 200 records").returncode == 0
+    resume = _py(log, "--project", str(project), "resume")
+    assert "screened 200 records" in resume.stdout and "new project" not in resume.stdout and "not ended" in resume.stdout
+    second = _py(log, "--project", str(project), "start")
+    assert second.returncode == 0 and "archived as interrupted" in second.stdout
+    history = [json.loads(line) for line in (project / "09_qa/sessions/session_history.jsonl").read_text().splitlines()]
+    assert len(history) == 1 and history[0]["interrupted"] is True and history[0]["tasks"][0]["task"] == "screened 200 records"
+    missing = _py(log, "--project", str(tmp_path / "no-such-project"), "resume")
+    assert missing.returncode != 0

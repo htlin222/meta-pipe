@@ -86,6 +86,15 @@ class SessionLog:
             "files_modified": [],
         }
 
+        # A session that was never ended (the agent stopped, the terminal closed) is kept: starting
+        # the next one used to overwrite it, with its tasks, decisions and open questions.
+        unfinished = self.get_current_session()
+        if unfinished:
+            unfinished["interrupted"] = True
+            with open(self.history_path, "a") as f:
+                f.write(json.dumps(unfinished) + "\n")
+            print(f"⚠️  Session {unfinished['session_id']} was not ended: archived as interrupted.")
+
         self.current_session_path.write_text(json.dumps(session, indent=2))
         print(f"📝 Session started: {session['session_id']}")
         return session
@@ -104,12 +113,12 @@ class SessionLog:
         question: Optional[str] = None,
         file_created: Optional[str] = None,
         file_modified: Optional[str] = None,
-    ) -> None:
-        """Update current session with new information."""
+    ) -> bool:
+        """Update current session with new information. False when there is no session to update."""
         session = self.get_current_session()
         if not session:
             print("⚠️  No active session. Start a new session first.")
-            return
+            return False
 
         if stage:
             session["stage"] = stage
@@ -134,6 +143,7 @@ class SessionLog:
             session["files_modified"].append(file_modified)
 
         self.current_session_path.write_text(json.dumps(session, indent=2))
+        return True
 
     def end_session(self, summary: Optional[str] = None) -> None:
         """End current session and archive to history."""
@@ -158,7 +168,14 @@ class SessionLog:
         print(f"   Decisions made: {len(session['decisions'])}")
 
     def get_last_session(self) -> Optional[Dict]:
-        """Get the most recent completed session."""
+        """The session to resume from: the one still open, else the most recent archived one.
+
+        Only archived sessions were read, so after a session that was started and never ended
+        `resume` said "No previous session found. This is a new project."
+        """
+        current = self.get_current_session()
+        if current:
+            return current
         if not self.history_path.exists():
             return None
 
@@ -181,6 +198,8 @@ class SessionLog:
         summary.append("")
         summary.append(f"Session ID: {last_session['session_id']}")
         summary.append(f"Date: {last_session['start_time'][:10]}")
+        if not last_session.get("end_time"):
+            summary.append("Status: not ended (still open, or interrupted)")
         summary.append(f"Stage: {last_session.get('stage', 'Unknown')}")
         summary.append("")
 
@@ -315,8 +334,7 @@ def main() -> None:
         project_path = repo_root / "projects" / args.project
 
     if not project_path.exists():
-        print(f"❌ Error: Project not found at {project_path}")
-        return
+        raise SystemExit(f"❌ Error: Project not found at {project_path}")
 
     session_log = SessionLog(project_path)
 
@@ -324,7 +342,7 @@ def main() -> None:
         session_log.start_session(notes=args.notes)
 
     elif args.command == "update":
-        session_log.update_session(
+        updated = session_log.update_session(
             stage=args.stage,
             task=args.task,
             decision=args.decision,
@@ -332,6 +350,8 @@ def main() -> None:
             file_created=args.file_created,
             file_modified=args.file_modified,
         )
+        if not updated:   # it printed "Session updated" after "No active session": the entry was lost
+            raise SystemExit(1)
         print("✅ Session updated")
 
     elif args.command == "end":
