@@ -42,10 +42,17 @@ if [ "${#stages[@]}" -eq 0 ]; then
   exit 2
 fi
 
-need() {  # need <kind f|d> <relative path> <why>
-  local test="-s"
-  if [ "$1" = d ]; then test="-d"; fi
-  if ! [ $test "$P/$2" ]; then
+need() {  # need <kind f|d> <relative path> <why>; f = a non-empty file, d = a directory holding output
+  if [ "$1" = d ]; then
+    # init_project.py creates these directories empty, so the directory alone proves nothing.
+    # nmakit (nma_14) writes to 06_analysis/nmakit/<figures|tables>, which counts as well.
+    if [ -z "$(find "$P/$2" "$P/$(dirname "$2")/nmakit/$(basename "$2")" -type f -size +0 2>/dev/null | head -1)" ]; then
+      echo "Stage incomplete ($project): no output in $2. $3"
+      exit 2
+    fi
+    return 0
+  fi
+  if ! [ -s "$P/$2" ]; then
     echo "Stage incomplete ($project): $2 not found. $3"
     exit 2
   fi

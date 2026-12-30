@@ -175,3 +175,32 @@ def test_fulltext_stage_refuses_shard(tmp_path):
                env={"MA_LLM_BACKEND": "cmd", "MA_LLM_CMD": "cat"})
     assert res.returncode == 2
     assert "--workers" in res.stderr and "title/abstract" in res.stderr
+
+
+# --------------------------------------------------------------------------- #74
+
+
+def test_stage_06_gate_needs_output_not_empty_directories(tmp_path):
+    """init_project.py creates figures/ and tables/ empty; the Stage 06 gate then passed."""
+    check = REPO / "tooling" / "hooks" / "check-stage.sh"
+    link = REPO / "projects" / "zz-round6-stage06-fixture"
+    link.symlink_to(tmp_path, target_is_directory=True)
+    try:
+        gate = lambda: subprocess.run(["bash", str(check), "--project", link.name, "06"],
+                                      capture_output=True, text=True, timeout=120)
+        for d in ("figures", "tables"):
+            (tmp_path / "06_analysis" / d).mkdir(parents=True)
+        (tmp_path / "06_analysis" / "figures" / ".gitkeep").write_text("")
+        empty = gate()
+        assert empty.returncode == 2 and "no output in 06_analysis/figures" in empty.stdout
+        (tmp_path / "06_analysis" / "figures" / "forest.png").write_bytes(b"png")
+        assert gate().returncode == 2                      # tables still empty
+        (tmp_path / "06_analysis" / "tables" / "pooled.csv").write_text("a\n1\n")
+        assert gate().returncode == 0
+        # the nmakit layout (nma_14) is output too
+        (tmp_path / "06_analysis" / "figures" / "forest.png").unlink()
+        (tmp_path / "06_analysis" / "nmakit" / "figures").mkdir(parents=True)
+        (tmp_path / "06_analysis" / "nmakit" / "figures" / "fig1_network.png").write_bytes(b"png")
+        assert gate().returncode == 0
+    finally:
+        link.unlink()
