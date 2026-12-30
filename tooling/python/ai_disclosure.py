@@ -114,7 +114,10 @@ def agreement(path: Path, a: str, b: str, final: str) -> dict | None:
     # Both reviewers gave every record the same single decision: pe = 1 and kappa is 0/0,
     # undefined, not 1 [mchugh2012 in ma-screening-quality/references/methods.bib].
     kappa = (po - pe) / (1 - pe) if len(set(pairs)) > 1 else None
-    res = {"file": str(path), "n": n, "agreement": po, "kappa": kappa}
+    # Records with a decision from one reviewer only are not in the comparison. They were dropped
+    # without a count, so "Records 40, kappa 0.85" could stand for 40 of 400 screened records.
+    one = sum(bool(_norm(r[a])) != bool(_norm(r[b])) for r in rows)
+    res = {"file": str(path), "n": n, "one_reviewer": one, "agreement": po, "kappa": kappa}
     if final in rows[0]:
         for col, key in ((a, "a_vs_final"), (b, "b_vs_final")):
             fp = [(_norm(r[col]), _norm(r[final])) for r in rows if _norm(r[col]) and _norm(r[final])]
@@ -208,10 +211,15 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
             "|---|---|---|---|---|---|---|---|",
         ]
         md += [
-            f"| {lab} | {r['n']} | {pct(r['agreement'])} | {kfmt(r['kappa'])} | {pct(r.get('a_vs_final'))} | "
+            f"| {lab} | {r['n']}{' of ' + str(r['n'] + r['one_reviewer']) if r.get('one_reviewer') else ''} | {pct(r['agreement'])} | {kfmt(r['kappa'])} | {pct(r.get('a_vs_final'))} | "
             f"{pct(r.get('b_vs_final'))} | {pct(r.get('a_vs_final_sens'))} | {pct(r.get('b_vs_final_sens'))} |"
             for lab, r in agr
         ]
+        single = [f"{lab}: {r['one_reviewer']} of {r['n'] + r['one_reviewer']}" for lab, r in agr if r.get("one_reviewer")]
+        if single:
+            md += ["", "Records with a decision from one reviewer only (" + "; ".join(single) + ") are not in the "
+                       "agreement or kappa above, which describe the dual-reviewed records alone. Say in the Methods "
+                       "how many records were reviewed twice."]
         ai_pairs = [lab for lab, _ in agr if both_reviewers_ai(log, lab)]
         if ai_pairs:
             md += ["", "Both reviewer columns were filled by the AI at: " + ", ".join(ai_pairs) + " (AI-use log). "
@@ -248,10 +256,14 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
     used = [x for x in log if x["records"] > 0]  # a step that produced nothing was not a use of AI
     tasks = ", ".join(sorted({x["step"].split(",")[0] for x in used})) or "[tasks]"
     models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in used})) or "[model and interface]"
-    kap = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr)
-    kap_human = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr
+    def kap_text(lab: str, r: dict) -> str:
+        part = f" (the {r['n']} of {r['n'] + r['one_reviewer']} records with two decisions)" if r.get("one_reviewer") else ""
+        return f"{lab.lower()} kappa {kfmt(r['kappa'])}{part}"
+
+    kap = "; ".join(kap_text(lab, r) for lab, r in agr)
+    kap_human = "; ".join(kap_text(lab, r) for lab, r in agr
                           if not both_reviewers_ai(log, lab))
-    kap_ai = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr if both_reviewers_ai(log, lab))
+    kap_ai = "; ".join(kap_text(lab, r) for lab, r in agr if both_reviewers_ai(log, lab))
     if oversight == "none":
         methods = (
             f"All reviewer roles ({tasks}) were performed by separate, independently prompted instances of a large "

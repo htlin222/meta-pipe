@@ -363,3 +363,24 @@ def test_prisma_flow_does_not_take_the_pubmed_count_for_all_databases(tmp_path):
     strict = _py(flow, *args, "--strict")
     assert strict.returncode == 0, strict.stderr
     assert "Records identified (n=15)" in (root / "flow.md").read_text(encoding="utf-8")
+
+
+# --- ai_disclosure.py -------------------------------------------------------------------
+
+def test_ai_disclosure_counts_records_with_one_reviewer(tmp_path):
+    """4 of 10 records had two decisions: "Records 4, kappa 1.00", and nothing about the other 6."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ai_disclosure_r6", PY / "ai_disclosure.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    proj = tmp_path / "projects" / "p"
+    rows = ["Reviewer1_Decision,Reviewer2_Decision,Final_Decision", "include,include,include", "exclude,exclude,exclude",
+            "include,include,include", "exclude,exclude,exclude"] + ["exclude,,exclude"] * 5 + [",include,include"]
+    _write(proj / "03_screening" / "round-01" / "decisions.csv", "\n".join(rows) + "\n")
+    md, methods = mod.build(proj)
+    assert "| 4 of 10 |" in md and "one reviewer only" in md and "6 of 10" in md
+    assert "kappa 1.00 (the 4 of 10 records with two decisions)" in methods
+    # all records dual-reviewed: nothing added
+    _write(proj / "03_screening" / "round-01" / "decisions.csv", "\n".join(rows[:5]) + "\n")
+    md, methods = mod.build(proj)
+    assert "| 4 |" in md and "one reviewer only" not in md and "with two decisions" not in methods
