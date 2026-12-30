@@ -8,6 +8,7 @@
 #' @param ci_sep interval separator: " to " (BMJ) or "-" (en dash, Lancet). @param width inches.
 mp_bayes_figures <- function(x, dir = ".", tag = "main", ci_sep = " to ", width = 7.1, font = "sans") {
   .need(c("ggplot2", "dplyr", "patchwork", "tibble"))
+  if (!isTRUE(x$convergence$ok)) stop("the fit did not converge (", x$convergence$detail, "): no figures are drawn from it.", call. = FALSE)
   for (f in c("bind_rows", "select", "left_join", "arrange", "desc", "mutate", "n", "group_by", "ungroup"))
     assign(f, getExportedValue("dplyr", f))
   tibble <- tibble::tibble; wrap_plots <- patchwork::wrap_plots

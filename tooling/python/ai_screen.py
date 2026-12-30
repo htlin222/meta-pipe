@@ -579,11 +579,13 @@ def _write_and_summarise(
     print(f"{'=' * 60}")
     _report_needs_review(records, f"Reviewer{args.reviewer}_Reason")
     print(f"\nOutput: {output_csv}")
+    ai_errors = sum((r.get(f"Reviewer{args.reviewer}_Reason") or "").startswith("AI error") for r in records)
     llm_backend.record_use(
         Path(round_dir).parent.parent,
         f"title/abstract screening, reviewer {args.reviewer}",
-        sum(not ai_restricted(r) for r in records),
+        sum(not ai_restricted(r) for r in records) - ai_errors,
         str(output_csv),
+        n_failed=ai_errors,
     )
 
 
@@ -745,8 +747,10 @@ def run_abstract_screening(args, project_path: Path) -> None:
     print(f"{'=' * 60}")
     _report_needs_review(records, reason_col)
     print(f"\nOutput: {output_csv}")
+    ai_errors = sum((r.get(reason_col) or "").startswith("AI error") for r in records)
     llm_backend.record_use(
-        project_path, f"title/abstract screening, reviewer {args.reviewer}", screened, str(output_csv)
+        project_path, f"title/abstract screening, reviewer {args.reviewer}", max(screened - ai_errors, 0),
+        str(output_csv), n_failed=ai_errors,
     )
 
     if args.reviewer == 1:
@@ -1057,9 +1061,10 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         writer = csv.DictWriter(f, fieldnames=ft_fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(out_rows)
+    ai_errors = sum((r.get(reason_col) or "").startswith("AI error") for r in records)
     llm_backend.record_use(
         project_path, f"full-text eligibility, reviewer {args.reviewer}",
-        sum(r["record_id"] not in restricted for r in records), str(output_csv)
+        sum(r["record_id"] not in restricted for r in records) - ai_errors, str(output_csv), n_failed=ai_errors,
     )
 
     # Summary

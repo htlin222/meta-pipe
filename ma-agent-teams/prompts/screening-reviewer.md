@@ -29,11 +29,13 @@ Follow the `/ma-screening-quality` skill (ma-screening-quality/SKILL.md) for com
 
 ### Key Commands
 ```bash
-# Run AI screening (replace N with your reviewer number: 1 or 2)
-uv run tooling/python/ai_screen.py --project {{project-name}} --stage abstract --reviewer N
+# Run from the repository root. AI screening (replace N with your reviewer number: 1 or 2)
+uv run --project tooling/python tooling/python/ai_screen.py --project {{project-name}} --stage abstract --reviewer N
 
-# Convert bib to CSV for review
-uv run tooling/python/bib_to_csv.py --input projects/{{project-name}}/02_search/round-01/dedupe.bib
+# Convert bib to CSV for review (write to a file only you use)
+uv run --project tooling/python tooling/python/bib_to_csv.py \
+  --in-bib projects/{{project-name}}/02_search/round-01/dedupe.bib \
+  --out-csv projects/{{project-name}}/03_screening/round-01/work_reviewerN/dedupe.csv
 ```
 
 ## Outputs Required

@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 
 import llm_backend
+import source_text
 from protocol_plan import nodes_for, outcome_for
 
 COLS = [
@@ -63,27 +64,6 @@ def claude(prompt: str, timeout: int = 240) -> str:
     """One LLM call through the configured backend (MA_LLM_BACKEND; see llm_backend.py)."""
     return llm_backend.complete(prompt, timeout=timeout)
 
-
-def pdf_text(pdff: Path, max_pages: int = 14, limit: int = 40000) -> tuple[str, str]:
-    """(text, problem). A PDF that is on disk but cannot be read is a problem to report, not a missing full text."""
-    try:
-        from extract_pdf_text import extract_text_from_pdf
-        res = extract_text_from_pdf(pdff, max_pages=max_pages) or {}
-    except Exception as e:  # noqa: BLE001 - the reason goes into the output row
-        return "", f"{type(e).__name__}: {e}"
-    if res.get("error"):
-        return "", str(res["error"])
-    text = (res.get("text") or "")[:limit]
-    if not text.strip():
-        return "", "no text layer in the first pages (a scanned image?)"
-    return text, ""
-
-
-def xml_text(p: Path, limit: int = 40000) -> str:
-    raw = p.read_text(encoding="utf-8", errors="replace")
-    raw = re.sub(r"<(ref-list|back|fn-group)\b.*?</\1>", " ", raw, flags=re.S | re.I)
-    txt = re.sub(r"<[^>]+>", " ", raw)
-    return re.sub(r"\s+", " ", txt)[:limit]
 
 
 def build_prompt(rec: dict, body: str, tier: str, outcome: str, nodes: list[tuple[str, str]]) -> str:
@@ -244,21 +224,23 @@ def main() -> None:
         """Everything for one record; independent of every other record, so safe in a thread."""
         k, rec = item
         out = []
-        pdf_problem = ""
+        pdf_problem = note = ""
         rid = rec["record_id"]
         m = man.get(rid, {})
         s = sdb.get(rid, {})
         xmlf = epmc / f"{rid}.xml"
         pdff = proj / "04_fulltext" / (m.get("file_path") or "")
         if xmlf.exists():
-            body, tier, src = xml_text(xmlf), "tier3_epmc_fulltext", f"EuropePMC fullTextXML {rid}"
+            (body, note), tier, src = (source_text.xml_text(xmlf, drop="ref-list|back|fn-group"),
+                                       "tier3_epmc_fulltext", f"EuropePMC fullTextXML {rid}")
         elif m.get("file_path") and pdff.exists():
-            body, pdf_problem = pdf_text(pdff)
+            body, pdf_problem, note = source_text.pdf_text(pdff)
             tier, src = "tier3_pdf_fulltext", str(pdff.relative_to(proj))
         else:
             # A licence-restricted database abstract never goes to the LLM (AIUse, ai_screen.py).
             restricted = (s.get("AIUse") or "").strip().lower() == "restricted"
-            body, tier, src = "" if restricted else (s.get("Abstract") or "")[:8000], "tier4_abstract", f"abstract ({m.get('source','')})"
+            body, note = source_text.cut("" if restricted else (s.get("Abstract") or ""))
+            tier, src = "tier4_abstract", f"abstract ({m.get('source','')})"
 
         base = {c: "" for c in COLS} | {
             "record_id": rid, "trial_name": (rec.get("title") or "")[:90],
@@ -308,8 +290,11 @@ def main() -> None:
             r["extraction_notes"] = str(a.get("source_locator", ""))[:120]
             if blanked:
                 r["extraction_notes"] = ("LEFT BLANK, check the source: " + "; ".join(blanked) + ". " + r["extraction_notes"]).strip()
+            if note:
+                # A blank cell of this row may be a value the model never saw.
+                r["extraction_notes"] = (note + ". " + r["extraction_notes"]).strip()
             out.append(r)
-        llm_backend.say(f"[{k}/{len(inc)}] {rid}: {len(arms)} arms ({tier})")
+        llm_backend.say(f"[{k}/{len(inc)}] {rid}: {len(arms)} arms ({tier})" + (" (source cut)" if note else ""))
         return out
 
     # One independent LLM call per record, run concurrently (--workers /
@@ -326,9 +311,17 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
-    llm_backend.record_use(proj, "arm-level data extraction", len(rows), str(out_csv))
+    cut = sorted({r["record_id"] for r in rows if r["extraction_notes"].startswith(source_text.CUT_PREFIX)})
+    if cut:
+        print(f"WARNING: {len(cut)} report(s) were extracted from part of their source (see extraction_notes): "
+              f"{', '.join(cut[:10])}. A blank cell may be a value further on in the report.")
     failed = sorted({r["record_id"] for r in rows
                      if r["extraction_notes"].startswith(("extraction error", "model returned no parsable arms"))})
+    # The AI-use log counts reports with extracted arms: not arm rows, and not the reports that failed.
+    no_source = {r["record_id"] for r in rows if r["extraction_notes"] == "no source text available"}  # no model call
+    llm_backend.record_use(proj, "arm-level data extraction",
+                           len({r["record_id"] for r in rows} - set(failed) - no_source),
+                           str(out_csv), n_failed=len(failed))
     if failed:
         raise SystemExit(f"ERROR: {len(failed)} report(s) were not extracted (see extraction_notes): "
                          f"{', '.join(failed[:10])}. Rerun or extract them by hand.")

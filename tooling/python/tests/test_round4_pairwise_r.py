@@ -168,12 +168,15 @@ def test_sparse_binary_data_get_an_analysis_without_continuity_correction(tmp_pa
     rr_mh = (sum(a * n2 / (n1 + n2) for a, n1, c, n2 in trials)
              / sum(c * n1 / (n1 + n2) for a, n1, c, n2 in trials))
     assert abs(float(mh["estimate"]) - rr_mh) < 1e-9
-    # The corrected primary estimate is nearer the null and its interval is under half as
-    # wide on the log scale: the difference the table exists to show.
+    # The corrected primary estimate is nearer the null and its interval is narrower on the
+    # log scale: the difference the table exists to show. (Until round 5 the interval was
+    # under half as wide, 0.07 to 0.14: the Hartung-Knapp interval, here narrower than the
+    # conventional one, which is now the one reported: 0.04 to 0.25.)
     import math
     width = lambda r: math.log(float(r["ci_high"])) - math.log(float(r["ci_low"]))
     assert float(primary["estimate"]) > 1.3 * float(mh["estimate"])
-    assert width(primary) < 0.5 * width(mh)
+    assert width(primary) < width(mh)
+    assert abs(float(primary["ci_low"]) - 0.0401) < 1e-3 and abs(float(primary["ci_high"]) - 0.2492) < 1e-3
     assert abs(float(glmm["estimate"]) - float(mh["estimate"])) < 0.01
 
 
@@ -295,7 +298,9 @@ def test_robustness_records_every_analysis_that_did_not_run(tmp_path):
         assert claim not in done, claim
     assert "three ways" not in done and "Third," not in done
     ways = sum(word in done for word in ("First,", "Second,", "Third,"))
-    assert {0: "As a sensitivity analysis" in done, 2: "two ways" in done}.get(ways, False), done
+    # Where bayesmeta is not installed (as in CI) the Bayesian analysis is not run either, and the text says so.
+    one = "As a sensitivity analysis" in done or "None of the planned sensitivity analyses" in done
+    assert {0: one, 2: "two ways" in done}.get(ways, False), done
     for name in ("PET-PEESE", "selection model", "Limit meta-analysis", "Trim-and-fill", "TSA-adjusted CI"):
         assert name in planned, name
 

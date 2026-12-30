@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 
 import llm_backend
+import source_text
 from protocol_plan import outcome_for
 
 COLS = [
@@ -38,6 +39,7 @@ COLS = [
     "d4_measurement", "d4_rationale",
     "d5_selective_reporting", "d5_rationale",
     "overall", "overall_rationale", "source", "source_tier",
+    "source_note",  # empty, or how much of a longer source the model was given (source_text.py)
 ]
 
 
@@ -110,26 +112,6 @@ def claude(prompt: str, timeout: int = 240) -> str:
     return llm_backend.complete(prompt, timeout=timeout)
 
 
-def pdf_text(pdff: Path, max_pages: int = 14, limit: int = 40000) -> tuple[str, str]:
-    """(text, problem). A PDF that is on disk but cannot be read is a problem to report, not a missing full text."""
-    try:
-        from extract_pdf_text import extract_text_from_pdf
-        res = extract_text_from_pdf(pdff, max_pages=max_pages) or {}
-    except Exception as e:  # noqa: BLE001 - the reason goes into the output row
-        return "", f"{type(e).__name__}: {e}"
-    if res.get("error"):
-        return "", str(res["error"])
-    text = (res.get("text") or "")[:limit]
-    if not text.strip():
-        return "", "no text layer in the first pages (a scanned image?)"
-    return text, ""
-
-
-def xml_text(p: Path, limit: int = 40000) -> str:
-    raw = p.read_text(encoding="utf-8", errors="replace")
-    raw = re.sub(r"<(ref-list|back)\b.*?</\1>", " ", raw, flags=re.S | re.I)
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw))[:limit]
-
 
 PROMPT = """You are performing a Cochrane Risk of Bias 2 (RoB 2) assessment of a
 randomized trial, for this outcome: {outcome}
@@ -190,7 +172,7 @@ def main() -> None:
         """Everything for one record; independent of every other record, so safe in a thread."""
         k, rec = item
         out = []
-        pdf_problem = ""
+        pdf_problem = note = ""
         rid = rec["record_id"]
         m = man.get(rid, {})
         base = {c: "" for c in COLS} | {
@@ -200,9 +182,9 @@ def main() -> None:
         xmlf = epmc / f"{rid}.xml"
         pdff = proj / "04_fulltext" / (m.get("file_path") or "")
         if xmlf.exists():
-            body, tier, src = xml_text(xmlf), "tier3_epmc_fulltext", f"EuropePMC fullTextXML {rid}"
+            (body, note), tier, src = source_text.xml_text(xmlf), "tier3_epmc_fulltext", f"EuropePMC fullTextXML {rid}"
         elif m.get("file_path") and pdff.exists():
-            body, pdf_problem = pdf_text(pdff)
+            body, pdf_problem, note = source_text.pdf_text(pdff)
             tier, src = "tier3_pdf_fulltext", str(pdff.relative_to(proj))
         else:
             body, tier, src = "", "no_full_text", ""
@@ -238,9 +220,9 @@ def main() -> None:
             llm_backend.say(f"[{k}/{len(inc)}] {rid}: ERROR")
             return out
         base.update(judge(d))
-        base["source"], base["source_tier"] = src, tier
+        base["source"], base["source_tier"], base["source_note"] = src, tier, note
         out.append(base)
-        llm_backend.say(f"[{k}/{len(inc)}] {rid}: overall={base.get('overall','')}")
+        llm_backend.say(f"[{k}/{len(inc)}] {rid}: overall={base.get('overall','')}" + (" (source cut)" if note else ""))
         return out
 
     # One independent LLM call per record, run concurrently (--workers /
@@ -257,8 +239,14 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"\nwrote {len(rows)} rows -> {out_csv}")
-    llm_backend.record_use(proj, "risk-of-bias assessment (RoB 2)", len(rows), str(out_csv))
+    cut = [r["record_id"] for r in rows if r["source_note"]]
+    if cut:
+        print(f"WARNING: {len(cut)} trial(s) were assessed on part of their source (see source_note): "
+              f"{', '.join(cut[:10])}. A domain judged 'not reported' may be reported further on.")
     failed = [r["record_id"] for r in rows if r["overall"] == "error"]
+    # The AI-use log counts the trials the model assessed, not the ones it failed on.
+    assessed = sum(r["overall"] not in ("error", "not_assessable") for r in rows)  # not_assessable: no model call
+    llm_backend.record_use(proj, "risk-of-bias assessment (RoB 2)", assessed, str(out_csv), n_failed=len(failed))
     if failed:
         raise SystemExit(f"ERROR: {len(failed)} of {len(rows)} trial(s) have no RoB 2 assessment "
                          f"(overall = error): {', '.join(failed[:10])}. Rerun or assess them by hand.")

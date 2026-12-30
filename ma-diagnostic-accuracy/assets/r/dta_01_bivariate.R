@@ -5,10 +5,13 @@
 # correlated random effects for logit sensitivity and logit specificity),
 # as recommended by the Cochrane Handbook for DTA Reviews v2 (2023, ch. 10).
 # A singular (boundary) fit is kept: it is a converged maximum-likelihood fit.
-# Only when the GLMM errors, does not converge or has no finite estimate does
-# the script fall back to the Reitsma normal-approximation model (mada); the
-# reason and the continuity correction mada then applies are written to the
-# table, the report and the Methods paragraph. For each test: pooled sensitivity/specificity (95% CI),
+# When the GLMM errors, does not converge or has no finite estimate, sensitivity
+# and specificity are pooled in two univariate random-effects logistic models
+# (exact binomial, no continuity correction) [takwoingi2017]. Only when those
+# have no usable estimate either (a cell that is zero in every study) does the
+# script use the Reitsma normal-approximation model (mada). The model, the
+# reason and any continuity correction are written to the table, the report
+# and the Methods paragraph. For each test: pooled sensitivity/specificity (95% CI),
 # 95% prediction region, SROC plot with confidence and prediction ellipses,
 # DOR, LR+ / LR-, paired forest plot, and consequences per 1,000 tested at
 # the stated prevalence (GRADE for DTA: TP, FP, FN, TN per 1,000).
@@ -68,7 +71,7 @@ fit_bivariate <- function(x) {
   why <- if (inherits(m, "error")) paste("the mixed model stopped:", conditionMessage(m)) else {
     msgs <- m@optinfo$conv$lme4$messages; msgs <- msgs[!grepl("singular", msgs)]
     V <- as.matrix(vcov(m))
-    if (length(msgs) || m@optinfo$conv$opt != 0) paste("the mixed model did not converge:", paste(c(msgs, "")[1], collapse = ""))
+    if (length(msgs) || m@optinfo$conv$opt != 0) paste("the mixed model did not converge:", sub("\n.*", "", c(msgs, "optimiser stopped early")[1]))
     else if (min(sum(x$FN), sum(x$TP), sum(x$FP), sum(x$TN)) == 0 || !all(is.finite(V)))
       "no finite estimate: one cell of the 2x2 table is zero in every study"
     else NULL
@@ -76,10 +79,27 @@ fit_bivariate <- function(x) {
   if (is.null(why)) {
     b <- fixef(m); vc <- VarCorr(m)$study; sing <- isSingular(m)
     return(list(method = paste0("bivariate GLMM (lme4)", if (sing) ", boundary estimate of the between-study variance or correlation" else ""),
-                fallback_reason = "", continuity_correction = "none",
+                fallback_reason = "", continuity_correction = "none", model = "bivariate",
                 mu = unname(b[c("sens", "spec")]),
                 V = V[c("sens", "spec"), c("sens", "spec")], Sigma = as.matrix(vc)[c("sens", "spec"), c("sens", "spec")]))
   }
+  # The bivariate model could not be fitted. The next model is the pair of univariate
+  # random-effects logistic regressions, one for sensitivity and one for specificity:
+  # exact binomial likelihood, no continuity correction, the between-study correlation
+  # left out ("univariate random effects logistic regression models are appropriate
+  # when a bivariate model cannot be fitted", [takwoingi2017]). This step used to go
+  # straight to the Reitsma normal approximation, which adds 0.5 to every cell of
+  # every study as soon as one cell is zero.
+  uni <- fit_univariate(x)
+  if (is.null(uni$why)) {
+    message("univariate fallback: ", why)
+    return(list(method = "two univariate random-effects logistic models (lme4); between-study correlation not estimated",
+                fallback_reason = why, continuity_correction = "none", model = "univariate",
+                mu = uni$mu, V = diag(uni$var), Sigma = diag(uni$tau2), no_rho = TRUE))
+  }
+  # Last resort, and only when the univariate models have no usable estimate either
+  # (in practice: no false negative, or no false positive, in any study).
+  why <- paste0(why, "; univariate models: ", uni$why)
   if (!requireNamespace("mada", quietly = TRUE)) stop("GLMM failed (", why, ") and mada is not installed")
   message("Reitsma fallback: ", why)
   zero <- any(x[c("TP", "FN", "FP", "TN")] == 0)   # mada then adds 0.5 to every cell of every study
@@ -89,7 +109,28 @@ fit_bivariate <- function(x) {
   list(method = paste0("Reitsma bivariate (mada, normal approximation)",
                        if (zero) "; 0.5 added to every cell of every study" else ""),
        fallback_reason = why, continuity_correction = if (zero) "0.5 added to every cell of every study" else "none",
-       mu = c(cf[1], -cf[2]), V = J %*% V %*% J, Sigma = J %*% r$Psi %*% J)
+       model = "reitsma", mu = c(cf[1], -cf[2]), V = J %*% V %*% J, Sigma = J %*% r$Psi %*% J)
+}
+
+# One random-intercept logistic model per margin. `why` is NULL when both gave a
+# converged, finite estimate (a variance estimated as zero is such a fit).
+fit_univariate <- function(x) {
+  one <- function(pos, neg, label) {
+    if (sum(pos) == 0 || sum(neg) == 0) return(list(why = paste(label, "has a cell that is zero in every study")))
+    dd <- data.frame(study = x$study, pos = pos, neg = neg)
+    m <- tryCatch(suppressWarnings(glmer(cbind(pos, neg) ~ 1 + (1 | study), data = dd, family = binomial,
+                                        control = glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5)))),
+                  error = function(e) e)
+    if (inherits(m, "error")) return(list(why = paste(label, "model stopped:", conditionMessage(m))))
+    msgs <- m@optinfo$conv$lme4$messages; msgs <- msgs[!grepl("singular", msgs)]
+    v <- as.numeric(vcov(m))
+    if (length(msgs) || m@optinfo$conv$opt != 0 || !is.finite(v)) return(list(why = paste(label, "model did not converge")))
+    list(why = NULL, mu = unname(fixef(m)), var = v, tau2 = as.numeric(VarCorr(m)$study))
+  }
+  se <- one(x$TP, x$FN, "sensitivity"); sp <- one(x$TN, x$FP, "specificity")
+  why <- c(se$why, sp$why)
+  if (length(why)) return(list(why = paste(why, collapse = "; ")))
+  list(why = NULL, mu = c(se$mu, sp$mu), var = c(se$var, sp$var), tau2 = c(se$tau2, sp$tau2))
 }
 
 ellipse_pts <- function(mu, S, level = 0.95, n = 200) {
@@ -133,8 +174,8 @@ for (tt in unique(d$test)) {
     lr_pos = lrp, lr_pos_lo = exp(log(lrp) - z * se_lrp), lr_pos_hi = exp(log(lrp) + z * se_lrp),
     lr_neg = lrn, lr_neg_lo = exp(log(lrn) - z * se_lrn), lr_neg_hi = exp(log(lrn) + z * se_lrn),
     tau_sens = sqrt(f$Sigma[1, 1]), tau_spec = sqrt(f$Sigma[2, 2]),
-    rho = if (min(diag(f$Sigma)) > 0) f$Sigma[1, 2] / sqrt(f$Sigma[1, 1] * f$Sigma[2, 2]) else NA_real_,
-    fallback_reason = f$fallback_reason, continuity_correction = f$continuity_correction)
+    rho = if (!isTRUE(f$no_rho) && min(diag(f$Sigma)) > 0) f$Sigma[1, 2] / sqrt(f$Sigma[1, 1] * f$Sigma[2, 2]) else NA_real_,
+    fallback_reason = f$fallback_reason, continuity_correction = f$continuity_correction, fallback_model = f$model)
   for (p in PREV) per1000[[paste(tt, p)]] <- data.frame(test = tt, prevalence = p,
     TP = round(1000 * p * ps), FN = round(1000 * p * (1 - ps)),
     FP = round(1000 * (1 - p) * (1 - pp)), TN = round(1000 * (1 - p) * pp),
@@ -192,9 +233,12 @@ writeLines(md, paste0("dta_", tag, ".md"))
 # Say which model produced each estimate, not which one might have.
 fb <- P[nzchar(P$fallback_reason), ]
 fallback_text <- if (!nrow(fb)) "" else paste0(paste(sprintf(
-  "For %s the mixed model gave no usable estimate (%s) and the Reitsma normal-approximation bivariate model was fitted instead%s.",
+  "For %s the mixed model gave no usable estimate (%s) and %s.",
   fb$test, fb$fallback_reason,
-  ifelse(fb$continuity_correction == "none", "", ", after adding 0.5 to every cell of every study, which biases accuracy downward")),
+  ifelse(fb$fallback_model == "univariate",
+         "sensitivity and specificity were pooled in two separate univariate random-effects logistic regression models, which do not estimate their correlation",
+         paste0("the Reitsma normal-approximation bivariate model was fitted instead",
+                ifelse(fb$continuity_correction == "none", "", ", after adding 0.5 to every cell of every study, which biases accuracy downward")))),
   collapse = " "), " ")
 writeLines(paste0(
   "We extracted 2x2 data (true positives, false positives, false negatives, true negatives) for each index test against the reference standard. ",
