@@ -120,6 +120,14 @@ echo ""
 
 ERRORS=0
 
+# index.qmd is the document that is rendered and submitted. Without it every check below runs
+# on whatever else is in the folder (includes, generated snippets) and finds nothing to fault.
+if [ ! -f "$MS_DIR/index.qmd" ]; then
+  fail "index.qmd not found in $MS_DIR: there is no manuscript to validate or render"
+  ERRORS=$((ERRORS+1))
+  echo ""
+fi
+
 # Every Python step runs in the locked tooling environment. If uv.lock no longer matches
 # tooling/python/pyproject.toml (a local `uv add`, another uv version), `uv run --locked` fails
 # before the script even starts, which used to look like a failed check (#121). Check once, say
@@ -184,10 +192,20 @@ ok "Synced $fig_count figures, $tbl_count table files"
 # Methods/Results paragraphs written by the analysis scripts -> _generated/*.md includes
 # (always run: the scaffold's .qmd files include _generated/*, so they must exist before render)
 set +e
-snip_out=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python ma-manuscript-quarto/scripts/collect_snippets.py \
-  --project "$PROJECT_NAME" 2>&1 | grep -v UV_NATIVE_TLS)
+# MA_PIPE_ROOT: the collector must write into the project this build reads, also when the
+# checkout is reached through a link (it resolves its own path otherwise).
+snip_out=$(cd "$REPO_ROOT" && MA_PIPE_ROOT="$REPO_ROOT" uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python ma-manuscript-quarto/scripts/collect_snippets.py \
+  --project "$PROJECT_NAME" 2>&1)
+snip_rc=$?
 set -e
+snip_out=$(echo "$snip_out" | grep -v UV_NATIVE_TLS || true)
 echo "$snip_out" | sed 's/^/  /'
+# The exit status was lost in a pipe to grep. A collector that stops (unreadable snippet, no
+# such project) leaves the _generated/*.md of an earlier build in place, with its old numbers.
+if [ "$snip_rc" -ne 0 ]; then
+  fail "collect_snippets.py failed (exit $snip_rc); 07_manuscript/_generated/*.md were not rebuilt and may be stale"
+  ERRORS=$((ERRORS+1))
+fi
 if echo "$snip_out" | grep -q "^WARN"; then
   warn "Analysis snippets not yet included in the manuscript (see above)"
 fi

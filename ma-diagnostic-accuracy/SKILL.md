@@ -27,7 +27,7 @@ Both write tables, figures, a report and Methods / Results paragraphs to `06_ana
 
 ## Outputs
 
-- `06_analysis/tables/dta_pooled_<tag>.csv`, `dta_per1000_<tag>.csv`
+- `06_analysis/tables/dta_pooled_<tag>.csv`, `dta_per1000_<tag>.csv`, `dta_not_pooled_<tag>.csv` (tests with one study: listed with their counts, not pooled)
 - `06_analysis/figures/dta_sroc_<tag>_<test>.png`, `dta_forest_<tag>_<test>.png`
 - `06_analysis/tables/dta_nma_<tag>.csv`, `dta_nma_relative_<tag>.csv`, `dta_nma_predictive_<tag>.csv`
 - `06_analysis/figures/dta_nma_<tag>.png`

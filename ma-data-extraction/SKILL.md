@@ -76,6 +76,8 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 
 When no second human extractor is available, two independent subagents (or, with an agent that has none, two fresh sessions or `extract_arms_llm.py` runs) can serve as extractor 1 and extractor 2:
 
+`extract_arms_llm.py` and `assess_rob2.py` take the outcome from `--outcome` or the protocol's one primary outcome (`outcomes.primary` in `01_protocol/pico.yaml`); `extract_arms_llm.py` takes the treatment nodes from `--nodes-file` or `analysis_plan.nodes` (`--no-nodes` for a pairwise review). Both stop when these are not given: there is no default outcome or node list. A full-text PDF that cannot be read is reported as an error for that record, not as a missing full text.
+
 1. Copy `references/extraction-instructions-template.md` → `05_extraction/extraction_instructions.md` and fill in the outcome definition, node mapping and the preferred denominator (ITT vs evaluable).
 2. Give each subagent the same instructions and trial list, and its own output folder (`05_extraction/extractor_1/`, `extractor_2/`). Each writes `arms.csv` and `report.md`, and keeps scratch files in a private `work_<role>/` folder.
 3. Every number needs a verbatim source quote and a source (PMID, DOI, registry ID or label URL). **Numbers recalled from memory are not allowed.** If no source is found, the cell is left empty and flagged.

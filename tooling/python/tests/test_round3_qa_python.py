@@ -198,7 +198,7 @@ def test_claim_audit_compares_i_squared_with_its_description_however_written(tmp
         f"Survival improved (HR 0.66, 95% CI 0.51 to 0.86). There was low heterogeneity across trials ({written}).\n",
         encoding="utf-8")
     done = _run(CLAIM_AUDIT, "--abstract", str(abstract), "--results", str(results), "--out", str(out))
-    assert done.returncode == 0, done.stderr
+    assert done.returncode == 1, done.stderr  # a HIGH issue fails the run (round 4)
     report = out.read_text(encoding="utf-8")
     assert "HETEROGENEITY_MISMATCH" in report and "**Severity**: HIGH" in report, report
 
@@ -353,7 +353,7 @@ def test_abstract_numbers_missing_from_results_are_issues_and_cost_points(tmp_pa
     out = root / "09_qa" / "claim_audit.md"
     args = ("--abstract", str(manuscript / "00_abstract.qmd"), "--results", str(manuscript / "03_results.qmd"),
             "--out", str(out))
-    assert _run(CLAIM_AUDIT, *args).returncode == 0
+    assert _run(CLAIM_AUDIT, *args).returncode == 1  # a HIGH issue fails the run (round 4)
     report = out.read_text(encoding="utf-8")
     assert "**Total Issues**: 1" in report and "NUMERIC_MISMATCH" in report and "No overclaims detected" not in report
     score, _, issues = readiness.check_claim_audit(root)

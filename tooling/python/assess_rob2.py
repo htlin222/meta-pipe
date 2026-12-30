@@ -8,14 +8,14 @@ pre-specified. So trials whose full text was not retrieved are recorded as
 `no_full_text` with every domain blank -- not as "low risk" and not as "some
 concerns", because neither has been assessed.
 
-Each domain gets its own written rationale. These trials share a bias profile
-worth naming: they are overwhelmingly OPEN LABEL, and their primary endpoint is
-pCR read by a pathologist. That combination is benign for D4 when pathology is
-centrally reviewed and materially concerning when it is local and the assessor
-knows the arm, so D4 must be judged per trial rather than boilerplated.
+Each domain gets its own written rationale. RoB 2 is assessed for one result,
+so the outcome is part of the question: it comes from `--outcome` or from the
+protocol's single primary outcome (`outcomes.primary` in 01_protocol/pico.yaml),
+and the run stops when neither names one. (The prompt once named pCR and
+anti-HER2 trials for every project.)
 
 Usage:
-    uv run tooling/python/assess_rob2.py --project <name> [--shard i/n]
+    uv run tooling/python/assess_rob2.py --project <name> [--outcome "<name>"] [--shard i/n]
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 
 import llm_backend
+from protocol_plan import outcome_for
 
 COLS = [
     "record_id", "trial_name", "nctid", "outcome_assessed",
@@ -109,6 +110,21 @@ def claude(prompt: str, timeout: int = 240) -> str:
     return llm_backend.complete(prompt, timeout=timeout)
 
 
+def pdf_text(pdff: Path, max_pages: int = 14, limit: int = 40000) -> tuple[str, str]:
+    """(text, problem). A PDF that is on disk but cannot be read is a problem to report, not a missing full text."""
+    try:
+        from extract_pdf_text import extract_text_from_pdf
+        res = extract_text_from_pdf(pdff, max_pages=max_pages) or {}
+    except Exception as e:  # noqa: BLE001 - the reason goes into the output row
+        return "", f"{type(e).__name__}: {e}"
+    if res.get("error"):
+        return "", str(res["error"])
+    text = (res.get("text") or "")[:limit]
+    if not text.strip():
+        return "", "no text layer in the first pages (a scanned image?)"
+    return text, ""
+
+
 def xml_text(p: Path, limit: int = 40000) -> str:
     raw = p.read_text(encoding="utf-8", errors="replace")
     raw = re.sub(r"<(ref-list|back)\b.*?</\1>", " ", raw, flags=re.S | re.I)
@@ -116,17 +132,16 @@ def xml_text(p: Path, limit: int = 40000) -> str:
 
 
 PROMPT = """You are performing a Cochrane Risk of Bias 2 (RoB 2) assessment of a
-randomized trial, for the outcome PATHOLOGICAL COMPLETE RESPONSE (pCR).
+randomized trial, for this outcome: {outcome}
 
 Judge ONLY from the source text below. If the source does not describe a domain,
 judge "Some concerns" and say explicitly in the rationale that the information
 was not reported -- do NOT assume good practice from a journal's reputation and
 do NOT judge "Low" merely because nothing bad is mentioned.
 
-Context that matters for these trials specifically: neoadjuvant anti-HER2 trials
-are usually OPEN LABEL, and pCR is assessed by a pathologist. For D4, the
-decisive question is whether pathology was assessed CENTRALLY/BLINDED or
-LOCALLY by someone aware of allocation. Say which applies for THIS trial.
+For D4, say who assessed this outcome in THIS trial and whether they knew the
+allocated intervention (blinded or central assessment, or an assessor aware of
+the arm). Do not carry an answer over from other trials of the same kind.
 
 SOURCE TEXT:
 {body}
@@ -147,12 +162,16 @@ otherwise Some concerns.
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
+    ap.add_argument("--outcome", default=None,
+                    help="outcome whose result is assessed (default: the protocol's one primary outcome)")
     ap.add_argument("--shard", default=None)
     ap.add_argument("--workers", type=int, default=None,
                     help="parallel LLM calls (default MA_LLM_CONCURRENCY, else 6; 1 = serial)")
     args = ap.parse_args()
 
     proj = _root() / "projects" / args.project
+    outcome = outcome_for(proj, args.outcome)
+    print(f"Outcome assessed: {outcome}")
     ft = {r["record_id"]: r for r in csv.DictReader(open(proj / "04_fulltext/fulltext_decisions.csv", encoding="utf-8"))}
     man = {r["record_id"]: r for r in csv.DictReader(open(proj / "04_fulltext/manifest.csv", encoding="utf-8"))}
     inc = sorted([r for r in ft.values() if r["FT_Final_Decision"] == "include"], key=lambda r: r["record_id"])
@@ -171,26 +190,32 @@ def main() -> None:
         """Everything for one record; independent of every other record, so safe in a thread."""
         k, rec = item
         out = []
+        pdf_problem = ""
         rid = rec["record_id"]
         m = man.get(rid, {})
         base = {c: "" for c in COLS} | {
             "record_id": rid, "trial_name": (rec.get("title") or "")[:90],
-            "nctid": m.get("nctid", ""), "outcome_assessed": "pCR",
+            "nctid": m.get("nctid", ""), "outcome_assessed": outcome,
         }
         xmlf = epmc / f"{rid}.xml"
         pdff = proj / "04_fulltext" / (m.get("file_path") or "")
         if xmlf.exists():
             body, tier, src = xml_text(xmlf), "tier3_epmc_fulltext", f"EuropePMC fullTextXML {rid}"
         elif m.get("file_path") and pdff.exists():
-            try:
-                from extract_pdf_text import extract_text_from_pdf
-                body = (extract_text_from_pdf(pdff, max_pages=14) or {}).get("text", "")[:40000]
-            except Exception:
-                body = ""
+            body, pdf_problem = pdf_text(pdff)
             tier, src = "tier3_pdf_fulltext", str(pdff.relative_to(proj))
         else:
             body, tier, src = "", "no_full_text", ""
 
+        if pdf_problem:
+            # The full text was retrieved and could not be read. That is a failure to
+            # fix (replace the file, OCR it), not a trial without a full text.
+            base["source"], base["source_tier"] = src, tier
+            base["overall"] = "error"
+            base["overall_rationale"] = f"assessment error: {src} could not be read: {pdf_problem}"[:300]
+            out.append(base)
+            llm_backend.say(f"[{k}/{len(inc)}] {rid}: ERROR (unreadable PDF)")
+            return out
         if not body.strip():
             base["source_tier"] = "no_full_text"
             base["overall"] = "not_assessable"
@@ -202,7 +227,7 @@ def main() -> None:
             llm_backend.say(f"[{k}/{len(inc)}] {rid}: not assessable (no full text)")
             return out
         try:
-            txt = claude(PROMPT.format(body=body))
+            txt = claude(PROMPT.format(body=body, outcome=outcome))
             mm = re.search(r"\{.*\}", txt, re.S)
             d = json.loads(mm.group(0)) if mm else None
         except Exception as e:

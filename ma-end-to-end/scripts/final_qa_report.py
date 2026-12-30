@@ -229,7 +229,8 @@ def pdf_layout_issues(root: Path) -> list[str]:
                 report = audit_pdf_layout(path)
             except Exception as exc:  # unreadable PDF is reported, not raised
                 return [f"PDF layout audit could not read {relative}: {exc}"]
-            return [f"PDF layout p{page['page']}: {issue}" for page in report["pages"] for issue in page["issues"]]
+            return ([f"PDF layout ({relative}): {issue}" for issue in report.get("document_issues", [])]
+                    + [f"PDF layout p{page['page']}: {issue}" for page in report["pages"] for issue in page["issues"]])
     return []
 
 

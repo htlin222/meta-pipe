@@ -18,7 +18,8 @@ Verdicts: PASS (inside the published range), WARN (outside the range but within
 total beyond the tolerance). Exit code 1 on any FAIL (or any WARN with --strict).
 
 Sections are found by first-level headings in the .qmd files of the manuscript
-directory (index.qmd, figures.qmd and tables.qmd are skipped). Discussion stops at
+directory (index.qmd, figures.qmd and tables.qmd are skipped). Files they include with
+`{{< include ... >}}` (the _generated/*.md analysis paragraphs) are counted as part of them. Discussion stops at
 back-matter headings (Contributors, Funding, Competing interests, Statements...).
 
 Usage:
@@ -66,6 +67,28 @@ def heading_title(line: str) -> str:
     return re.sub(r"\{.*\}\s*$", "", line.lstrip("#")).strip()
 
 
+INCLUDE = re.compile(r"^[ \t]*\{\{<\s*include\s+(\S+)\s*>\}\}[ \t]*$", re.M)
+
+
+def read_with_includes(path: Path, depth: int = 0) -> str:
+    """Text of a section file with each `{{< include file >}}` replaced by that file's text.
+
+    The scaffold's Methods and Results include _generated/*.md, the paragraphs the analysis
+    scripts write. Skipping the include line left those words out of every count.
+    """
+    if depth > 5:
+        raise ValueError(f"includes nested deeper than 5 levels at {path}")
+    text = path.read_text(encoding="utf-8")
+
+    def expand(match: re.Match) -> str:
+        target = path.parent / match.group(1).strip("\"'")
+        if not target.is_file():
+            raise FileNotFoundError(f"{path.name} includes {match.group(1)}, which does not exist")
+        return "\n\n" + read_with_includes(target, depth + 1) + "\n\n"
+
+    return INCLUDE.sub(expand, text)
+
+
 def parse(files: list[Path]) -> dict:
     """Return {section: [paragraph word counts]} plus abstract and box word counts."""
     paras: dict[str, list[int]] = {s: [] for s in SECTIONS}
@@ -74,7 +97,7 @@ def parse(files: list[Path]) -> dict:
     for f in files:
         sec = None
         in_box = in_back = in_code = False
-        for block in re.split(r"\n\s*\n", f.read_text(encoding="utf-8")):
+        for block in re.split(r"\n\s*\n", read_with_includes(f)):
             lines = [ln for ln in block.strip().splitlines()]
             if not lines:
                 continue
@@ -193,7 +216,11 @@ def main() -> int:
         print(f"no .qmd section files in {a.dir}", file=sys.stderr)
         return 2
     bench = json.loads(a.benchmark.read_text(encoding="utf-8"))
-    m = parse(files)
+    try:
+        m = parse(files)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     rows = lint(m, bench, a.tolerance)
     md = report(rows, bench)
     print(md)

@@ -42,3 +42,10 @@ That repository also has its own full TSA workflow (`bin/tsa all <project>`) for
 real numbers. Paste them into the statistical-analysis and sensitivity-analysis subsections and edit them
 into house style. Put `figures/robustness_<tag>.png`, `figures/tsa_<tag>.png` and
 `tables/tsa_sensitivity_<tag>.csv` in the supplement.
+
+An analysis of the set that could not be run (too few trials, an optimiser that did not converge, a package
+that is not installed, no arm-level counts for the TSA) is a row with `status` "not run" and the reason in
+`tables/robustness_<tag>.csv`, a `NOT RUN` line in the report, and is named at the end of the Methods
+paragraph, which lists only the analyses that produced a result. Resolve each one or delete it from the
+paragraph on purpose. The primary row's prediction interval uses k − 2 degrees of freedom and is "not
+estimable" with fewer than 3 trials (`references/methods-audit.md`).

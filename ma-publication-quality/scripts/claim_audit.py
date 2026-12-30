@@ -19,6 +19,8 @@ Overclaim Patterns:
 - "minimal heterogeneity" when I²>50%
 - Causal language for observational studies
 
+Exit status: 0 = no CRITICAL or HIGH issue; 1 = at least one (the report is still written).
+
 Author: AI-assisted meta-analysis pipeline
 """
 
@@ -94,12 +96,40 @@ OVERCLAIM_PATTERNS = [
 ]
 
 
-# Grade-inconsistent language
+# Words that do not fit a certainty rating (a wording heuristic of this pipeline),
+# by number of filled circles: 1 = very low, 2 = low, 3 = moderate.
 GRADE_INCONSISTENT = {
-    "⊕⊖⊖⊖": ["strong", "robust", "conclusive", "clear"],
-    "⊕⊕⊖⊖": ["strong", "robust", "conclusive"],
-    "⊕⊕⊕⊖": ["conclusive", "definitive"],
+    1: ["strong", "robust", "conclusive", "clear"],
+    2: ["strong", "robust", "conclusive"],
+    3: ["conclusive", "definitive"],
 }
+GRADE_LABEL = {1: "very low", 2: "low", 3: "moderate"}
+# A rating is written as symbols or in words. Symbols: filled ⊕ then empty circles in
+# any of the glyphs in use (⊖ ⊝ ◯ ○ ⭘ O). Only ⊕ followed by ⊖ was read, so "⊕⊕◯◯" and
+# "low-certainty evidence" were never compared with the words around them.
+GRADE_SYMBOL_RE = re.compile(r"(⊕{1,4})[⊖⊝◯○⭘O]{0,3}")
+_LEVEL = r"(very[ -]low|(?<!very )(?<!very-)low|moderate)"
+_NOUN = r"(?:certainty|quality|confidence)"
+GRADE_WORD_RE = re.compile(
+    rf"\b{_LEVEL}(?:\s+|-)(?:GRADE\s+)?{_NOUN}\b"
+    rf"|\b{_NOUN}(?:\s+(?:of|in)(?:\s+the)?\s+(?:evidence|estimates?))?"
+    rf"(?:\s+(?:was|is|were|are|as|rated|judged|graded|assessed|of|to\s+be)|\s*[:(])+\s*{_LEVEL}\b"
+    rf"|\bGRADE(?:\s+(?:rating|certainty|assessment))?(?:\s+(?:was|is)|\s*[:(])\s*{_LEVEL}\b",
+    re.IGNORECASE,
+)
+
+
+def find_grade_ratings(text: str) -> List[Tuple[int, int, str]]:
+    """Certainty ratings below high in `text`: (position, level 1-3, text as written)."""
+    found = []
+    for m in GRADE_SYMBOL_RE.finditer(text):
+        if len(m.group(1)) < 4:
+            found.append((m.start(), len(m.group(1)), m.group()))
+    for m in GRADE_WORD_RE.finditer(text):
+        word = next(g for g in m.groups() if g).lower().replace("-", " ")
+        level = {"very low": 1, "low": 2, "moderate": 3}[word]
+        found.append((m.start(), level, m.group()))
+    return sorted(found)
 
 
 def extract_numbers(text: str) -> set[str]:
@@ -201,34 +231,30 @@ def check_heterogeneity_claims(text: str, i_squared_values: List[Tuple[str, floa
 
 
 def check_grade_consistency(abstract: str, results: str, discussion: str = "") -> List[Dict]:
-    """Check if claim language matches GRADE ratings."""
+    """Check if claim language matches GRADE ratings (symbols or words), section by section."""
     issues = []
+    seen = set()
 
-    # Look for GRADE symbols in text
-    grade_matches = re.finditer(r"(⊕{1,4}⊖{0,3})", abstract + results + discussion)
-
-    for match in grade_matches:
-        grade = match.group()
-
-        if grade in GRADE_INCONSISTENT:
-            incompatible_terms = GRADE_INCONSISTENT[grade]
-
-            # Check for incompatible language near this GRADE rating
-            pos = match.start()
-            context_start = max(0, pos - 200)
-            context_end = min(len(abstract + results + discussion), pos + 200)
-            context = (abstract + results + discussion)[context_start:context_end]
-
-            for term in incompatible_terms:
-                if re.search(rf"\b{term}\b", context, re.IGNORECASE):
-                    issues.append({
-                        "type": "GRADE_INCONSISTENCY",
-                        "severity": "HIGH",
-                        "pattern": f"{grade} with '{term}' language",
-                        "location": "Results/Abstract",
-                        "snippet": context.replace("\n", " "),
-                        "explanation": f"{grade} certainty incompatible with '{term}' - use modest language"
-                    })
+    for location, text in (("Abstract", abstract), ("Results", results), ("Discussion", discussion)):
+        for pos, level, written in find_grade_ratings(text):
+            # incompatible language within 200 characters of the rating
+            context = text[max(0, pos - 200):min(len(text), pos + 200)]
+            for term in GRADE_INCONSISTENT[level]:
+                found = re.search(rf"\b{term}\b", context, re.IGNORECASE)
+                if not found:
+                    continue
+                key = (location, level, term, max(0, pos - 200) + found.start())
+                if key in seen:      # one word next to "low certainty (⊕⊕◯◯)" is one issue
+                    continue
+                seen.add(key)
+                issues.append({
+                    "type": "GRADE_INCONSISTENCY",
+                    "severity": "HIGH",
+                    "pattern": f"{written} with '{term}' language",
+                    "location": location,
+                    "snippet": context.replace("\n", " "),
+                    "explanation": f"{GRADE_LABEL[level]} certainty incompatible with '{term}' - use modest language"
+                })
 
     return issues
 
@@ -504,6 +530,11 @@ Examples:
         print(f"   ⚠️  HIGH: {results['high_count']}")
     if results['moderate_count'] > 0:
         print(f"   ℹ️  MODERATE: {results['moderate_count']}")
+
+    # The report is written first; then a CRITICAL or HIGH issue fails the run. It used to
+    # exit 0 whatever it found, so a script or gate calling it could not tell.
+    if results['critical_count'] or results['high_count']:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

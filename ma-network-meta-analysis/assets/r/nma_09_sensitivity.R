@@ -32,54 +32,51 @@ cat(" consistent results (Supplement Table SX), supporting robustness.'\n")
 
 cat("\n=== Leave-One-Out Analysis ===\n")
 studies <- unique(nma_data$studlab)
-loo_results <- list()
+all_trts <- sort(unique(c(as.character(nma_data$treat1), as.character(nma_data$treat2))))
 
-for (s in studies) {
+# One row for EVERY study. A study whose removal disconnects the network, or whose reduced
+# network could not be fitted, used to be left out of the table (a console line for the first,
+# nothing at all for the second: the error was turned into NULL), so the table read as a complete
+# leave-one-out analysis. A removal that takes a treatment out of the network was reported like
+# any other. Each of these is now a row that says so.
+loo_one <- function(s) {
   data_loo <- nma_data[nma_data$studlab != s, ]
-
-  # Check connectivity after removal
-  nc_loo <- tryCatch(
-    netconnection(data_loo$treat1, data_loo$treat2, data_loo$studlab),
-    error = function(e) NULL
-  )
-
-  if (is.null(nc_loo) || nc_loo$n.subnets > 1) {
-    cat("Skipping", s, "- removal disconnects network\n")
-    next
-  }
-
+  row <- data.frame(Excluded = s, status = NA_character_, treatments_lost = "", tau2 = NA_real_, I2_pct = NA_real_,
+                    stringsAsFactors = FALSE)
+  lost <- setdiff(all_trts, unique(c(as.character(data_loo$treat1), as.character(data_loo$treat2))))
+  row$treatments_lost <- paste(lost, collapse = "; ")
+  nc_loo <- tryCatch(netconnection(data_loo$treat1, data_loo$treat2, data_loo$studlab),
+                     error = function(e) conditionMessage(e))
+  if (is.character(nc_loo)) { row$status <- paste("not fitted: connectivity check failed:", nc_loo); return(row) }
+  if (nc_loo$n.subnets > 1) { row$status <- "not fitted: removal disconnects the network"; return(row) }
   # Use frequentist for speed in leave-one-out
   net_loo <- tryCatch(
-    netmeta(TE, seTE, treat1, treat2, studlab,
-            data = data_loo, sm = NMA_SM,
-            random = TRUE, method.tau = "REML"),
-    error = function(e) NULL
-  )
-
-  if (!is.null(net_loo)) {
-    loo_results[[s]] <- list(
-      excluded = s,
-      tau2     = net_loo$tau2,
-      I2       = net_loo$I2
-    )
-  }
+    netmeta(TE, seTE, treat1, treat2, studlab, data = data_loo, sm = NMA_SM, random = TRUE, method.tau = "REML"),
+    error = function(e) conditionMessage(e))
+  if (is.character(net_loo)) { row$status <- paste("not fitted:", net_loo); return(row) }
+  row$status <- if (length(lost)) "fitted without the lost treatment(s)" else "fitted"
+  row$tau2 <- round(net_loo$tau2, 4); row$I2_pct <- round(net_loo$I2 * 100, 1)
+  row
 }
+loo_df <- do.call(rbind, lapply(studies, loo_one))
+n_fitted <- sum(grepl("^fitted", loo_df$status))
+loo_note <- sprintf("Leave-one-out: %d of %d studies could be removed and the network refitted", n_fitted, nrow(loo_df))
 
-# Summarize leave-one-out
-loo_df <- do.call(rbind, lapply(loo_results, function(x) {
-  data.frame(Excluded = x$excluded,
-             tau2 = round(x$tau2, 4),
-             I2_pct = round(x$I2 * 100, 1),
-             stringsAsFactors = FALSE)
-}))
-
-if (nrow(loo_df) > 0) {
-  cat("\n--- Leave-One-Out Results ---\n")
-  cat("Full model tau² (frequentist):", round(net_re$tau2, 4), "\n")
-  cat("Full model I²:", round(net_re$I2 * 100, 1), "%\n\n")
-  print(loo_df)
-  write_csv(loo_df, file.path(TBL_DIR, "nma_leave_one_out.csv"))
+cat("\n--- Leave-One-Out Results ---\n")
+cat("Full model tau\u00b2 (frequentist):", round(net_re$tau2, 4), "\n")
+cat("Full model I\u00b2:", round(net_re$I2 * 100, 1), "%\n\n")
+print(loo_df, row.names = FALSE)
+cat("\n", loo_note, "\n", sep = "")
+not_fitted <- loo_df[!grepl("^fitted", loo_df$status), ]
+if (nrow(not_fitted) > 0) {
+  cat("NOT refitted (the result does not cover these studies):\n")
+  cat(sprintf("  %s: %s\n", not_fitted$Excluded, sub("^not fitted: ", "", not_fitted$status)), sep = "")
 }
+if (any(nzchar(loo_df$treatments_lost))) {
+  cat("Removing these studies takes a treatment out of the network (its estimate rests on that study alone):\n")
+  cat(sprintf("  %s: %s\n", loo_df$Excluded[nzchar(loo_df$treatments_lost)], loo_df$treatments_lost[nzchar(loo_df$treatments_lost)]), sep = "")
+}
+write_csv(loo_df, file.path(TBL_DIR, "nma_leave_one_out.csv"))
 
 # =============================================================================
 # SECTION C: EXCLUDE HIGH RISK-OF-BIAS STUDIES
@@ -172,7 +169,8 @@ cat("Primary: gemtc (Bayesian, random-effects)\n")
 cat("Sensitivity: netmeta (frequentist, REML)\n\n")
 
 cat("--- Leave-One-Out ---\n")
-if (exists("loo_df") && nrow(loo_df) > 0) print(loo_df)
+cat(loo_note, "\n")
+print(loo_df, row.names = FALSE)
 
 cat("\n--- CINeMA Status ---\n")
 cat("Template generated:", file.path(TBL_DIR, "cinema_template.csv"), "\n")

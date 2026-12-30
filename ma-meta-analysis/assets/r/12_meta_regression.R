@@ -71,6 +71,13 @@ add_covariates <- function(d, covs) {   # join study-level covariates missing fr
   cv <- read.csv(covfile, check.names = FALSE)
   if (!"study" %in% names(cv) || anyDuplicated(cv$study)) stop(covfile, ": needs one row per study and a 'study' column")
   absent <- setdiff(d$study, cv$study)
+  # No trial found in the covariate file: the study labels differ between the two files
+  # ("Trial 1" / "trial 1"). Every covariate would be empty, and the table used to call that
+  # "same value in every trial", a status the Stage 06 gate accepts as a finished analysis.
+  if (!any(d$study %in% cv$study)) {
+    stop(covfile, " has no row for any trial of ", infile, ": the 'study' labels do not match (for example '",
+         d$study[1], "' against '", cv$study[1], "'). Nothing written.", call. = FALSE)
+  }
   if (length(absent)) warning(covfile, " has no row for: ", paste(absent, collapse = ", "), call. = FALSE)
   for (v in intersect(need, names(cv))) d[[v]] <- cv[[v]][match(d$study, cv$study)]
   d
@@ -111,13 +118,18 @@ fit_one <- function(cv) {
   v <- d[[cv$name]]
   if (is.character(v)) v[!nzchar(trimws(v))] <- NA
   type <- if (nzchar(cv$type)) cv$type else if (is.numeric(v)) "continuous" else "categorical"
-  if (type == "continuous" && !is.numeric(v)) return(row(cv, type, "failed", "planned as continuous but holds non-numeric values"))
   ok <- !is.na(v); k <- sum(ok); km <- sum(!ok)
-  if (length(unique(v[ok])) < 2) return(row(cv, type, "no_variation", "same value in every trial", k = k, k_missing = km))
+  # An empty column is missing data, not "no variation": it must not pass the gate as analysed.
+  if (k == 0) return(row(cv, type, "failed", sprintf("no value in any of the %d trials", km), k = k, k_missing = km))
+  if (type == "continuous" && !is.numeric(v)) return(row(cv, type, "failed", "planned as continuous but holds non-numeric values"))
+  if (length(unique(v[ok])) < 2) return(row(cv, type, "no_variation",
+    sprintf("same value in every trial with data%s", if (km) sprintf(" (%d of %d trials have no value)", km, k + km) else ""),
+    k = k, k_missing = km))
   x <- if (type == "categorical") factor(v[ok]) else v[ok]
   ncoef <- if (type == "categorical") nlevels(x) - 1 else 1
   if (k < MIN_K * ncoef) return(row(cv, type, "too_few_studies",
-    sprintf("%d trials with data; %g needed (%g per coefficient)", k, MIN_K * ncoef, MIN_K), k = k, k_missing = km))
+    sprintf("%d trials with data%s; %g needed (%g per coefficient)", k,
+            if (km) sprintf(" (%d of %d trials have no value)", km, k + km) else "", MIN_K * ncoef, MIN_K), k = k, k_missing = km))
   z <- data.frame(yi = d$yi[ok], vi = d$vi[ok], study = d$study[ok])
   z$x <- if (type == "categorical") x else (x - mean(x)) / cv$per
   m <- tryCatch(list(m0 = rma(yi, vi, data = z, method = "REML", test = "knha"),   # same trials as the regression

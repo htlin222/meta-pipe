@@ -87,6 +87,13 @@ add_covariates <- function(d, covs) {   # join study-level covariates missing fr
   cv <- read.csv(covfile, check.names = FALSE)
   if (!"study" %in% names(cv) || anyDuplicated(cv$study)) stop(covfile, ": needs one row per study and a 'study' column")
   absent <- setdiff(d$study, cv$study)
+  # No trial found in the covariate file: the study labels differ between the two files
+  # ("Trial 1" / "trial 1"). Every covariate would be empty, and the table used to call that
+  # "same value in every trial", a status the Stage 06 gate accepts as a finished analysis.
+  if (!any(d$study %in% cv$study)) {
+    stop(covfile, " has no row for any trial of ", infile, ": the 'study' labels do not match (for example '",
+         d$study[1], "' against '", cv$study[1], "'). Nothing written.", call. = FALSE)
+  }
   if (length(absent)) warning(covfile, " has no row for: ", paste(absent, collapse = ", "), call. = FALSE)
   for (v in intersect(need, names(cv))) d[[v]] <- cv[[v]][match(d$study, cv$study)]
   d

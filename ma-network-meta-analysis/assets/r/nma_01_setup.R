@@ -90,6 +90,8 @@ NMA_SMALL_VALUES <- "undesirable"  # "desirable" when LOWER values are better
                                    #   (e.g. HR for PFS/OS, adverse events, mortality)
                                    # Drives netrank(), rank.probability(preferredDirection)
                                    # and the league-table heatmap colour direction.
+NMA_DROP_INCOMPLETE <- FALSE       # nma_02 stops on a contrast without a usable TE / seTE. TRUE leaves
+                                   #   such contrasts out and lists them in nma_excluded_contrasts.csv.
 
 # --- 7. Figure export defaults ---
 FIG_WIDTH  <- 10

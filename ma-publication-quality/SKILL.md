@@ -75,8 +75,8 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 ## Resources
 
 - `assets/r/` contains robust diagnostics and SoF scripts.
-- `scripts/claim_audit.py` checks numeric claims in Abstract vs Results.
-- `scripts/check_reporting_completion.py` checks PRISMA/MOOSE completion.
+- `scripts/claim_audit.py` checks numeric claims in Abstract vs Results and wording against the certainty rating (symbols or words). Exit 1 on any CRITICAL or HIGH issue.
+- `scripts/check_reporting_completion.py` checks PRISMA/MOOSE completion: each item needs a reported status and a manuscript location (or N/A with a reason). Exit 2 when incomplete.
 - `scripts/claim_table_check.py` checks Results numeric claims vs tables.
 - `scripts/crossref_check.py` checks for unreferenced figures/tables.
 - `scripts/init_reporting_checklists.py` copies PRISMA/MOOSE templates.

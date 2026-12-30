@@ -27,6 +27,7 @@
 #   DR_DOSES        comma-separated doses to tabulate (default: quartiles of the dose range)
 #   DR_OUTCOME      outcome label (default "outcome")
 #   DR_KNOTS        comma-separated knot percentiles (default 0.10,0.50,0.90)
+#   DR_MAXITER      iteration limit of the REML fit (default 5000)
 # Outputs: tables/dose_response_<tag>.csv, figures/dose_response_<tag>.png,
 #          dose_response_<tag>.md, manuscript_snippets/dose_response_<tag>_{methods,results}.md
 # =============================================================================
@@ -61,16 +62,44 @@ knots <- unname(quantile(d$dose, probs))
 assign("knots", knots, envir = globalenv())
 sp <- function(x) rcs3(x, knots)
 
-fit <- function(formula, proc) tryCatch(
-  dosresmeta(formula = formula, id = id, type = type, se = se, cases = cases, n = n,
-             data = d, proc = proc, method = "reml"),
-  error = function(e) { message(sprintf("%s (%s) failed: %s", deparse(formula), proc, conditionMessage(e))); NULL })
+# A fit counts only when it converged. dosresmeta stops after 100 iterations by default and
+# returns the estimates it has reached with `converged = FALSE` and a warning: the one-stage
+# spline model did not converge on the package's own example data (alcohol_cvd, 6 studies),
+# and this script reported it as the primary result. The limit is now DR_MAXITER (5000); a
+# fit that still has not converged is treated like one that failed, and is named in the
+# report. Each model is labelled with the procedure that produced it: the label used to come
+# from the spline fit alone, so a one-stage linear trend next to a two-stage spline was
+# called "two-stage", and the Methods paragraph said "one-stage" whatever was fitted.
+MAXITER <- as.integer(env("DR_MAXITER", "5000"))
+if (is.na(MAXITER) || MAXITER < 1) stop("DR_MAXITER must be a positive whole number.")
+PROC_NAME <- c("1stage" = "one-stage", "2stage" = "two-stage")
+fit_problems <- character(0)
+fit <- function(formula, proc) {
+  what <- sprintf("%s, %s", if (grepl("sp(", deparse(formula), fixed = TRUE)) "spline" else "linear", PROC_NAME[[proc]])
+  m <- tryCatch(
+    withCallingHandlers(
+      dosresmeta(formula = formula, id = id, type = type, se = se, cases = cases, n = n,
+                 data = d, proc = proc, method = "reml", control = list(maxiter = MAXITER)),
+      # the convergence warning is replaced by the check below; Nelder-Mead in one dimension is dosresmeta's own choice
+      warning = function(w) if (grepl("convergence not reached|Nelder-Mead", conditionMessage(w))) invokeRestart("muffleWarning")),
+    error = function(e) conditionMessage(e))
+  problem <- if (is.character(m)) paste("failed:", m) else if (!isTRUE(m$converged))
+    sprintf("did not converge in %d iterations", MAXITER)
+  if (is.null(problem)) return(m)
+  fit_problems <<- c(fit_problems, sprintf("%s model %s", what, problem))
+  message(fit_problems[length(fit_problems)], if (!is.character(m)) " (raise DR_MAXITER)")
+  NULL
+}
 lin1 <- fit(logrr ~ dose, "1stage"); spl1 <- fit(logrr ~ sp(dose), "1stage")
 lin2 <- fit(logrr ~ dose, "2stage"); spl2 <- fit(logrr ~ sp(dose), "2stage")
 primary_spl <- if (!is.null(spl1)) spl1 else spl2
 primary_lin <- if (!is.null(lin1)) lin1 else lin2
-proc_used <- if (!is.null(spl1)) "one-stage" else "two-stage"
-stopifnot(!is.null(primary_spl), !is.null(primary_lin))
+if (is.null(primary_spl) || is.null(primary_lin)) {
+  stop("No dose-response result written: no ", if (is.null(primary_lin)) "linear" else "spline",
+       " model could be fitted. ", paste(fit_problems, collapse = "; "))
+}
+proc_spl <- if (!is.null(spl1)) "one-stage" else "two-stage"
+proc_lin <- if (!is.null(lin1)) "one-stage" else "two-stage"
 
 wald <- waldtest(b = coef(primary_spl), Sigma = vcov(primary_spl), Terms = 2:length(coef(primary_spl)))
 p_nonlin <- unname(wald$chitest["P"])
@@ -85,15 +114,15 @@ pred_curve <- function(m, newd, lin = FALSE) {
 cs <- pred_curve(primary_spl, grid); cl <- pred_curve(primary_lin, grid, lin = TRUE)
 doses <- if (nzchar(Sys.getenv("DR_DOSES"))) as.numeric(strsplit(Sys.getenv("DR_DOSES"), ",")[[1]]) else
   signif(unname(quantile(d$dose, c(0.25, 0.5, 0.75, 0.95))), 3)
-tab <- rbind(cbind(model = sprintf("Spline (%s)", proc_used), pred_curve(primary_spl, data.frame(dose = doses))),
-             cbind(model = sprintf("Linear (%s)", proc_used), pred_curve(primary_lin, data.frame(dose = doses), lin = TRUE)))
-if (!is.null(spl2) && !identical(primary_spl, spl2))
+tab <- rbind(cbind(model = sprintf("Spline (%s)", proc_spl), pred_curve(primary_spl, data.frame(dose = doses))),
+             cbind(model = sprintf("Linear (%s)", proc_lin), pred_curve(primary_lin, data.frame(dose = doses), lin = TRUE)))
+if (!is.null(spl2) && proc_spl == "one-stage")
   tab <- rbind(tab, cbind(model = "Spline (two-stage, sensitivity)", pred_curve(spl2, data.frame(dose = doses))))
 tab$reference_dose <- REF
 write.csv(tab, file.path("tables", paste0("dose_response_", tag, ".csv")), row.names = FALSE)
 
 slope <- coef(primary_lin)[1]; slope_se <- sqrt(vcov(primary_lin)[1, 1])
-het <- tryCatch(summary(lin2)$qstat, error = function(e) NULL)
+het <- if (is.null(lin2)) NULL else tryCatch(summary(lin2)$qstat, error = function(e) NULL)
 i2 <- if (!is.null(het) && length(het$Q)) max(0, (het$Q[1] - het$df[1]) / het$Q[1]) * 100 else NA
 
 g <- ggplot() +
@@ -106,14 +135,15 @@ g <- ggplot() +
   scale_y_log10() +
   labs(x = XLAB, y = sprintf("Relative risk of %s (log scale)", OUTC),
        title = sprintf("Dose-response: %d studies, reference dose %s", k_st, format(REF)),
-       subtitle = sprintf("Solid: restricted cubic spline (%s, knots at %s); dashed: linear. P non-linearity = %s",
-                          proc_used, paste(signif(knots, 3), collapse = ", "), format.pval(p_nonlin, digits = 2))) +
+       subtitle = sprintf("Solid: restricted cubic spline (%s, knots at %s); dashed: linear (%s). P non-linearity = %s",
+                          proc_spl, paste(signif(knots, 3), collapse = ", "), proc_lin, format.pval(p_nonlin, digits = 2))) +
   theme_minimal(base_size = 9) + theme(plot.title.position = "plot")
 ggsave(file.path("figures", paste0("dose_response_", tag, ".png")), g, width = 7.2, height = 4.6, dpi = 300, bg = "white")
 
 f2 <- function(x) formatC(x, format = "f", digits = 2)
 md <- c(sprintf("# Dose-response (%s)", tag), "",
-        sprintf("- Studies: %d; primary model: %s, REML", k_st, proc_used),
+        sprintf("- Studies: %d; spline model: %s, linear model: %s; REML", k_st, proc_spl, proc_lin),
+        if (length(fit_problems)) sprintf("- NOT FITTED: %s", fit_problems),
         sprintf("- Linear trend: RR per 1-unit increase %s (95%% CI %s to %s); I2 (two-stage) %s",
                 f2(exp(slope)), f2(exp(slope - 1.96 * slope_se)), f2(exp(slope + 1.96 * slope_se)),
                 if (is.na(i2)) "NA" else sprintf("%.0f%%", i2)),
@@ -124,13 +154,19 @@ writeLines(md, paste0("dose_response_", tag, ".md"))
 
 writeLines(paste0(
   "We performed a dose-response meta-analysis using the Greenland-Longnecker method to account for the correlation of ",
-  "estimates sharing a reference group. The primary model was a one-stage random-effects model (Crippa 2019), which retains ",
-  "studies with only two exposure categories; the two-stage model was a sensitivity analysis. We modelled a linear trend and ",
+  "estimates sharing a reference group. ",
+  if (proc_spl == "one-stage" && proc_lin == "one-stage") paste0(
+    "The primary model was a one-stage random-effects model (Crippa 2019), which retains studies with only two exposure categories",
+    if (!is.null(spl2)) "; the two-stage model was a sensitivity analysis. " else ". ")
+  else sprintf(paste0("The planned primary model was a one-stage random-effects model (Crippa 2019); because it could not be fitted for ",
+                      "every model (%s), the linear trend is from a %s and the spline from a %s random-effects model. "),
+               paste(fit_problems, collapse = "; "), proc_lin, proc_spl),
+  "We modelled a linear trend and ",
   sprintf("a restricted cubic spline with three knots at the %s percentiles of the dose distribution, ", paste0(100 * probs, "th", collapse = ", ")),
   "and tested non-linearity with a Wald test of the spline term. A dose-response gradient was considered for rating up ",
   "certainty only for observational evidence without serious risk of bias and only when the gradient was not explained by confounding (GRADE guidance 38)."),
   file.path("manuscript_snippets", paste0("dose_response_", tag, "_methods.md")))
-mid <- tab[tab$model == sprintf("Spline (%s)", proc_used), ]
+mid <- tab[tab$model == sprintf("Spline (%s)", proc_spl), ]
 writeLines(paste0(
   sprintf("Across %d studies, each 1-unit increase in %s was associated with an RR of %s (95%% CI %s to %s) for %s. ",
           k_st, tolower(XLAB), f2(exp(slope)), f2(exp(slope - 1.96 * slope_se)), f2(exp(slope + 1.96 * slope_se)), OUTC),

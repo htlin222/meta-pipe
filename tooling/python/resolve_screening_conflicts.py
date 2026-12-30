@@ -76,6 +76,25 @@ def main() -> None:
         fields = list(reader.fieldnames or [])
         rows = list(reader)
 
+    # A label this script does not know is not a decision it can resolve. Before this
+    # check, two reviewers who both wrote "included" agreed on a Final_Decision that
+    # the advance list below does not hold (the record never reached full text), and
+    # "yes" against "exclude" ranked below exclude and lost. Stop before anything is
+    # written; registry-track rows are not screened and are not checked.
+    unknown = [
+        (r.get("RecordID", ""), col, (r.get(col) or "").strip())
+        for r in rows
+        if not (r.get("RecordTrack") or "").strip().startswith("registry")
+        for col in ("Reviewer1_Decision", "Reviewer2_Decision")
+        if (r.get(col) or "").strip().lower() not in RANK
+    ]
+    if unknown:
+        shown = "; ".join(f"{rid} {col}={val!r}" for rid, col, val in unknown[:10])
+        sys.exit(
+            f"ERROR: {len(unknown)} decision(s) in {dec_csv} are not one of include, exclude, maybe, unclear "
+            f"(or blank): {shown}{' ...' if len(unknown) > 10 else ''}. Correct them; decisions.csv was not changed."
+        )
+
     n_in = len(rows)
     stats = Counter()
     for r in rows:

@@ -11,6 +11,7 @@ Checks, per page, from the PDF's own glyph boxes:
 - FAIL off-page: text outside the page box (clipped content)
 - FAIL past-footer: body text running into or below the page-number footer
 - WARN right-margin: text far beyond the body text's right edge (over-wide table)
+- FAIL no text: the PDF has no page or no readable text, so none of the above could be checked
 
 With --png-dir, every flagged page is rasterised with the offending glyphs boxed
 in red, plus a contact sheet of all pages, so the agent (or a person) can look at
@@ -132,6 +133,16 @@ def audit(pdf_path: Path) -> dict:
             report["pages"].append({"page": n, "issues": issues, "warnings": warnings, "boxes": regions})
             report["fail"] += bool(issues)
             report["warn"] += bool(warnings)
+    # Every check above reads glyph boxes. A PDF with no page, or with no extractable text
+    # (page images, fonts converted to outlines), gives them nothing to read: that is not a pass.
+    report["document_issues"] = []
+    if not report["pages"]:
+        report["document_issues"].append("the PDF has no pages")
+    elif not any(page_words):
+        report["document_issues"].append(
+            f"no text could be read from any of the {len(report['pages'])} pages (page images or outlined "
+            "fonts?): the layout was not audited")
+    report["fail"] += len(report["document_issues"])
     report["status"] = "FAIL" if report["fail"] else "PASS"
     return report
 
@@ -193,6 +204,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"PDF layout audit: {report['status']} ({args.pdf.name}, {len(report['pages'])} pages, "
           f"{report['fail']} failing, {report['warn']} with warnings)")
+    for msg in report["document_issues"]:
+        print(f"  FAIL: {msg}")
     for p in report["pages"]:
         for msg in p["issues"]:
             print(f"  FAIL p{p['page']}: {msg}")

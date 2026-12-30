@@ -89,8 +89,11 @@ def extract_pdf_text_targeted(pdf_path: Path, max_total_pages: int = 20) -> str:
     try:
         import pdfplumber
     except Exception:
-        # Fallback to simple extraction if pdfplumber not available
-        return extract_pdf_text(pdf_path, max_pages=max_total_pages)
+        # Without pdfplumber: the first pages through pypdf (the call here named a function that did not exist)
+        text = extract_text_with_pypdf(pdf_path, max_total_pages)
+        if text is None:
+            raise SystemExit("No PDF parser: install pdfplumber or pypdf (uv add pdfplumber)")
+        return text
 
     target_keywords = ["result", "table", "outcome", "finding", "figure", "conclusion"]
     selected_pages = []
@@ -98,7 +101,7 @@ def extract_pdf_text_targeted(pdf_path: Path, max_total_pages: int = 20) -> str:
     with pdfplumber.open(str(pdf_path)) as pdf:
         num_pages = len(pdf.pages)
         # Always take the first 5 pages (usually Intro/Methods)
-        for i in range(min(5, num_pages)):
+        for i in range(min(5, num_pages, max_total_pages)):
             selected_pages.append(pdf.pages[i].extract_text() or "")
 
         # Search for keywords in subsequent pages
@@ -124,6 +127,7 @@ def build_prompt(
         "Extract the requested fields from the study text.",
         "IMPORTANT: If multiple outcomes are reported, prioritize the primary outcome as defined in the protocol.",
         "If a field is missing, use null.",
+        "Answer with ONE JSON object whose keys are the field names. No prose, no markdown fence.",
         "Include page numbers or sections in `page_reference` when possible.",
         "",
         f"Record ID: {record.get('record_id') or ''}",
@@ -169,10 +173,19 @@ def call_llm(
 
 
 def parse_json_response(text: str) -> Tuple[Optional[dict], Optional[str]]:
+    """The answer's JSON object, or (None, why not). Prose, an array or a scalar is not an extraction."""
+    body = text.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", body, re.S)
+    if fenced:
+        body = fenced.group(1)
     try:
-        return json.loads(text), None
+        data = json.loads(body)
     except Exception as exc:
         return None, f"{exc.__class__.__name__}: {exc}"
+    if not isinstance(data, dict) or not data:
+        kind = "an empty object" if data == {} else f"JSON {type(data).__name__}"
+        return None, f"the answer is {kind}, expected an object of field values"
+    return data, None
 
 
 def main() -> None:
@@ -195,7 +208,9 @@ def main() -> None:
         "--limit", type=int, default=None, help="Max records to process"
     )
     parser.add_argument(
-        "--max-pages", type=int, default=5, help="Max PDF pages to parse"
+        "--max-pages", type=int, default=20,
+        help="Pages read per PDF: the first 5, then those up to this page that mention results, tables or "
+             "outcomes (default 20; at 5 or below no results page is read)",
     )
     parser.add_argument(
         "--max-chars", type=int, default=12000, help="Max text characters per prompt"
@@ -243,12 +258,20 @@ def main() -> None:
     processed = 0
     skipped = 0
     errors = 0
+    truncated = 0
 
     with out_jsonl.open("w", encoding="utf-8") as handle:
+
+        def skip(row: Dict[str, str], reason: str) -> None:
+            """A record that was not sent to the model still gets a line saying why."""
+            handle.write(json.dumps({"record_id": row.get("record_id", ""), "file_path": row.get("file_path", ""),
+                                     "status": "skipped", "reason": reason, "parsed": None}) + "\n")
+
         for row in manifest_rows:
             file_path = row.get("file_path", "")
             if not file_path:
                 skipped += 1
+                skip(row, "no file_path in the manifest")
                 continue
             manifest_dir = Path(row.get("_manifest_dir", "."))
             pdf_path = Path(file_path)
@@ -256,6 +279,7 @@ def main() -> None:
                 pdf_path = (manifest_dir / pdf_path).resolve()
             if not pdf_path.exists():
                 skipped += 1
+                skip(row, f"file not found: {file_path}")
                 continue
 
             try:
@@ -272,6 +296,7 @@ def main() -> None:
 
             if len(text) < args.min_chars:
                 skipped += 1
+                skip(row, f"only {len(text)} characters of text extracted (--min-chars {args.min_chars}); a scan?")
                 continue
 
             prompt = build_prompt(row, fields, text, args.max_chars)
@@ -301,6 +326,10 @@ def main() -> None:
                         extra_headers=extra_headers,
                     )
                     parsed, parse_error = parse_json_response(response_text)
+                    if parsed is None:
+                        # An answer with no usable JSON object is a failed record, not an extraction of nothing.
+                        status = "parse_error"
+                        errors += 1
                 except Exception as exc:
                     status = "error"
                     errors += 1
@@ -312,6 +341,8 @@ def main() -> None:
                 "file_path": file_path,
                 "model": model,
                 "prompt_hash": prompt_hash,
+                "text_chars": len(text),
+                "text_chars_sent": min(len(text), args.max_chars),
                 "status": status,
                 "parse_error": parse_error,
                 "response_text": response_text,
@@ -319,6 +350,7 @@ def main() -> None:
             }
             handle.write(json.dumps(record) + "\n")
             processed += 1
+            truncated += len(text) > args.max_chars
 
     out_log = Path(args.out_log)
     out_log.parent.mkdir(parents=True, exist_ok=True)
@@ -329,10 +361,19 @@ def main() -> None:
         f"processed: {processed}",
         f"skipped: {skipped}",
         f"errors: {errors}",
+        f"truncated_at_max_chars: {truncated}",
         f"dry_run: {args.dry_run}",
         f"model: {model}",
     ]
     out_log.write_text("\n".join(log_lines) + "\n")
+    if truncated:
+        print(f"WARNING: {truncated} of {processed} prompt(s) were cut at --max-chars {args.max_chars}; the model "
+              "did not see the rest of those papers (text_chars_sent < text_chars in the output).", file=sys.stderr)
+    if errors:
+        raise SystemExit(
+            f"ERROR: {errors} of {processed} record(s) have no usable answer (status error / parse_error in "
+            f"{out_jsonl}). Every record was written; rerun or extract those by hand."
+        )
 
 
 if __name__ == "__main__":

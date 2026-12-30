@@ -14,13 +14,14 @@ cat("Network connectivity:\n")
 print(nc)
 
 if (nc$n.subnets > 1) {
-  warning("DISCONNECTED NETWORK: ", nc$n.subnets, " sub-networks detected.")
   cat("Sub-networks:\n")
   print(nc$subnet)
   cat("\nNMA requires a connected network. Consider:\n")
   cat("  1. Adding multi-arm studies that bridge sub-networks\n")
   cat("  2. Removing disconnected treatments\n")
   cat("  3. Using component NMA (analyze sub-networks separately)\n")
+  # stop here, with the advice above, not two lines later inside netmeta()
+  stop("DISCONNECTED NETWORK: ", nc$n.subnets, " sub-networks. No network graph or model is produced.", call. = FALSE)
 } else {
   cat("Network is fully connected (single component).\n")
 }
@@ -29,6 +30,9 @@ if (nc$n.subnets > 1) {
 png(file.path(FIG_DIR, "network_graph.png"),
     width = FIG_WIDTH, height = FIG_HEIGHT, units = "in", res = FIG_DPI)
 
+# netgraph(multiarm = TRUE) fails on a network without a multi-arm study ("replacement has 1 row,
+# data has 0"), so the shading is asked for only when there is one
+has_multiarm <- any(table(nma_data$studlab) > 1)
 netgraph(
   netmeta(TE, seTE, treat1, treat2, studlab, data = nma_data,
           sm = NMA_SM, random = TRUE, method.tau = "REML"),
@@ -39,7 +43,7 @@ netgraph(
   col = "grey60",
   plastic = FALSE,
   thickness = "number.of.studies",
-  multiarm = TRUE,
+  multiarm = has_multiarm,
   col.multiarm = "purple",
   points = TRUE
 )

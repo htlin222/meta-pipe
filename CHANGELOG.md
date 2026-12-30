@@ -4,6 +4,22 @@ All notable changes to meta-pipe are documented in this file.
 
 ## [Unreleased]
 
+- **Fourth audit round: 32 more fixes, from the leads of round three and from running scripts no one had run on fixtures.** Tests: `tooling/python/tests/test_round4_*.py`.
+  - **Defaults and required settings that changed:**
+    - Prediction intervals (`10_hakn_prediction.R`, `10_robustness.R`) are now estimate ± t(k − 2) × √(τ² + the larger of the conventional and Hartung-Knapp variances). The two scripts used two different formulas, and the interval could sit inside the confidence interval. They are usually wider now, and "not estimable" below 3 studies. Pooled estimates and their confidence intervals are unchanged.
+    - `assess_rob2.py` and `extract_arms_llm.py` take the outcome and the treatment nodes from the project (`pico.yaml`, `--outcome`, `--nodes-file`, `--no-nodes`) and stop without them. They used to assess every project for pathological complete response in HER2 trials.
+    - nmakit gives no confidence rating unless all six CINeMA domains were judged; the automated run never judges reporting bias or indirectness, so `confidence` is "not rated" and BMJ-style forests are coloured by significance. A High/Moderate/Low taken from an earlier nmakit run should be withdrawn.
+    - `nma_18_decision_threshold.R` requires `NMA_SMALL_VALUES` and `NMA_METRIC`; `nma_02_data_prep.R` stops on a contrast with no TE or SE unless `NMA_DROP_INCOMPLETE <- TRUE` (then listed in `nma_excluded_contrasts.csv`).
+    - nmakit takes a treatment for the control only when its whole name is a control name ("soc" in "Isocarboxazid" used to match).
+  - **Rerun if you used them:** a PubMed search with only `--mindate` or only `--maxdate` (NCBI ignores a one-sided limit; the search was not date-limited), `nma_18` run without its settings, meta-regression where the covariate file's study labels did not match (it reported "no variation"), `11_dose_response.R` (a fit that had not converged was reported).
+  - **Now stop or exit non-zero:** `claim_audit.py` (any CRITICAL or HIGH issue), `check_reporting_completion.py` ("TBD", "No", an empty file), `methods_gate.py` Stage 08 (an empty GRADE table), `build_manuscript.sh` (no `index.qmd`; a failed snippet collection), `pdf_layout_audit.py` (a PDF with no text), `llm_extract.py` (an answer that is not JSON), `download_oa_pdfs.py` (an HTML page served as a PDF), `resolve_screening_conflicts.py` (an unknown decision label), `project_status.py` (project not found), `dta_01` (no test with two studies).
+  - Pairwise: sparse binary data get a sensitivity table without continuity correction (`tables/rare_events_sensitivity.csv`: Mantel-Haenszel and a binomial GLMM; the primary model is unchanged); every robustness analysis that did not run is a row with its reason, and the Methods text lists only what ran.
+  - GRADE suggestions: a domain nobody assessed is "Not assessed", not "Not serious", and the suggested level is then an upper bound; "all some concerns" is no longer "low risk of bias"; an Egger P value is not read when the study count is unknown.
+  - Screening: an AI answer that is not one label, or an exclusion of a record with no abstract, goes to a person as `maybe` (pipeline setting).
+  - Extraction and retrieval: an unreadable PDF is an error, not "No full text retrieved"; `llm_extract.py` sends the results pages (default `--max-pages` 20, was 5).
+  - NMA: `nma_09` leave-one-out has a row for every study, fitted or not.
+  - Gates: the review digest covers YAML, JSON and Python inputs; `length_lint.py` counts included files; `project_status.py` no longer counts an empty scaffold as a finished stage; a single-study diagnostic test is reported as not pooled.
+
 - **Third audit round: 33 more results that looked normal and were wrong or never computed, found by running the templates and scripts on fixtures.** Tests: `tooling/python/tests/test_round3_*.py`. New `references/methods.bib` and `methods-audit.md` in `ma-screening-quality`, `ma-data-extraction` and `ma-diagnostic-accuracy`.
   - **Rerun if you used them:**
     - Pairwise: any model with a double-zero study (it entered as a spurious effect), `07_sensitivity.R` and `11_influence_diagnostics.R` (leave-one-out ran under the common-effect model), `04_subgroups_meta_regression.R` (the subgroup analysis was never fitted; one-study subgroups now share τ²).

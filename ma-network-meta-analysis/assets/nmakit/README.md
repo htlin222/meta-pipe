@@ -31,7 +31,11 @@ Methods notes:
   It reproduces netmeta's P-scores to 1e-4.
 - Inconsistency is assessed with design-by-treatment (global) and back-calculation node-splitting (local).
   Both are reported as "not assessable" in tree/star networks.
-- The CINeMA table is an automated pre-assessment of 4/6 domains (imprecision, heterogeneity, incoherence,
-  and within-study bias when a `rob` column exists). Indirectness and reporting bias need reviewer judgement.
+- The CINeMA table is an automated pre-assessment of up to 4 of 6 domains (imprecision, heterogeneity, incoherence,
+  and within-study bias when a `rob` column exists). Indirectness and reporting bias need reviewer judgement and are
+  shown as "not assessed"; `confidence` is "not rated" while any domain is not assessed, so the table never gives an
+  overall rating on its own, and the BMJ-style forest is then coloured by significance, not by certainty.
+- Without `reference`, a treatment whose whole name is a control name (Placebo, Usual care, No contact, ...) is used
+  and announced; two such treatments stop the run; with none, the treatment in the most studies is used and announced.
 
 See `../../references/nma-figure-styles.md`, `nma-results-interpretation.md` and `nmakit-data-format.md`.
