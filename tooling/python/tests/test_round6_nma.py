@@ -308,3 +308,32 @@ def test_nmakit_run_without_figures_writes_tables_and_report(tmp_path):
     # the package copy has the same code
     for needle in ('"No figure was produced."', 'status = if (!length(figs$figures)) "no_figures"'):
         assert needle in NMAKIT.read_text(encoding="utf-8") and needle in (PKG_R / "nmakit.R").read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------------------
+# evidence_profile.py: an empty restriction cell is "not recorded", not "not restricted"
+# --------------------------------------------------------------------------------------
+
+def test_evidence_profile_empty_restriction_value_is_not_unrestricted(tmp_path):
+    """Drug B: three trials, one diabetes-only, two with the cell empty or "NA". The profile said
+    "diabetes_only: 1/3", as if two trials were known to be unrestricted; with all three empty it
+    said nothing at all."""
+    spec = importlib.util.spec_from_file_location("evidence_profile_r6", NMA / "scripts" / "evidence_profile.py")
+    ep = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ep)
+    vs_ref = tmp_path / "effects_vs_reference.csv"
+    vs_ref.write_text("treatment,TE,lower,upper,k_direct,is_ref\nB,0.5,0.1,0.9,3,FALSE\nC,0.4,0.1,0.7,2,FALSE\nA,0,0,0,NA,TRUE\n", encoding="utf-8")
+    data = tmp_path / "arms.csv"
+    rows = ["study,treatment,diabetes_only"]
+    for study, trt, flag in (("s1", "B", "yes"), ("s2", "B", ""), ("s3", "B", "NA"), ("s4", "C", "no"), ("s5", "C", "0")):
+        rows += [f"{study},A,{flag}", f"{study},{trt},{flag}"]
+    data.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    args = ["--vs-ref", str(vs_ref), "--reference", "A", "--sm", "OR", "--data", str(data), "--restriction", "diabetes_only"]
+    assert ep.main([*args, "--out", str(tmp_path / "out")]) == 0
+    got = {r["treatment"]: r for r in _rows(tmp_path / "out" / "evidence_profile.csv")}
+    assert got["B"]["restricted_populations"] == "diabetes_only: 1/3 (2 not recorded)"
+    assert "diabetes_only not recorded for 2 of 3 trials" in got["B"]["flags"] and "1 of 3 trials diabetes_only" in got["B"]["flags"]
+    assert got["C"]["restricted_populations"] == "" and "diabetes_only" not in got["C"]["flags"]   # recorded as no: nothing to report
+    # a value that is neither yes nor no is an input error, not "not restricted"
+    data.write_text("\n".join(rows).replace("s1,B,yes", "s1,B,type 2 only") + "\n", encoding="utf-8")
+    assert ep.main([*args, "--out", str(tmp_path / "out2")]) == 2
