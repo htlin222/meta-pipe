@@ -361,3 +361,25 @@ def test_the_example_projects_description_only_pico_is_refused_with_the_fix(tmp_
     res = _run(SEARCH / "build_queries.py", "--pico", REPO / "projects" / project / "01_protocol" / "pico.yaml",
                "--out", tmp_path / "q.txt")
     assert res.returncode != 0 and "is a description, not search terms" in res.stderr
+
+
+@pytest.mark.parametrize("pico", [
+    "population: follicular lymphoma\nintervention: mosunetuzumab; epcoritamab\noutcomes:\n  primary: overall survival\n",
+    "population:\n  description: Adults with relapsed follicular lymphoma after two lines\n  terms: [follicular lymphoma]\n"
+    "interventions: [{name: mosunetuzumab}, {name: epcoritamab}]\noutcomes:\n  primary: [{name: overall survival}]\n",
+])
+def test_expand_terms_reads_every_pico_shape(tmp_path, monkeypatch, pico):
+    """A plain-string pico was an AttributeError; `terms:` and `interventions:` were not read at all."""
+    import yaml
+    sys.path.insert(0, str(SEARCH))
+    mod = _load(SEARCH / "expand_terms.py", "expand_terms_r6")
+    monkeypatch.setattr(mod, "expand_terms", lambda labels, *a, **k: [*labels, *(f"{t} (MeSH)" for t in labels)])
+    (tmp_path / "pico.yaml").write_text(pico, encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["expand_terms.py", "--pico", str(tmp_path / "pico.yaml"),
+                                      "--out", str(tmp_path / "e.yaml")])
+    mod.main()
+    out = yaml.safe_load((tmp_path / "e.yaml").read_text())
+    assert out["population"] == ["follicular lymphoma", "follicular lymphoma (MeSH)"]
+    assert set(out["intervention"]) >= {"mosunetuzumab", "epcoritamab"} and "overall survival" in out["outcomes"]
+    res = _run(SEARCH / "build_queries.py", "--expanded", tmp_path / "e.yaml", "--out", tmp_path / "q.txt")
+    assert res.returncode == 0 and "epcoritamab[tiab]" in (tmp_path / "q.txt").read_text()
