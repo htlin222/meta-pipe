@@ -161,3 +161,29 @@ def test_trace_panel_rhat_is_the_one_in_the_diagnostics_table():
     for path in (R_DIR / "nma_15_bayes_figures.R", PKG_R / "bayes_figures.R"):
         calls = [line for line in path.read_text(encoding="utf-8").splitlines() if "gelman.diag(" in line and not line.lstrip().startswith("#")]
         assert calls and all("autoburnin = FALSE" in line for line in calls), (path.name, calls)
+
+
+# --------------------------------------------------------------------------------------
+# nma_16: no prediction interval from a fixed-effect fit; the absolute effects say what they are
+# --------------------------------------------------------------------------------------
+
+@needs_bayes
+def test_nma16_fixed_effect_fit_has_no_prediction_interval_and_absolute_effects_name_their_baseline(tmp_path):
+    """Fixed-effect fit: PrI_lo / PrI_hi repeated the credible interval (0.461 to 0.982 twice).
+    Absolute effects: an interval with nothing saying that the baseline risk (183/610) was a fixed number."""
+    shutil.copy(R_DIR / "nma_15_bayes_armlevel.R", tmp_path)
+    shutil.copy(R_DIR / "nma_16_bayes_robustness.R", tmp_path)
+    (tmp_path / "arms.csv").write_text(ARMS, encoding="utf-8")
+    env = _env({"NMA_REF_TREAT": "Usual care", **LONG})
+    r = subprocess.run([RSCRIPT, "nma_15_bayes_armlevel.R", "arms.csv", "fx", "fixed"], cwd=tmp_path, capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    r = subprocess.run([RSCRIPT, "nma_16_bayes_robustness.R", "arms.csv", "fx"], cwd=tmp_path, capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stderr[-2000:]
+    pred = _rows(tmp_path / "tables" / "bayes_prediction_fx.csv")
+    assert len(pred) == 3 and all(row["PrI_lo"] in ("", "NA") and row["PrI_hi"] in ("", "NA") for row in pred), pred
+    assert all(float(row["CrI_lo"]) < float(row["OR"]) < float(row["CrI_hi"]) for row in pred)
+    assert "no prediction interval" in r.stderr
+    absolute = _rows(tmp_path / "tables" / "bayes_absolute_fx.csv")
+    assert {row["baseline_per_1000"] for row in absolute} == {"300"}
+    note = absolute[0]["baseline_note"]
+    assert "183 events in 610 participants" in note and "taken as fixed" in note and "relative effect only" in note
