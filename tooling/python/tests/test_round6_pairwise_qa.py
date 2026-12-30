@@ -422,3 +422,49 @@ def test_stage_06_gate_does_not_pass_on_the_empty_folders_of_a_new_project(tmp_p
         assert subprocess.run(gate, capture_output=True, text=True).returncode == 0
     finally:
         link.unlink()
+
+
+# --- ma-end-to-end/scripts --------------------------------------------------------------
+
+END = REPO / "ma-end-to-end" / "scripts"
+
+
+def test_only_one_init_project_and_it_writes_the_gate_version(tmp_path):
+    """ma-end-to-end/scripts/init_project.py, the copy the end-to-end skill named, wrote no .ma_meta.json:
+    a project made with it had no gate_version, so check-stage.sh printed its failed assertions as warnings."""
+    assert not (END / "init_project.py").exists()
+    assert "`scripts/init_project.py`" not in (REPO / "ma-end-to-end" / "SKILL.md").read_text(encoding="utf-8")
+    root = tmp_path / "new"
+    res = _py(PY / "init_project.py", "--name", "new", "--root", str(root), cwd=PY)
+    assert res.returncode == 0, res.stderr
+    assert json.loads((root / ".ma_meta.json").read_text())["gate_version"] >= 2
+
+
+def test_validate_pipeline_reads_the_checklist_a_project_has(tmp_path):
+    """It asked for a CHECKLIST.md in nine stage folders that nothing creates: nine "Missing checklist"
+    lines and exit 2 for every project, while 09_qa/pipeline-checklist.md was read by nothing."""
+    _write(tmp_path / ".ma_meta.json", '{"quality_mode": "strict", "gate_version": 3}')
+    _write(tmp_path / "02_search/round-01/search_audit.json", "{}")
+    checklist = _write(tmp_path / "09_qa/pipeline-checklist.md", "# Pipeline Checklist\n\n- [x] 01_protocol complete\n- [ ] 02_search complete\n")
+    res = _py(END / "validate_pipeline.py", "--root", str(tmp_path), "--json")
+    out = json.loads(res.stdout)
+    assert res.returncode == 2 and out["issues"] == ["Unchecked: 09_qa/pipeline-checklist.md :: - [ ] 02_search complete"]
+    checklist.write_text("# Pipeline Checklist\n\n- [x] 01_protocol complete\n- [x] 02_search complete\n")
+    res = _py(END / "validate_pipeline.py", "--root", str(tmp_path), "--json")
+    assert res.returncode == 0 and json.loads(res.stdout)["passed"] is True
+
+
+def test_screening_quality_audit_flags_failed_ai_votes_and_refuses_a_file_it_cannot_read(tmp_path):
+    """Every reviewer-2 vote "AI error: timeout": "No 'defaulting' or low-confidence reasons found", exit 0.
+    The same line for a file without the reason columns, and exit 0 for a missing file."""
+    sys.path.insert(0, str(END))
+    import audit_screening_quality as audit
+    header = "record_id,FT_Reviewer1_Decision,FT_Reviewer1_Reason,FT_Reviewer2_Decision,FT_Reviewer2_Reason\n"
+    path = _write(tmp_path / "fulltext_decisions.csv", header + "r1,include,meets criteria,unclear,AI error: timeout\n"
+                  "r2,unclear,Unable to determine from available full text,exclude,wrong design\nr3,include,ok,include,ok\n")
+    issues = audit.audit_decisions(path)
+    assert len(issues) == 2 and "(R2) for r1" in issues[0] and "(R1) for r2" in issues[1]
+    with pytest.raises(SystemExit, match="nothing audited"):
+        audit.audit_decisions(_write(tmp_path / "other.csv", "record_id,FT_Final_Decision\nr1,include\n"))
+    with pytest.raises(SystemExit, match="nothing audited"):
+        audit.audit_decisions(tmp_path / "absent.csv")
