@@ -106,7 +106,7 @@ lab_mod <- function(v) if (v == "study_level") "Trial risk level (mean logit ris
 # --- figure layout ------------------------------------------------------------
 # Every panel is 7.2 in wide whatever the treatment names are, so the names are wrapped and the
 # bottom legend takes as many columns as fit that width (one long name used to push the legend off
-# both edges).
+# both edges), and the right margin holds half a tick label (a tick at the end of the axis was cut).
 wrap_trt <- scales::label_wrap(30)
 leg_cols <- function(trts) {
   longest <- max(nchar(unlist(strsplit(wrap_trt(trts), "\n"))))
@@ -114,6 +114,7 @@ leg_cols <- function(trts) {
 }
 leg_rows <- function(trts) sum(vapply(split(lengths(strsplit(wrap_trt(trts), "\n")), ceiling(seq_along(trts) / leg_cols(trts))), max, 0))
 leg_guide <- function(trts) guides(colour = guide_legend(ncol = leg_cols(trts), byrow = TRUE))
+fig_margin <- theme(plot.margin = margin(6, 18, 6, 6))
 
 # --- 1. arms vs modifiers -----------------------------------------------------
 long <- bind_rows(lapply(mods, function(v) d %>% transmute(study, treatment, logit, modifier = lab_mod(v), x = .data[[v]])))
@@ -153,7 +154,7 @@ p2 <- ggplot(d, aes(reorder(treatment, study_level, median), study_level)) +
        title = "In which trials was each treatment tested?",
        subtitle = sprintf("Kruskal-Wallis P = %s (descriptive). Large shifts mean average-risk estimators\n(arm-based, causal MA) partly compare trial populations, not treatments.",
                           ifelse(is.na(kw), "NA", format.pval(kw, digits = 2)))) +
-  theme_minimal(base_size = 9) + theme(plot.title.position = "plot")
+  theme_minimal(base_size = 9) + theme(plot.title.position = "plot") + fig_margin
 ggsave("figures/exchangeability_baseline.png", p2, width = 7.2, height = 1.6 + 0.35 * nrow(tl), dpi = 300, bg = "white")
 
 # --- 3. relative effect vs comparator-arm risk (L'Abbe-type) ------------------
@@ -173,7 +174,7 @@ if (nrow(lab)) {
          subtitle = sprintf("Pooled weighted slope %.2f (P = %s). Note: regression to the mean biases this slope;\ntreat it as a prompt for meta-regression on baseline risk, not a test.",
                             slope["slope"], format.pval(slope["p"], digits = 2))) +
     scale_colour_discrete(labels = wrap_trt) + leg_guide(unique(lab$treatment)) +
-    theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot")
+    theme_minimal(base_size = 9) + theme(legend.position = "bottom", plot.title.position = "plot") + fig_margin
   ggsave("figures/exchangeability_labbe.png", p3, width = 7.2, height = 4.6 + 0.17 * leg_rows(unique(lab$treatment)), dpi = 300, bg = "white")
 }
 
@@ -236,7 +237,7 @@ p4 <- ggplot(res, aes(or, treatment, colour = method)) +
   labs(x = sprintf("Odds ratio vs %s (log scale)", REF), y = NULL, colour = NULL,
        title = "Same data, different exchangeability assumptions",
        subtitle = "Contrast-based models keep each trial's own baseline; arm-based and naive estimates compare average risks.") +
-  theme_minimal(base_size = 9) + theme(legend.position = "bottom", legend.direction = "vertical", plot.title.position = "plot")
+  theme_minimal(base_size = 9) + theme(legend.position = "bottom", legend.direction = "vertical", plot.title.position = "plot") + fig_margin
 ggsave("figures/exchangeability_models.png", p4, width = 7.2, height = 2.4 + 0.45 * length(trts) + 0.25 * length(lv), dpi = 300, bg = "white")
 
 # --- verdicts -----------------------------------------------------------------
