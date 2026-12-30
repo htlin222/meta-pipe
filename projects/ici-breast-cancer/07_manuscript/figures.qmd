@@ -31,13 +31,13 @@ Run the R scripts to produce PNG files before rendering.
 
 ## Figure 2. PD-L1 Subgroup Analysis {.unnumbered}
 
-![PD-L1 Subgroup Forest Plot](../06_analysis/figures/forest_plot_PDL1_pos.png){width=100%}
+![PD-L1 Subgroup Forest Plot](../06_analysis/figures/forest_plot_PDL1_subgroups.png){width=100%}
 
 \newpage
 
 ## Figure 3. Safety and Publication Bias {.unnumbered}
 
-![Panel A. Serious Adverse Events](../06_analysis/figures/forest_plot_safety_irae.png){width=100%}
+![Panel A. Serious Adverse Events](../06_analysis/figures/forest_plot_safety_sae.png){width=100%}
 
 ![Panel B. Funnel Plot](../06_analysis/figures/funnel_plot_pCR.png){width=100%}
 

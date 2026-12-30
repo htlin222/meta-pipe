@@ -16,6 +16,10 @@ format:
     embed-resources: true
     fig-cap-location: top
   typst:
+    include-in-header:
+      text: |
+        #show figure.where(kind: "quarto-float-tbl"): set block(breakable: true)
+        #show table: set par(justify: false)
     citeproc: true
     toc: false
     number-sections: false

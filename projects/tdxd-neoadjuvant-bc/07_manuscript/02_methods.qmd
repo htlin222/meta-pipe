@@ -40,6 +40,8 @@ Seven Bayesian sensitivity analyses were planned before the analysis: a fixed ef
 
 After the primary analysis we examined whether the exchangeability assumption of the network model was plausible.[@tu2024visualizing; @tu2026exchangeability] We plotted the pCR rate of every arm against year of publication, conduct in China only and risk of bias, joining arms of the same trial, and compared odds ratios from the contrast-based model with those from direct evidence only, an arm-based model that pools absolute risks across trials (pcnetmeta)[@lin2017pcnetmeta] and naive pooling of arms; a ratio of odds ratios outside 0.80 to 1.25 was taken to show dependence on the exchangeability assumption.
 
+In a post hoc network meta-regression we explored the proportion of hormone receptor positive patients, publication year and conduct in China only, one at a time. One interaction coefficient was shared by all regimens, with anthracycline-THP and then TCbHP (the network hub) as the reference.
+
 ## Patient and public involvement
 
 Patients and members of the public were not involved in the design, conduct or reporting of this review, which had no dedicated funding.

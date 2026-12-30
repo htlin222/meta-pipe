@@ -22,7 +22,7 @@ dir.create("06_analysis/tables", showWarnings = FALSE, recursive = TRUE)
 # ============================================================================
 
 cat("\n=== Loading extraction data ===\n")
-data <- read_csv("05_extraction/round-01/extraction.csv",
+data <- read_csv("05_extraction/round-01_extraction.csv",
                  show_col_types = FALSE)
 
 # Display loaded data
@@ -194,7 +194,7 @@ results_table <- data.frame(
   RR = round(exp(meta_pcr$TE), 2),
   CI_95 = paste0("[", round(exp(meta_pcr$lower), 2), ", ",
                  round(exp(meta_pcr$upper), 2), "]"),
-  Weight = paste0(round(meta_pcr$w.random, 1), "%"),
+  Weight = paste0(round(100 * meta_pcr$w.random / sum(meta_pcr$w.random), 1), "%"),
   P_value = ifelse(ma_data$pCR_p_value == "<0.001", "<0.001",
                    format.pval(as.numeric(gsub("<", "", ma_data$pCR_p_value)),
                               digits = 4))

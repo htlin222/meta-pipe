@@ -110,8 +110,9 @@ results <- mtc.run(model_re,
 ### With Empirical Priors (Turner/Rhodes)
 
 ```r
-# Log-OR, pharmacological vs placebo, all-cause mortality
-hn.prior <- mtc.hy.prior("dlnorm", -3.95, 1.79^(-2))
+# Log-OR, pharmacological vs placebo/control, all-cause mortality: LN(-3.95, 1.34^2) on tau^2
+# (Turner 2015, Table IV). Arguments: type first ("var"), then the distribution.
+hn.prior <- mtc.hy.prior("var", "dlnorm", -3.95, 1.34^(-2))
 
 model_re <- mtc.model(network,
                        type = "consistency",
@@ -328,23 +329,20 @@ p_interaction <- pchisq(q_diff, df = df_diff, lower.tail = FALSE)
 
 ---
 
-## Step 12: NMA Meta-Regression (If Covariates Available)
+## Step 12: NMA Meta-Regression
 
-Explore heterogeneity sources with study-level covariates:
+Run it for every covariate in `analysis_plan.meta_regression` of the protocol:
 
-```r
-# Continuous covariate
-reg <- netmetareg(net_re, ~ mean_age)
-bubble(reg)  # Bubble plot
-
-# Categorical covariate
-reg_cat <- netmetareg(net_re, ~ factor(risk_of_bias))
-
-# Compare tau² reduction
-cat("Baseline tau²:", net_re$tau2, "→ Adjusted:", reg$tau2)
+```bash
+NMA_REF_TREAT=Placebo Rscript nma_12_meta_regression.R ../05_extraction/nma_input.csv main ../05_extraction/study_covariates.csv
 ```
 
-**Full template**: `nma_12_meta_regression.R`
+Copy `nma_parallel_chains.R` next to it. The model is a gemtc regression with one shared interaction versus the
+reference, so only trials with a reference arm inform the slope (column `k_informative`). Planning and
+interpretation: [meta-regression guide](../../ma-meta-analysis/references/meta-regression.md).
+
+Do not call `netmetareg(net, formula = ...)`: netmeta has no formula interface, and that call only warns and returns
+the unadjusted network, which looks like a covariate with no effect.
 
 ---
 
@@ -356,9 +354,7 @@ Supplement clinical transitivity assessment with quantitative tests:
 # Compare effect modifier distributions across comparisons
 kruskal.test(mean_age ~ comparison, data = nma_data)
 
-# Meta-regression as transitivity proxy
-# Large tau² changes when adjusting suggest modifier violates transitivity
-reg <- netmetareg(net_re, ~ modifier)
+# Meta-regression as transitivity proxy: nma_13 reads tables/meta_regression_<tag>.csv from Step 12
 
 # Direct vs full NMA comparison (Salanti 2012)
 ns <- netsplit(net_re)  # Already run in nma_05
@@ -381,14 +377,35 @@ ns <- netsplit(net_re)  # Already run in nma_05
 
 ## Turner/Rhodes Empirical Priors Reference
 
-| Outcome Type | Prior | Source |
-|-------------|-------|--------|
-| All-cause mortality (pharma vs placebo) | `dlnorm(-3.95, 1.79^-2)` | Turner 2012 |
-| Subjective outcomes (pharma vs placebo) | `dlnorm(-2.56, 1.74^-2)` | Turner 2012 |
-| Semi-objective outcomes | `dlnorm(-3.40, 1.69^-2)` | Turner 2012 |
-| Objective outcomes | `dlnorm(-4.18, 1.55^-2)` | Turner 2012 |
+Log-normal priors for the between-study variance τ² of log odds ratios, Turner et al. 2015
+(Stat Med 34:984, PMID 25475839), Table IV. The values below were read from
+`bayesmeta::TurnerEtAlPrior()`, which carries the whole table (16 outcome categories × 3
+comparison types): look your category up there instead of retyping numbers.
 
-Use `mtc.hy.prior()` to set these in gemtc.
+| Outcome category | Comparison | Prior on τ² | gemtc |
+|---|---|---|---|
+| Any outcome (general distribution) | any | LN(−2.56, 1.74²) | `mtc.hy.prior("var", "dlnorm", -2.56, 1.74^-2)` |
+| All-cause mortality | pharmacological vs placebo/control | LN(−3.95, 1.34²) | `mtc.hy.prior("var", "dlnorm", -3.95, 1.34^-2)` |
+| All-cause mortality | pharmacological vs pharmacological | LN(−4.18, 1.41²) | `mtc.hy.prior("var", "dlnorm", -4.18, 1.41^-2)` |
+| Cause-specific mortality / major morbidity / composite | pharmacological vs placebo/control | LN(−3.71, 1.74²) | `mtc.hy.prior("var", "dlnorm", -3.71, 1.74^-2)` |
+| Cause-specific mortality / major morbidity / composite | pharmacological vs pharmacological | LN(−3.95, 1.79²) | `mtc.hy.prior("var", "dlnorm", -3.95, 1.79^-2)` |
+| Signs / symptoms reflecting continuation or end of condition | pharmacological vs pharmacological | LN(−2.29, 1.58²) | `mtc.hy.prior("var", "dlnorm", -2.29, 1.58^-2)` |
+| Subjective outcomes (various) | pharmacological vs placebo/control | LN(−2.70, 1.52²) | `mtc.hy.prior("var", "dlnorm", -2.70, 1.52^-2)` |
+| Adverse events | pharmacological vs placebo/control | LN(−1.87, 1.52²) | `mtc.hy.prior("var", "dlnorm", -1.87, 1.52^-2)` |
+
+```r
+p <- bayesmeta::TurnerEtAlPrior("all-cause mortality", "pharmacological", "placebo / control")
+p$parameters["tau^2", ]   # mu, sigma
+```
+
+An earlier version of this table labelled LN(−3.95, 1.79²) "all-cause mortality, pharma vs
+placebo" (it is cause-specific mortality, pharma vs pharma) and LN(−2.56, 1.74²)
+"subjective outcomes" (it is the general distribution), and listed two rows that match no
+row of the source table. Analyses that took a prior from it should check which category
+they used. These priors are for log odds ratios; for standardised mean differences see
+Rhodes et al. 2015 (`bayesmeta::RhodesEtAlPrior()`).
+
+`mtc.hy.prior(type, distr, ...)` takes the precision 1/σ² for `dlnorm`.
 
 ---
 

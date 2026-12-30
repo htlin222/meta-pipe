@@ -167,7 +167,7 @@ def test_claim_audit_allows_all_cause_compounds_but_flags_real_causal_overclaims
             "--out",
             str(out_f),
         ],
-        check=True,
+        check=False,  # 'proves' is CRITICAL: the audit now exits 1 after writing its report
         capture_output=True,
         text=True,
     )

@@ -47,15 +47,20 @@ write_csv(rank_df, file.path(TBL_DIR, "nma_rankings.csv"))
 cat("\nGenerating rankogram...\n")
 
 # Convert rank probabilities to long format for ggplot
-ranks_matrix <- as.matrix(ranks)
-ranks_long <- as.data.frame(ranks_matrix) %>%
+# rank.probability() returns a classed matrix (treatments x ranks) with no column
+# names; strip the class and number the ranks before reshaping.
+ranks_matrix <- unclass(ranks)
+attr(ranks_matrix, "direction") <- NULL
+colnames(ranks_matrix) <- seq_len(ncol(ranks_matrix))
+stopifnot(all(abs(rowSums(ranks_matrix) - 1) < 1e-6))
+ranks_long <- as.data.frame(ranks_matrix, check.names = FALSE) %>%
   mutate(Treatment = rownames(ranks_matrix)) %>%
   tidyr::pivot_longer(
     cols = -Treatment,
     names_to = "Rank",
     values_to = "Probability"
   ) %>%
-  mutate(Rank = as.integer(gsub("Rank ", "", Rank)))
+  mutate(Rank = as.integer(Rank))
 
 p_rankogram <- ggplot(ranks_long, aes(x = Rank, y = Probability, fill = Treatment)) +
   geom_col(position = "dodge", alpha = 0.8) +
@@ -156,7 +161,14 @@ rank_gt <- rank_df %>%
     locations = cells_column_labels(columns = SUCRA)
   )
 
-gtsave(rank_gt, file.path(TBL_DIR, "nma_rankings.png"), expand = 10)
-cat("Rankings table (PNG) saved to", file.path(TBL_DIR, "nma_rankings.png"), "\n")
+# The PNG copy needs webshot2 and a headless browser. It is optional (the rankings are in
+# tables/nma_rankings.csv): without it the script still finishes, and says what is missing.
+tryCatch({
+  gtsave(rank_gt, file.path(TBL_DIR, "nma_rankings.png"), expand = 10)
+  cat("Rankings table (PNG) saved to", file.path(TBL_DIR, "nma_rankings.png"), "\n")
+}, error = function(e) {
+  message("NOT WRITTEN: ", file.path(TBL_DIR, "nma_rankings.png"), " (", conditionMessage(e), ")")
+  cat("Install webshot2 (and Chrome/Chromium) and rerun if the PNG table is needed.\n")
+})
 
 # League tables (Bayesian primary + frequentist supplement) are built in nma_10_tables.R

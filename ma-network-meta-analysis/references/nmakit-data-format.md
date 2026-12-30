@@ -33,7 +33,7 @@ contrast of the trial (k(k-1)/2 rows) with the same study label.
 | n | total, sample_size, n_total, size |
 | mean / sd | m, y / s, std, stdev |
 | TE / seTE | yi, effect, estimate, logHR, logOR, lnHR / se, sei, stderr |
-| rob | risk_of_bias, bias  (values: low / some / high, or 1 / 2 / 3) |
+| rob | risk_of_bias, bias  (values: low / some concerns / high, with or without "risk" or "risk of bias", or 1 / 2 / 3; empty = not assessed. Any other label stops the run) |
 
 ## Automatic validation and repair
 

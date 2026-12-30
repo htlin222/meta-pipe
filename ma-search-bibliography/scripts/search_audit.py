@@ -87,7 +87,7 @@ def evidence_for_source(round_dir: Path, db: str, query: str) -> dict:
         digest = hashlib.sha256(content).hexdigest()
         entries = bibtexparser.loads(content.decode("utf-8")).entries
         identifiers = [
-            next((str(entry.get(key)).strip().lower() for key in ("pmid", "doi", "ID") if entry.get(key)), "")
+            next((str(entry.get(key)).strip().lower() for key in ("pmid", "eid", "doi", "ID") if entry.get(key)), "")
             for entry in entries
         ]
         retrieved = params.get("retrieved", params.get("fetched_entries", params.get("count", "")))

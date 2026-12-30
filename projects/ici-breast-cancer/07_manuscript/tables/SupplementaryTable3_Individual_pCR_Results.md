@@ -67,11 +67,11 @@
 
 ## Individual Trial Results Commentary
 
-### KEYNOTE-522 (Largest Trial, 49% of Total Weight)
+### KEYNOTE-522 (Largest Trial, 53% of Total Weight)
 
 - **Strengths**: Largest sample (N=1174), longest follow-up (75.1 months), only trial with adjuvant ICI, reported OS benefit
 - **pCR Findings**: Absolute benefit +13.6% (64.8% vs 51.2%), highly significant (p<0.001)
-- **Survival**: EFS HR 0.65 (p<0.001), OS HR 0.66 (p=0.0015), validating pCR as surrogate endpoint
+- **Survival**: EFS HR 0.65 (p<0.001), OS HR 0.66 (p=0.0015)
 - **Unique Feature**: 2:1 randomization to maximize ICI exposure
 
 ### IMpassion031 (Second Largest Trial)

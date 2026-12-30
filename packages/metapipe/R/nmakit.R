@@ -117,6 +117,22 @@ nma_read <- function(x) {
   x
 }
 
+# Replacing ':' with '-' must not turn two treatment nodes into one: 'A:B' and 'A-B' both became
+# 'A-B', and their studies were pooled as the same treatment with no message. Two labels that
+# differ only in spacing are the same label; two that meet only after the ':' replacement are
+# two nodes, and the analyst has to say which they are.
+.check_trt_collision <- function(x) {
+  raw <- unique(gsub("\\s+", " ", trimws(as.character(x))))
+  raw <- raw[!is.na(raw) & nzchar(raw)]
+  cleaned <- .clean_trt(raw)
+  for (k in unique(cleaned[duplicated(cleaned)]))
+    stop("Treatment labels ", paste(sprintf("'%s'", raw[cleaned == k]), collapse = " and "),
+         " would both be analysed as '", k, "' (':' is replaced by '-', because ':' separates the two ",
+         "treatments of a comparison in netmeta). Rename one of them in the data, or give both the same ",
+         "label if they are one treatment.", call. = FALSE)
+  invisible(NULL)
+}
+
 # Wide arm format (treat1, event1, n1, treat2, ...) -> long
 .wide_to_long <- function(d) {
   idx <- sort(unique(as.integer(sub("^treat", "", grep("^treat[0-9]+$", names(d), value = TRUE)))))
@@ -230,6 +246,7 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
 
   rob <- NULL
   if (fmt == "contrast") {
+    .check_trt_collision(c(d$treat1, d$treat2))
     d$treat1 <- .clean_trt(d$treat1); d$treat2 <- .clean_trt(d$treat2)
     d$study <- as.character(d$study %||% paste0("Study", seq_len(nrow(d))))
     bad <- is.na(d$te) | is.na(d$sete) | d$sete <= 0
@@ -242,16 +259,31 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
     if (length(mc$issues)) issues <- c(issues, mc$issues)
     if ("rob" %in% names(d)) rob <- tapply(d$rob, d$study, function(v) v[1])
   } else {
+    .check_trt_collision(d$treatment)
     d$treatment <- .clean_trt(d$treatment)
     d$study <- as.character(d$study)
     need <- switch(fmt, long_binary = c("event", "n"), long_continuous = c("mean", "sd", "n"), long_rate = c("event", "time"))
     miss <- !stats::complete.cases(d[, need, drop = FALSE])
     if (any(miss)) { issues <- c(issues, sprintf("Dropped %d arms with missing %s", sum(miss), paste(need, collapse = "/"))); d <- d[!miss, ] }
+    # Arm-level events are counts: r ~ Binomial(n, p), or Poisson for events per person-time [dias2013].
+    # 10.5 events of 40 is not an observation from either. The odds ratio formula still returns a
+    # number for it, so nothing stopped; nma_15 (the same data, exact likelihood) rejects it.
+    cnt <- intersect(switch(fmt, long_binary = c("event", "n"), long_rate = "event", character(0)), names(d))
+    for (v in cnt) {
+      x <- d[[v]]
+      bad <- if (is.numeric(x)) !is.finite(x) | x != floor(x) else rep(TRUE, nrow(d))
+      if (any(bad)) stop("Column '", v, "' must hold whole-number counts; not so in: ",
+                         paste(unique(d$study[bad]), collapse = ", "),
+                         ". Counts adjusted for clustering or imputed from percentages have to be rounded ",
+                         "explicitly in the extraction sheet, or the trial entered as a contrast (TE, seTE).", call. = FALSE)
+    }
     if (fmt == "long_binary") {
       bad <- d$event < 0 | d$event > d$n | d$n <= 0
       if (any(bad)) stop("Invalid binary data (event > n, negative, or n <= 0) in: ",
                          paste(unique(d$study[bad]), collapse = ", "))
     }
+    if (fmt == "long_rate" && (!is.numeric(d$time) || any(!is.finite(d$time) | d$time <= 0 | d$event < 0)))
+      stop("Invalid rate data (negative events, or person-time missing, non-numeric or <= 0)")
     if (fmt == "long_continuous" && any(d$sd <= 0)) stop("SD <= 0 in: ", paste(unique(d$study[d$sd <= 0]), collapse = ", "))
     dup <- duplicated(d[, c("study", "treatment")])
     if (any(dup)) stop("Duplicated treatment within study (merge arms first): ",
@@ -291,18 +323,37 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
     issues <- c(issues, paste(msg, "-> analysed largest subnetwork only"))
   }
 
+  .check_rob_labels(rob)
   structure(list(pairwise = p, format = fmt, sm = sm, arms = if (fmt != "contrast") d else NULL,
                  rob = rob, issues = issues), class = "nma_prep")
 }
 
 # ------------------------------------------------------------------- fit ------
+# Reference treatment when cfg$reference is not set. A treatment is taken as the control only
+# when its WHOLE name is a control name ("Placebo", "Usual care", "No contact", ...). The pattern
+# used to be searched anywhere in the name, so "Isocarboxazid" (i-SOC-arboxazid), "Controlled-release
+# oxycodone" and "Pembrolizumab + standard chemo" were each picked as the reference, without a
+# message. Two control-named treatments are not chosen between: the run stops and asks.
+.control_names <- paste0(
+  "^(placebo|control|controls|usual care|standard care|standard of care|standard treatment|",
+  "treatment as usual|tau|no treatment|no intervention|no contact|sham|vehicle|waiting list|wait list|waitlist|",
+  "best supportive care|supportive care|bsc|soc|observation|",
+  "\u5b89\u6170\u5291|\u5c0d\u7167|\u5e38\u898f\u6cbb\u7642|\u5e38\u898f\u7167\u8b77)(( control)? group|\u7d44)?$")
 .guess_reference <- function(pw) {
   trts <- sort(unique(c(pw$treat1, pw$treat2)))
-  pat <- "placebo|control|usual|standard|no.?treat|no.?contact|sham|vehicle|best.?supportive|bsc|soc|\u5b89\u6170\u5291|\u5c0d\u7167|\u5e38\u898f"
-  hit <- trts[grepl(pat, trts, ignore.case = TRUE)]
-  if (length(hit)) return(hit[1])
+  key <- trimws(gsub("[[:space:]_.-]+", " ", tolower(trts)))
+  hit <- trts[grepl(.control_names, key, perl = TRUE)]
+  if (length(hit) > 1) stop("reference not set and more than one treatment is named like a control (",
+                            paste(hit, collapse = ", "), "): set reference = to one of them.", call. = FALSE)
+  if (length(hit) == 1) {
+    message("reference not set: using '", hit, "' (named like a control). Set reference = to choose another.")
+    return(hit)
+  }
   k <- vapply(trts, function(t) length(unique(pw$studlab[pw$treat1 == t | pw$treat2 == t])), 1)
-  names(which.max(k))[1]
+  ref <- names(which.max(k))[1]
+  message("reference not set and no treatment is named like a control: using '", ref,
+          "', the treatment in the most studies (", max(k), "). Set reference = to choose another.")
+  ref
 }
 
 # netmeta call that works for meta::pairwise objects (keeps n per arm) and plain contrast data
@@ -521,8 +572,14 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
       list(egger_intercept = sm_[1, 1], egger_p = sm_[1, 4])
     }, error = function(e) list(note = paste("funnel failed:", conditionMessage(e))))
     q$small_study <- c(q$small_study, fe)
-    q$small_study$level <- if (!is.null(fe$egger_p) && fe$egger_p < 0.10) "some" else "ok"
-  } else q$small_study$level <- "ok"
+    # a test that did not run is "not assessable", not "no concerns"
+    q$small_study$level <- if (is.null(fe$egger_p) || is.na(fe$egger_p)) "na" else if (fe$egger_p < 0.10) "some" else "ok"
+  } else {
+    # Funnel-asymmetry tests are not used with fewer than 10 studies [sterne2011; chaimani2013]:
+    # the check was not done, and the checklist must say so.
+    q$small_study$level <- "na"
+    q$small_study$note <- sprintf("%d studies: fewer than the 10 needed for a funnel-asymmetry test", net$k)
+  }
 
   # ranking robustness: P-score vs SUCRA agreement + leave-one-study-out
   rt <- rank$table
@@ -552,8 +609,10 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
         top_same[s] <- names(which.min(r)) == rt$treatment[1]
       } else top_same[s] <- NA
     }
-    q$ranking$loo_max_shift <- apply(shifts, 2, function(v) suppressWarnings(max(v, na.rm = TRUE)))
-    q$ranking$loo_top_stable <- mean(top_same, na.rm = TRUE)
+    # leave-one-out runs that could be done (removing the study kept every treatment and a connected network)
+    q$ranking$loo_n <- sum(!is.na(top_same))
+    q$ranking$loo_max_shift <- apply(shifts, 2, function(v) if (all(is.na(v))) NA_real_ else max(v, na.rm = TRUE))
+    q$ranking$loo_top_stable <- if (q$ranking$loo_n > 0) mean(top_same, na.rm = TRUE) else NA_real_
     q$ranking$loo_influential <- studs[!is.na(top_same) & !top_same]
   }
 
@@ -569,16 +628,33 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
     inconsistency_local = if (!loops || is.null(split_tab) || !nrow(split_tab)) "na" else if (q$n_split_flag > 0) "some" else "ok",
     small_study = q$small_study$level,
     sparse = if (length(single) > 0 || q$geometry$density < 0.25) "some" else "ok",
-    ranking = if (!is.null(q$ranking$loo_top_stable) && !is.nan(q$ranking$loo_top_stable) &&
-                  q$ranking$loo_top_stable < 0.9) "some" else "ok")
+    # ranking stability was checked only if at least one leave-one-study-out run was possible
+    ranking = if (is.null(q$ranking$loo_top_stable) || is.na(q$ranking$loo_top_stable)) "na"
+              else if (q$ranking$loo_top_stable < 0.9) "some" else "ok")
   q
 }
 
+# Study-level risk of bias -> 1 (low), 2 (some concerns), 3 (high); NA = not assessed.
+# "High risk", "Low risk of bias" and "Some concerns" are the labels RoB 2 itself uses: read the
+# judgement, whatever follows it. A label that is not understood must not count as "no bias"
+# (see .check_rob_labels).
+.rob_missing <- function(v) { v <- tolower(trimws(as.character(v))); is.na(v) | v %in% c("", "na", "n/a", "nr", "not assessed", "not rated") }
 .rob_score <- function(v) {
   v <- tolower(trimws(as.character(v)))
+  v <- trimws(gsub("[^a-z0-9]+", " ", v))
+  v <- trimws(sub("( risk)?( of bias)?$", "", sub(" concerns?$", "", v)))
   ifelse(v %in% c("low", "l", "1", "green"), 1,
-  ifelse(v %in% c("some", "some concerns", "unclear", "moderate", "m", "2", "yellow"), 2,
+  ifelse(v %in% c("some", "unclear", "moderate", "m", "2", "yellow"), 2,
   ifelse(v %in% c("high", "h", "3", "red", "critical", "serious"), 3, NA)))
+}
+.check_rob_labels <- function(rob) {
+  if (is.null(rob)) return(invisible(NULL))
+  lab <- trimws(as.character(rob))
+  bad <- unique(lab[!.rob_missing(lab) & is.na(.rob_score(lab))])
+  if (length(bad)) stop("Risk-of-bias label(s) not understood: ", paste(sprintf("'%s'", bad), collapse = ", "),
+                        ". Use low / some concerns / high (with or without 'risk' or 'risk of bias'), ",
+                        "1 / 2 / 3, or leave the cell empty for a study that was not assessed.", call. = FALSE)
+  invisible(NULL)
 }
 
 .cinema_table <- function(net, rank, prep, split_tab, cfg) {
@@ -600,7 +676,9 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
     imp <- if (is.null(mid)) { if (crosses_null) "some" else "ok" } else {
       if (lo < -mid && hi > mid) "major" else if (crosses_null || (lo < -mid & hi > -mid & te < 0) || (hi > mid & lo < mid & te > 0)) "some" else "ok" }
     # heterogeneity: does the prediction interval change the conclusion vs the CI?
-    het <- if (!rnd || is.na(plo)) "ok" else {
+    # Without a prediction interval (common-effect model, or too few studies for netmeta to
+    # give one) the comparison of the two intervals was not made: not assessed, never "ok".
+    het <- if (!rnd || is.na(plo) || is.na(phi)) "not assessed" else {
       pi_null <- plo < null & phi > null
       if (!crosses_null && pi_null) "some" else if (!is.null(mid) && plo < -mid && phi > mid && !(lo < -mid && hi > mid)) "some" else "ok" }
     # incoherence
@@ -621,22 +699,43 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
         sc <- vapply(colnames(cm), function(cc) {
           tt <- strsplit(cc, ":", fixed = TRUE)[[1]]
           ss <- unique(net$studlab[(net$treat1 == tt[1] & net$treat2 == tt[2]) | (net$treat1 == tt[2] & net$treat2 == tt[1])])
-          mean(.rob_score(prep$rob[ss]), na.rm = TRUE)
+          mean(.rob_score(prep$rob[ss]))          # NA when a study of this comparison has no rating
         }, numeric(1))
-        s <- sum(w * sc, na.rm = TRUE)
-        wsb <- if (s < 1.5) "ok" else if (s <= 2.25) "some" else "major"
+        # Contribution-weighted mean score; the cut-offs 1.5 and 2.25 are pipeline settings
+        # [nikolakopoulou2020]. A comparison that contributes but has an unrated study leaves the
+        # domain "not assessed": dropping its weight (as before) pulled the mean towards "no concerns".
+        if (!any(is.na(sc) & w > 1e-8)) {
+          s <- sum((w * sc)[w > 1e-8])
+          wsb <- if (s < 1.5) "ok" else if (s <= 2.25) "some" else "major"
+        }
       }
     }
-    doms <- c(imp, het, inc, wsb)
-    down <- sum(doms == "some") + 2 * sum(doms == "major")
-    conf <- c("High", "Moderate", "Low", "Very low")[min(down, 3) + 1]
+    # Reporting bias and indirectness are judgements about the review and the trials' populations:
+    # nothing here assesses them, and the table says so [nikolakopoulou2020].
+    doms <- c(within_study_bias = wsb, reporting_bias = "not assessed", indirectness = "not assessed",
+              imprecision = imp, heterogeneity = het, incoherence = inc)
     data.frame(comparison = paste(a, "vs", b), estimate = .fmt_ci(te, lo, hi, sm, cfg$digits),
                prediction = if (rnd) .fmt_ci(te, plo, phi, sm, cfg$digits) else "",
-               within_study_bias = .verdict2(wsb), imprecision = .verdict2(imp),
+               within_study_bias = .verdict2(wsb), reporting_bias = .verdict2(doms[["reporting_bias"]]),
+               indirectness = .verdict2(doms[["indirectness"]]), imprecision = .verdict2(imp),
                heterogeneity = .verdict2(het), incoherence = .verdict2(inc),
-               confidence = conf, stringsAsFactors = FALSE)
+               domains_assessed = sprintf("%d of %d", sum(doms %in% c("ok", "some", "major")), length(doms)),
+               confidence = .cinema_confidence(doms), stringsAsFactors = FALSE)
   })
   do.call(rbind, rows)
+}
+# Confidence in one network estimate from the levels of concern in the six CINeMA domains
+# (within-study bias, reporting bias, indirectness, imprecision, heterogeneity, incoherence).
+# CINeMA's output is the table of concerns; a reviewer "may" then summarise it by starting at
+# High and dropping one level per domain with some concerns and two per domain with major
+# concerns, judging related domains jointly [nikolakopoulou2020]. That summary needs a judgement
+# in every domain: a domain that was not assessed is not a domain without concerns, so with any
+# such domain there is no rating. (This function used to start at High over four domains and
+# count "not assessed" / "not assessable" as no downgrade.)
+.cinema_confidence <- function(doms) {
+  if (!all(doms %in% c("ok", "some", "major"))) return("not rated")
+  down <- sum(doms == "some") + 2 * sum(doms == "major")
+  c("High", "Moderate", "Low", "Very low")[min(down, 3) + 1]
 }
 .verdict2 <- function(x) ifelse(x %in% c("ok", "some", "major"), .verdict(x), x)
 
@@ -1017,13 +1116,25 @@ fig_forest <- function(vr, net, cfg, font, scale = 1, q = NULL) {
   better <- if (sv == "desirable") df$upper < 0 else df$lower > 0
   worse  <- if (sv == "desirable") df$lower > 0 else df$upper < 0
   # marker class
+  # Colour by certainty only when every plotted comparison has a rating. The automated table
+  # rates none (reporting bias and indirectness are not assessed), and a marker in the colour of
+  # "High" would be read as an assessment that was not made: such a forest is coloured by
+  # significance, and the run says so.
+  conf <- NULL
   if (st$colour_by == "certainty" && !is.null(q$cinema)) {
     key <- paste(df$treatment, "vs", net$reference.group); key2 <- paste(net$reference.group, "vs", df$treatment)
     conf <- q$cinema$confidence[match(key, q$cinema$comparison)]
     conf[is.na(conf)] <- q$cinema$confidence[match(key2, q$cinema$comparison)][is.na(conf)]
+    if (!all(conf[!df$is_ref] %in% names(st$certainty))) {
+      message("forest: confidence in the estimates is not rated (CINeMA domains not assessed); ",
+              "markers are coloured by statistical significance, not by certainty.")
+      conf <- NULL
+    }
+  }
+  if (!is.null(conf)) {
     df$cls <- factor(conf, levels = names(st$certainty)); pal <- st$certainty
     leg_title <- "Confidence in evidence (automated pre-assessment)"
-  } else if (st$colour_by == "significance") {
+  } else if (st$colour_by %in% c("significance", "certainty")) {
     lv <- c(sprintf("Significantly favours treatment"), "Non-significant", sprintf("Significantly favours %s", refl))
     df$cls <- factor(ifelse(better, lv[1], ifelse(worse, lv[3], lv[2])), levels = lv)
     pal <- stats::setNames(c(st$good, st$ns, st$bad), lv); leg_title <- NULL
@@ -1355,6 +1466,12 @@ nma_report <- function(fit, figs, cfg) {
   vr <- fit$vs_ref[!fit$vs_ref$is_ref, ]
   sig <- vr[(vr$lower > 0 | vr$upper < 0), ]
   ver <- function(p) as.character(utils::packageVersion(p))
+  # CINeMA domains: assessed for at least one comparison / for every comparison
+  cin_dom <- c(within_study_bias = "within-study bias (risk of bias weighted by percentage contribution)", reporting_bias = "reporting bias",
+               indirectness = "indirectness", imprecision = "imprecision", heterogeneity = "heterogeneity", incoherence = "incoherence")
+  cin_ok <- vapply(names(cin_dom), function(d) q$cinema[[d]] %in% .verdict(c("ok", "some", "major")), logical(nrow(q$cinema)))
+  cin_ok <- matrix(cin_ok, ncol = length(cin_dom))
+  cin_any <- colSums(cin_ok) > 0; cin_all <- colSums(!cin_ok) == 0
   methods <- sprintf(paste0(
     "We performed a frequentist network meta-analysis based on graph theory using the R package netmeta (version %s; meta %s; R %s). ",
     "A %s-effects model was fitted with a common between-study heterogeneity variance (tau^2) across comparisons, estimated by %s; ",
@@ -1363,30 +1480,36 @@ nma_report <- function(fit, figs, cfg) {
     "Global inconsistency was assessed with the design-by-treatment interaction model (Q between designs, random-effects with full design-by-treatment variance) and local inconsistency by separating indirect from direct evidence (back-calculation). ",
     "Small-study effects were explored with a comparison-adjusted funnel plot ordered by ranking when at least 10 studies were available. ",
     "Ranking stability was examined by leave-one-study-out re-estimation of P-scores with tau^2 fixed at its full-network value. ",
-    "Confidence in each estimate was pre-assessed with CINeMA-style rules (imprecision, heterogeneity, incoherence%s) and requires reviewer confirmation."),
+    "Concerns about %s were pre-assessed for each estimate with CINeMA-style rules and require reviewer confirmation; %s not assessed, so no overall confidence rating is given."),
     ver("netmeta"), ver("meta"), paste(R.version$major, R.version$minor, sep = "."), cfg$model,
     if (net$method.tau == "REML") "restricted maximum likelihood" else net$method.tau,
     switch(sm, OR = "odds ratios", RR = "risk ratios", HR = "hazard ratios", MD = "mean differences",
            SMD = "standardised mean differences", RD = "risk differences", IRR = "incidence rate ratios", sm),
     if (cfg$model == "random") " and 95% prediction intervals" else "", cfg$nsim,
-    if (!is.null(fit$prep$rob)) ", within-study bias weighted by percentage contribution" else "")
+    paste(cin_dom[cin_any], collapse = ", "),
+    if (all(cin_all)) "no domain was" else paste(paste(cin_dom[!cin_all], collapse = ", "),
+      if (any(cin_any & !cin_all)) "were not assessed for every comparison (see the table), and the rest were" else "were"))
   results <- sprintf(paste0(
     "The network included %d studies%s comparing %d treatments (%d designs, %d multi-arm). ",
     "Direct evidence was available for %d of %d possible pairwise comparisons. ",
-    "Heterogeneity was %s (tau^2 = %.3f; I^2 = %.0f%%%s). ",
+    "%s",
     "%s",
     "Compared with %s, %d treatment(s) showed a statistically significant difference%s. ",
     "%s ranked highest (P-score %.2f; SUCRA %.2f; P(best) %.2f)%s."),
     g$n_studies, if (!is.na(g$total_participants)) sprintf(" (%s participants)", format(g$total_participants, big.mark = ",")) else "",
     g$n_treatments, g$n_designs, g$n_multiarm, g$n_direct_pairs, g$n_possible_pairs,
-    c(ok = "low to moderate", some = "substantial", major = "considerable")[h$level], h$tau2, 100 * h$I2, if (is.na(h$I2_lower)) "" else sprintf(" [95%% CI %.0f%%-%.0f%%]", 100 * h$I2_lower, 100 * h$I2_upper),
+    if (q$flags[["heterogeneity"]] == "na") "Heterogeneity could not be estimated: the network has as many treatment effects to estimate as independent comparisons (no residual degrees of freedom). "
+    else sprintf("Heterogeneity was %s (tau^2 = %.3f; I^2 = %.0f%%%s). ",
+                 c(ok = "low to moderate", some = "substantial", major = "considerable")[h$level], h$tau2, 100 * h$I2, if (is.na(h$I2_lower)) "" else sprintf(" [95%% CI %.0f%%-%.0f%%]", 100 * h$I2_lower, 100 * h$I2_upper)),
     if (!is.null(ig$p_random)) sprintf("There was %s evidence of global inconsistency (design-by-treatment Q = %.2f, df = %d, p = %s), and %d of %d split comparison(s) showed direct-indirect disagreement at p < 0.10. ",
                                        if (ig$level == "ok") "no" else "some", ig$Q_between_random, ig$df, fmtp(ig$p_random),
                                        q$n_split_flag, nrow(q$inconsistency_local %||% data.frame())) else "No closed loops were present, so inconsistency could not be assessed. ",
     .lab(net$reference.group, cfg), nrow(sig),
     if (nrow(sig)) paste0(" (", paste(sprintf("%s: %s %s", .lab(sig$treatment, cfg), sm, .fmt_ci(sig$TE, sig$lower, sig$upper, sm, cfg$digits)), collapse = "; "), ")") else "",
     .lab(rt$treatment[1], cfg), rt$Pscore[1], rt$SUCRA[1], rt$Pbest[1],
-    if (!is.null(q$ranking$loo_top_stable)) sprintf(", and remained top-ranked in %.0f%% of leave-one-study-out analyses", 100 * q$ranking$loo_top_stable) else "")
+    if (is.null(q$ranking$loo_top_stable)) ""
+    else if (is.na(q$ranking$loo_top_stable)) "; ranking stability could not be examined, because removing any one study drops a treatment or disconnects the network"
+    else sprintf(", and remained top-ranked in %.0f%% of the %d leave-one-study-out analyses that were possible", 100 * q$ranking$loo_top_stable, q$ranking$loo_n))
   legends <- c(
     fig1_network = sprintf("Network of eligible comparisons. Node size is proportional to the number of %s; edge width and numbers show the number of studies directly comparing each pair%s.",
                            if (!is.null(net$n.trts)) "participants randomised" else "studies", if (g$n_multiarm > 0) "; shaded areas mark multi-arm trials" else ""),
@@ -1411,7 +1534,9 @@ nma_report <- function(fit, figs, cfg) {
           "## Methods (draft)", "", methods, "", "## Results (draft)", "", results, "",
           "## Ranking", "", fl(rank_tab), "",
           "## Confidence in estimates (CINeMA-style pre-assessment)", "",
-          "_Automated rules; reviewer must confirm, and add indirectness and reporting-bias judgements._", "", fl(q$cinema), "",
+          paste0("_Automated rules for the domains shown as assessed; the reviewer must confirm them. Reporting bias and indirectness are ",
+                 "never assessed here, and a domain shown as \"not assessed\" or \"not assessable\" is not a domain without concerns: ",
+                 "no overall confidence is given until every domain has been judged._"), "", fl(q$cinema), "",
           "## Figure legends", "", paste0("**", names(figs$figures), "** \u2014 ", legends[vapply(names(figs$figures), function(n) grep(n, names(legends), value = TRUE)[1] %||% "", "")], "\n"),
           "## Figure QC", "", fl(figs$qc[, c("figure", "pass", "clipped_edges", "fill_w", "fill_h", "width_in", "height_in", "iteration")]))
   # map legend keys properly

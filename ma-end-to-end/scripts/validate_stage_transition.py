@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
@@ -85,10 +86,50 @@ def load_manifest_ids(path: Path) -> Tuple[Set[str], Optional[str]]:
         return set(ids), None
 
 
+NO_SOURCE = "no-source"
+
+
+def manifest_source_path(project: Path, file_path: str) -> Optional[Path]:
+    """The full-text file a manifest row points at. `file_path` may be absolute,
+    relative to the project root or relative to 04_fulltext/."""
+    if not (file_path or "").strip():
+        return None
+    path = Path(file_path.strip())
+    if path.is_absolute():
+        return path
+    for base in (project, project / "04_fulltext"):
+        if (base / path).resolve().exists():
+            return (base / path).resolve()
+    return (project / "04_fulltext" / path).resolve()
+
+
+def source_revision(path: Optional[Path]) -> str:
+    """SHA-256 of the full text a reviewer read, or NO_SOURCE when there is no file.
+    A full-text vote is only valid for the revision it was made on."""
+    if path is None or not path.is_file():
+        return NO_SOURCE
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _current_revisions(decisions_path: Path) -> dict[str, str]:
+    """record_id -> revision of the full text now on disk, from the sibling manifest."""
+    manifest = decisions_path.parent / "manifest.csv"
+    if not manifest.is_file():
+        return {}
+    project = decisions_path.parent.parent
+    with manifest.open(newline="", encoding="utf-8") as handle:
+        return {
+            (row.get("record_id") or "").strip(): source_revision(
+                manifest_source_path(project, row.get("file_path") or ""))
+            for row in csv.DictReader(handle)
+        }
+
+
 def load_fulltext_decisions(path: Path) -> tuple[dict[str, str], list[str]]:
     """Read finalized report dispositions, with explicit evidence for exclusions."""
     if not path.is_file():
         return {}, ["Missing full-text decisions"]
+    revisions = _current_revisions(path)
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         id_col = resolve_id_column(reader.fieldnames)
@@ -114,12 +155,46 @@ def load_fulltext_decisions(path: Path) -> tuple[dict[str, str], list[str]]:
                 reason = (row.get(f"FT_Reviewer{reviewer}_Reason") or "").strip().casefold()
                 # Older versions saved provider errors as an include vote.
                 reviews.append("error" if reason.startswith("ai error") else vote)
+                reviewed = (row.get(f"FT_Reviewer{reviewer}_Source_SHA256") or "").strip()
+                if vote and reviewed and record_id in revisions and reviewed != revisions[record_id]:
+                    issues.append(
+                        f"{record_id}: full text changed after reviewer {reviewer} screened it; "
+                        "re-run full-text screening"
+                    )
             if decision in {"include", "exclude"} and any(reviews) and reviews != [decision, decision]:
                 adjudicated = (row.get("FT_Adjudicated_Decision") or "").strip().lower()
                 reason = (row.get("FT_Adjudication_Reason") or "").strip()
                 if adjudicated != decision or not reason:
                     issues.append(f"{record_id}: reviewer decisions require documented adjudication")
     return decisions, issues
+
+
+def report_study_map(root: Path, included: set[str]) -> dict[str, set[str]]:
+    """record_id -> study IDs it is linked to in 05_extraction/extraction.csv and
+    study_map.csv. The one report-to-study contract, shared by the Stage 05 gate and
+    the PRISMA flow: each included report belongs to exactly one study."""
+    mapping: dict[str, set[str]] = {}
+    for filename in ("extraction.csv", "study_map.csv"):
+        path = root / "05_extraction" / filename
+        if not path.is_file():
+            continue
+        with path.open(newline="", encoding="utf-8") as handle:
+            for row in csv.DictReader(handle):
+                record_id = (row.get("record_id") or "").strip()
+                study_id = (row.get("study_id") or row.get("trial_id") or "").strip()
+                if record_id in included and study_id:
+                    mapping.setdefault(record_id, set()).add(study_id)
+    return mapping
+
+
+def ambiguous_report_links(root: Path, included: set[str]) -> list[str]:
+    """One message per included report that is linked to more than one study."""
+    return [
+        f"Report {rid} is linked to more than one study ({', '.join(sorted(studies))}); "
+        "keep one record_id,study_id link in 05_extraction/study_map.csv or extraction.csv"
+        for rid, studies in sorted(report_study_map(root, included).items())
+        if len(studies) > 1
+    ]
 
 
 def extraction_coverage(root: Path, included: set[str]) -> tuple[set[str], list[str]]:
@@ -139,7 +214,7 @@ def extraction_coverage(root: Path, included: set[str]) -> tuple[set[str], list[
                 if sid and rid in included:
                     mapping.setdefault(sid, set()).add(rid)
     reports: set[str] = set()
-    issues = []
+    issues = ambiguous_report_links(root, included)
     with extraction.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
         if not set(reader.fieldnames or []) & {"record_id", "study_id", "trial_id"}:

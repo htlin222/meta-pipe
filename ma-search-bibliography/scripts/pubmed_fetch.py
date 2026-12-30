@@ -140,11 +140,15 @@ def records_in(parsed: Dict[str, Any]) -> List[Dict[str, Any]]:
     return list(parsed.get("PubmedArticle", [])) + list(parsed.get("PubmedBookArticle", []))
 
 
+OPEN_MINDATE, OPEN_MAXDATE = "1000", "3000"  # the open side of a one-sided date limit
+
+
 class FetchReport:
     """What esearch promised and what efetch delivered (filled in while fetching)."""
 
     def __init__(self) -> None:
         self.esearch_count = 0
+        self.date_range: Optional[tuple] = None  # (mindate, maxdate) as sent to ESearch
         self.unretrievable: List[str] = []
 
 
@@ -173,11 +177,14 @@ def fetch_pubmed_records(
         "retmax": 0,
     }
     if mindate or maxdate:
-        esearch_kwargs.update({"datetype": datetype})
-        if mindate:
-            esearch_kwargs["mindate"] = mindate
-        if maxdate:
-            esearch_kwargs["maxdate"] = maxdate
+        # ESearch applies a date range only when BOTH bounds are sent; with one of them
+        # it returns the unrestricted result and says nothing (checked against the live
+        # API on 2026-12-29: a query counted 911 with mindate=2024 alone, 911 with no
+        # date at all, and 625 with mindate=2024&maxdate=3000). So the open side is
+        # filled in, and the bounds actually sent are kept for the search log.
+        mindate, maxdate = mindate or OPEN_MINDATE, maxdate or OPEN_MAXDATE
+        esearch_kwargs.update({"datetype": datetype, "mindate": mindate, "maxdate": maxdate})
+        report.date_range = (mindate, maxdate)
 
     handle = Entrez.esearch(**esearch_kwargs)
     search = Entrez.read(handle)
@@ -304,8 +311,8 @@ def main() -> None:
         f"esearch_count: {report.esearch_count}",
         f"unretrievable_ids: {','.join(report.unretrievable)}",
         "complete: true",
-        f"mindate: {args.mindate or ''}",
-        f"maxdate: {args.maxdate or ''}",
+        f"mindate: {report.date_range[0] if report.date_range else ''}",
+        f"maxdate: {report.date_range[1] if report.date_range else ''}",
         f"datetype: {args.datetype}",
         f"batch_size: {args.batch_size}",
     ]

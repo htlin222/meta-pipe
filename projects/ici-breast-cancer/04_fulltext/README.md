@@ -1,3 +1,0 @@
-# Fulltext
-
-Full-text retrieval

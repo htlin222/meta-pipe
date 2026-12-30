@@ -79,11 +79,12 @@
 
 **Empirical Priors (Turner/Rhodes)**:
 ```r
-# Log-OR, pharmacological vs placebo, all-cause mortality
-hn.prior <- mtc.hy.prior("dlnorm", -3.95, 1.79^(-2))
+# Turner 2015 Table IV, log-normal on tau^2 (look up: bayesmeta::TurnerEtAlPrior())
+# Log-OR, pharmacological vs placebo/control, all-cause mortality
+hn.prior <- mtc.hy.prior("var", "dlnorm", -3.95, 1.34^(-2))
 
-# Log-OR, pharmacological vs placebo, subjective outcomes
-hn.prior <- mtc.hy.prior("dlnorm", -2.56, 1.74^(-2))
+# Log-OR, pharmacological vs placebo/control, subjective outcomes
+hn.prior <- mtc.hy.prior("var", "dlnorm", -2.70, 1.52^(-2))
 
 # Vague prior (results ≈ frequentist)
 # Just use default — no prior specification needed
@@ -109,7 +110,7 @@ hn.prior <- mtc.hy.prior("dlnorm", -2.56, 1.74^(-2))
 | Rankings (P-scores) | `netrank()` |
 | Inconsistency tests | `decomp.design()`, `netsplit()`, `netheat()` |
 | Funnel plot | `funnel.netmeta()` (comparison-adjusted) |
-| Meta-regression | `netmetareg()` |
+| Meta-regression | `nma_12` (gemtc); `netmetareg(net, covar = "x")` has no formula interface |
 
 **Strengths**:
 - No external dependencies (pure R)

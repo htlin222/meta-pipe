@@ -43,17 +43,31 @@ GROUPS: list[tuple[str, str, str]] = [
     ("extraction", "05_extraction", "**/*.sqlite"),
     ("extraction", "05_extraction", "**/*.md"),
     ("extraction", "05_extraction", "**/*.jsonl"),
+    # timepoints/timepoint_summary.json is what the methods gate reads; a data dictionary is YAML/JSON
+    ("extraction", "05_extraction", "**/*.json"),
+    ("extraction", "05_extraction", "**/*.yaml"),
+    ("extraction", "05_extraction", "**/*.yml"),
     ("analysis", "06_analysis", "*.R"),
     ("analysis", "06_analysis", "*.sh"),
     ("analysis", "06_analysis", "*.csv"),
     ("analysis", "06_analysis", "*.rds"),
     ("analysis", "06_analysis", "*.txt"),
     ("analysis", "06_analysis", "*.md"),
+    # Inputs and scripts that are not R or CSV (prisma_spec.yaml holds the PRISMA flow counts).
+    # They were left out, so they could change after the review was recorded with the same digest.
+    ("analysis", "06_analysis", "*.yaml"),
+    ("analysis", "06_analysis", "*.yml"),
+    ("analysis", "06_analysis", "*.json"),
+    ("analysis", "06_analysis", "*.py"),
+    ("analysis", "06_analysis", "*.Rmd"),
+    ("analysis", "06_analysis", "*.qmd"),
     ("analysis", "06_analysis", "renv.lock"),
     ("analysis", "06_analysis", ".Rprofile"),
     ("analysis", "06_analysis/renv", "activate.R"),
     ("analysis", "06_analysis/manuscript_snippets", "*.md"),
-    ("analysis", "06_analysis/nmakit", "summary.json"),
+    # nmakit writes the tables and figures an NMA manuscript reports (effects_vs_reference.csv,
+    # league table, forest...), not only summary.json: a changed estimate must change the digest (#84).
+    ("analysis", "06_analysis/nmakit", "**/*.*"),
     ("analysis", "06_analysis/tables", "**/*.*"),
     ("analysis", "06_analysis/figures", "**/*.*"),
     ("manuscript", "07_manuscript", "*.qmd"),
@@ -80,6 +94,7 @@ GROUPS: list[tuple[str, str, str]] = [
     ("rendered", "07_manuscript", "manuscript.tex"),
     ("certainty", "08_reviews", "*.csv"),
     ("certainty", "08_reviews", "*.md"),
+    ("certainty", "08_reviews", "*.json"),  # analysis_stats.json: the numbers the GRADE suggestions used
     ("qa", "09_qa", "*_audit.md"),
     ("qa", "09_qa", "*_check.md"),
     ("qa", "09_qa", "*_checklist.md"),
@@ -113,6 +128,8 @@ def build(root: Path) -> dict:
                 continue
             if p.name.startswith(".") and relative not in {".ma_meta.json", "06_analysis/.Rprofile"}:
                 continue
+            if any(part.startswith(".") for part in p.relative_to(root).parts[:-1]):
+                continue  # hidden folders hold scratch files (nmakit/.cache, figures/.preview)
             if not p.resolve().is_relative_to(root.resolve()):
                 raise ValueError(f"Artifact points outside the project: {relative}")
             groups.setdefault(group, {})[relative] = sha256(p)

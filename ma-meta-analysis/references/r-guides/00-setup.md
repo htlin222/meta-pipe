@@ -57,7 +57,7 @@ From July 2025, Cochrane requires **REML + Hartung-Knapp** as default for all ra
 
 ```r
 # meta package: always set these two
-metagen(..., method.tau = "REML", hakn = TRUE)
+metagen(..., method.tau = "REML", method.random.ci = "HK")
 
 # metafor package: always set these two
 rma(..., method = "REML", test = "knha")

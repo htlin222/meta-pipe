@@ -30,18 +30,26 @@ Follow the `/ma-fulltext-management` skill (ma-fulltext-management/SKILL.md) for
 
 ### Key Commands
 ```bash
-# Create PDF manifest
-uv run tooling/python/create_pdf_manifest.py --project {{project-name}}
+# Run from the repository root. Text of the retrieved PDFs, then the manifest built from it
+uv run --project tooling/python tooling/python/extract_pdf_text.py \
+  --pdf-dir projects/{{project-name}}/04_fulltext \
+  --out-jsonl projects/{{project-name}}/04_fulltext/pdf_texts.jsonl
+uv run --project tooling/python tooling/python/create_pdf_manifest.py \
+  --pdf-jsonl projects/{{project-name}}/04_fulltext/pdf_texts.jsonl \
+  --out-csv projects/{{project-name}}/04_fulltext/manifest.csv
 
 # Run full-text screening (both reviewers)
-uv run tooling/python/ai_screen.py --project {{project-name}} --stage fulltext --reviewer 1
-uv run tooling/python/ai_screen.py --project {{project-name}} --stage fulltext --reviewer 2
+uv run --project tooling/python tooling/python/ai_screen.py --project {{project-name}} --stage fulltext --reviewer 1
+uv run --project tooling/python tooling/python/ai_screen.py --project {{project-name}} --stage fulltext --reviewer 2
 
 # Compute FT agreement
-uv run ma-screening-quality/scripts/dual_review_agreement.py \
+uv run --project tooling/python ma-screening-quality/scripts/dual_review_agreement.py \
   --file projects/{{project-name}}/04_fulltext/fulltext_decisions.csv \
   --col-a FT_Reviewer1_Decision --col-b FT_Reviewer2_Decision \
   --out projects/{{project-name}}/04_fulltext/ft_agreement.md
+
+# Stage gate
+make check-stage STAGE=04 PROJECT={{project-name}}
 ```
 
 ## Outputs Required

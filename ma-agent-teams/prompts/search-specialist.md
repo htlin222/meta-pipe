@@ -30,14 +30,18 @@ Follow the `/ma-search-bibliography` skill (ma-search-bibliography/SKILL.md) for
 
 ### Key Commands
 ```bash
-# Search PubMed
-uv run tooling/python/search_pubmed.py --project {{project-name}} --query "QUERY"
-
-# Deduplicate results
-uv run tooling/python/deduplicate_bib.py --project {{project-name}} --round 01
+# Run from the repository root. Search every database, merge, deduplicate and count
+# (PubMed + Scopus are the minimum; a missing key stops the run, it is not skipped)
+uv run --project tooling/python ma-search-bibliography/scripts/run_multi_db_search.py \
+  --root projects/{{project-name}} --round round-01 --email YOUR_EMAIL
 
 # Check search stats
-uv run tooling/python/bib_to_csv.py --input projects/{{project-name}}/02_search/round-01/dedupe.bib
+uv run --project tooling/python tooling/python/bib_to_csv.py \
+  --in-bib projects/{{project-name}}/02_search/round-01/dedupe.bib \
+  --out-csv projects/{{project-name}}/02_search/round-01/dedupe.csv
+
+# Stage gate (search audit)
+make check-stage STAGE=02 PROJECT={{project-name}}
 ```
 
 ## Outputs Required

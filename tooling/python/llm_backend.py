@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import random
 import shlex
 import shutil
@@ -61,24 +62,30 @@ class TransientLLMError(LLMError):
     """A failure worth retrying: timeout, rate limit, overload, 5xx, dropped connection."""
 
 
-_TRANSIENT_MARKERS = ("rate limit", "rate_limit", "429", "overloaded", "529", "503", "502", "500 ",
+_TRANSIENT_MARKERS = ("rate limit", "rate_limit", "overloaded",
                       "timed out", "timeout", "temporarily", "connection reset", "econnreset", "try again")
+# A status code counts only as a number on its own: "529" inside a file path, a hash or a
+# longer number (".../agent-a04ff34615f15c529/...") is not an overload.
+_TRANSIENT_STATUS = re.compile(r"(?<![\w./-])(429|500|502|503|529)(?![\w/-]|\.\w)")
 
 
 def _is_transient(msg: str) -> bool:
     m = msg.lower()
-    return any(t in m for t in _TRANSIENT_MARKERS)
+    return any(t in m for t in _TRANSIENT_MARKERS) or bool(_TRANSIENT_STATUS.search(m))
 
 
 AI_USE_LOG = Path("00_overview") / "ai_use_log.jsonl"
 
 
-def record_use(project_path: Path | str, step: str, n_records: int, output: str = "", note: str = "") -> Path:
+def record_use(project_path: Path | str, step: str, n_records: int, output: str = "", note: str = "",
+               n_failed: int = 0) -> Path:
     """Append one line to <project>/00_overview/ai_use_log.jsonl.
 
     The log feeds the RAISE-style AI-use disclosure (ai_disclosure.py): which
     step used which backend and model, on how many records, when. It never
-    holds prompts, answers or secrets. Failures to write are reported, not
+    holds prompts, answers or secrets. ``n_records`` counts the records (reports, trials) the
+    model returned a usable answer for; ``n_failed`` the ones it was asked about and did not
+    (written as ``n_failed`` only when not zero), so a failed run is not disclosed as done. Failures to write are reported, not
     raised, so a full disk never loses a finished screening run.
     """
     import datetime as _dt
@@ -93,6 +100,8 @@ def record_use(project_path: Path | str, step: str, n_records: int, output: str 
         "output": str(output),
         "note": note,
     }
+    if n_failed:
+        entry["n_failed"] = int(n_failed)
     path = Path(project_path) / AI_USE_LOG
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

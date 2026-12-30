@@ -10,8 +10,8 @@ suggestions with computed rationale.
 References
 ----------
 - Cochrane Handbook §14.4.4 (inconsistency)
-- Guyatt et al. 2011 (PMID: 21208779) — imprecision
-- Sterne et al. 2011 (PMID: 21952616) — publication bias
+- Guyatt et al. 2011 (PMID: 21839614): imprecision
+- Sterne et al. 2011 (PMID: 21784880): publication bias
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ import argparse
 import csv
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -33,13 +34,23 @@ _NUM = r"[-+]?\d+\.?\d*"
 # Patterns for I² (e.g. "I²=0.0%", "I² = 62.3%", "I²: 0.0%")
 _I2_PAT = re.compile(rf"I[²2]\s*[:=]\s*({_NUM})\s*%", re.IGNORECASE)
 
-# Cochran's Q p-value (e.g. "p=0.707", "p = 0.714")
-_Q_P_PAT = re.compile(rf"Cochran.*?p\s*[:=]\s*({_NUM})", re.IGNORECASE)
+# A P value as R and authors write it: "p=0.707", "p-value = 2.9e-04", "P < 0.001".
+# The exponent matters: read without it, 1.2e-03 became 1.2 and a significant test read as
+# clearly non-significant. "p < x" is kept as x (an upper bound); "p > x" is not a value.
+_P_NUM = r"(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
+_P_VAL = rf"(?<![A-Za-z])p(?:[- ]?values?)?\s*(?:[:=<≤]|&lt;)\s*({_P_NUM})"
+# Text between a test's name and its P value: the same sentence, and no other test named
+# in between. An unbounded gap gave Cochran's Q the next "p=" on the line, e.g. Egger's.
+_GAP = r"(?:(?!\.\s|\bEgger|\bCochran|\bBegg|\bPeters|\bHarbord)[^\n])*?"
+
+# Cochran's Q p-value (e.g. "Cochran's Q = 3.1, p = 0.714", "p=0.707 for Cochran's Q")
+_Q_P_PAT = re.compile(rf"Cochran{_GAP}{_P_VAL}", re.IGNORECASE)
+_Q_P_PAT_BEFORE = re.compile(rf"{_P_VAL}\s*(?:for|on|from|by)\s+(?:the\s+)?Cochran", re.IGNORECASE)
 # Fallback: generic Q line
-_Q_P_PAT2 = re.compile(rf"Q\s*=\s*{_NUM}.*?p\s*[:=]\s*({_NUM})", re.IGNORECASE)
+_Q_P_PAT2 = re.compile(rf"(?<![A-Za-z])Q\s*=\s*{_NUM}{_GAP}{_P_VAL}", re.IGNORECASE)
 
 # Egger's test p-value (e.g. "p=0.713", "p = 0.915")
-_EGGER_PAT = re.compile(rf"Egger.*?p\s*[:=]\s*({_NUM})", re.IGNORECASE)
+_EGGER_PAT = re.compile(rf"Egger{_GAP}{_P_VAL}", re.IGNORECASE)
 
 # Pooled effect: HR or RR with CI
 _EFFECT_HR_PAT = re.compile(
@@ -69,6 +80,11 @@ _PI_PAT = re.compile(
 _TAU2_PAT = re.compile(rf"[τt]au[²2]\s*[:=]\s*({_NUM})", re.IGNORECASE)
 
 
+# An interval in a table cell: "0.51-0.86", "0.51 to 0.86" or "[1.16, 1.37]".
+_CI_CELL = re.compile(rf"({_NUM})\s*(?:[–—-]|,|;|\bto\b)\s*({_NUM})")
+_MEASURE_COLUMNS = ("HR", "RR", "OR", "RD", "MD", "SMD", "IRR")
+
+
 def _first_float(pattern: re.Pattern[str], text: str) -> float | None:
     m = pattern.search(text)
     return float(m.group(1)) if m else None
@@ -94,6 +110,8 @@ def parse_report(text: str) -> dict[str, Any]:
 
     # Q-test p-value
     val = _first_float(_Q_P_PAT, text)
+    if val is None:
+        val = _first_float(_Q_P_PAT_BEFORE, text)
     if val is None:
         val = _first_float(_Q_P_PAT2, text)
     if val is not None:
@@ -170,10 +188,24 @@ def parse_results_csv(path: Path) -> dict[str, Any]:
 
         # CI bounds
         ci_val = pooled_row.get("CI_95", "")
-        ci_match = re.search(rf"({_NUM})\s*[–—-]\s*({_NUM})", ci_val)
+        ci_match = _CI_CELL.search(ci_val)
         if ci_match:
             stats["ci_lower"] = float(ci_match.group(1))
             stats["ci_upper"] = float(ci_match.group(2))
+
+        # Pooled estimate and its measure, from the column named after the measure
+        for key in _MEASURE_COLUMNS:
+            try:
+                stats["pooled_effect"] = float(pooled_row.get(key) or pooled_row.get(f"Pooled_{key}") or "")
+                stats["effect_measure"] = key
+                break
+            except ValueError:
+                continue
+
+        try:
+            stats["n_total"] = int((pooled_row.get("N_Total") or "").replace(",", ""))
+        except ValueError:
+            pass
 
         # P-value
         for key in ("P_value", "p_value", "P"):
@@ -226,14 +258,11 @@ def parse_rob2_csv(path: Path) -> dict[str, Any]:
     Returns counts by judgment level and proportion of high-risk studies.
     """
     if not path.exists():
-        return {}
+        raise SystemExit(f"--rob-csv file not found: {path}")
 
     with path.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         rows = list(reader)
-
-    if not rows:
-        return {}
 
     # Group by study
     studies: dict[str, list[str]] = {}
@@ -251,17 +280,27 @@ def parse_rob2_csv(path: Path) -> dict[str, Any]:
         if sid:
             studies.setdefault(sid, []).append(judgment)
 
-    # Determine overall per study
+    # Determine overall per study. A study with a blank or unreadable judgment is not
+    # "low risk by default": it stops the run, because the proportion at high risk that the
+    # GRADE suggestion uses would be computed over studies that were never judged.
     overall: dict[str, str] = {}
+    unjudged = []
     for sid, judgments in studies.items():
-        if any("high" in j for j in judgments):
+        if not all(re.search(r"high|concern|some|low", j) for j in judgments):
+            unjudged.append(sid)
+        elif any("high" in j for j in judgments):
             overall[sid] = "high"
         elif any("concern" in j or "some" in j for j in judgments):
             overall[sid] = "some concerns"
-        elif any("low" in j for j in judgments):
-            overall[sid] = "low"
         else:
-            overall[sid] = "unclear"
+            overall[sid] = "low"
+    if unjudged or not overall:
+        raise SystemExit(
+            f"{path}: no risk-of-bias judgment (Low / Some concerns / High in a `judgment`, `overall` "
+            f"or `risk` column) for {len(unjudged) or 'any'} study(ies)"
+            + (f": {', '.join(unjudged[:5])}" if unjudged else "")
+            + ". Complete the assessment before collecting statistics."
+        )
 
     n = len(overall)
     n_high = sum(1 for v in overall.values() if v == "high")
@@ -307,20 +346,25 @@ def discover_outcomes(analysis_dir: Path) -> dict[str, dict[str, Any]]:
         stats["_source_report"] = summary_file.name
         outcomes.setdefault(outcome_name, {}).update(stats)
 
-    # Merge data from CSV tables
-    for csv_file in sorted(analysis_dir.glob("tables_*_results.csv")):
-        # e.g. tables_pCR_meta_analysis_results.csv -> pCR
-        name = csv_file.stem.replace("tables_", "").replace("_meta_analysis_results", "")
-        csv_stats = parse_results_csv(csv_file)
-        outcomes.setdefault(name, {}).update(
-            {k: v for k, v in csv_stats.items() if k not in outcomes.get(name, {})}
-        )
+    # Merge data from CSV tables: `tables/<outcome>_meta_analysis_results.csv`, or the older
+    # flat `tables_<outcome>_meta_analysis_results.csv`. Only the flat name was read, so once a
+    # project kept its tables in `tables/` every count (studies, events) and interval in them
+    # was missing. A value read from a table row replaces one scraped from report prose.
+    def tables(suffix: str) -> list[Path]:
+        return sorted(analysis_dir.glob(f"tables_*_{suffix}.csv")) + sorted((analysis_dir / "tables").glob(f"*_{suffix}.csv"))
+
+    def outcome_name(path: Path, suffix: str) -> str:
+        stem = path.stem.removeprefix("tables_")
+        return stem.removesuffix(f"_meta_analysis_{suffix}").removesuffix(f"_{suffix}")
+
+    for csv_file in tables("results"):
+        # e.g. tables/pCR_meta_analysis_results.csv -> pCR
+        name = outcome_name(csv_file, "results")
+        outcomes.setdefault(name, {}).update(parse_results_csv(csv_file))
         outcomes[name].setdefault("_source_csv", csv_file.name)
 
     # Also check summary CSVs (safety)
-    for csv_file in sorted(analysis_dir.glob("tables_*_summary.csv")):
-        name = csv_file.stem.replace("tables_", "").replace("_meta_analysis_summary", "")
-        csv_stats = parse_results_csv(csv_file)
+    for csv_file in tables("summary"):
         # Safety CSVs may contain multiple outcomes as rows
         if csv_file.exists():
             with csv_file.open(newline="", encoding="utf-8") as f:
@@ -354,7 +398,7 @@ def discover_outcomes(analysis_dir: Path) -> dict[str, dict[str, Any]]:
                             except ValueError:
                                 pass
                     ci_val = row.get("CI_95", "")
-                    ci_match = re.search(rf"({_NUM})\s*[–—-]\s*({_NUM})", ci_val)
+                    ci_match = _CI_CELL.search(ci_val)
                     if ci_match:
                         sub_stats["ci_lower"] = float(ci_match.group(1))
                         sub_stats["ci_upper"] = float(ci_match.group(2))
@@ -415,13 +459,25 @@ def main() -> None:
         "source": str(analysis_dir),
         "outcomes": discover_outcomes(analysis_dir),
     }
+    if not result["outcomes"]:
+        raise SystemExit(
+            f"No outcome statistics found in {analysis_dir}: this script reads *_REPORT.md, "
+            "META_ANALYSIS_SUMMARY.md, tables/*_results.csv and tables/*_summary.csv. Nothing was "
+            "written; an empty statistics file would make every GRADE domain read as 'no data'."
+        )
+    # What a GRADE suggestion needs and this run could not find, per outcome
+    for stats in result["outcomes"].values():
+        missing = [label for label, keys in (
+            ("I-squared", ("i_squared",)), ("confidence interval", ("ci_lower", "ci_upper")),
+            ("number of studies", ("k_studies",)),
+        ) if any(k not in stats for k in keys)]
+        if missing:
+            stats["_missing"] = missing
 
     # RoB 2 summary
     if args.rob_csv:
         rob_path = Path(args.rob_csv)
-        rob_stats = parse_rob2_csv(rob_path)
-        if rob_stats:
-            result["rob2_summary"] = rob_stats
+        result["rob2_summary"] = parse_rob2_csv(rob_path)
 
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -432,6 +488,8 @@ def main() -> None:
     for name, stats in result["outcomes"].items():
         keys = [k for k in stats if not k.startswith("_")]
         print(f"  {name}: {', '.join(keys)}")
+        if stats.get("_missing"):
+            print(f"  WARNING {name}: not found: {', '.join(stats['_missing'])}", file=sys.stderr)
     if "rob2_summary" in result:
         rob = result["rob2_summary"]
         print(

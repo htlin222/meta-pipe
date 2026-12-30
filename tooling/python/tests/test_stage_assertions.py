@@ -226,11 +226,11 @@ def test_stop_hook_blocks_once_when_work_moved_past_a_failing_stage(project, lin
     assert again.returncode == 0 and "A03.1" in again.stderr
 
 
-def test_new_projects_get_gate_version_2(tmp_path):
+def test_new_projects_get_current_gate_version(tmp_path):
     sys.path.insert(0, str(REPO / "tooling/python"))
     from project_meta import load_project_meta, write_project_meta
     write_project_meta(tmp_path, "fixture", "strict")
-    assert load_project_meta(tmp_path)["gate_version"] == 2
+    assert load_project_meta(tmp_path)["gate_version"] == 3
     old = tmp_path / "old"
     put(old, ".ma_meta.json", '{"project_name": "old", "quality_mode": "strict"}')
     write_project_meta(old, "old", "strict")
@@ -345,8 +345,7 @@ def test_r_helper_records_what_the_assertion_checks(project):
 
 
 def test_r_templates_record_their_inputs():
-    templates = [p for d in ("ma-meta-analysis/assets/r", "ma-network-meta-analysis/assets/r")
-                 for p in (REPO / d).glob("*.R")
+    templates = [p for p in sorted(REPO.glob("ma-*/assets/r/*.R"))
                  if re.search(r"read_csv\(|read\.csv\(", p.read_text()) and "05_extraction" in p.read_text()]
     assert templates
     for path in templates:

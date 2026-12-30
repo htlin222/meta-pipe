@@ -12,7 +12,7 @@
 #   --verify-doi      Verify DOIs via Crossref API (slow, ~1s per entry)
 #   --patch-doi       Verify + auto-patch missing DOIs (confidence >= 85%)
 #   --all             Run everything (fix + render + verify-doi)
-#   --formats <list>  Comma-separated render formats (default: docx,html,pdf)
+#   --formats <list>  Comma-separated render formats: docx, html, pdf (default: docx,html,pdf)
 #   (no options)      Validation + lint only (fast, no rendering)
 #
 # Examples:
@@ -55,6 +55,25 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+# --formats must name at least one format, and only formats the build knows how to check.
+# An empty list used to render nothing and still write a render receipt (#83).
+FORMATS="${FORMATS// /}"
+IFS=',' read -ra fmt_list <<< "$FORMATS"
+if [ "${#fmt_list[@]}" -eq 0 ]; then
+  echo "Error: --formats needs at least one of: docx, html, pdf" >&2
+  exit 1
+fi
+for fmt in "${fmt_list[@]}"; do
+  case "$fmt" in
+    docx|html|pdf) ;;
+    *)
+      echo "Error: --formats: unsupported or empty format '$fmt' (use a comma-separated list of: docx, html, pdf)" >&2
+      exit 1
+      ;;
+  esac
+done
+FORMATS=$(IFS=','; echo "${fmt_list[*]}")
 
 if [ -z "$PROJECT_NAME" ]; then
   echo "Error: --project <name> is required" >&2
@@ -100,6 +119,14 @@ echo "============================================"
 echo ""
 
 ERRORS=0
+
+# index.qmd is the document that is rendered and submitted. Without it every check below runs
+# on whatever else is in the folder (includes, generated snippets) and finds nothing to fault.
+if [ ! -f "$MS_DIR/index.qmd" ]; then
+  fail "index.qmd not found in $MS_DIR: there is no manuscript to validate or render"
+  ERRORS=$((ERRORS+1))
+  echo ""
+fi
 
 # Every Python step runs in the locked tooling environment. If uv.lock no longer matches
 # tooling/python/pyproject.toml (a local `uv add`, another uv version), `uv run --locked` fails
@@ -165,10 +192,20 @@ ok "Synced $fig_count figures, $tbl_count table files"
 # Methods/Results paragraphs written by the analysis scripts -> _generated/*.md includes
 # (always run: the scaffold's .qmd files include _generated/*, so they must exist before render)
 set +e
-snip_out=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python ma-manuscript-quarto/scripts/collect_snippets.py \
-  --project "$PROJECT_NAME" 2>&1 | grep -v UV_NATIVE_TLS)
+# MA_PIPE_ROOT: the collector must write into the project this build reads, also when the
+# checkout is reached through a link (it resolves its own path otherwise).
+snip_out=$(cd "$REPO_ROOT" && MA_PIPE_ROOT="$REPO_ROOT" uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python ma-manuscript-quarto/scripts/collect_snippets.py \
+  --project "$PROJECT_NAME" 2>&1)
+snip_rc=$?
 set -e
+snip_out=$(echo "$snip_out" | grep -v UV_NATIVE_TLS || true)
 echo "$snip_out" | sed 's/^/  /'
+# The exit status was lost in a pipe to grep. A collector that stops (unreadable snippet, no
+# such project) leaves the _generated/*.md of an earlier build in place, with its old numbers.
+if [ "$snip_rc" -ne 0 ]; then
+  fail "collect_snippets.py failed (exit $snip_rc); 07_manuscript/_generated/*.md were not rebuilt and may be stale"
+  ERRORS=$((ERRORS+1))
+fi
 if echo "$snip_out" | grep -q "^WARN"; then
   warn "Analysis snippets not yet included in the manuscript (see above)"
 fi
@@ -219,10 +256,29 @@ echo ""
 # -------------------------------------------------------------------
 info "Step 3: Citation coverage"
 
-# Extract all [@key] from QMD files (macOS-compatible)
-# Grab full [...] citation blocks, then extract individual @keys
-cite_keys_in_qmd=$(grep -oh '\[@[^]]*\]' "$MS_DIR"/*.qmd 2>/dev/null \
-  | tr ';' '\n' | sed 's/.*@//' | sed 's/[]\[,; ]//g' | grep -v '^$' | sort -u || true)
+# Citation keys in the QMD files, read the way Pandoc reads them: the key only, without a
+# locator or suffix ("[@Page2021, p. 3]" cites Page2021; the old text pipeline glued the locator
+# onto the key and rejected the citation, #82). Cross-references (@fig-x, @tbl-x) are not keys.
+# --follow-includes: the _generated/*.md paragraphs written by the analysis scripts are part of the
+# rendered text, so a key cited only there is checked against references.bib as well.
+shopt -s nullglob
+qmd_files=("$MS_DIR"/*.qmd)
+shopt -u nullglob
+cite_keys_in_qmd=""
+if [ "${#qmd_files[@]}" -gt 0 ]; then
+  set +e
+  cite_keys_in_qmd=$(uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
+    "$REPO_ROOT/ma-manuscript-quarto/scripts/citation_keys.py" --follow-includes "${qmd_files[@]}" 2>&1)
+  cite_rc=$?
+  set -e
+  cite_keys_in_qmd=$(echo "$cite_keys_in_qmd" | grep -v UV_NATIVE_TLS || true)
+  if [ "$cite_rc" -ne 0 ]; then
+    fail "citation_keys.py could not read the QMD files (exit $cite_rc); citations were not checked"
+    echo "$cite_keys_in_qmd" | sed 's/^/    /' | tail -5
+    cite_keys_in_qmd=""
+    ERRORS=$((ERRORS+1))
+  fi
+fi
 cite_count_qmd=$(echo "$cite_keys_in_qmd" | grep -c . || true)
 
 # Extract all bib entry keys (macOS-compatible)
@@ -240,7 +296,7 @@ echo ""
 missing_in_bib=""
 if [ -n "$cite_keys_in_qmd" ]; then
   for key in $cite_keys_in_qmd; do
-    if ! echo "$bib_keys" | grep -qw "$key"; then
+    if ! echo "$bib_keys" | grep -qxF -- "$key"; then
       missing_in_bib="$missing_in_bib $key"
     fi
   done
@@ -260,7 +316,7 @@ fi
 unused_bib=""
 if [ -n "$bib_keys" ]; then
   for key in $bib_keys; do
-    if [ -z "$cite_keys_in_qmd" ] || ! echo "$cite_keys_in_qmd" | grep -qw "$key"; then
+    if [ -z "$cite_keys_in_qmd" ] || ! echo "$cite_keys_in_qmd" | grep -qxF -- "$key"; then
       unused_bib="$unused_bib $key"
     fi
   done
@@ -327,12 +383,19 @@ if [ -f "$LINT_SCRIPT" ]; then
   set -e
 
   echo "$lint_output"
-  if [ $lint_rc -eq 0 ]; then
+  # lint_qmd.py exits 0 clean, 1 warnings only, 2 errors. A run that stopped early (no files,
+  # a crash, bad arguments) also exits 1 or 2 but never prints its "Scanned N files" summary:
+  # that is not a lint result, and it blocks the build like an error does (#85).
+  if ! grep -q '^Scanned [0-9][0-9]* files' <<< "$lint_output"; then
+    fail "Lint: lint_qmd.py could not run (exit $lint_rc); see the message above. This is not a lint result"
+    ERRORS=$((ERRORS+1))
+  elif [ $lint_rc -eq 0 ]; then
     ok "Lint: all clean"
   elif [ $lint_rc -eq 1 ]; then
     warn "Lint: warnings found (non-blocking)"
   else
-    warn "Lint: errors found (check for include-file false positives)"
+    fail "Lint: errors found (see $lint_report; --fix repairs the auto-fixable rules)"
+    ERRORS=$((ERRORS+1))
   fi
   # These two rules break the PDF without failing the render, so they block the build:
   # L018 detached table caption (@tbl- renders as ?@tbl-), L019 figure + caption taller than the page.
@@ -443,26 +506,94 @@ echo ""
 if $DO_RENDER; then
   info "Step 8: Quarto render"
 
-  IFS=',' read -ra fmt_list <<< "$FORMATS"
-  for fmt in "${fmt_list[@]}"; do
-    fmt=$(echo "$fmt" | tr -d ' ')
+  # A receipt from an earlier build says nothing about this one.
+  command rm -f "$PROJECT_ROOT/09_qa/render_validation.json"
+
+  # Where Quarto writes index.<format>: project.output-dir of _quarto.yml when it is set, else
+  # _manuscript/ or next to index.qmd. The submission gate and the artifact fingerprint read only
+  # those two places, so any other output directory is refused here instead of validating whatever
+  # older file happens to sit in them (#83).
+  set +e
+  quarto_out_dir=$(uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK python - "$MS_DIR" 2>&1 <<'OUTPUT_DIR'
+import posixpath
+import sys
+from pathlib import Path
+
+import yaml
+
+configs = [path for name in ("_quarto.yml", "_quarto.yaml") if (path := Path(sys.argv[1]) / name).is_file()]
+project = (yaml.safe_load(configs[0].read_text(encoding="utf-8")) or {}).get("project") if configs else None
+value = project.get("output-dir") if isinstance(project, dict) else None
+if value is None:
+    print("unset")
+elif not isinstance(value, str) or not value.strip():
+    raise SystemExit("project.output-dir is not a directory name")
+else:
+    print(posixpath.normpath(value.strip().replace("\\", "/")))
+OUTPUT_DIR
+  )
+  out_dir_rc=$?
+  set -e
+  quarto_out_dir=$(echo "$quarto_out_dir" | grep -v UV_NATIVE_TLS || true)
+  render_candidates=("_manuscript" ".")
+  render_formats=("${fmt_list[@]}")
+  if [ "$out_dir_rc" -ne 0 ]; then
+    fail "Could not read project.output-dir from _quarto.yml; nothing was rendered"
+    echo "$quarto_out_dir" | sed 's/^/    /' | tail -5
+    ERRORS=$((ERRORS+1))
+    render_formats=("")
+  elif [ "$quarto_out_dir" = "unset" ]; then
+    :
+  elif [ "$quarto_out_dir" = "_manuscript" ] || [ "$quarto_out_dir" = "." ]; then
+    render_candidates=("$quarto_out_dir")
+  else
+    fail "_quarto.yml sets project.output-dir to '$quarto_out_dir': the build and the submission gate read the render from 07_manuscript/_manuscript/ or 07_manuscript/ only. Set output-dir: _manuscript (or remove it); nothing was rendered"
+    ERRORS=$((ERRORS+1))
+    render_formats=("")
+  fi
+
+  for fmt in "${render_formats[@]}"; do
+    [ -n "$fmt" ] || continue  # nothing to render: the output directory was refused above
     to="$fmt"
     # PDF: use the typst engine when the manuscript declares it (no LaTeX needed),
     # or when no LaTeX engine is installed.
     if [ "$fmt" = "pdf" ] && { grep -qE '^\s*typst:' "$MS_DIR/index.qmd" || ! command -v xelatex >/dev/null 2>&1; }; then
       to="typst"
     fi
+    # Move any earlier output out of the way, so a file found afterwards was written by this render.
+    # It is put back when the render writes nothing: the build fails, the earlier file is kept.
+    render_stash=$(mktemp -d)
+    for dir in "${render_candidates[@]}"; do
+      if [ -e "$MS_DIR/$dir/index.$fmt" ]; then
+        mkdir -p "$render_stash/$dir"
+        command mv "$MS_DIR/$dir/index.$fmt" "$render_stash/$dir/index.$fmt"
+      fi
+    done
     set +e
     render_output=$(cd "$MS_DIR" && quarto render index.qmd --to "$to" 2>&1)
     render_rc=$?
     set -e
+    out_file=""
+    for dir in "${render_candidates[@]}"; do
+      if [ -z "$out_file" ] && [ -s "$MS_DIR/$dir/index.$fmt" ]; then
+        out_file="$MS_DIR/$dir/index.$fmt"
+      fi
+    done
+    if [ -z "$out_file" ]; then
+      for dir in "${render_candidates[@]}"; do
+        if [ -e "$render_stash/$dir/index.$fmt" ] && [ ! -e "$MS_DIR/$dir/index.$fmt" ]; then
+          command mv "$render_stash/$dir/index.$fmt" "$MS_DIR/$dir/index.$fmt"
+        fi
+      done
+    fi
+    command rm -rf "$render_stash"
 
     if [ "$render_rc" -ne 0 ] || grep -Eqi 'Could not fetch resource|Could not load include|Could not find (image|resource)|citation .*not found|unresolved (cite|cross)|Unable to resolve crossref' <<< "$render_output"; then
       fail "Render $fmt failed or emitted missing resource warnings"
       echo "$render_output" | tail -15
       ERRORS=$((ERRORS+1))
-    elif [ ! -s "$MS_DIR/index.$fmt" ] && [ ! -s "$MS_DIR/_manuscript/index.$fmt" ]; then
-      fail "Render $fmt did not produce the expected file"
+    elif [ -z "$out_file" ]; then
+      fail "Render $fmt did not produce index.$fmt in 07_manuscript/_manuscript/ or 07_manuscript/ (an earlier file there is not this render)"
       ERRORS=$((ERRORS+1))
     elif [ "$to" != "$fmt" ]; then
       ok "Rendered $fmt (via $to)"
@@ -472,9 +603,7 @@ if $DO_RENDER; then
 
     # Unresolved cross-references: a label Pandoc never attached (e.g. a table caption line placed
     # after the footnote paragraph) renders as literal "?@tbl-x" without failing the render (#118).
-    out_file="$MS_DIR/_manuscript/index.$fmt"
-    [ -s "$out_file" ] || out_file="$MS_DIR/index.$fmt"
-    if [ -s "$out_file" ]; then
+    if [ -n "$out_file" ]; then
       set +e
       xref_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
         ma-manuscript-quarto/scripts/rendered_crossrefs.py "$out_file" 2>&1)
@@ -492,9 +621,8 @@ if $DO_RENDER; then
     # PDF layout audit: a render that "succeeds" can still overprint long tables at the page
     # foot or push text off the page. Flagged pages are rasterised into 09_qa/pdf_layout/.
     if [ "$fmt" = "pdf" ]; then
-      pdf_file="$MS_DIR/_manuscript/index.pdf"
-      [ -s "$pdf_file" ] || pdf_file="$MS_DIR/index.pdf"
-      if [ -s "$pdf_file" ]; then
+      pdf_file="$out_file"
+      if [ -n "$pdf_file" ]; then
         set +e
         audit_output=$(cd "$REPO_ROOT" && uv run --project "$REPO_ROOT/tooling/python" $UV_LOCK \
           ma-publication-quality/scripts/pdf_layout_audit.py --pdf "$pdf_file" \

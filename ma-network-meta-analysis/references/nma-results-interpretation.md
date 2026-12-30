@@ -51,25 +51,31 @@ comparisons, so state uncertainty and quality alongside every claim.
 | heterogeneity | I^2 >= 50% some, >= 75% major | Report tau^2 and PIs; explore with network meta-regression or subgroups |
 | inconsistency_global | design-by-treatment Q (random), p < 0.10 some, < 0.05 major | Do not pool blindly; check transitivity, run netsplit, consider removing designs |
 | inconsistency_local | any netsplit p < 0.10 | Name the loop; check effect modifiers |
-| small_study | Egger on comparison-adjusted funnel, p < 0.10 | Sensitivity analysis excluding small trials |
+| small_study | Egger on comparison-adjusted funnel, p < 0.10; "not assessable" with fewer than 10 studies or when the test could not be run | Sensitivity analysis excluding small trials; when not assessable, say that small-study effects could not be examined |
 | sparse | any treatment in only one study, or density < 0.25 | Down-weight conclusions on those nodes |
-| ranking | top treatment changes in > 10% of leave-one-study-out runs | Report ranking as fragile; name influential studies |
+| ranking | top treatment changes in > 10% of leave-one-study-out runs; "not assessable" when no such run was possible (every study is the only link to a treatment, `loo = FALSE`, or fewer than 4 studies) | Report ranking as fragile; name influential studies; when not assessable, say that the ranking rests on single studies and was not stress-tested |
 
 Transitivity cannot be tested statistically. Before trusting any NMA, compare the distribution of
 effect modifiers (age, severity, baseline risk, dose, follow-up, year) across comparisons; say in the
 paper that this was done.
 
 ## CINeMA-style table (`tables/cinema_preassessment.csv`)
-Automated pre-assessment of each pairwise NMA estimate across four of the six CINeMA domains:
+Automated pre-assessment of each pairwise NMA estimate in up to four of the six CINeMA domains:
 - **Imprecision**: CI vs null and, if `mid` is given, vs ±MID (crossing both MID limits = major).
-- **Heterogeneity**: does the prediction interval change the conclusion the CI gives?
-- **Incoherence**: netsplit p-value for that comparison (not assessable without both sources).
+- **Heterogeneity**: does the prediction interval change the conclusion the CI gives? "not assessed"
+  under the common-effect model or when there is no prediction interval.
+- **Incoherence**: netsplit p-value for that comparison ("not assessable" without both sources).
 - **Within-study bias**: only when a `rob` column exists; RoB of each direct comparison weighted by
-  its contribution (netcontrib) to the network estimate.
-Start at High; each "some concerns" drops one level, "major concerns" two.
-**Indirectness and reporting bias are not automated.** The reviewer must judge them, then confirm or
-override every row. Always label the table as a pre-assessment in the paper's supplement, or use the
-CINeMA web app for the final grading.
+  its contribution (netcontrib) to the network estimate. Otherwise "not assessed".
+- **Reporting bias** and **indirectness** are always "not assessed": the reviewer must judge them.
+
+`domains_assessed` counts the domains that were judged ("3 of 6"). `confidence` is **"not rated"**
+whenever a domain was not assessed, which for the automated table is always: a domain that was not
+assessed is not a domain without concerns, so the table gives no High / Moderate / Low. CINeMA's
+output is the table of concerns; summarising it (start at High, one level down per "some concerns",
+two per "major concerns", related domains judged jointly) is the reviewer's step, once every domain
+has a judgement [@nikolakopoulou2020]. Use the table to seed the CINeMA assessment
+(`08_reviews/`), and label it as a pre-assessment in the supplement.
 
 ## Wording templates
 - Significant: "Group counselling increased abstinence compared with no contact (OR 2.38, 95% CI 1.15–4.94)."

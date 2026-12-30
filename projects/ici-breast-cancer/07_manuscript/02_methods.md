@@ -59,6 +59,8 @@ We performed pre-specified subgroup analyses stratified by PD-L1 expression stat
 
 Sensitivity analyses included leave-one-out analysis (sequential omission of each trial to assess influence on pooled estimates) and influential case diagnostics using DFBETAS and Cook's distance from the metafor package.²⁷
 
+Meta-regression was considered in the protocol only if at least 10 trials were available. The covariates (PD-L1-positive proportion, platinum-containing backbone and publication year) were specified after the analysis, with a minimum of 10 trials per coefficient.
+
 ### Publication Bias
 
 We assessed publication bias using funnel plots (visual asymmetry), Egger's regression test (statistical test of small-study effects), and planned trim-and-fill analysis if asymmetry was detected. However, these methods are underpowered and difficult to interpret with fewer than 10 trials; results are reported with appropriate cautions.²⁸

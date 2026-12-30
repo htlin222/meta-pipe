@@ -11,31 +11,46 @@ library(metafor)
 # backtransf = FALSE  -> x-axis shows log(HR), log(RR), or log(OR)
 # studlab = TRUE      -> label points with study names
 #
-# Test selection:
-#   - Continuous outcomes: Egger's test (linreg) — standard for SMD/MD
-#   - Binary outcomes: Peters' test preferred over Egger's, which is biased
-#     when effect size and precision are both functions of sample size
-#     (Sterne et al. 2000, PMID: 10693471; Peters et al. 2006, PMID: 16461356)
-#   - Both tests have limited power with <10 studies
-#     (Cochrane Handbook §13.3.5.2; Sterne et al. 2011, PMID: 21952616)
+# Test selection (references: ma-meta-analysis/references/methods.bib):
+#   - SMD: the standard error of an SMD is a function of the SMD itself, so Egger's
+#     regression on that standard error rejects too often even with no bias. The
+#     test here regresses on sqrt(1/n1 + 1/n2) instead [pustejovsky2019; zwetsloot2017].
+#   - Binary outcomes: Peters' test on the 2x2 counts. Egger's test on a log odds
+#     ratio rejects too often because the estimate and its standard error are
+#     correlated [peters2006; sterne2000]. Egger is printed for comparison only.
+#   - Fewer than 10 studies: no test. Power is too low to tell chance from real
+#     asymmetry [sterne2011], and a P value printed under a funnel plot is read as
+#     if it meant something. The plot says "not tested" instead.
+#   The counts and arm summaries come from 02_effect_sizes.R (bin_arms, cont_arms).
 # ---------------------------------------------------------------------------
 
-# Helper: build subtitle with low-power caveat when applicable
-.bias_subtitle <- function(test_label, test_result, n_studies) {
-  base <- sprintf("%s: t = %.2f, p = %.3f",
-                  test_label, test_result$statistic, test_result$p.value)
-  if (n_studies < 10) {
-    base <- paste0(base, sprintf(
-      "\nNote: limited power with %d studies (<10; Cochrane Handbook §13.3.5.2)",
-      n_studies))
+BIAS_K_MIN <- 10
+
+# One line for the plot subtitle. `test` is NULL when the test was not run.
+.bias_line <- function(label, test, k) {
+  if (k < BIAS_K_MIN) {
+    return(sprintf("%s not done: %d studies (fewer than %d; Sterne 2011)", label, k, BIAS_K_MIN))
   }
-  base
+  if (is.null(test) || is.null(test$pval)) stop(label, " returned no result for ", k, " studies.")
+  sprintf("%s: t = %.2f, p = %.3f", label, test$statistic, test$pval)
+}
+.run_bias <- function(model, method) {
+  if (model$k < BIAS_K_MIN) return(NULL)
+  metabias(model, method.bias = method, k.min = BIAS_K_MIN)
 }
 
 # --- Continuous outcomes (SMD, MD) ---
 if (exists("cont_model")) {
-  cont_bias <- metabias(cont_model, method.bias = "linreg")
   n_cont <- cont_model$k
+  if (cont_model$sm == "SMD") {
+    if (!exists("cont_arms")) stop("cont_arms not found: run 02_effect_sizes.R first.")
+    cont_raw <- with(cont_arms, metacont(n1i, m1i, sd1i, n2i, m2i, sd2i, studlab = study, sm = "SMD"))
+    cont_bias <- .run_bias(cont_raw, "Pustejovsky")
+    cont_label <- "Pustejovsky-Rodgers test"
+  } else {
+    cont_bias <- .run_bias(cont_model, "linreg")
+    cont_label <- "Egger's test"
+  }
 
   # Funnel plot (continuous outcomes are already on linear scale, no log needed)
   png("figures/funnel_continuous_bias.png",
@@ -44,7 +59,7 @@ if (exists("cont_model")) {
          studlab = TRUE, cex.studlab = 0.8,
          xlab = cont_model$sm,
          col = "navy", pch = 16)
-  title(sub = .bias_subtitle("Egger's test", cont_bias, n_cont),
+  title(sub = .bias_line(cont_label, cont_bias, n_cont),
         cex.sub = 0.9, col.sub = "gray40")
   dev.off()
 
@@ -68,23 +83,14 @@ if (exists("cont_model")) {
 if (exists("bin_model")) {
   n_bin <- bin_model$k
 
-  # Egger's test (retained for comparability, but see caveat below)
-  bin_egger <- metabias(bin_model, method.bias = "linreg")
-
-  # Peters' test — recommended for binary outcomes (lower false-positive rate;
-  # Peters et al. 2006, PMID: 16461356)
-  bin_peters <- metabias(bin_model, method.bias = "peters")
-
-  # Funnel plot on LOG scale -> symmetric confidence region
-  # Subtitle shows Peters' test (primary) with Egger's for reference
-  sub_text <- sprintf(
-    "Peters' test: t = %.2f, p = %.3f  |  Egger's test: t = %.2f, p = %.3f",
-    bin_peters$statistic, bin_peters$p.value,
-    bin_egger$statistic, bin_egger$p.value)
-  if (n_bin < 10) {
-    sub_text <- paste0(sub_text, sprintf(
-      "\nNote: limited power with %d studies (<10; Cochrane Handbook §13.3.5.2)",
-      n_bin))
+  if (!exists("bin_arms")) stop("bin_arms not found: run 02_effect_sizes.R first.")
+  # Peters' test needs the 2x2 counts; bin_model (metagen) only has estimates.
+  bin_raw <- with(bin_arms, metabin(ai, n1i, ci, n2i, studlab = study, sm = "OR"))
+  bin_peters <- .run_bias(bin_raw, "peters")
+  bin_egger  <- .run_bias(bin_model, "linreg")   # comparison only
+  sub_text <- .bias_line("Peters' test", bin_peters, n_bin)
+  if (n_bin >= BIAS_K_MIN) {
+    sub_text <- paste0(sub_text, "  |  ", .bias_line("Egger's test (comparison)", bin_egger, n_bin))
   }
 
   png("figures/funnel_binary_bias.png",

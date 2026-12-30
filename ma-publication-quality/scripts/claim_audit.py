@@ -19,6 +19,8 @@ Overclaim Patterns:
 - "minimal heterogeneity" when I²>50%
 - Causal language for observational studies
 
+Exit status: 0 = no CRITICAL or HIGH issue; 1 = at least one (the report is still written).
+
 Author: AI-assisted meta-analysis pipeline
 """
 
@@ -32,8 +34,15 @@ from typing import Dict, List, Tuple
 
 # Regex patterns
 NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)?%?\b")
-P_VALUE_RE = re.compile(r"p\s*[=<>]\s*0?\.\d+", re.IGNORECASE)
-I_SQUARED_RE = re.compile(r"I[²2]\s*=\s*(\d+)%", re.IGNORECASE)
+# Written as plain text or as Markdown/Quarto/LaTeX: p = 0.04, *p* = 0.04, $p$ < .001;
+# I²=82%, I² = 82.5%, *I*^2^ = 82%, $I^2$ = 82\%. The old patterns took only "p=0.04" and
+# "I²=82%" (an integer, and the check then searched for that exact spelling), so a value
+# written any other way was never compared with the words around it.
+P_VALUE_RE = re.compile(r"(?<![A-Za-z])p[*_$]*\s*[=<>]\s*(0?\.\d+)", re.IGNORECASE)
+I_SQUARED_RE = re.compile(
+    r"(?<![A-Za-z])I[*_$]*\s*(?:²|\^?\{?2\}?\^?|<sup>2</sup>)[*_$]*\s*(?:=|of|was|:)\s*(\d+(?:\.\d+)?)\s*\\?%",
+    re.IGNORECASE,
+)
 
 
 # Overclaim patterns (pattern, severity, explanation)
@@ -87,12 +96,40 @@ OVERCLAIM_PATTERNS = [
 ]
 
 
-# Grade-inconsistent language
+# Words that do not fit a certainty rating (a wording heuristic of this pipeline),
+# by number of filled circles: 1 = very low, 2 = low, 3 = moderate.
 GRADE_INCONSISTENT = {
-    "⊕⊖⊖⊖": ["strong", "robust", "conclusive", "clear"],
-    "⊕⊕⊖⊖": ["strong", "robust", "conclusive"],
-    "⊕⊕⊕⊖": ["conclusive", "definitive"],
+    1: ["strong", "robust", "conclusive", "clear"],
+    2: ["strong", "robust", "conclusive"],
+    3: ["conclusive", "definitive"],
 }
+GRADE_LABEL = {1: "very low", 2: "low", 3: "moderate"}
+# A rating is written as symbols or in words. Symbols: filled ⊕ then empty circles in
+# any of the glyphs in use (⊖ ⊝ ◯ ○ ⭘ O). Only ⊕ followed by ⊖ was read, so "⊕⊕◯◯" and
+# "low-certainty evidence" were never compared with the words around them.
+GRADE_SYMBOL_RE = re.compile(r"(⊕{1,4})[⊖⊝◯○⭘O]{0,3}")
+_LEVEL = r"(very[ -]low|(?<!very )(?<!very-)low|moderate)"
+_NOUN = r"(?:certainty|quality|confidence)"
+GRADE_WORD_RE = re.compile(
+    rf"\b{_LEVEL}(?:\s+|-)(?:GRADE\s+)?{_NOUN}\b"
+    rf"|\b{_NOUN}(?:\s+(?:of|in)(?:\s+the)?\s+(?:evidence|estimates?))?"
+    rf"(?:\s+(?:was|is|were|are|as|rated|judged|graded|assessed|of|to\s+be)|\s*[:(])+\s*{_LEVEL}\b"
+    rf"|\bGRADE(?:\s+(?:rating|certainty|assessment))?(?:\s+(?:was|is)|\s*[:(])\s*{_LEVEL}\b",
+    re.IGNORECASE,
+)
+
+
+def find_grade_ratings(text: str) -> List[Tuple[int, int, str]]:
+    """Certainty ratings below high in `text`: (position, level 1-3, text as written)."""
+    found = []
+    for m in GRADE_SYMBOL_RE.finditer(text):
+        if len(m.group(1)) < 4:
+            found.append((m.start(), len(m.group(1)), m.group()))
+    for m in GRADE_WORD_RE.finditer(text):
+        word = next(g for g in m.groups() if g).lower().replace("-", " ")
+        level = {"very low": 1, "low": 2, "moderate": 3}[word]
+        found.append((m.start(), level, m.group()))
+    return sorted(found)
 
 
 def extract_numbers(text: str) -> set[str]:
@@ -101,36 +138,13 @@ def extract_numbers(text: str) -> set[str]:
 
 
 def extract_p_values(text: str) -> List[Tuple[str, float]]:
-    """Extract p-values and their numeric values."""
-    matches = P_VALUE_RE.findall(text)
-    results = []
-
-    for match in matches:
-        # Extract numeric value
-        num_match = re.search(r"0?\.\d+", match)
-        if num_match:
-            try:
-                p_val = float(num_match.group())
-                results.append((match, p_val))
-            except ValueError:
-                pass
-
-    return results
+    """Extract p-values as (text as written, value)."""
+    return [(m.group(), float(m.group(1))) for m in P_VALUE_RE.finditer(text)]
 
 
-def extract_i_squared(text: str) -> List[Tuple[str, int]]:
-    """Extract I² values."""
-    matches = I_SQUARED_RE.findall(text)
-    results = []
-
-    for match in matches:
-        try:
-            i_sq = int(match)
-            results.append((f"I²={match}%", i_sq))
-        except ValueError:
-            pass
-
-    return results
+def extract_i_squared(text: str) -> List[Tuple[str, float]]:
+    """Extract I² values as (text as written, percent)."""
+    return [(m.group(), float(m.group(1))) for m in I_SQUARED_RE.finditer(text)]
 
 
 def check_overclaims(text: str, context: str = "") -> List[Dict]:
@@ -158,55 +172,37 @@ def check_overclaims(text: str, context: str = "") -> List[Dict]:
     return issues
 
 
-def check_p_value_claims(text: str, p_values: List[Tuple[str, float]]) -> List[Dict]:
-    """Check if claim strength matches p-value magnitude."""
+def check_p_value_claims(text: str, p_values: List[Tuple[str, float]] | None = None) -> List[Dict]:
+    """Check if claim strength matches p-value magnitude (every borderline p-value in `text`)."""
     issues = []
+    strong_patterns = r"\b(strong|robust|compelling|conclusive)\b"
 
-    # Check for borderline p-values with strong claims
-    borderline = [pv for pv in p_values if 0.01 < pv[1] < 0.05]
-
-    if borderline:
-        # Look for strong language near borderline p-values
-        strong_patterns = r"\b(strong|robust|compelling|conclusive)\b"
-
-        for pv_str, pv_val in borderline:
-            # Find position of p-value in text
-            pos = text.find(pv_str)
-            if pos == -1:
-                continue
-
-            # Check surrounding 200 characters
-            start = max(0, pos - 200)
-            end = min(len(text), pos + 200)
-            context = text[start:end]
-
-            if re.search(strong_patterns, context, re.IGNORECASE):
-                issues.append({
-                    "type": "P_VALUE_MISMATCH",
-                    "severity": "MODERATE",
-                    "pattern": f"Borderline significance ({pv_str}) with strong claim",
-                    "location": "Results/Abstract",
-                    "snippet": context.replace("\n", " "),
-                    "explanation": f"p={pv_val:.3f} is borderline - use 'significant' not 'strong evidence'"
-                })
+    for match in P_VALUE_RE.finditer(text):
+        pv_str, pv_val = match.group(), float(match.group(1))
+        if not 0.01 < pv_val < 0.05:
+            continue
+        # Check surrounding 200 characters
+        context = text[max(0, match.start() - 200):min(len(text), match.end() + 200)]
+        if re.search(strong_patterns, context, re.IGNORECASE):
+            issues.append({
+                "type": "P_VALUE_MISMATCH",
+                "severity": "MODERATE",
+                "pattern": f"Borderline significance ({pv_str}) with strong claim",
+                "location": "Results/Abstract",
+                "snippet": context.replace("\n", " "),
+                "explanation": f"p={pv_val:.3f} is borderline - use 'significant' not 'strong evidence'"
+            })
 
     return issues
 
 
-def check_heterogeneity_claims(text: str, i_squared_values: List[Tuple[str, int]]) -> List[Dict]:
-    """Check if heterogeneity descriptions match I² values."""
+def check_heterogeneity_claims(text: str, i_squared_values: List[Tuple[str, float]] | None = None) -> List[Dict]:
+    """Check if heterogeneity descriptions match the I² values in `text`."""
     issues = []
 
-    for i2_str, i2_val in i_squared_values:
-        # Find position in text
-        pos = text.find(i2_str)
-        if pos == -1:
-            continue
-
-        # Check surrounding context
-        start = max(0, pos - 100)
-        end = min(len(text), pos + 100)
-        context = text[start:end]
+    for match in I_SQUARED_RE.finditer(text):
+        i2_val = float(match.group(1))
+        context = text[max(0, match.start() - 100):min(len(text), match.end() + 100)]
 
         # Check for inconsistent descriptions
         if i2_val >= 75:  # High heterogeneity
@@ -214,10 +210,10 @@ def check_heterogeneity_claims(text: str, i_squared_values: List[Tuple[str, int]
                 issues.append({
                     "type": "HETEROGENEITY_MISMATCH",
                     "severity": "HIGH",
-                    "pattern": f"I²={i2_val}% described as 'low heterogeneity'",
+                    "pattern": f"I²={i2_val:g}% described as 'low heterogeneity'",
                     "location": "Results",
                     "snippet": context.replace("\n", " "),
-                    "explanation": f"I²={i2_val}% is HIGH heterogeneity (≥75%) - acknowledge substantial inconsistency"
+                    "explanation": f"I²={i2_val:g}% is HIGH heterogeneity (≥75%) - acknowledge substantial inconsistency"
                 })
 
         elif i2_val >= 50:  # Moderate heterogeneity
@@ -225,44 +221,40 @@ def check_heterogeneity_claims(text: str, i_squared_values: List[Tuple[str, int]
                 issues.append({
                     "type": "HETEROGENEITY_MISMATCH",
                     "severity": "MODERATE",
-                    "pattern": f"I²={i2_val}% described inaccurately",
+                    "pattern": f"I²={i2_val:g}% described inaccurately",
                     "location": "Results",
                     "snippet": context.replace("\n", " "),
-                    "explanation": f"I²={i2_val}% is MODERATE heterogeneity (50-75%) - describe accurately"
+                    "explanation": f"I²={i2_val:g}% is MODERATE heterogeneity (50-75%) - describe accurately"
                 })
 
     return issues
 
 
 def check_grade_consistency(abstract: str, results: str, discussion: str = "") -> List[Dict]:
-    """Check if claim language matches GRADE ratings."""
+    """Check if claim language matches GRADE ratings (symbols or words), section by section."""
     issues = []
+    seen = set()
 
-    # Look for GRADE symbols in text
-    grade_matches = re.finditer(r"(⊕{1,4}⊖{0,3})", abstract + results + discussion)
-
-    for match in grade_matches:
-        grade = match.group()
-
-        if grade in GRADE_INCONSISTENT:
-            incompatible_terms = GRADE_INCONSISTENT[grade]
-
-            # Check for incompatible language near this GRADE rating
-            pos = match.start()
-            context_start = max(0, pos - 200)
-            context_end = min(len(abstract + results + discussion), pos + 200)
-            context = (abstract + results + discussion)[context_start:context_end]
-
-            for term in incompatible_terms:
-                if re.search(rf"\b{term}\b", context, re.IGNORECASE):
-                    issues.append({
-                        "type": "GRADE_INCONSISTENCY",
-                        "severity": "HIGH",
-                        "pattern": f"{grade} with '{term}' language",
-                        "location": "Results/Abstract",
-                        "snippet": context.replace("\n", " "),
-                        "explanation": f"{grade} certainty incompatible with '{term}' - use modest language"
-                    })
+    for location, text in (("Abstract", abstract), ("Results", results), ("Discussion", discussion)):
+        for pos, level, written in find_grade_ratings(text):
+            # incompatible language within 200 characters of the rating
+            context = text[max(0, pos - 200):min(len(text), pos + 200)]
+            for term in GRADE_INCONSISTENT[level]:
+                found = re.search(rf"\b{term}\b", context, re.IGNORECASE)
+                if not found:
+                    continue
+                key = (location, level, term, max(0, pos - 200) + found.start())
+                if key in seen:      # one word next to "low certainty (⊕⊕◯◯)" is one issue
+                    continue
+                seen.add(key)
+                issues.append({
+                    "type": "GRADE_INCONSISTENCY",
+                    "severity": "HIGH",
+                    "pattern": f"{written} with '{term}' language",
+                    "location": location,
+                    "snippet": context.replace("\n", " "),
+                    "explanation": f"{GRADE_LABEL[level]} certainty incompatible with '{term}' - use modest language"
+                })
 
     return issues
 
@@ -334,6 +326,19 @@ def generate_audit_report(abstract_path: Path, results_path: Path,
 
     # Run all overclaim checks
     all_issues = []
+
+    # A number the abstract reports and the Results do not is an issue, not a footnote: it
+    # was listed under "Numeric Consistency" while the summary said "Total Issues: 0" and
+    # "No overclaims detected", and the readiness score reads the total.
+    if missing_numbers:
+        all_issues.append({
+            "type": "NUMERIC_MISMATCH",
+            "severity": "HIGH",
+            "pattern": ", ".join(missing_numbers[:12]) + (" ..." if len(missing_numbers) > 12 else ""),
+            "location": "Abstract",
+            "snippet": f"{len(missing_numbers)} number(s) in the Abstract do not appear in the Results",
+            "explanation": "Every number in the Abstract must appear in the Results - correct whichever is wrong"
+        })
 
     # Check each section for overclaims
     all_issues.extend(check_overclaims(abstract_text, "Abstract"))
@@ -525,6 +530,11 @@ Examples:
         print(f"   ⚠️  HIGH: {results['high_count']}")
     if results['moderate_count'] > 0:
         print(f"   ℹ️  MODERATE: {results['moderate_count']}")
+
+    # The report is written first; then a CRITICAL or HIGH issue fails the run. It used to
+    # exit 0 whatever it found, so a script or gate calling it could not tell.
+    if results['critical_count'] or results['high_count']:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

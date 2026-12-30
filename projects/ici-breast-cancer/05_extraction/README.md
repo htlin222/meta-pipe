@@ -1,3 +1,0 @@
-# Extraction
-
-Data extraction

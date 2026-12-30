@@ -149,7 +149,7 @@ def test_mp_bayes_nma_handles_plus_treatment_names(tmp_path: Path):
 
     code = f'''
     suppressMessages(library(metapipe, lib.loc = "{rlib}"))
-    x <- mp_bayes_nma("{data_csv}", reference = "Chemo", n_adapt = 500, n_iter = 2000,
+    x <- mp_bayes_nma("{data_csv}", reference = "Chemo", n_adapt = 1000, n_iter = 20000,
                       thin = 5, nodesplit = FALSE, parallel = FALSE)
     stopifnot(setequal(x$or_vs_ref$treatment, c("Serplu+Chemo", "Durva+Chemo", "Benmel+Anlo+Chemo")))
     stopifnot(all(c("Serplu+Chemo", "Durva+Chemo", "Benmel+Anlo+Chemo", "Chemo") %in% x$sucra$treatment))

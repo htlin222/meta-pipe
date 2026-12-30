@@ -174,47 +174,30 @@ if (length(categorical_modifiers) > 0) {
 # =============================================================================
 
 cat("\n=== Meta-Regression Transitivity Proxy ===\n")
-cat("If adding a covariate substantially changes NMA results,\n")
-cat("that covariate may violate transitivity.\n\n")
+cat("Reads the network meta-regressions fitted by nma_12_meta_regression.R (run it first).\n")
+cat("A covariate that lowers the between-trial SD, or a slope whose interval excludes no change,\n")
+cat("may modify the effect and threaten transitivity.\n\n")
 
-all_modifiers <- c(continuous_modifiers, categorical_modifiers)
 regression_proxy_results <- list()
-
-for (modifier in all_modifiers) {
-  if (!modifier %in% available_cols) next
-  if (sum(!is.na(nma_data[[modifier]])) < 5) next
-
-  cat("Testing:", modifier, "\n")
-
-  # Fit NMA with and without the covariate
-  reg_adjusted <- tryCatch({
-    if (modifier %in% continuous_modifiers) {
-      netmetareg(net_re, formula = as.formula(paste("~", modifier)))
-    } else {
-      netmetareg(net_re, formula = as.formula(paste("~ factor(", modifier, ")")))
+metareg_files <- setdiff(list.files(TBL_DIR, "^meta_regression_.*[.]csv$", full.names = TRUE),
+                         list.files(TBL_DIR, "_effects[.]csv$", full.names = TRUE))
+if (!length(metareg_files)) {
+  cat("NOT ASSESSED: no", file.path(TBL_DIR, "meta_regression_<tag>.csv"), "- run nma_12_meta_regression.R\n")
+}
+for (f in metareg_files) {
+  mr <- read.csv(f)
+  for (i in seq_len(nrow(mr))) {
+    r <- mr[i, ]
+    if (r$status != "fitted") {
+      cat(r$covariate, ": NOT ASSESSED (", r$reason, ")\n", sep = "")
+      next
     }
-  }, error = function(e) NULL)
-
-  if (!is.null(reg_adjusted)) {
-    tau2_change <- (reg_adjusted$tau2 - net_re$tau2) / net_re$tau2 * 100
-
-    cat("  tau² unadjusted:", round(net_re$tau2, 4), "\n")
-    cat("  tau² adjusted:", round(reg_adjusted$tau2, 4), "\n")
-    cat("  Change:", round(tau2_change, 1), "%\n")
-
-    # Large tau² reduction suggests the covariate explains heterogeneity
-    # which may indicate it's an effect modifier violating transitivity
-    if (abs(tau2_change) > 20) {
-      cat("  → NOTABLE: >20% change in tau² — potential transitivity concern\n")
-    }
-    cat("\n")
-
-    regression_proxy_results[[modifier]] <- list(
-      modifier      = modifier,
-      tau2_before   = net_re$tau2,
-      tau2_after    = reg_adjusted$tau2,
-      tau2_change_pct = tau2_change
-    )
+    change <- (r$sd_residual - r$sd_unadjusted) / r$sd_unadjusted * 100
+    null <- if (NMA_SM %in% c("OR", "RR", "HR")) 1 else 0
+    notable <- change < -20 || r$lo > null || r$hi < null
+    cat(sprintf("%s (%s): %.2f (95%% CrI %.2f to %.2f); between-trial SD %.3f -> %.3f (%.0f%%)%s\n", r$covariate, r$term,
+                r$estimate, r$lo, r$hi, r$sd_unadjusted, r$sd_residual, change, if (notable) "  NOTABLE" else ""))
+    regression_proxy_results[[paste(basename(f), r$covariate)]] <- list(modifier = r$covariate, sd_change_pct = change, notable = notable)
   }
 }
 
@@ -229,45 +212,43 @@ cat("(This complements node-splitting in nma_05_inconsistency.R)\n\n")
 
 # Get node-splitting results (direct vs indirect vs NMA)
 ns <- netsplit(net_re)
-ns_df <- as.data.frame(ns)
+# netsplit objects have no as.data.frame method: build the table from its parts.
+ns_df <- data.frame(
+  comparison  = ns$comparison,
+  TE.nma      = ns$random$TE,
+  TE.direct   = ns$direct.random$TE,
+  TE.indirect = ns$indirect.random$TE,
+  p.value     = ns$compare.random$p,
+  stringsAsFactors = FALSE)
+ns_df <- ns_df[!is.na(ns_df$p.value), ]
+n_sig   <- sum(ns_df$p.value < 0.10)
+n_total <- nrow(ns_df)
 
-if (nrow(ns_df) > 0 && "direct" %in% names(ns_df) && "nma" %in% names(ns_df)) {
-  cat("Comparisons with both direct and indirect evidence:\n\n")
+if (n_total > 0) {
+  cat("Comparisons with both direct and indirect evidence:", n_total, "\n\n")
+  ns_df$diff_direct_nma <- abs(ns_df$TE.direct - ns_df$TE.nma)
+  for (i in seq_len(n_total)) {
+    cat(sprintf("  %s: |direct - NMA| = %.3f%s\n", ns_df$comparison[i], ns_df$diff_direct_nma[i],
+                if (ns_df$p.value[i] < 0.10) " ** (p < 0.10)" else ""))
+  }
+  cat("\nComparisons with p < 0.10 (local inconsistency):", n_sig, "/", n_total, "\n")
 
-  # Calculate absolute differences between direct and NMA estimates
-  if ("TE.direct" %in% names(ns_df) && "TE.nma" %in% names(ns_df)) {
-    ns_df$diff_direct_nma <- abs(ns_df$TE.direct - ns_df$TE.nma)
-
-    cat("Direct vs NMA estimate differences:\n")
-    for (i in seq_len(nrow(ns_df))) {
-      cat(sprintf("  %s: |direct - NMA| = %.3f",
-                  ns_df$comparison[i],
-                  ns_df$diff_direct_nma[i]))
-      if (!is.na(ns_df$p.value[i]) && ns_df$p.value[i] < 0.10) {
-        cat(" ** (p < 0.10)")
-      }
-      cat("\n")
-    }
-
-    # Overall assessment
-    n_sig <- sum(ns_df$p.value < 0.10, na.rm = TRUE)
-    n_total <- sum(!is.na(ns_df$p.value))
-
-    cat("\nComparisons with p < 0.10 (local inconsistency):",
-        n_sig, "/", n_total, "\n")
-
-    if (n_sig == 0) {
-      cat("→ No significant direct-indirect discrepancies.\n")
-      cat("  Transitivity assumption appears supported by evidence.\n")
-    } else if (n_sig / n_total < 0.20) {
-      cat("→ Few discrepancies detected. Investigate specific comparisons.\n")
-    } else {
-      cat("→ Multiple discrepancies. Transitivity may be violated.\n")
-      cat("  Consider meta-regression to identify the effect modifier.\n")
-    }
+  # A non-significant test is not evidence of transitivity: these tests have low power
+  # and cannot see an effect modifier that is balanced within loops
+  # [veroniki2013; song2012; salanti2012; altman1995].
+  if (n_sig == 0) {
+    cat("→ No direct-indirect disagreement detected at p < 0.10.\n")
+    cat("  This does not establish transitivity: the tests have low power. Judge transitivity\n")
+    cat("  from the distribution of effect modifiers across comparisons (protocol table).\n")
+  } else if (n_sig / n_total < 0.20) {
+    cat("→ Few discrepancies detected. Investigate specific comparisons.\n")
+  } else {
+    cat("→ Multiple discrepancies. Transitivity may be violated.\n")
+    cat("  Consider meta-regression to identify the effect modifier.\n")
   }
 } else {
-  cat("Node-splitting results not available or insufficient for comparison.\n")
+  cat("No comparison has both direct and indirect evidence: nothing to compare.\n")
+  cat("Consistency cannot be checked statistically in this network.\n")
 }
 
 # =============================================================================
@@ -357,7 +338,8 @@ if (nrow(traffic_light) > 0) {
   cat("Moderate concern modifiers:", n_mod, "\n")
 
   if (n_high == 0 && n_mod == 0) {
-    cat("→ All modifiers balanced. Statistical evidence supports transitivity.\n")
+    cat("→ No imbalance detected in the tested modifiers. Absence of a significant difference\n")
+    cat("  is not evidence of balance (few studies per comparison): confirm clinically.\n")
   } else if (n_high == 0) {
     cat("→ Some imbalance detected. Clinical assessment should confirm.\n")
   } else {
@@ -391,12 +373,12 @@ if (nrow(traffic_light) > 0) {
 if (length(regression_proxy_results) > 0) {
   cat("\n--- Meta-Regression Proxy ---\n")
   for (res in regression_proxy_results) {
-    cat(res$modifier, ": tau² change =", round(res$tau2_change_pct, 1), "%\n")
+    cat(res$modifier, ": between-trial SD change =", round(res$sd_change_pct, 1), "%", if (res$notable) "NOTABLE", "\n")
   }
 }
 
 cat("\n--- Direct vs NMA Comparison ---\n")
-if (exists("ns_df") && nrow(ns_df) > 0) {
+if (n_total > 0) {
   cat("Comparisons with local inconsistency (p < 0.10):", n_sig, "/", n_total, "\n")
 }
 

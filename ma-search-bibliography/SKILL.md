@@ -33,6 +33,11 @@ Run reproducible database searches, capture the search strategy, and produce ver
    - Read from `01_protocol/pico.yaml`: `scripts/build_queries.py --pico` accepts each PICO element as a
      plain string, a list of strings, or a mapping with `description` / `name` / `terms` (outcomes as a
      string, a list, or `primary` / `secondary`), so Stage 01 output feeds it directly
+   - An item of a YAML list is one term and keeps its commas (`Receptor, ErbB-2[mh]`); a plain string is split
+     on `;`, `|` and `,`. `comparator`, `interventions` and `outcome` are read like `comparison`,
+     `intervention` and `outcomes`. The header of `queries.txt` lists the concepts combined with AND and those
+     not in the query. The script stops when an element is filled in but gives no term, or when a sentence
+     split on its commas leaves an unpaired bracket or quote: list the terms (`terms: [...]`) instead
    - Write to `02_search/round-01/queries.txt`
 2. Initialize Python tooling with uv in `tooling/python/` using `uv init` and `uv add` dependencies.
 3. Run search scripts with `uv run` from `tooling/python/` (avoid direct `python3` calls).
@@ -43,6 +48,9 @@ Run reproducible database searches, capture the search strategy, and produce ver
      and 5xx with exponential backoff (`--timeout 90 --retries 4 --backoff 5`). If a page still fails, the
      records fetched so far, `scopus.log` with `complete: False`, `error` and `next_start` are written and
      the script exits non-zero; rerun later or with a smaller `--count`.
+     Each record keeps its Scopus `eid`. A placeholder entry (`{"error": ...}`), a titleless record or a
+     record repeated across pages is not exported and makes the search incomplete (`unusable_records`,
+     `repeated_records` in `scopus.log`; non-zero exit under `--strict-cap`, which the multi-DB wrapper uses).
 4. Use `uv tool` for any one-off CLI utilities (do not install them globally).
 5. **Always search PubMed + Scopus as the mandatory minimum** (the pipeline minimum). Optionally extend to Embase and Cochrane if defined in the protocol.
 6. Export results to `.bib` and record the run date, database, and query hash in `log.md`.
@@ -258,3 +266,7 @@ Rscript generate_prisma_flowchart.R $DB_RECORDS 0 0 0 0 NA ../../projects/<proje
 | Prev | `/ma-topic-intake`      | 01 Protocol & PICO          |
 | Next | `/ma-screening-quality` | 03 Screening & Quality      |
 | All  | `/ma-end-to-end`        | Full pipeline orchestration |
+
+## Methods sources
+
+`references/methods-audit.md` maps each methods choice in this module to its source in `references/methods.bib` (entries fetched from PubMed with `tooling/python/methods_bib.py`).

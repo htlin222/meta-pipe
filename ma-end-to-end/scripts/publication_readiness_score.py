@@ -118,25 +118,32 @@ def check_grade_assessment(project_root: Path) -> Tuple[int, int, List[str]]:
     if not rows:
         return 0, 15, ["GRADE CSV is empty"]
 
-    # Check for missing quality ratings
-    missing_quality = sum(1 for row in rows if not row.get("quality_rating"))
+    # The rating and its justification, under any of the column names the pipeline writes:
+    # init_grade_summary.py uses `certainty` / `notes`, the NMA route `quality_rating` /
+    # `explanation` (the Stage 10 gate accepts the same names). Reading only the second pair
+    # scored a completed template table 7/15 and a table holding "TBD" and "TODO" 15/15.
+    def rating(row: dict) -> str:
+        value = row.get("certainty") or row.get("quality_rating") or row.get("confidence") or ""
+        return value.strip().casefold().replace("_", " ")
+
+    def reason(row: dict) -> str:
+        return (row.get("reasons") or row.get("explanation") or row.get("notes") or "").strip()
+
+    ratings = {"high", "moderate", "low", "very low"}
+    missing_quality = sum(1 for row in rows if rating(row) not in ratings)
     if missing_quality > 0:
-        issues.append(f"{missing_quality} outcomes missing quality rating")
+        issues.append(f"{missing_quality} outcomes without a certainty rating (high/moderate/low/very low)")
         score -= 5
 
-    # Check for missing explanations
-    missing_explanation = sum(1 for row in rows if not row.get("explanation"))
+    missing_explanation = sum(1 for row in rows if not reason(row) or has_placeholder(reason(row)))
     if missing_explanation > 0:
         issues.append(f"{missing_explanation} outcomes missing downgrade explanation")
         score -= 3
 
     # Check for inappropriate ratings (e.g., HIGH for observational)
     for row in rows:
-        if (
-            row.get("study_design") == "observational"
-            and row.get("quality_rating") == "HIGH"
-        ):
-            issues.append(f"Observational study rated HIGH (should start at LOW)")
+        if (row.get("study_design") or "").strip().casefold() == "observational" and rating(row) == "high":
+            issues.append("Observational study rated HIGH (should start at LOW)")
             score -= 2
             break
 
@@ -252,7 +259,9 @@ def check_claim_audit(project_root: Path) -> Tuple[int, int, List[str]]:
 
     # An explicit mismatch section, not the word appearing anywhere in prose
     # (the report's own "Best Practices" section discusses inconsistency).
-    if re.search(r"^.*\bMISMATCH\b", content, re.M) or re.search(
+    # No \b before MISMATCH: the audit's issue types are HETEROGENEITY_MISMATCH, P_VALUE_MISMATCH
+    # and NUMERIC_MISMATCH, and "_" is a word character, so "\bMISMATCH" matched none of them.
+    if re.search(r"^.*MISMATCH\b", content, re.M) or re.search(
         r"^#+.*inconsisten", content, re.M | re.I
     ):
         issues.append("Evidence-claim inconsistencies detected")
@@ -268,18 +277,33 @@ def check_crossreference_validation(project_root: Path) -> Tuple[int, int, List[
     if not crossref_path.exists():
         return 0, 10, ["Cross-reference validation not found - run crossref_check.py"]
 
-    content = crossref_path.read_text()
+    # Read the sections crossref_check.py writes ("## Unreferenced Figures", "## Undefined
+    # Quarto Citations ...", "## Warnings"), each a list that is "- None" when clean. The old
+    # check searched for the words "orphaned", "missing" and "not found", none of which that
+    # report uses for a finding, so a report full of findings scored 10/10.
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in crossref_path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            current = line[3:].strip().casefold()
+            sections[current] = []
+        elif current is not None and line.strip().startswith("- ") and line.strip() != "- None":
+            sections[current].append(line.strip()[2:])
+    found = lambda word: [item for name, items in sections.items() if name.startswith(word) for item in items]  # noqa: E731
+    if not any(name.startswith(("unreferenced", "undefined")) for name in sections):
+        return 0, 10, ["Cross-reference report has no result sections - rerun crossref_check.py"]
+
     issues = []
     score = 10
-
-    # Check for orphaned figures
-    if "orphaned" in content.lower():
-        issues.append("Orphaned figures/tables detected")
+    unreferenced, undefined, warnings = found("unreferenced"), found("undefined"), found("warnings")
+    if unreferenced:
+        issues.append(f"{len(unreferenced)} figures/tables/labels never referenced: {', '.join(unreferenced[:3])}")
         score -= 5
-
-    # Check for missing citations
-    if "missing" in content.lower() or "not found" in content.lower():
-        issues.append("Missing figure/table citations")
+    if undefined:
+        issues.append(f"{len(undefined)} citations of a figure/table that is not defined: {', '.join(undefined[:3])}")
+        score -= 5
+    if warnings:
+        issues.append(f"Cross-reference check was incomplete: {'; '.join(warnings[:3])}")
         score -= 5
 
     return max(0, score), 10, issues

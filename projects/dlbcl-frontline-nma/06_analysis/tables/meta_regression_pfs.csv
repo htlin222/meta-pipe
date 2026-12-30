@@ -1,0 +1,3 @@
+"covariate","type","status","reason","term","per","reference","k","k_missing","k_informative","estimate","lo","hi","p_positive","sd_unadjusted","sd_residual","dic_unadjusted","dic_adjusted","rhat_max","ess_min"
+"median_fu_months","continuous","too_few_studies","7 trials with data; 10 needed","",12,"RCHOP",7,0,,,,,,,,,,,
+"subtype_restricted","categorical","too_few_studies","7 trials with data; 10 needed","",1,"RCHOP",7,0,,,,,,,,,,,

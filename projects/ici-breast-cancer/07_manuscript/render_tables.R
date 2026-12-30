@@ -11,10 +11,10 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 extraction <- read_csv(file.path(project_root, "05_extraction", "round-01_extraction.csv"), show_col_types = FALSE)
 safety <- read_csv(file.path(project_root, "05_extraction", "round-01_safety_data.csv"), show_col_types = FALSE)
-pcr_results <- read_csv(file.path(project_root, "06_analysis", "tables_pCR_meta_analysis_results.csv"), show_col_types = FALSE)
-efs_results <- read_csv(file.path(project_root, "06_analysis", "tables_EFS_meta_analysis_results.csv"), show_col_types = FALSE)
-os_results <- read_csv(file.path(project_root, "06_analysis", "tables_OS_meta_analysis_results.csv"), show_col_types = FALSE)
-safety_results <- read_csv(file.path(project_root, "06_analysis", "tables_safety_meta_analysis_summary.csv"), show_col_types = FALSE)
+pcr_results <- read_csv(file.path(project_root, "06_analysis", "tables", "pCR_meta_analysis_results.csv"), show_col_types = FALSE)
+efs_results <- read_csv(file.path(project_root, "06_analysis", "tables", "EFS_meta_analysis_results.csv"), show_col_types = FALSE)
+os_results <- read_csv(file.path(project_root, "06_analysis", "tables", "OS_meta_analysis_results.csv"), show_col_types = FALSE)
+safety_results <- read_csv(file.path(project_root, "06_analysis", "tables", "safety_meta_analysis_summary.csv"), show_col_types = FALSE)
 
 cat("Rendering Table 1...\n")
 tbl1 <- extraction |>

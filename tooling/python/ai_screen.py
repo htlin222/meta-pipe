@@ -29,7 +29,11 @@ import sys
 from pathlib import Path
 
 import llm_backend
+from datetime import datetime, timezone
 from typing import Optional, Dict, List
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ma-end-to-end" / "scripts"))
+from validate_stage_transition import manifest_source_path, source_revision  # noqa: E402
 
 
 def _resolve_meta_pipe_root() -> Path:
@@ -215,6 +219,55 @@ Exclusion codes:
     return parsed
 
 
+NEEDS_REVIEW = "NEEDS HUMAN REVIEW"
+
+
+def read_decision(value) -> Optional[str]:
+    """The one title/abstract label an answer names (include, exclude, maybe), or None.
+
+    "[EXCLUDE]", "Exclude." and "exclude - wrong design" name one label. "INCLUDE/EXCLUDE",
+    "probably not relevant" and an empty answer name none: they are not a decision.
+    """
+    found = set(re.findall(r"\b(include|exclude|maybe)d?\b", str(value or "").lower()))
+    return found.pop() if len(found) == 1 else None
+
+
+def settle_abstract_decision(raw_decision, reason: str, confidence: str, code: str, abstract: str) -> dict:
+    """Turn what the model answered into a decision that is safe to write.
+
+    Two pipeline settings, both failing towards a person and never towards exclusion
+    (the same stance as rule 1 of resolve_screening_conflicts.py):
+    - an answer with no readable decision is "maybe", marked for human review; it is
+      not copied into the decisions file as a label nothing downstream knows;
+    - a record with no abstract is not excluded by the model on its title alone: the
+      exclusion is kept in the reason and the record is "maybe", marked for human review.
+    """
+    decision = read_decision(raw_decision)
+    reason = (reason or "").strip()
+    code = (code or "NONE").strip() or "NONE"
+    if decision is None:
+        said = str(raw_decision or "").strip()[:60]
+        return {
+            "decision": "maybe",
+            "reason": f"{NEEDS_REVIEW}: the AI answer gave no readable decision ({said!r})."
+                      + (f" It said: {reason}" if reason else ""),
+            "confidence": "LOW",
+            "exclusion_code": "NONE",
+        }
+    if decision == "exclude" and not (abstract or "").strip():
+        return {
+            "decision": "maybe",
+            "reason": f"{NEEDS_REVIEW}: no abstract, so the AI's exclusion on the title alone is not applied. "
+                      f"It said: {code}: {reason}",
+            "confidence": "LOW",
+            "exclusion_code": "NONE",
+        }
+    if decision != "exclude":
+        code = "NONE"
+    return {"decision": decision, "reason": reason or "No reason given",
+            "confidence": (confidence or "LOW").strip().upper() or "LOW", "exclusion_code": code}
+
+
 def resolve_fulltext_decision(record: dict) -> None:
     """Finalize agreeing decisions or a documented adjudication."""
     decisions = [
@@ -312,15 +365,10 @@ Exclusion codes:
             fm = re.search(rf"{name}\s*:\s*([^|]*)", rest, re.I)
             return fm.group(1).strip() if fm else default
 
-        decision = field("DECISION", "maybe").lower()
-        if decision not in ("include", "exclude", "maybe"):
-            decision = "maybe"
-        out[idx] = {
-            "decision": decision,
-            "reason": field("REASON", "No reason given"),
-            "confidence": (field("CONFIDENCE", "LOW") or "LOW").upper(),
-            "exclusion_code": field("EXCLUSION_CODE", "NONE") or "NONE",
-        }
+        out[idx] = settle_abstract_decision(
+            field("DECISION", ""), field("REASON", ""), field("CONFIDENCE", "LOW"),
+            field("EXCLUSION_CODE", "NONE"), records[idx - 1].get("Abstract") or "",
+        )
     return out
 
 
@@ -361,24 +409,17 @@ Exclusion codes:
 
     text = _invoke_claude(prompt, timeout=60)
 
-    parsed = {
-        "decision": "maybe",
-        "reason": "Unable to determine",
-        "confidence": "LOW",
-        "exclusion_code": "NONE",
-    }
+    got = {"DECISION": "", "REASON": "", "CONFIDENCE": "LOW", "EXCLUSION_CODE": "NONE"}
+    seen = set()
     for line in text.strip().split("\n"):
-        line = line.strip()
-        if line.startswith("DECISION:"):
-            parsed["decision"] = line.split(":", 1)[1].strip().lower()
-        elif line.startswith("REASON:"):
-            parsed["reason"] = line.split(":", 1)[1].strip()
-        elif line.startswith("CONFIDENCE:"):
-            parsed["confidence"] = line.split(":", 1)[1].strip()
-        elif line.startswith("EXCLUSION_CODE:"):
-            parsed["exclusion_code"] = line.split(":", 1)[1].strip()
-
-    return parsed
+        # "DECISION: x", "**Decision:** x", "- DECISION: x"; the first line of each kind counts
+        m = re.match(r"[\s*#>_-]*(DECISION|REASON|CONFIDENCE|EXCLUSION_CODE)[\s*_]*:[\s*_]*(.*)", line, re.I)
+        if m and m.group(1).upper() not in seen:
+            seen.add(m.group(1).upper())
+            got[m.group(1).upper()] = m.group(2).strip().strip("*_ ")
+    if "DECISION" not in seen:
+        got["REASON"] = got["REASON"] or text.strip()[:120]
+    return settle_abstract_decision(got["DECISION"], got["REASON"], got["CONFIDENCE"], got["EXCLUSION_CODE"], abstract)
 
 
 def ai_restricted(record: dict) -> bool:
@@ -504,6 +545,13 @@ def _assert_no_column_regression(
         )
 
 
+def _report_needs_review(records: List[dict], reason_col: str) -> None:
+    n = sum((r.get(reason_col) or "").startswith(NEEDS_REVIEW) for r in records)
+    if n:
+        print(f"{n} record(s) are 'maybe' because the AI gave no usable decision or there was no abstract: "
+              f"a person must screen them (reason starts with '{NEEDS_REVIEW}').")
+
+
 def _write_and_summarise(
     records, fieldnames, output_csv, decision_col, args, round_dir, prior_counts=None
 ) -> None:
@@ -529,12 +577,15 @@ def _write_and_summarise(
         n = decisions.count(label)
         print(f"  {label}: {n} ({n / total * 100:.1f}%)")
     print(f"{'=' * 60}")
+    _report_needs_review(records, f"Reviewer{args.reviewer}_Reason")
     print(f"\nOutput: {output_csv}")
+    ai_errors = sum((r.get(f"Reviewer{args.reviewer}_Reason") or "").startswith("AI error") for r in records)
     llm_backend.record_use(
         Path(round_dir).parent.parent,
         f"title/abstract screening, reviewer {args.reviewer}",
-        sum(not ai_restricted(r) for r in records),
+        sum(not ai_restricted(r) for r in records) - ai_errors,
         str(output_csv),
+        n_failed=ai_errors,
     )
 
 
@@ -694,9 +745,12 @@ def run_abstract_screening(args, project_path: Path) -> None:
     print(f"  exclude: {exc} ({exc / total * 100:.1f}%)")
     print(f"  maybe:   {may} ({may / total * 100:.1f}%)")
     print(f"{'=' * 60}")
+    _report_needs_review(records, reason_col)
     print(f"\nOutput: {output_csv}")
+    ai_errors = sum((r.get(reason_col) or "").startswith("AI error") for r in records)
     llm_backend.record_use(
-        project_path, f"title/abstract screening, reviewer {args.reviewer}", screened, str(output_csv)
+        project_path, f"title/abstract screening, reviewer {args.reviewer}", max(screened - ai_errors, 0),
+        str(output_csv), n_failed=ai_errors,
     )
 
     if args.reviewer == 1:
@@ -708,6 +762,40 @@ def run_abstract_screening(args, project_path: Path) -> None:
             f"        --file {output_csv} --col-a Reviewer1_Decision --col-b Reviewer2_Decision \\"
         )
         print(f"        --out {round_dir}/agreement.md")
+
+
+ADJUDICATION_COLS = ("FT_Adjudicated_Decision", "FT_Adjudication_Reason", "FT_Adjudication_Code")
+
+
+def supersede_stale_votes(record: dict, revision: str) -> Optional[dict]:
+    """Drop votes that were made on another revision of the full text.
+
+    A vote is bound to the SHA-256 of the file it was made on
+    (FT_Reviewer<n>_Source_SHA256). When the file at the manifest path is replaced,
+    the vote says nothing about the new report: it is cleared so the reviewer
+    screens again, and any adjudication of those votes is set aside with them.
+    Returns the row as it was (for the superseded log), or None if nothing was stale.
+    A vote recorded before revisions were tracked is bound to the current file.
+    """
+    stale = []
+    for n in (1, 2):
+        vote = (record.get(f"FT_Reviewer{n}_Decision") or "").strip()
+        reviewed = (record.get(f"FT_Reviewer{n}_Source_SHA256") or "").strip()
+        if not vote:
+            continue
+        if not reviewed:
+            record[f"FT_Reviewer{n}_Source_SHA256"] = revision
+        elif reviewed != revision:
+            stale.append(n)
+    if not stale:
+        return None
+    before = dict(record)
+    for n in stale:
+        for col in ("Decision", "Reason", "Source_SHA256"):
+            record[f"FT_Reviewer{n}_{col}"] = ""
+    for col in ADJUDICATION_COLS:
+        record[col] = ""
+    return before
 
 
 def run_fulltext_screening(args, project_path: Path) -> None:
@@ -779,6 +867,8 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         "FT_Adjudication_Code",
         "FT_Final_Decision",
         "FT_Exclusion_Code",
+        "FT_Reviewer1_Source_SHA256",
+        "FT_Reviewer2_Source_SHA256",
     ]
 
     # Load existing decisions if re-running
@@ -855,6 +945,43 @@ def run_fulltext_screening(args, project_path: Path) -> None:
 
     decision_col = f"FT_Reviewer{args.reviewer}_Decision"
     reason_col = f"FT_Reviewer{args.reviewer}_Reason"
+    revision_col = f"FT_Reviewer{args.reviewer}_Source_SHA256"
+
+    # Bind every vote to the full text it was made on. Votes on a replaced file are
+    # cleared here (and so screened again below); the rows as they were are appended
+    # to a superseded log, never overwritten.
+    pdf_paths = {
+        rid: manifest_source_path(project_path, (m.get("file_path") or ""))
+        for rid, m in m_by_id.items()
+    }
+    revisions = {r["record_id"]: source_revision(pdf_paths.get(r["record_id"])) for r in records}
+    superseded = []
+    for record in records:
+        before = supersede_stale_votes(record, revisions[record["record_id"]])
+        if before is None:
+            continue
+        superseded.append({
+            **before,
+            "superseded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "superseded_reason": "full text at the manifest path changed after the vote",
+            "current_source_sha256": revisions[record["record_id"]],
+        })
+        print(f"   {record['record_id']}: full text changed since it was screened; earlier votes set aside")
+        if any((before.get(col) or "").strip() for col in ADJUDICATION_COLS):
+            print(
+                f"   {record['record_id']}: its adjudication ({before.get('FT_Adjudicated_Decision')}) was made "
+                "on the earlier full text and is set aside too; adjudicate again if the reviewers disagree"
+            )
+    if superseded:
+        log_csv = output_csv.with_name(output_csv.stem + "_superseded.csv")
+        log_fields = ft_fieldnames + ["superseded_at", "superseded_reason", "current_source_sha256"]
+        new_log = not log_csv.exists()
+        with open(log_csv, "a", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=log_fields, extrasaction="ignore")
+            if new_log:
+                writer.writeheader()
+            writer.writerows(superseded)
+        print(f"{len(superseded)} records had votes on an earlier full text; kept in {log_csv.name}")
 
     screened = 0
     skipped = 0
@@ -877,21 +1004,8 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         manifest_record = next(
             (m for m in manifest_records if m.get("record_id") == rid), {}
         )
-        file_path_val = manifest_record.get("file_path", "")
-        pdf_path = None
-        if file_path_val:
-            pdf_path = Path(file_path_val)
-            if not pdf_path.is_absolute():
-                # manifest file_path may be written relative to the project root
-                # ("04_fulltext/pdf/x.pdf") or to 04_fulltext/ ("pdf/x.pdf");
-                # accept either rather than silently resolving to a missing file.
-                for base in (project_path, project_path / "04_fulltext"):
-                    cand = (base / pdf_path).resolve()
-                    if cand.exists():
-                        pdf_path = cand
-                        break
-                else:
-                    pdf_path = (project_path / "04_fulltext" / pdf_path).resolve()
+        # manifest file_path may be relative to the project root or to 04_fulltext/
+        pdf_path = manifest_source_path(project_path, manifest_record.get("file_path", ""))
 
         jobs.append((i, record, dict(
             title=title, rid=rid, doi=doi, pmid=pmid, pdf_path=pdf_path,
@@ -916,6 +1030,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
             if err is not None:
                 raise err
             record[decision_col] = result["decision"]
+            record[revision_col] = revisions[kw["rid"]]
             record[reason_col] = (
                 f"{result['exclusion_code']}: {result['reason']}"
                 if result["exclusion_code"] != "NONE"
@@ -930,6 +1045,7 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         except Exception as e:
             print(f"   ERROR: {e}")
             record[decision_col] = "error"
+            record[revision_col] = ""
             record[reason_col] = f"AI error (retry required): {e}"
             screened += 1
 
@@ -945,9 +1061,10 @@ def run_fulltext_screening(args, project_path: Path) -> None:
         writer = csv.DictWriter(f, fieldnames=ft_fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(out_rows)
+    ai_errors = sum((r.get(reason_col) or "").startswith("AI error") for r in records)
     llm_backend.record_use(
         project_path, f"full-text eligibility, reviewer {args.reviewer}",
-        sum(r["record_id"] not in restricted for r in records), str(output_csv)
+        sum(r["record_id"] not in restricted for r in records) - ai_errors, str(output_csv), n_failed=ai_errors,
     )
 
     # Summary

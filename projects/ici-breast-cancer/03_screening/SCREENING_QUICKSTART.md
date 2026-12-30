@@ -12,7 +12,7 @@
 
 ### 已準備完成
 
-- ✅ 篩選檔案：`03_screening/round-01/decisions.csv` (122 筆)
+- ✅ 篩選檔案：`03_screening/round-01_decisions.csv` (122 筆)
 - ✅ 納入排除標準：`01_protocol/eligibility.md`
 - ✅ Rayyan 設定指南：`docs/RAYYAN_SETUP.md`
 - ✅ 關鍵研究驗證：5/5 都已抓到
@@ -232,8 +232,8 @@ notes              # 備註（待填）
 ```bash
 # 1. 訪問 https://www.rayyan.ai/ 並註冊
 # 2. 創建新審查專案："TNBC Neoadjuvant ICI Meta-Analysis"
-# 3. 上傳 02_search/round-01/dedupe.bib
-# 或上傳 03_screening/round-01/decisions.csv
+# 3. 上傳 02_search/round-01_dedupe.bib
+# 或上傳 03_screening/round-01_decisions.csv
 ```
 
 **第2步**（15 分鐘）：配置納入排除標準
@@ -308,7 +308,7 @@ notes              # 備註（待填）
 ```bash
 # 檢查 6 個已知關鍵試驗是否都在納入清單
 grep -i "KEYNOTE-522\|IMpassion031\|GeparNuevo\|CamRelief\|NeoTRIP\|NeoPACT" \
-  03_screening/round-01/decisions.csv | grep "include"
+  03_screening/round-01_decisions.csv | grep "include"
 ```
 
 2. **計算篩選統計**
@@ -316,7 +316,7 @@ grep -i "KEYNOTE-522\|IMpassion031\|GeparNuevo\|CamRelief\|NeoTRIP\|NeoPACT" \
 ```python
 # 統計納入/排除/maybe 數量
 import pandas as pd
-df = pd.read_csv('03_screening/round-01/decisions.csv')
+df = pd.read_csv('03_screening/round-01_decisions.csv')
 print(df['final_decision'].value_counts())
 ```
 
@@ -397,7 +397,7 @@ print(df['final_decision'].value_counts())
 
 1. 訪問 https://www.rayyan.ai/
 2. 遵循 `docs/RAYYAN_SETUP.md`
-3. 上傳 `02_search/round-01/dedupe.bib`
+3. 上傳 `02_search/round-01_dedupe.bib`
 
 **選項 B**：找共同審查者（15 分鐘）
 

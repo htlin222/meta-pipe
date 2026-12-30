@@ -12,7 +12,7 @@
 
 ### 1. BibTeX 子集創建 ✅
 
-- **檔案**: `04_fulltext/round-01/fulltext_subset.bib`
+- **檔案**: `04_fulltext/round-01_fulltext_subset.bib`
 - **內容**: 90 篇需要全文的文獻
 - **來源**: AI 篩選結果（include + maybe）
 
@@ -77,7 +77,7 @@
 1. **查看納入清單** (27 篇優先)
 
    ```bash
-   cat 04_fulltext/round-01/include_list.txt
+   cat 04_fulltext/round-01_include_list.txt
    ```
 
 2. **搜尋並下載 PDF**
@@ -282,7 +282,7 @@
 1. **查看納入清單**
 
    ```bash
-   cat 04_fulltext/round-01/include_list.txt | head -10
+   cat 04_fulltext/round-01_include_list.txt | head -10
    ```
 
 2. **搜尋第一篇關鍵試驗**

@@ -406,11 +406,11 @@ This script will compute per-domain suggestions with rationale:
 
 | Domain | Computable input | Suggested logic | Reference |
 |--------|-----------------|-----------------|-----------|
-| **Inconsistency** | I², prediction interval | I²>50% + PI crossing null → "serious" | Cochrane Handbook §14.4.4 |
-| **Imprecision** | Total events, CI width | <300 events → "serious"; CI crosses null → "serious" | Guyatt et al. 2011 (PMID: 21208779) |
-| **Publication bias** | Egger's test | Egger p<0.10 → "serious" (caveat if <10 studies) | Sterne et al. 2011 (PMID: 21952616) |
-| **Risk of bias** | RoB 2 per-study assessments | >25% high risk → "serious" | Sterne et al. 2019 (PMID: 31462531) |
-| **Indirectness** | PICO vs study characteristics | Flag for human review | Guyatt et al. 2011 (PMID: 21208780) |
+| **Inconsistency** | I², prediction interval | I²>50% + PI crossing null → "serious" (pipeline heuristic; GRADE gives no I² cut-off) | Guyatt et al. 2011 (PMID: 21803546) |
+| **Imprecision** | Total events, CI width | <300 events → "serious"; CI crosses null → "serious" | Guyatt et al. 2011 (PMID: 21839614) |
+| **Publication bias** | Egger's test | Egger p<0.10 → "serious"; fewer than 10 studies, or study count unknown → not assessed by test | Sterne et al. 2011 (PMID: 21784880) |
+| **Risk of bias** | RoB 2 per-study assessments | >25% of studies at high risk → "serious", >50% → "very serious" (pipeline heuristics, by study count); none at high risk and more than half at low risk → "not serious"; otherwise (mostly "some concerns") → not assessed, the reviewer classifies those studies | Guyatt et al. 2011 (PMID: 21247734); Guyatt et al. 2025 (PMID: 40360206) |
+| **Indirectness** | PICO vs study characteristics | Flag for human review ("Not assessed") | Guyatt et al. 2011 (PMID: 21802903) |
 
 Output format per outcome × domain (in `grade_detailed.md`):
 ```

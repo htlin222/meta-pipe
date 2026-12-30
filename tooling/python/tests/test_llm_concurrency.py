@@ -185,7 +185,12 @@ FAKE_JSON_MODEL = textwrap.dedent(
     time.sleep(0.2)
     rid = re.search(r"(rec\\d+)", p).group(1)
     if "RoB 2" in p or "risk of bias" in p.lower():
-        print(json.dumps({"overall": "low" if int(rid[3:]) % 2 else "some_concerns", "d1_judgement": "low"}))
+        odd = int(rid[3:]) % 2
+        doms = ["d1_randomization", "d2_deviations", "d3_missing_data", "d4_measurement", "d5_selective_reporting"]
+        ans = {k: "Low" for k in doms}
+        if not odd:
+            ans["d4_measurement"] = "Some concerns"
+        print(json.dumps(ans | {"overall": "Low" if odd else "Some concerns"}))
     else:
         k = int(rid[3:])
         print(json.dumps([{"arm_label": f"A{k}", "n_randomized": 100 + k, "pcr_events": 40 + k},
@@ -198,6 +203,10 @@ def _ft_project(tmp_path: Path, n: int) -> None:
     proj = tmp_path / "projects" / "demo"
     for d in ("03_screening", "04_fulltext", "05_extraction", "08_reviews"):
         (proj / d).mkdir(parents=True, exist_ok=True)
+    # assess_rob2.py and extract_arms_llm.py take the outcome and the nodes from the protocol
+    (proj / "01_protocol").mkdir(parents=True, exist_ok=True)
+    (proj / "01_protocol/pico.yaml").write_text(
+        'outcomes:\n  primary: "pCR"\nanalysis_plan:\n  nodes: ["N1 control", "N2 experimental"]\n')
     rows = [{"record_id": f"rec{i}", "title": f"rec{i} randomised trial", "FT_Final_Decision": "include"} for i in range(n)]
     rows.append({"record_id": "rec999", "title": "excluded", "FT_Final_Decision": "exclude"})
     for name, cols, data in (
@@ -246,4 +255,4 @@ def test_parallel_rob2_matches_serial(tmp_path):
     _run_script(tmp_path, "assess_rob2.py", "6")
     assert out.read_bytes() == serial
     overall = [r["overall"] for r in csv.DictReader(serial.decode().splitlines())]
-    assert overall == ["some_concerns", "low", "some_concerns", "low", "some_concerns", "not_assessable"]
+    assert overall == ["Some concerns", "Low", "Some concerns", "Low", "Some concerns", "not_assessable"]

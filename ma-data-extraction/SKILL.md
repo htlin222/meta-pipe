@@ -58,6 +58,7 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 9. (Recommended) Record source references in `05_extraction/source.csv` and validate with `scripts/validate_sources.py`.
    - Write to `05_extraction/source.csv` (use `references/source-template.csv`)
    - Validate with `scripts/validate_sources.py` → `05_extraction/source_validation.md`
+   - A source row counts only if it cites something: a `file_path` (local file or URL), a `record_id` (PMID, DOI, registry ID) or a URL/identifier in `notes`. A row with none of these fails validation.
 
 ## Resources
 
@@ -74,6 +75,8 @@ Extract consistent data, capture provenance, and build a clean analysis dataset.
 ## Dual Independent Extraction with Subagents
 
 When no second human extractor is available, two independent subagents (or, with an agent that has none, two fresh sessions or `extract_arms_llm.py` runs) can serve as extractor 1 and extractor 2:
+
+`extract_arms_llm.py` and `assess_rob2.py` take the outcome from `--outcome` or the protocol's one primary outcome (`outcomes.primary` in `01_protocol/pico.yaml`); `extract_arms_llm.py` takes the treatment nodes from `--nodes-file` or `analysis_plan.nodes` (`--no-nodes` for a pairwise review). Both stop when these are not given: there is no default outcome or node list. A full-text PDF that cannot be read is reported as an error for that record, not as a missing full text. The whole source is sent, up to `MA_LLM_SOURCE_CHARS` characters (default 150,000, a pipeline setting; lower it for a model with a small context window). A longer source is cut, the model is told where it stops, and the row says so: `source_note` in `rob2_assessment.csv`, a `SOURCE CUT:` prefix in `extraction_notes` of `arms_llm.csv`, `source_note` in the output of `llm_extract_cli.py` (which also lists `fields_not_returned`). Check those rows against the paper.
 
 1. Copy `references/extraction-instructions-template.md` → `05_extraction/extraction_instructions.md` and fill in the outcome definition, node mapping and the preferred denominator (ITT vs evaluable).
 2. Give each subagent the same instructions and trial list, and its own output folder (`05_extraction/extractor_1/`, `extractor_2/`). Each writes `arms.csv` and `report.md`, and keeps scratch files in a private `work_<role>/` folder.

@@ -75,8 +75,8 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 ## Resources
 
 - `assets/r/` contains robust diagnostics and SoF scripts.
-- `scripts/claim_audit.py` checks numeric claims in Abstract vs Results.
-- `scripts/check_reporting_completion.py` checks PRISMA/MOOSE completion.
+- `scripts/claim_audit.py` checks numeric claims in Abstract vs Results and wording against the certainty rating (symbols or words). Exit 1 on any CRITICAL or HIGH issue.
+- `scripts/check_reporting_completion.py` checks PRISMA/MOOSE completion: each item needs a reported status and a manuscript location (or N/A with a reason). Exit 2 when incomplete.
 - `scripts/claim_table_check.py` checks Results numeric claims vs tables.
 - `scripts/crossref_check.py` checks for unreferenced figures/tables.
 - `scripts/init_reporting_checklists.py` copies PRISMA/MOOSE templates.
@@ -100,3 +100,7 @@ Add high-impact-journal quality controls: reporting checklists, robustness diagn
 | Prev | `/ma-peer-review` | 08 Peer Review & GRADE      |
 | Next | `/ma-end-to-end`  | Final QA & orchestration    |
 | All  | `/ma-end-to-end`  | Full pipeline orchestration |
+
+## Methods sources
+
+`references/methods-audit.md` maps each methods choice in this module to its source in `references/methods.bib` (entries fetched from PubMed with `tooling/python/methods_bib.py`).

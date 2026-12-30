@@ -32,17 +32,29 @@ Follow the `/ma-data-extraction` skill (ma-data-extraction/SKILL.md) for complet
 
 ### Key Commands
 ```bash
-# Extract text from PDFs
-uv run tooling/python/extract_pdf_text.py --project {{project-name}}
+# Run from the repository root. Extract text from the retrieved PDFs
+uv run --project tooling/python tooling/python/extract_pdf_text.py \
+  --pdf-dir projects/{{project-name}}/04_fulltext \
+  --out-jsonl projects/{{project-name}}/05_extraction/pdf_texts.jsonl
 
-# AI-assisted extraction
-uv run tooling/python/ai_populate_extraction.py --project {{project-name}}
+# AI-assisted first pass: arm-level data and RoB 2 (outcome and nodes come from 01_protocol/pico.yaml).
+# Both exit non-zero when a report failed; a person verifies every value.
+uv run --project tooling/python tooling/python/extract_arms_llm.py --project {{project-name}}
+uv run --project tooling/python tooling/python/assess_rob2.py --project {{project-name}}
 
-# Validate extraction
-uv run tooling/python/validate_extraction.py --project {{project-name}}
+# Validate extraction (exit 1 on errors; needs the data dictionary)
+uv run --project tooling/python tooling/python/validate_extraction.py \
+  --csv projects/{{project-name}}/05_extraction/extraction.csv \
+  --data-dict projects/{{project-name}}/05_extraction/data-dictionary.md \
+  --out-md projects/{{project-name}}/05_extraction/validation.md
 
 # Flag low-confidence fields
-uv run tooling/python/flag_low_confidence.py --project {{project-name}}
+uv run --project tooling/python tooling/python/flag_low_confidence.py \
+  --extraction projects/{{project-name}}/05_extraction/extraction.csv \
+  --out-md projects/{{project-name}}/05_extraction/low_confidence.md
+
+# Stage gate (stage assertions: every included report extracted, no impossible numbers)
+make check-stage STAGE=05 PROJECT={{project-name}}
 ```
 
 ## Outputs Required

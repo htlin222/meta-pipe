@@ -50,7 +50,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--project", required=True)
     ap.add_argument("--round", default="round-01")
-    ap.add_argument("--in-bib", default=None, help="corpus .bib for included.bib extraction")
+    ap.add_argument("--in-bib", default=None,
+                    help="corpus .bib for included.bib extraction (default: 02_search/<round>/dedupe.bib)")
     args = ap.parse_args()
 
     root = _resolve_meta_pipe_root()
@@ -60,10 +61,39 @@ def main() -> None:
     if not dec_csv.exists():
         sys.exit(f"ERROR: {dec_csv} not found -- run merge_screening_shards.py first")
 
+    # The corpus is the dedupe.bib of the round being resolved, never another
+    # round's. Check it before decisions.csv is rewritten, so a missing corpus
+    # leaves the screening data untouched.
+    in_bib = Path(args.in_bib) if args.in_bib else proj / "02_search" / args.round / "dedupe.bib"
+    if not in_bib.is_file():
+        sys.exit(
+            f"ERROR: corpus bib not found: {in_bib} -- pass --in-bib if the corpus "
+            f"of {args.round} lives elsewhere; decisions.csv was not changed"
+        )
+
     with open(dec_csv, encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         fields = list(reader.fieldnames or [])
         rows = list(reader)
+
+    # A label this script does not know is not a decision it can resolve. Before this
+    # check, two reviewers who both wrote "included" agreed on a Final_Decision that
+    # the advance list below does not hold (the record never reached full text), and
+    # "yes" against "exclude" ranked below exclude and lost. Stop before anything is
+    # written; registry-track rows are not screened and are not checked.
+    unknown = [
+        (r.get("RecordID", ""), col, (r.get(col) or "").strip())
+        for r in rows
+        if not (r.get("RecordTrack") or "").strip().startswith("registry")
+        for col in ("Reviewer1_Decision", "Reviewer2_Decision")
+        if (r.get(col) or "").strip().lower() not in RANK
+    ]
+    if unknown:
+        shown = "; ".join(f"{rid} {col}={val!r}" for rid, col, val in unknown[:10])
+        sys.exit(
+            f"ERROR: {len(unknown)} decision(s) in {dec_csv} are not one of include, exclude, maybe, unclear "
+            f"(or blank): {shown}{' ...' if len(unknown) > 10 else ''}. Correct them; decisions.csv was not changed."
+        )
 
     n_in = len(rows)
     stats = Counter()
@@ -104,6 +134,35 @@ def main() -> None:
             r["Final_Reason"] = f"Conflict ({r1} vs {r2}) resolved to the more inclusive: {winner}"
             stats[f"conflict->{winner}"] += 1
 
+    # ---- included.bib must hold every record that advances ----
+    # A record that advances and has no entry in the corpus used to be left out of
+    # included.bib under a one-line WARNING and exit 0: full-text retrieval then
+    # never saw it, and nothing downstream counts it. Check before anything is
+    # written.
+    advance = {r["RecordID"] for r in rows if (r.get("Final_Decision") or "") in ("include", "unclear", "maybe")}
+    out_bib = round_dir / "included.bib"
+
+    import bibtexparser
+
+    with open(in_bib, encoding="utf-8") as fh:
+        entries = bibtexparser.load(fh).entries
+    keep = [e for e in entries if e.get("ID", "") in advance]
+    kept_ids = [e.get("ID", "") for e in keep]
+    absent = sorted(advance - set(kept_ids))
+    twice = sorted({i for i in kept_ids if kept_ids.count(i) > 1})
+    if absent or twice:
+        parts = []
+        if absent:
+            parts.append(f"{len(absent)} record(s) that advance to full text have no entry in {in_bib}: "
+                         f"{', '.join(absent[:10])}{' ...' if len(absent) > 10 else ''}")
+        if twice:
+            parts.append(f"{len(twice)} advancing RecordID(s) appear more than once in {in_bib}: {', '.join(twice[:10])}")
+        sys.exit(
+            "ERROR: " + "; ".join(parts) + ". included.bib would not hold exactly the records that advance. "
+            "Is this the corpus the decisions were made on (--in-bib, --round)? decisions.csv and included.bib "
+            "were not changed."
+        )
+
     with open(dec_csv, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()
@@ -119,19 +178,7 @@ def main() -> None:
     for k, v in final.most_common():
         print(f"  {k or '(blank)':20s} {v}")
 
-    # ---- included.bib: everything advancing to full text ----
-    advance = {r["RecordID"] for r in rows if (r.get("Final_Decision") or "") in ("include", "unclear", "maybe")}
-    in_bib = Path(args.in_bib) if args.in_bib else proj / "02_search" / "round-03" / "dedupe.bib"
-    out_bib = round_dir / "included.bib"
-    if not in_bib.exists():
-        sys.exit(f"ERROR: corpus bib not found: {in_bib}")
-
-    import bibtexparser
-
-    with open(in_bib, encoding="utf-8") as fh:
-        entries = bibtexparser.load(fh).entries
-    keep = [e for e in entries if e.get("ID", "") in advance]
-
+    # ---- included.bib: everything advancing to full text (checked above) ----
     from bibtexparser.bwriter import BibTexWriter
     from bibtexparser import loads
 
@@ -143,11 +190,6 @@ def main() -> None:
     out_bib.write_text(writer.write(db), encoding="utf-8")
 
     print(f"\nincluded.bib: {len(keep)} records advancing to full text -> {out_bib}")
-    if len(keep) != len(advance):
-        print(
-            f"  WARNING: {len(advance) - len(keep)} advancing RecordIDs had no matching "
-            f"bib entry in {in_bib.name}"
-        )
 
 
 if __name__ == "__main__":

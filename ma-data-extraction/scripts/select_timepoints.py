@@ -18,7 +18,8 @@ moment. So besides the selected datasets this script reports:
   run as a sensitivity analysis);
 - trials whose arms share no assessment time in a window (within a trial every arm
   is read at the same time: the rule chooses among the times all arms report);
-- rows whose time could not be read, listed instead of silently dropped.
+- rows whose time could not be read, and rows whose time lies in no window, listed
+  instead of silently dropped.
 
 Input: a long CSV with one row per arm and assessment (the shape of
 ``05_extraction/extraction.csv`` or an nmakit arm-level file). Columns are found by
@@ -49,8 +50,10 @@ Outputs (in --out-dir):
 
 Exit status: 0 = done; 1 = done but there are flags (timing imbalance, unread
 times, trials whose arms share no time, or arms with no assessment in a
-window) and ``--strict`` was given;
-2 = bad input.
+window) and ``--strict`` was given. Rows whose time lies outside every window
+are counted and listed (a trial may well report later times) but are no flag;
+2 = bad input, including two rows for the same study, treatment, outcome and
+time (nothing is written: one of them would be dropped).
 """
 
 from __future__ import annotations
@@ -257,6 +260,42 @@ def select(rows, cols, windows, rule, alt_rules, tie, bare_unit):
     return selected, log, unread, missing
 
 
+def repeated_rows(rows, cols, bare_unit):
+    """Rows that share study, treatment, outcome and time: [(key, weeks, [line numbers])].
+
+    One row is kept per arm and time, so a second row with the same key would be
+    dropped without a word: two arms of a trial given the same treatment label
+    (two doses mapped to one node), or one arm entered twice (two analysis sets,
+    two scales under one outcome name).
+    """
+    study_c, trt_c, out_c, time_c = cols
+    seen: dict[tuple, list[int]] = {}
+    for i, row in enumerate(rows, start=2):
+        weeks = parse_weeks(row.get(time_c, ""), bare_unit)
+        if weeks is None:
+            continue
+        key = (row[study_c].strip(), row[trt_c].strip(), row[out_c].strip() if out_c else "", round(weeks, 2))
+        seen.setdefault(key, []).append(i)
+    return [(k[:3], k[3], lines) for k, lines in seen.items() if len(lines) > 1]
+
+
+def outside_windows(rows, cols, windows, bare_unit):
+    """Rows whose time was read but lies in no window: [(line, key, raw time, weeks)].
+
+    Such a row is in no output file. It used to leave no trace either: an arm
+    assessed only at week 27 with windows up to 26 appeared as "no assessment in a
+    window", and an arm with one assessment inside and three outside showed nothing.
+    """
+    study_c, trt_c, out_c, time_c = cols
+    out = []
+    for i, row in enumerate(rows, start=2):
+        weeks = parse_weeks(row.get(time_c, ""), bare_unit)
+        if weeks is not None and not any(w.contains(weeks) for w in windows):
+            key = (row[study_c].strip(), row[trt_c].strip(), row[out_c].strip() if out_c else "")
+            out.append((i, key, row.get(time_c, ""), weeks))
+    return out
+
+
 def timing_by_treatment(log, windows, rule, imbalance_weeks):
     """Median chosen week per treatment and window, with an imbalance flag."""
     out = []
@@ -292,7 +331,7 @@ def write_csv(path: Path, rows: list[dict], header: list[str]) -> None:
         wr.writerows(rows)
 
 
-def report(windows, rule, alt_rules, log, timing, unread, missing, imbalance_weeks) -> str:
+def report(windows, rule, alt_rules, log, timing, unread, missing, imbalance_weeks, outside=()) -> str:
     lines = ["# Time-point selection", ""]
     lines.append(f"Primary rule: **{rule}**" + (f"; sensitivity rules: {', '.join(alt_rules)}" if alt_rules else ""))
     lines.append("")
@@ -358,6 +397,19 @@ def report(windows, rule, alt_rules, log, timing, unread, missing, imbalance_wee
             lines.append(f"- … and {len(missing) - 40} more")
     else:
         lines.append("None.")
+    lines += ["", "## Assessments outside every window", ""]
+    if outside:
+        lines.append(
+            f"{len(outside)} row(s) have a time that was read and lies in no window, so they are in no output "
+            "file. Check that the windows cover the times the protocol means to analyse."
+        )
+        lines.append("")
+        for i, key, raw, weeks in outside[:40]:
+            lines.append(f"- line {i}: {' / '.join(k for k in key if k)}: `{raw}` (week {fmt(weeks)})")
+        if len(outside) > 40:
+            lines.append(f"- … and {len(outside) - 40} more")
+    else:
+        lines.append("None.")
     lines += ["", "## Times that could not be read", ""]
     if unread:
         for i, key, raw in unread:
@@ -410,8 +462,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
+    repeats = repeated_rows(rows, cols, args.bare_unit)
+    if repeats:
+        print(f"error: {len(repeats)} arm(s) have more than one row at the same time; one row per study, "
+              "treatment, outcome and time is selected, so the others would be dropped:", file=sys.stderr)
+        for key, weeks, lines in repeats[:20]:
+            print(f"  lines {', '.join(map(str, lines))}: {' / '.join(k for k in key if k)} at week {fmt(weeks)}", file=sys.stderr)
+        print("Give the arms distinct labels (--treatment-col), combine arms that share a node before selecting, name the "
+              "outcome column (--outcome-col) or keep one analysis set per outcome.", file=sys.stderr)
+        return 2
+
     selected, log, unread, missing = select(rows, cols, windows, args.rule, alt, args.tie, args.bare_unit)
     timing = timing_by_treatment(log, windows, args.rule, args.imbalance_weeks)
+    outside = outside_windows(rows, cols, windows, args.bare_unit)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     out_header = header + [c for c in ("window", "timepoint_weeks", "n_candidates") if c not in header]
@@ -422,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
     log_header = ["window", "study", "treatment", "outcome", "candidates_weeks", "same_time_as_other_arms"] + [f"{r}_weeks" for r in (args.rule, *alt)] + ["rules_agree"]
     write_csv(args.out_dir / "timepoint_selection.csv", log, log_header)
     (args.out_dir / "timepoint_report.md").write_text(
-        report(windows, args.rule, alt, log, timing, unread, missing, args.imbalance_weeks), encoding="utf-8"
+        report(windows, args.rule, alt, log, timing, unread, missing, args.imbalance_weeks, outside), encoding="utf-8"
     )
 
     flagged = [t for t in timing if t["flag"]]
@@ -434,6 +497,7 @@ def main(argv: list[str] | None = None) -> int:
         "alt_rules": alt,
         "rows": len(rows),
         "unread": len(unread),
+        "outside_windows": len(outside),
         "arms_without_assessment": len(missing),
         "split_trials": [{"window": w, "study": s, "outcome": o} for w, s, o in split_keys],
         "timing_imbalance": [
@@ -450,6 +514,8 @@ def main(argv: list[str] | None = None) -> int:
         print("timing imbalance: " + "; ".join(f"{t['treatment']} ({t['window']}, median week {fmt(t['median_weeks'])} vs {fmt(t['rest_median'])})" for t in flagged))
     if unread:
         print(f"{len(unread)} row(s) with a time that could not be read (see timepoint_report.md)")
+    if outside:
+        print(f"{len(outside)} row(s) with a time outside every window are in no output file (see timepoint_report.md)")
     print(f"report: {args.out_dir / 'timepoint_report.md'}")
     if split_keys:
         print(f"{len(split_keys)} trial(s) whose arms share no time in a window (see timepoint_report.md)")

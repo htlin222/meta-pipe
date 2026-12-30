@@ -27,6 +27,12 @@
 #   DTA_PREV      comma-separated prevalences for PPV / NPV (default 0.05,0.10,0.20)
 #   DTA_TARGET    target condition label (default "the target condition")
 #   DTA_ITER      iterations per chain after burn-in (default 20000); DTA_SEED (default 2026)
+#                 The script stops (after writing tables and report) when max Rhat >= 1.05
+#                 or the smallest effective sample size is below 400.
+#   DTA_TAU       "common" (default): the SD of the test-within-study effect is shared by all
+#                 tests (one for sensitivity, one for specificity). "by_test": one SD per test;
+#                 refused when a test has a single study, because that SD is then not
+#                 identified and the Uniform(0, 5) prior decides the test's estimate.
 # Outputs: tables/dta_nma_<tag>.csv, tables/dta_nma_relative_<tag>.csv,
 #          tables/dta_nma_predictive_<tag>.csv, figures/dta_nma_<tag>.png,
 #          dta_nma_<tag>.md, manuscript_snippets/dta_nma_<tag>_{methods,results}.md
@@ -39,9 +45,15 @@ tag    <- if (length(args) >= 2) args[2] else "main"
 PREV   <- as.numeric(strsplit(env("DTA_PREV", "0.05,0.10,0.20"), ",")[[1]])
 TARGET <- env("DTA_TARGET", "the target condition")
 ITER   <- as.integer(env("DTA_ITER", "20000")); SEED <- as.integer(env("DTA_SEED", "2026"))
+TAU    <- env("DTA_TAU", "common")
+if (!TAU %in% c("common", "by_test")) stop("DTA_TAU must be 'common' or 'by_test', not '", TAU, "'")
 for (dd in c("tables", "figures", "manuscript_snippets")) dir.create(dd, showWarnings = FALSE)
 
 d <- read.csv(infile, stringsAsFactors = FALSE)
+.mp <- Sys.getenv("MP_RECORD_INPUTS", "../../../tooling/r/mp_record_inputs.R")  # A06.1 staleness record
+if (file.exists(.mp)) source(.mp) else mp_record_inputs <- function(...) warning(
+  "mp_record_inputs.R not found (set MP_RECORD_INPUTS): inputs not recorded, stage assertion A06.1 will fail")
+mp_record_inputs(infile, run = tag)
 stopifnot(all(c("study", "test", "TP", "FP", "FN", "TN") %in% names(d)))
 counts <- d[c("TP", "FP", "FN", "TN")]
 if (!nrow(d) || anyNA(d[c("study", "test")]) ||
@@ -61,6 +73,19 @@ tests <- c(REF, setdiff(names(cnt), REF))
 d$t <- match(d$test, tests); d$s <- as.integer(factor(d$study))
 K <- length(tests); NS <- max(d$s)
 paired <- sum(tapply(d$t, d$s, function(x) length(unique(x)) > 1))
+# The population-averaged accuracy below integrates over the random effects, so it depends
+# on the SD of the test-within-study effect. With one SD per test, a test seen in one study
+# has no information on its SD: the posterior is the Uniform(0, 5) prior and the averaged
+# sensitivity and specificity are pulled towards 0.5 whatever the study observed. The model
+# of [nyaga2018] has "a random error associated with various tests evaluated in a given
+# study"; sharing its SD across tests is this pipeline's default (a pipeline setting).
+single <- names(cnt)[cnt < 2]
+if (TAU == "by_test" && length(single)) {
+  stop("DTA_TAU=by_test needs at least 2 studies of every test; one study only: ", paste(single, collapse = ", "),
+       ". Use DTA_TAU=common (the default) or leave the test out.")
+}
+d$g <- if (TAU == "common") 1L else d$t
+G <- max(d$g)
 
 model <- "
 model {
@@ -69,8 +94,8 @@ model {
     TN[r] ~ dbin(sp[r], NN[r])
     logit(se[r]) <- mu[t[r], 1] + nu[s[r], 1] + delta[r, 1]
     logit(sp[r]) <- mu[t[r], 2] + nu[s[r], 2] + delta[r, 2]
-    delta[r, 1] ~ dnorm(0, 1 / pow(sd_d[t[r], 1], 2))
-    delta[r, 2] ~ dnorm(0, 1 / pow(sd_d[t[r], 2], 2))
+    delta[r, 1] ~ dnorm(0, 1 / pow(sd_d[g[r], 1], 2))
+    delta[r, 2] ~ dnorm(0, 1 / pow(sd_d[g[r], 2], 2))
   }
   for (i in 1:NS) {                      # shared study effect, correlated sens/spec
     nu[i, 1] ~ dnorm(0, 1 / pow(sd_s[1], 2))
@@ -78,6 +103,8 @@ model {
   }
   for (j in 1:K) { for (k in 1:2) {
     mu[j, k] ~ dnorm(0, 1 / 9)           # logit scale, sd 3
+  } }
+  for (j in 1:G) { for (k in 1:2) {
     sd_d[j, k] ~ dunif(0, 5)
   } }
   for (k in 1:2) { sd_s[k] ~ dunif(0, 5) }
@@ -85,7 +112,7 @@ model {
 }"
 set.seed(SEED)
 jd <- list(TP = d$TP, ND = d$TP + d$FN, TN = d$TN, NN = d$TN + d$FP, t = d$t, s = d$s,
-           N = nrow(d), NS = NS, K = K)
+           g = d$g, N = nrow(d), NS = NS, K = K, G = G)
 inits <- lapply(1:3, function(c) list(.RNG.name = "base::Mersenne-Twister", .RNG.seed = SEED + c))
 jm <- jags.model(textConnection(model), data = jd, inits = inits, n.chains = 3, quiet = TRUE)
 update(jm, 5000, progress.bar = "none")
@@ -103,7 +130,7 @@ M <- as.matrix(smp)
 # logistic-normal approximation (Zeger, Liang & Albert 1988)
 cc <- 16 * sqrt(3) / (15 * pi)
 marg <- function(j, k) {
-  v <- M[, sprintf("sd_s[%d]", k)]^2 + M[, sprintf("sd_d[%d,%d]", j, k)]^2
+  v <- M[, sprintf("sd_s[%d]", k)]^2 + M[, sprintf("sd_d[%d,%d]", if (TAU == "common") 1L else j, k)]^2
   plogis(M[, sprintf("mu[%d,%d]", j, k)] / sqrt(1 + cc^2 * v))
 }
 SE <- sapply(1:K, marg, k = 1); SP <- sapply(1:K, marg, k = 2); colnames(SE) <- colnames(SP) <- tests
@@ -161,7 +188,10 @@ md <- c(sprintf("# DTA network meta-analysis (%s)", tag), "",
         sprintf("- Tests: %d; studies: %d (%d evaluated more than one test); reference test: %s", K, NS, paired, REF),
         sprintf("- Convergence: max Rhat %.3f, min effective sample size %.0f (%s)", max(rhat, na.rm = TRUE),
                 min(neff), if (conv_ok) "adequate" else "NOT adequate: increase DTA_ITER"),
-        sprintf("- Between-study correlation of sens/spec (rho): %s", ci(M[, "rho"])), "",
+        sprintf("- Between-study correlation of sens/spec (rho): %s", ci(M[, "rho"])),
+        sprintf("- SD of the test-within-study effect: %s", if (TAU == "common") "common to all tests" else "one per test"),
+        if (length(single)) sprintf("- One study only: %s. Its estimate rests on that study and on the heterogeneity of the other tests.", paste(single, collapse = ", ")),
+        "",
         "| Test | Studies (participants) | Sensitivity | Specificity | Youden | P(best Youden) | SUCRA |",
         "|---|---|---|---|---|---|---|",
         sprintf("| %s | %d (%s) | %s | %s | %s | %.2f | %.2f |", res$test, res$studies, format(res$participants, big.mark = ","),
@@ -178,7 +208,8 @@ writeLines(paste0(
   "We compared the accuracy of the index tests with a Bayesian network meta-analysis of diagnostic accuracy, ",
   "using the arm-based ANOVA model of Nyaga et al. (2018). The model uses exact binomial likelihoods for true positives ",
   "and true negatives, a correlated bivariate random effect shared by all tests evaluated in the same study, and ",
-  "test-specific random effects. We report population-averaged sensitivity and specificity with 95% credible intervals, ",
+  "a random effect for each test within a study, with a standard deviation ",
+  if (TAU == "common") "common to all tests" else "specific to each test", " (separately for sensitivity and specificity). We report population-averaged sensitivity and specificity with 95% credible intervals, ",
   sprintf("relative sensitivity and specificity against %s, the Youden index and the probability that each test is best. ", REF),
   "Priors were N(0, 3^2) on logit-scale means and Uniform(0, 5) on standard deviations. We ran three chains with ",
   sprintf("5,000 burn-in and %s further iterations and checked convergence with the Gelman-Rubin statistic (target <1.05). ", format(ITER, big.mark = ",")),
@@ -186,6 +217,17 @@ writeLines(paste0(
   "as secondary to the accuracy estimates and their consequences per 1,000 tested."),
   file.path("manuscript_snippets", paste0("dta_nma_", tag, "_methods.md")))
 top <- res$test[which.max(res$youden)]
+# A run that has not converged must not leave a clean Results paragraph behind: the tables
+# and the report stay for diagnosis, the paragraph says why it is empty, and the script fails.
+# Rhat < 1.05 and effective sample size >= 400 are this pipeline's settings.
+conv_text <- sprintf("max Rhat %.3f, min effective sample size %.0f", max(rhat, na.rm = TRUE), min(neff))
+if (!conv_ok) {
+  writeLines(sprintf("[NOT CONVERGED: %s. No results are reported from this run; rerun with a larger DTA_ITER.]", conv_text),
+             file.path("manuscript_snippets", paste0("dta_nma_", tag, "_results.md")))
+  cat(paste(md, collapse = "\n"), "\n")
+  stop("MCMC did not converge (", conv_text, "; needed: Rhat < 1.05 and effective sample size >= 400). ",
+       "Tables and dta_nma_", tag, ".md were written for diagnosis; rerun with a larger DTA_ITER.", call. = FALSE)
+}
 writeLines(paste0(
   sprintf("The network included %d studies of %d tests for %s; %d studies evaluated more than one test. ", NS, K, TARGET, paired),
   paste(sprintf("%s had a sensitivity of %s and a specificity of %s", tests,

@@ -34,7 +34,10 @@ mp_bayes_figures(x, "06_analysis", tag = "main") # forest, rankogram, node-split
 
 Equivalent to `nma_15_bayes_armlevel.R` + `nma_15_bayes_figures.R` with the same arguments
 (`model = "fixed"`, `prior = "hn05"`, `reference`, `seed`), with the 4 chains run in parallel and
-every fit seed-reproducible. It needs JAGS 4 and `Rscript tooling/setup/r_deps.R --groups nma`.
+every fit seed-reproducible. A fit that has not converged (R-hat < 1.05 and effective sample size ≥ 400
+for every parameter; pipeline settings) is returned with a warning and without estimates
+(`x$convergence`, `x$or_vs_ref` is `NULL`); `mp_write()` then writes the diagnostic files only and
+stops, as the script does. It needs JAGS 4 and `Rscript tooling/setup/r_deps.R --groups nma`.
 
 Example data: `mp_example("binary" | "contrast" | "continuous" | "tdxd_pcr")`.
 

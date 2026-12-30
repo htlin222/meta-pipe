@@ -23,7 +23,7 @@ install.packages(c(
 
   # Sensitivity: Frequentist NMA
   "netmeta",       # Frequentist NMA (sensitivity analysis / supplement)
-                   # discomb() for CNMA, netmetareg() for meta-regression (>= 2.5)
+                   # discomb() for CNMA (meta-regression: gemtc, nma_12)
 
   # Advanced: Bayesian CNMA (multinma)
   "multinma",      # Bayesian NMA with component regression (requires Stan)
@@ -45,7 +45,9 @@ install.packages(c(
 # --- 3. Verify JAGS installation ---
 jags_ok <- tryCatch({
   library(rjags)
-  cat("JAGS version:", .jags.version(), "\n")
+  # rjags has no .jags.version(); calling it failed inside this tryCatch and reported
+  # "JAGS not found" on machines where JAGS was installed.
+  cat("JAGS version:", as.character(rjags::jags.version()), "\n")
   TRUE
 }, error = function(e) {
   warning("JAGS not found. Install from: https://mcmc-jags.sourceforge.io/")
@@ -88,6 +90,8 @@ NMA_SMALL_VALUES <- "undesirable"  # "desirable" when LOWER values are better
                                    #   (e.g. HR for PFS/OS, adverse events, mortality)
                                    # Drives netrank(), rank.probability(preferredDirection)
                                    # and the league-table heatmap colour direction.
+NMA_DROP_INCOMPLETE <- FALSE       # nma_02 stops on a contrast without a usable TE / seTE. TRUE leaves
+                                   #   such contrasts out and lists them in nma_excluded_contrasts.csv.
 
 # --- 7. Figure export defaults ---
 FIG_WIDTH  <- 10

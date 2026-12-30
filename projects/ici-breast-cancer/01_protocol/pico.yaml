@@ -650,3 +650,9 @@ analysis_plan:
   harms_outcomes: ["grade >=3 immune-related adverse events", "serious adverse events", "treatment discontinuation", "fatal adverse events"]
   restrictions: []
   software: "R, meta 8.2-1, metafor 4.8-0"
+  meta_regression:             # the protocol said "consider if >=10 studies"; covariates specified 2026-12-28, post hoc
+    applicable: true
+    covariates:                # columns of 05_extraction/study_covariates.csv
+      - {name: pdl1_positive_pct, type: continuous, per: 10, rationale: "PD-L1 expression is the main candidate modifier of immune checkpoint inhibitor benefit"}
+      - {name: platinum_backbone, type: categorical, rationale: "platinum raises pCR in triple-negative disease and may change the added benefit"}
+      - {name: publication_year, type: continuous, per: 1, rationale: "backbone regimens and pathology practice changed over time"}

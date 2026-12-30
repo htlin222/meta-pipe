@@ -165,7 +165,7 @@
 ├── 05_safety_meta_analysis.R                    {{STATUS_ICON_5}} Safety analysis
 ├── 06_sensitivity_analysis.R                    {{STATUS_ICON_6}} Sensitivity analysis
 ├── 07_publication_bias.R                        {{STATUS_ICON_7}} Publication bias
-├── 08_meta_regression.R                         {{STATUS_ICON_8}} Meta-regression
+├── 12_meta_regression.R                         {{STATUS_ICON_8}} Meta-regression
 ├── 09_influence_diagnostics.R                   {{STATUS_ICON_9}} Influence analysis
 ├── 10_hakn_prediction.R                         {{STATUS_ICON_10}} Prediction intervals
 ├── 11_grade_assessment.R                        {{STATUS_ICON_11}} GRADE evidence

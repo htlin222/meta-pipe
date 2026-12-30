@@ -1,6 +1,6 @@
 """Assemble 07_manuscript/supplementary/ from existing outputs (no new numbers).
 
-Numbering matches figures.qmd: supplementary figures S1-S9 and tables S1-S11.
+Numbering matches figures.qmd: supplementary figures S1-S9 and tables S1-S12.
 Confidence ratings (08_reviews/grade_summary.csv) are written by 06_analysis/nma_05_cinema_bayes.R, not here.
 """
 import json, shutil
@@ -48,6 +48,8 @@ cp('06_analysis/tables/bayes_sucra_main.csv', 'table_s8_rankings.csv')
 cp('06_analysis/tables/key_contrasts_sensitivity_wide.csv', 'table_s9_sensitivity.csv')
 cp('08_reviews/cinema_bayes.csv', 'table_s10_confidence_cinema.csv')
 cp('06_analysis/tables/exchangeability_model_comparison.csv', 'table_s11_exchangeability.csv')
+mr = pd.concat([pd.read_csv(P / f'06_analysis/tables/meta_regression_{t}.csv') for t in ('main', 'hub')])
+mr.to_csv(S / 'table_s12_meta_regression.csv', index=False)
 
 for n, f in enumerate(['fig2_league.png', 'bayes_rankogram_main.png', 'bayes_nodesplit_main.png', 'figS3_funnel.png',
                        'bayes_trace_main.png', 'exchangeability_arms.png', 'exchangeability_baseline.png',
@@ -76,5 +78,8 @@ concerns and two levels for each domain with major concerns.
   does not).
 - **Incoherence:** Bayesian node splitting P<0.05 major concerns, P<0.10 some concerns. Comparisons with no closed loop
   could not be assessed and were not downgraded (global design-by-treatment test P=0.98, with low power).
-- **Indirectness and reporting bias:** not rated.
+- **Indirectness:** indirectness of each trial (low 1, some concerns 2; the response adapted trials PHERGain and Neo-peaks
+  had some concerns), weighted by its contribution to the network estimate. Mean below 1.5 no concerns, otherwise some concerns.
+  Added after the main analysis (06_analysis/nma_07_indirectness.R).
+- **Reporting bias:** not rated.
 """)

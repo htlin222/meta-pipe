@@ -187,8 +187,8 @@ TNBC 免疫治療的 NNT=7 在免疫腫瘤學中屬於**中等偏好**的水準�
    - 需要更多數據
 
 5. **Meta-regression**
-   - PD-L1 陽性比例 vs RR
-   - 追蹤時間 vs 效果量
+   - 已執行 `run_meta_regression.sh`：5 個試驗，未達每個共變項 10 個試驗的門檻，全部記為 `too_few_studies`
+   - 結果：`tables/meta_regression_pcr.csv`
 
 ---
 

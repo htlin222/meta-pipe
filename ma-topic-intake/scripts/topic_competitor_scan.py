@@ -39,6 +39,9 @@ takes its status from a PROSPERO/INPLASY copy instead of being assumed ongoing.
 HIGH records whose design does not match go to `needs_adjudication`; while any remain
 unadjudicated the topic cannot be GO. A human settles each flagged record via `adjudications`
 in the YAML (verdict: overlap | different); `different` removes it, `overlap` blocks.
+A registry record with no title, status or year, and a HIGH PubMed review with no usable
+publication date when `key_trials` are dated, cannot be cleared by the scan: they also go to
+`needs_adjudication` (missing metadata is never read as "no overlap").
 
 A recent review counts as "equivalent" only if it is HIGH overlap, matches the design
 (NMA candidates need an NMA), and was published on/after the newest `key_trials` date,
@@ -50,8 +53,12 @@ Usage (from tooling/python):
   uv run ../../ma-topic-intake/scripts/topic_competitor_scan.py --candidates c.yaml --project my-nma
 Outputs: scan.json (all evidence + queries), opportunities.csv, report.md.
 A search that returns more hits than --max-records is TRUNCATED and also counts as failed.
+PROSPERO returns at most 1,000 records per search whatever --max-records says; a larger search
+is split by first-published year and counts as complete only if every year is retrieved in full
+and the per-year totals add up to the unsplit total (see `partitioned_by_year` in scan.json).
 
-Exit codes: 0 done; 2 a registry positive control failed (every decision is UNKNOWN); 3 with --strict if any UNKNOWN.
+Exit codes: 0 done; 1 nothing to scan (no candidates, a repeated id, or --only names an unknown id);
+2 a registry positive control failed (every decision is UNKNOWN); 3 with --strict if any UNKNOWN.
 """
 
 from __future__ import annotations
@@ -78,6 +85,8 @@ from inplasy_client import InplasyClient, InplasyError  # noqa: E402
 from osf_client import POSITIVE_CONTROL_ID as OSF_CONTROL  # noqa: E402
 from osf_client import OsfClient, OsfError  # noqa: E402
 from prospero_client import (  # noqa: E402
+    FIRST_REGISTRATION_YEAR,
+    MAX_RECORDS_PER_SEARCH,
     POSITIVE_CONTROL_ACCESSION,
     ProsperoClient,
     ProsperoError,
@@ -136,6 +145,20 @@ def classify_overlap(title: str, pico: dict) -> tuple[str, list[str]]:
     if intv and setting and not excluded and not non_competing:
         return "high", matched
     return "partial", matched + [f"excluded:{t}" for t in excluded]
+
+
+TITLE_MISSING = "title-missing"
+
+
+def classify_registry_hit(title: str, pico: dict) -> tuple[str, list[str]]:
+    """classify_overlap for a registry record; a record without a title cannot be cleared.
+
+    A blank title matches no term, which would read as "low overlap". It is unverified instead:
+    it is kept at HIGH so that it needs adjudication (open the record, then record a verdict).
+    """
+    if not (title or "").strip():
+        return "high", [TITLE_MISSING]
+    return classify_overlap(title, pico)
 
 
 def design_matches(title: str, analysis: str) -> bool:
@@ -225,11 +248,19 @@ class PubMed:
         if not isinstance(block, dict) or "uids" not in block:
             raise SearchFailed("pubmed", "esummary response missing result.uids")
         records = []
-        for uid in block["uids"]:
-            item = block.get(uid) or {}
+        # Every searched PMID must come back as a usable record: a per-record error, a missing
+        # payload or a blank title cannot be classified, so it is a failed search, not "no overlap".
+        for uid in ids:
+            item = block.get(uid)
+            if not isinstance(item, dict):
+                raise SearchFailed("pubmed", f"esummary returned no record for PMID {uid}")
+            if item.get("error"):
+                raise SearchFailed("pubmed", f"esummary error for PMID {uid}: {item['error']}")
+            if not str(item.get("title") or "").strip():
+                raise SearchFailed("pubmed", f"esummary record for PMID {uid} has no title")
             records.append({
                 "pmid": uid,
-                "title": item.get("title", ""),
+                "title": str(item["title"]),
                 "journal": item.get("source", ""),
                 "pubdate": item.get("sortpubdate") or item.get("pubdate", ""),
                 "url": f"https://pubmed.ncbi.nlm.nih.gov/{uid}/",
@@ -376,11 +407,14 @@ def registry_competitors(hits: list[dict], analysis: str, registry_since_year: i
         # OSF records carry no progress status: a live (not withdrawn) registration counts as ongoing.
         ongoing = status == "ongoing" or (hit.get("registry") == "OSF" and status == "registered")
         recent = (hit["year_first_published"] or 0) >= registry_since_year
-        if hit["adjudication"] == "overlap" and ongoing:
+        # Missing title, status or year: the record cannot be shown to be finished, old or a
+        # different design, so it is never dropped silently; it waits for adjudication.
+        unverified = not (hit["title"] or "").strip() or not status or not hit["year_first_published"]
+        if hit["adjudication"] == "overlap" and (ongoing or not status):
             active.append(hit)
-        elif ongoing and recent and design_matches(hit["title"], analysis):
+        elif ongoing and recent and (hit["title"] or "").strip() and design_matches(hit["title"], analysis):
             active.append(hit)
-        elif hit["adjudication"] is None and (ongoing or recent):
+        elif hit["adjudication"] is None and (ongoing or recent or unverified):
             pending.append(hit)
     res.active_competitors += _one_per_group(active)
     blocked = {h.get("group") for h in res.active_competitors}
@@ -419,11 +453,11 @@ def scan_inplasy(pico: dict, adj: dict, inplasy: InplasyClient, registry_since_y
                                           "truncated": truncated})
             if truncated:
                 failures.append(f"INPLASY search truncated ({' AND '.join(terms)}): {len(hits)} of {total} retrieved; "
-                                "narrow pico (add setting / exclude_terms) or raise --max-records")
+                                "use more specific condition / intervention synonyms or raise --max-records")
             for hit in hits:
                 if hit.accession_number in seen:
                     continue
-                level, matched = classify_overlap(hit.title, pico)
+                level, matched = classify_registry_hit(hit.title, pico)
                 seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
                                               "adjudication": _adjudicated(adj, hit.accession_number)}
     order = {"high": 0, "partial": 1, "low": 2}
@@ -458,8 +492,8 @@ def scan_osf(pico: dict, adj: dict, osf: OsfClient, registry_since_year: int, ma
         for hit in hits:
             if hit.accession_number in seen or (hit.date and hit.date < since.isoformat()):
                 continue
-            level, matched = classify_overlap(hit.title, pico)
-            if level == "high" and not hit.is_review:
+            level, matched = classify_registry_hit(hit.title, pico)
+            if level == "high" and not hit.is_review and TITLE_MISSING not in matched:
                 level, matched = "partial", matched + ["not-a-review-registration"]
             seen[hit.accession_number] = {**hit.to_dict(), "overlap": level, "matched_terms": matched,
                                           "adjudication": _adjudicated(adj, hit.accession_number)}
@@ -503,6 +537,48 @@ def scan_osf(pico: dict, adj: dict, osf: OsfClient, registry_since_year: int, ma
     res.osf_hits = sorted(seen.values(), key=lambda h: (order[h["overlap"]], h["date"]))
 
 
+def prospero_search(prospero: ProsperoClient, query: str, years: list[int], filtered: bool,
+                    max_records: int) -> tuple[dict, list, str]:
+    """One PROSPERO query, retrieved in full or reported as truncated. Returns (check, hits, problem).
+
+    The client returns at most MAX_RECORDS_PER_SEARCH hits per search, whatever --max-records
+    says. A search with more hits is split into one search per first-published year. The split is
+    accepted only if it can be audited: no year is itself truncated and the per-year totals add up
+    to the total of the unsplit search (a record without a year would be in no part).
+    """
+    filters = build_filters(year_first_published=years) if filtered else []
+    total, hits = prospero.search_all(query, max_records=max_records, filters=filters)
+    check = {"query": query, "filters": filters, "total_hits": total, "retrieved": len(hits)}
+    problem = ""
+    if total > len(hits):
+        cap = min(max_records, MAX_RECORDS_PER_SEARCH)
+        merged = {h.accession_number or h.record_id: h for h in hits}
+        parts, over = [], []
+        for year in years:
+            part_total, part_hits = prospero.search_all(query, max_records=max_records,
+                                                        filters=build_filters(year_first_published=[year]))
+            parts.append({"year": year, "total_hits": part_total, "retrieved": len(part_hits)})
+            if part_total > len(part_hits):
+                over.append(f"{year}: {len(part_hits)} of {part_total}")
+            for h in part_hits:
+                merged.setdefault(h.accession_number or h.record_id, h)
+        hits = list(merged.values())
+        check.update(retrieved=len(hits), partitioned_by_year=parts, per_search_cap=cap)
+        part_sum = sum(p["total_hits"] for p in parts)
+        if over:
+            limit = (f"--max-records {max_records}; raise --max-records (the client returns at most "
+                     f"{MAX_RECORDS_PER_SEARCH} per search)" if max_records < MAX_RECORDS_PER_SEARCH else
+                     f"the PROSPERO client returns at most {MAX_RECORDS_PER_SEARCH} records per search, so a "
+                     "higher --max-records cannot help; use more specific pico.condition synonyms or add pico.setting")
+            problem = (f"{len(hits)} of {total} retrieved; still truncated after splitting by registration year "
+                       f"({'; '.join(over)}); limit: {limit}")
+        elif part_sum != total:
+            problem = (f"{len(hits)} of {total} retrieved; the per-year searches do not add up to the total "
+                       f"({part_sum} of {total}), so completeness is unverified")
+    check.update(ok=not problem, truncated=bool(problem))
+    return check, hits, problem
+
+
 def scan_candidate(
     cand: dict,
     *,
@@ -534,33 +610,31 @@ def scan_candidate(
     setting = pico.get("setting", [])
     queries = [
         ("condition AND intervention" + (" AND setting" if setting else "") + ", all years",
-         build_pico_query(condition=pico["condition"], intervention=pico.get("intervention", []), additional=setting), []),
+         build_pico_query(condition=pico["condition"], intervention=pico.get("intervention", []), additional=setting),
+         list(range(FIRST_REGISTRATION_YEAR, today.year + 1)), False),
         ("condition" + (" AND setting" if setting else "") + ", registry window",
          build_pico_query(condition=pico["condition"], additional=setting),
-         build_filters(year_first_published=range(registry_since_year, today.year + 1))),
+         list(range(registry_since_year, today.year + 1)), True),
     ]
     seen: dict[str, dict] = {}
     res.checks["prospero"] = []
-    for label, query, filters in queries:
+    for label, query, years, filtered in queries:
         if not query:
             continue
         try:
-            total, hits = prospero.search_all(query, max_records=max_records, filters=filters)
+            check, hits, problem = prospero_search(prospero, query, years, filtered, max_records)
         except ProsperoError as error:
             failures.append(f"PROSPERO search failed ({label}): {error}")
             res.checks["prospero"].append({"label": label, "query": query, "ok": False, "error": error.to_dict()})
             continue
-        truncated = total > len(hits)
-        res.checks["prospero"].append({"label": label, "query": query, "filters": filters, "ok": not truncated,
-                                       "total_hits": total, "retrieved": len(hits), "truncated": truncated})
-        if truncated:
+        res.checks["prospero"].append({"label": label, **check})
+        if problem:
             # An incomplete result set is a failed search, not a clean one.
-            failures.append(f"PROSPERO search truncated ({label}): {len(hits)} of {total} retrieved; "
-                            "narrow pico (add setting / exclude_terms) or raise --max-records")
+            failures.append(f"PROSPERO search truncated ({label}): {problem}")
         for hit in hits:
             if hit.accession_number in seen:
                 continue
-            level, matched = classify_overlap(hit.title, pico)
+            level, matched = classify_registry_hit(hit.title, pico)
             seen[hit.accession_number] = {**hit.to_dict(), "registry": "PROSPERO", "overlap": level,
                                           "matched_terms": matched,
                                           "adjudication": _adjudicated(adj, hit.accession_number)}
@@ -620,6 +694,10 @@ def scan_candidate(
         published = parse_date(rec["pubdate"])
         if rec["adjudication"] == "overlap" or newest_trial is None or (published and published >= newest_trial):
             res.equivalent_reviews.append(rec)
+        elif published is None:
+            # No usable date: it cannot be shown to precede the newest key trial, so it is not a baseline.
+            rec["matched_terms"] = matched + ["pubdate-missing"]
+            res.needs_adjudication.append(rec)
         elif res.latest_review is None or (published and published > (parse_date(res.latest_review["pubdate"]) or dt.date.min)):
             res.latest_review = rec
     res.pubmed_hits.sort(key=lambda r: (order[r["overlap"]], r["pubdate"]), reverse=False)
@@ -771,10 +849,27 @@ def render_report(results: list[CandidateResult], meta: dict) -> str:
 def load_candidates(path: Path) -> tuple[dict, list[dict]]:
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     cands = data.get("candidates") or []
+    if not isinstance(cands, list) or not cands:
+        raise SystemExit(f"{path}: no candidates to scan (an empty scan is not a clean scan)")
     for c in cands:
-        if not c.get("id") or not (c.get("pico") or {}).get("condition"):
-            raise SystemExit(f"candidate {c.get('id')!r}: needs id and pico.condition")
+        if not isinstance(c, dict) or not c.get("id") or not (c.get("pico") or {}).get("condition"):
+            raise SystemExit(f"candidate {c.get('id') if isinstance(c, dict) else c!r}: needs id and pico.condition")
+    ids = [str(c["id"]) for c in cands]
+    repeated = sorted({i for i in ids if ids.count(i) > 1})
+    if repeated:
+        raise SystemExit(f"{path}: candidate id used more than once: {', '.join(repeated)}")
     return data.get("scan") or {}, cands
+
+
+def select_candidates(cands: list[dict], only: list[str]) -> list[dict]:
+    """--only must name existing candidates: a misspelled id is an error, not an empty (passing) scan."""
+    if not only:
+        return cands
+    known = [str(c["id"]) for c in cands]
+    unknown = [i for i in dict.fromkeys(only) if i not in known]
+    if unknown:
+        raise SystemExit(f"--only: no such candidate id: {', '.join(unknown)} (available: {', '.join(known)})")
+    return [c for c in cands if str(c["id"]) in only]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -785,15 +880,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--registry-years", type=int, help="registry (PROSPERO, INPLASY, OSF) window in years incl. current (default 3)")
     ap.add_argument("--review-years", type=int, help="PubMed review window in years (default 3)")
     ap.add_argument("--max-records", type=int, default=500,
-                    help="per query; a search with more hits than this is truncated and counts as failed")
+                    help="per query; a search with more hits than this is truncated and counts as failed "
+                         f"(PROSPERO: at most {MAX_RECORDS_PER_SEARCH} per search; larger searches are split by year)")
     ap.add_argument("--similar", action="store_true", help="also run PROSPERO similar-records (failure => UNKNOWN)")
     ap.add_argument("--only", action="append", default=[], help="scan only these candidate ids")
     ap.add_argument("--strict", action="store_true", help="exit 3 if any decision is UNKNOWN")
     args = ap.parse_args(argv)
 
     settings, cands = load_candidates(args.candidates)
-    if args.only:
-        cands = [c for c in cands if c["id"] in args.only]
+    cands = select_candidates(cands, args.only)
     today = dt.date.today()
     registry_years = args.registry_years or int(settings.get("registry_years", 3))
     review_years = args.review_years or int(settings.get("review_years", 3))
