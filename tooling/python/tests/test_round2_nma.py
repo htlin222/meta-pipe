@@ -108,7 +108,7 @@ def test_nmakit_rejects_fractional_event_counts(tmp_path):
 needs_bayes = pytest.mark.skipif(not _has_r_pkgs("gemtc", "rjags", "coda", "dplyr", "readr", "ggplot2"),
                                  reason="R with gemtc/rjags (JAGS) needed")
 # Short chains, but long enough to converge: nma_15 and nma_16 stop on a run that has not
-TINY = {"NMA_ADAPT": "1000", "NMA_ITER": "20000", "NMA_THIN": "5", "NMA_NODESPLIT_ITER": "300", "NMA_PARALLEL": "no"}
+TINY = {"NMA_ADAPT": "1000", "NMA_ITER": "20000", "NMA_THIN": "5", "NMA_NODESPLIT_ITER": "20000", "NMA_PARALLEL": "no"}
 # A star network whose reference ("Usual care") is not first in the alphabet
 STAR = """study,treatment,event,n
 s1,Usual care,10,50
