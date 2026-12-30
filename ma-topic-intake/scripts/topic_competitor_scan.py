@@ -173,6 +173,14 @@ def is_nma_title(title: str) -> bool:
     return "network meta" in t or "network-meta" in t or "indirect comparison" in t
 
 
+def years_before(day: dt.date, years: int) -> dt.date:
+    """The same day `years` earlier; 28 February for a 29 February with no counterpart."""
+    try:
+        return day.replace(year=day.year - years)
+    except ValueError:
+        return day.replace(year=day.year - years, day=28)
+
+
 def parse_date(value: Any) -> dt.date | None:
     if value in (None, ""):
         return None
@@ -901,7 +909,7 @@ def main(argv: list[str] | None = None) -> int:
     registry_years = args.registry_years or int(settings.get("registry_years", 3))
     review_years = args.review_years or int(settings.get("review_years", 3))
     registry_since_year = today.year - registry_years + 1
-    review_since = today.replace(year=today.year - review_years)
+    review_since = years_before(today, review_years)
 
     prospero, inplasy, osf, pubmed = ProsperoClient(), InplasyClient(), OsfClient(), PubMed()
     control = prospero.health(settings.get("positive_control", POSITIVE_CONTROL_ACCESSION))

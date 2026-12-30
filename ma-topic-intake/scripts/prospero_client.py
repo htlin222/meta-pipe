@@ -531,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
                    "max_records_cap": MAX_RECORDS_PER_SEARCH, "hits": [h.to_dict() for h in hits]})
         else:
             sys.stdout.write(export_hits(hits, args.format))
-        return 0
+        return 2 if truncated else 0      # a truncated search is not a finished one
     except ProsperoError as error:
         _emit({"ok": False, "error": error.to_dict()})
         return 2

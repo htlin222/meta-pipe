@@ -435,3 +435,37 @@ def test_validate_pdfs_claims_no_source_and_deletes_nothing(tmp_path):
     assert not any("Unpaywall" in r["access_notes"] for r in rows.values())
     assert rows["small"]["retrieval_status"] == "unavailable" and "small.not-a-pdf" in rows["small"]["access_notes"]
     assert (proj / "04_fulltext/pdf/small.not-a-pdf").read_bytes() == small
+
+
+# --------------------------------------------------------------------------- registry clients
+
+
+def test_registry_windows_survive_29_february():
+    """`date.replace(year - 1)` raises ValueError on 29 February: the OSF search and the whole scan stopped."""
+    import datetime as dt
+    from tests import test_topic_competitor_scan as T
+
+    session = T.FakeSession(T.OsfResponse([T.osf_item("a", "x")], 1))
+    total, hits = T.oc.OsfClient(session=session, sleep=lambda s: None, interval_s=0).search_all(
+        "x", since=dt.date(2028, 2, 29))
+    assert total == 1 and len(hits) == 1
+    assert session.calls[0][1]["params"]["filter[date_created][gte]"] == "2027-02-28"
+    assert T.tcs.years_before(dt.date(2028, 2, 29), 3) == dt.date(2025, 2, 28)
+    assert T.tcs.years_before(dt.date(2026, 12, 30), 3) == dt.date(2023, 12, 30)
+
+
+@pytest.mark.parametrize("registry", ["inplasy", "osf", "prospero"])
+def test_registry_search_cli_exits_nonzero_when_truncated(registry, monkeypatch, capsys):
+    """`search` printed "ok": false (or TRUNCATED) for 1 of 7 hits and exited 0."""
+    from tests import test_topic_competitor_scan as T
+
+    hit = {"inplasy": T.ic.InplasyHit("INPLASY202430009", "t", "Ongoing", 2024, "2024-03-02", "u"),
+           "osf": T.oc.parse_registration(T.osf_item("a", "x")),
+           "prospero": None}[registry]
+    mod = {"inplasy": T.ic, "osf": T.oc, "prospero": T.pc}[registry]
+    cls = {"inplasy": "InplasyClient", "osf": "OsfClient", "prospero": "ProsperoClient"}[registry]
+    for total, expected in ((7, 2), (1 if hit else 0, 0)):
+        fake = type("Fake", (), {"search_all": lambda self, *a, total=total, **k: (total, [hit] if hit else [])})
+        monkeypatch.setattr(mod, cls, lambda *a, **k: fake())
+        assert mod.main(["search", "x"]) == expected
+    capsys.readouterr()

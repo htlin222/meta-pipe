@@ -248,7 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     print(json.dumps({"ok": total <= len(hits), "total_hits": total, "retrieved": len(hits),
                       "hits": [h.to_dict() for h in hits]}, indent=2, ensure_ascii=False))
-    return 0
+    return 0 if total <= len(hits) else 2      # a truncated search is not a finished one
 
 
 if __name__ == "__main__":
