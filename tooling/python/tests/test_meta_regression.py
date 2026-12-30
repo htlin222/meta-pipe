@@ -31,10 +31,10 @@ def write(path: Path, rows: list[dict]) -> Path:
     return path
 
 
-def fit(script: Path, data: Path, cwd: Path, **env) -> dict[str, dict]:
+def fit(script: Path, data: Path, cwd: Path, rc: int = 0, **env) -> dict[str, dict]:
     r = subprocess.run([RSCRIPT, str(script), str(data), "t"], cwd=cwd, capture_output=True, text=True, timeout=300,
                        env={**os.environ, **env})
-    assert r.returncode == 0, r.stderr[-2000:]
+    assert r.returncode == rc, r.stderr[-2000:]
     with (cwd / "tables/meta_regression_t.csv").open() as f:
         return {row["covariate"]: row for row in csv.DictReader(f)}
 
@@ -86,10 +86,14 @@ def test_network_slope_and_statuses(tmp_path):
         for t, eff in (("Std care", 0.0), (drug, [0.2, -0.3][i % 2] + 0.05 * x)):
             rows.append({"study": f"Trial {i}", "treatment": t, "event": events(base + eff), "n": 2000,
                          "x": x, "same": 1, "site": "yes" if i % 3 else "no"})
-    out = fit(NETWORK, write(tmp_path / "d.csv", rows), tmp_path, NMA_REF_TREAT="Std care", MR_ITER="5000",
+    # exit 1 after writing everything: the covariate "absent" was planned and not analysed
+    out = fit(NETWORK, write(tmp_path / "d.csv", rows), tmp_path, rc=1, NMA_REF_TREAT="Std care", MR_ITER="5000",
               MR_COVARIATES="x:continuous:10;same;site:categorical;absent")
+    # "site" explains nothing in these data (the effect follows x) and its coefficient does not mix:
+    # effective sample size 97 after the longer rerun. It used to be reported as fitted.
     assert {k: v["status"] for k, v in out.items()} == {
-        "x": "fitted", "same": "no_variation", "site": "fitted", "absent": "missing_column"}
+        "x": "fitted", "same": "no_variation", "site": "failed", "absent": "missing_column"}
+    assert "effective sample size" in out["site"]["reason"]
     assert float(out["x"]["estimate"]) == pytest.approx(math.exp(0.5), rel=0.06)
     assert out["x"]["k_informative"] == "12"
     assert float(out["x"]["sd_residual"]) < float(out["x"]["sd_unadjusted"])

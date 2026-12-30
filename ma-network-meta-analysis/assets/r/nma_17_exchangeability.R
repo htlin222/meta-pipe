@@ -189,8 +189,9 @@ dir_rows <- lapply(trts, function(t) {
   s <- pw[(pw$treat1 == t & pw$treat2 == REF) | (pw$treat1 == REF & pw$treat2 == t), ]
   if (!nrow(s)) return(NULL)
   sign <- ifelse(s$treat1 == t, 1, -1)
+  # Hartung-Knapp, never narrower than the conventional interval [jackson2017; vanaert2019], as in 03_models.R
   m <- metagen(sign * s$TE, s$seTE, studlab = s$studlab, sm = "OR", common = FALSE, random = TRUE,
-               method.random.ci = if (nrow(s) >= 2) "HK" else "classic")
+               method.random.ci = if (nrow(s) >= 2) "HK" else "classic", adhoc.hakn.ci = if (nrow(s) >= 2) "ci" else "")
   data.frame(method = "Direct evidence only (pairwise, HK)", treatment = t,
              or = exp(m$TE.random), lo = exp(m$lower.random), hi = exp(m$upper.random))
 })

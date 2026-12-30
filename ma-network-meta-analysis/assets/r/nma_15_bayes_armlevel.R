@@ -258,19 +258,36 @@ if (want_ns) {
     NS <- list(status = "not_applicable", detail = "no comparison has both direct and independent indirect evidence")
   } else {
     set.seed(SEED + 1L)   # its own seed: node-splitting results do not depend on what ran before
-    nss <- tryCatch(summary(with_parallel_chains(
+    nsr <- tryCatch(with_parallel_chains(
       mtc.nodesplit(net, likelihood = "binom", link = "logit", linearModel = "random",
-                    n.adapt = N_ADAPT, n.iter = as.integer(env("NMA_NODESPLIT_ITER", "30000")), thin = N_THIN, hy.prior = HY))),
+                    n.adapt = N_ADAPT, n.iter = as.integer(env("NMA_NODESPLIT_ITER", "30000")), thin = N_THIN, hy.prior = HY)),
       error = function(e) e)
-    if (inherits(nss, "error")) {
-      NS <- list(status = "failed", detail = gsub("\\s+", " ", conditionMessage(nss)))
+    # Each node-split model is its own MCMC run and is held to the criteria of the main model
+    # [brooks1998; vehtari2021]. Before, they were never checked: with chains far too short the
+    # P values for inconsistency were written as "done".
+    ns_conv <- if (inherits(nsr, "error")) NULL else vapply(nsr, function(r) tryCatch({
+      g <- gelman.diag(r$samples, autoburnin = FALSE, multivariate = FALSE)$psrf[, 1]
+      c(rhat = max(g), ess = min(effectiveSize(r$samples)[names(g)]))
+    }, error = function(e) c(rhat = NA_real_, ess = NA_real_)), numeric(2))
+    ns_bad <- if (is.null(ns_conv)) character(0) else
+      colnames(ns_conv)[!(is.finite(ns_conv["rhat", ]) & ns_conv["rhat", ] < RHAT_BELOW & is.finite(ns_conv["ess", ]) & ns_conv["ess", ] >= ESS_MIN)]
+    if (inherits(nsr, "error")) {
+      NS <- list(status = "failed", detail = gsub("\\s+", " ", conditionMessage(nsr)))
+    } else if (length(ns_bad)) {
+      NS <- list(status = "failed", detail = sprintf(
+        "%d of %d node-splitting model(s) did not converge (%s; max R-hat %.3f, min effective sample size %.0f; needed: R-hat < %g and effective sample size >= %g): rerun with a larger NMA_NODESPLIT_ITER",
+        length(ns_bad), ncol(ns_conv), paste(ns_bad, collapse = ", "), max(ns_conv["rhat", ]), min(ns_conv["ess", ]), RHAT_BELOW, ESS_MIN))
     } else {
+      nss <- summary(nsr)
       NS <- list(status = "done", detail = sprintf("%d comparison(s) split", nrow(ns_comp)))
       sink(sprintf("tables/bayes_nodesplit_%s.txt", tag)); print(nss); sink()
       saveRDS(nss, sprintf("bayes_nodesplit_%s_summary.rds", tag))   # read by nma_15_bayes_figures.R
     }
   }
 }
+# Node-splitting results of an earlier run with this tag do not belong to this fit
+if (NS$status != "done") unlink(c(sprintf("tables/bayes_nodesplit_%s.txt", tag), sprintf("bayes_nodesplit_%s_summary.rds", tag),
+                                  sprintf("figures/bayes_nodesplit_%s.%s", tag, c("png", "pdf"))))
 # Run record: read by nma_16_bayes_robustness.R (reference, direction) and validate_nma_outputs.py
 run_meta <- list(model = lm, prior = if (lm == "fixed") "none" else prior, prior_distribution = HY_TEXT,
                  reference = REF, small_values = SMALL, nodesplit = NS$status, nodesplit_detail = NS$detail,
