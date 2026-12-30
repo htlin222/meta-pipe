@@ -16,7 +16,9 @@ the GRADE/CINeMA indirectness and imprecision judgements can quote them.
 
 Inputs (nmakit writes all of them to its output folder, see nma_14_publication_figures.R):
     tables/effects_vs_reference.csv  treatment, TE, lower, upper, k_direct, is_ref
-    tables/netsplit.csv              comparison ("A:B"), k, prop_direct (optional)
+    tables/netsplit.csv              comparison ("A:B"), k, prop_direct (optional; without it the
+                                     share of direct evidence is left empty and flagged, except
+                                     where no trial compared the treatment with the reference)
     summary.json                     reference treatment and effect measure (optional)
 
 Optional:
@@ -85,12 +87,17 @@ def split_comparison(label: str) -> tuple[str, str] | None:
     return None
 
 
-def prop_direct_vs_ref(trt: str, ref: str, k_direct: int | None, netsplit: list[dict]) -> float | None:
+def prop_direct_vs_ref(
+    trt: str, ref: str, k_direct: int | None, netsplit: list[dict], split_available: bool = True
+) -> float | None:
     """Share of the estimate that comes from direct evidence.
 
     netsplit lists only comparisons with both direct and indirect evidence. A
     comparison missing from it is wholly indirect when no trial compared the two
-    treatments, and wholly direct otherwise.
+    treatments, and wholly direct otherwise. That reading needs the netsplit table:
+    without it (``split_available=False``) a comparison with direct trials may also
+    have indirect evidence, and its share is unknown (None), not 100%.
+    The share is the one netmeta's netsplit reports [konig2013].
     """
     for row in netsplit:
         pair = split_comparison(row.get("comparison", ""))
@@ -98,7 +105,9 @@ def prop_direct_vs_ref(trt: str, ref: str, k_direct: int | None, netsplit: list[
             return num(row.get("prop_direct"))
     if k_direct is None:
         return None
-    return 0.0 if k_direct == 0 else 1.0
+    if k_direct == 0:
+        return 0.0
+    return 1.0 if split_available else None
 
 
 def mid_category(te, lo, hi, mid, ratio) -> str:
@@ -137,7 +146,7 @@ def fmt_effect(te, lo, hi, ratio, digits=2) -> str:
     return f"{f(te):.{digits}f} ({f(lo):.{digits}f} to {f(hi):.{digits}f})"
 
 
-def build(vs_ref, netsplit, ref, sm, mid, shares, indirect_threshold, few_direct, share_threshold):
+def build(vs_ref, netsplit, ref, sm, mid, shares, indirect_threshold, few_direct, share_threshold, split_available=True):
     ratio = (sm or "").upper() in RATIO
     rows = []
     for r in vs_ref:
@@ -147,10 +156,12 @@ def build(vs_ref, netsplit, ref, sm, mid, shares, indirect_threshold, few_direct
         te, lo, hi = num(r.get("TE")), num(r.get("lower")), num(r.get("upper"))
         k = num(r.get("k_direct"))
         k = None if k is None else int(k)
-        pd = prop_direct_vs_ref(trt, ref, k, netsplit)
+        pd = prop_direct_vs_ref(trt, ref, k, netsplit, split_available)
         flags = []
         if k == 0:
             flags.append("no direct trial vs reference")
+        elif pd is None and k is not None:
+            flags.append("share of direct evidence unknown (no netsplit table)")
         elif pd is not None and pd < indirect_threshold:
             flags.append(f"mostly indirect ({100 * (1 - pd):.0f}%)")
         if k is not None and 0 < k <= few_direct:
@@ -235,6 +246,8 @@ def main(argv=None) -> int:
         if not vs_path or not vs_path.exists():
             raise ValueError("effects_vs_reference.csv not found: give --nmakit-dir or --vs-ref")
         ns_path = args.netsplit or (base / "tables" / "netsplit.csv" if base else None)
+        if args.netsplit and not args.netsplit.exists():
+            raise ValueError(f"--netsplit file not found: {args.netsplit}")
         summary = {}
         if base and (base / "summary.json").exists():
             summary = json.loads((base / "summary.json").read_text(encoding="utf-8"))
@@ -281,7 +294,11 @@ def main(argv=None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
-    rows = build(vs_ref, netsplit, ref, sm, args.mid, shares, args.indirect_threshold, args.few_direct, args.restriction_share)
+    split_available = bool(ns_path and ns_path.exists())
+    rows = build(
+        vs_ref, netsplit, ref, sm, args.mid, shares, args.indirect_threshold, args.few_direct, args.restriction_share,
+        split_available,
+    )
     out = args.out or (base / "tables" if base else vs_path.parent)
     out.mkdir(parents=True, exist_ok=True)
     with (out / "evidence_profile.csv").open("w", newline="", encoding="utf-8") as f:
@@ -293,8 +310,11 @@ def main(argv=None) -> int:
     for r in flagged:
         print(f"{r['treatment']}: {r['flags']}")
     print(f"wrote {out / 'evidence_profile.md'}")
-    if not (ns_path and ns_path.exists()):
-        print("note: no netsplit.csv, so % direct is 0 or 100 only (no-direct vs direct-only)")
+    if not split_available:
+        print(
+            "note: no netsplit.csv, so % direct is known only where no trial compared the treatment with the "
+            "reference (0%); it is left empty and flagged for the others"
+        )
     elif not netsplit:
         print("note: netsplit.csv has no split comparisons (no closed loops), so % direct is 0 or 100")
     return 1 if args.strict and flagged else 0

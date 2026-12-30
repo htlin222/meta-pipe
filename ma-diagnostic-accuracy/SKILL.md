@@ -12,7 +12,7 @@ Two R scripts cover the two designs:
 
 | Script | Question | Model |
 |---|---|---|
-| `assets/r/dta_01_bivariate.R` | How accurate is each test? | Bivariate binomial-normal GLMM (`lme4`), Reitsma fallback (`mada`); SROC with 95% confidence and prediction regions |
+| `assets/r/dta_01_bivariate.R` | How accurate is each test? | Bivariate binomial-normal GLMM (`lme4`; a singular fit is kept), Reitsma fallback (`mada`) only on a real failure, named per test with its continuity correction; SROC with 95% confidence and prediction regions |
 | `assets/r/dta_02_nma_bayes.R` | Which of ≥3 tests is most accurate? | Arm-based ANOVA DTA-NMA (Nyaga 2018) in JAGS; relative sensitivity / specificity, P(best), PPV / NPV |
 
 Both write tables, figures, a report and Methods / Results paragraphs to `06_analysis/manuscript_snippets/`.
@@ -53,7 +53,8 @@ Both write tables, figures, a report and Methods / Results paragraphs to `06_ana
    ```bash
    DTA_REF_TEST="CAM-ICU" Rscript ../../../ma-diagnostic-accuracy/assets/r/dta_02_nma_bayes.R
    ```
-   Check the convergence line in `dta_nma_<tag>.md` (Rhat < 1.05). Prefer comparative studies; report how many
+   The script stops, and leaves no Results paragraph, when the run has not converged (Rhat < 1.05, effective
+   sample size ≥ 400): raise `DTA_ITER`. Prefer comparative studies; report how many
    studies compared tests head to head. See [references/dta-nma.md](references/dta-nma.md).
 6. **Heterogeneity.** Investigate with meta-regression (add the covariate to the bivariate model) for
    pre-specified sources only: threshold, setting, spectrum, reference standard.
@@ -72,8 +73,8 @@ Both write tables, figures, a report and Methods / Results paragraphs to `06_ana
 ## Validation
 
 - Every study has non-negative integer TP, FP, FN, TN and at least one diseased and one non-diseased participant
-- `dta_01`: model line in `dta_<tag>.md` says "bivariate GLMM"; a Reitsma fallback is reported in the Methods
-- `dta_02`: max Rhat < 1.05 and min effective sample size > 400 (raise `DTA_ITER` otherwise)
+- `dta_01`: model line in `dta_<tag>.md` says "bivariate GLMM"; a Reitsma fallback is named per test in the Methods with its reason and continuity correction (`fallback_reason`, `continuity_correction` in `dta_pooled_<tag>.csv`). Methods sources: [references/methods-audit.md](references/methods-audit.md)
+- `dta_02`: max Rhat < 1.05 and min effective sample size ≥ 400; otherwise the script fails (raise `DTA_ITER`)
 - Per-1,000 tables use prevalences from the protocol, not only the pooled study prevalence
 - PRISMA-DTA checklist complete; QUADAS judgements shown per domain
 

@@ -50,7 +50,9 @@ for (dd in c("tables", "figures", "manuscript_snippets")) dir.create(dd, showWar
 d <- read.csv(infile, check.names = FALSE)
 binary <- all(c("eI", "nI", "eC", "nC") %in% names(d))
 if (binary) {
-  es <- escalc(measure = SM, ai = eI, n1i = nI, ci = eC, n2i = nC, data = d, slab = study)
+  # drop00: a study with no events in either arm has no ratio. With 0.5 added to every
+  # cell, 0/50 vs 0/400 would enter as RR 7.9 [sweeting2004; cheng2016]. It is named below.
+  es <- escalc(measure = SM, ai = eI, n1i = nI, ci = eC, n2i = nC, data = d, slab = study, drop00 = TRUE)
 } else {
   stopifnot(all(c("study", "yi", "sei") %in% names(d)))
   es <- escalc(measure = "GEN", yi = yi, sei = sei, data = d, slab = study)

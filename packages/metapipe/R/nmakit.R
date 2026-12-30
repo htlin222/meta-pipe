@@ -323,6 +323,7 @@ nma_prepare <- function(data, cfg = nma_defaults()) {
     issues <- c(issues, paste(msg, "-> analysed largest subnetwork only"))
   }
 
+  .check_rob_labels(rob)
   structure(list(pairwise = p, format = fmt, sm = sm, arms = if (fmt != "contrast") d else NULL,
                  rob = rob, issues = issues), class = "nma_prep")
 }
@@ -553,8 +554,14 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
       list(egger_intercept = sm_[1, 1], egger_p = sm_[1, 4])
     }, error = function(e) list(note = paste("funnel failed:", conditionMessage(e))))
     q$small_study <- c(q$small_study, fe)
-    q$small_study$level <- if (!is.null(fe$egger_p) && fe$egger_p < 0.10) "some" else "ok"
-  } else q$small_study$level <- "ok"
+    # a test that did not run is "not assessable", not "no concerns"
+    q$small_study$level <- if (is.null(fe$egger_p) || is.na(fe$egger_p)) "na" else if (fe$egger_p < 0.10) "some" else "ok"
+  } else {
+    # Funnel-asymmetry tests are not used with fewer than 10 studies [sterne2011; chaimani2013]:
+    # the check was not done, and the checklist must say so.
+    q$small_study$level <- "na"
+    q$small_study$note <- sprintf("%d studies: fewer than the 10 needed for a funnel-asymmetry test", net$k)
+  }
 
   # ranking robustness: P-score vs SUCRA agreement + leave-one-study-out
   rt <- rank$table
@@ -584,8 +591,10 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
         top_same[s] <- names(which.min(r)) == rt$treatment[1]
       } else top_same[s] <- NA
     }
-    q$ranking$loo_max_shift <- apply(shifts, 2, function(v) suppressWarnings(max(v, na.rm = TRUE)))
-    q$ranking$loo_top_stable <- mean(top_same, na.rm = TRUE)
+    # leave-one-out runs that could be done (removing the study kept every treatment and a connected network)
+    q$ranking$loo_n <- sum(!is.na(top_same))
+    q$ranking$loo_max_shift <- apply(shifts, 2, function(v) if (all(is.na(v))) NA_real_ else max(v, na.rm = TRUE))
+    q$ranking$loo_top_stable <- if (q$ranking$loo_n > 0) mean(top_same, na.rm = TRUE) else NA_real_
     q$ranking$loo_influential <- studs[!is.na(top_same) & !top_same]
   }
 
@@ -601,16 +610,33 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
     inconsistency_local = if (!loops || is.null(split_tab) || !nrow(split_tab)) "na" else if (q$n_split_flag > 0) "some" else "ok",
     small_study = q$small_study$level,
     sparse = if (length(single) > 0 || q$geometry$density < 0.25) "some" else "ok",
-    ranking = if (!is.null(q$ranking$loo_top_stable) && !is.nan(q$ranking$loo_top_stable) &&
-                  q$ranking$loo_top_stable < 0.9) "some" else "ok")
+    # ranking stability was checked only if at least one leave-one-study-out run was possible
+    ranking = if (is.null(q$ranking$loo_top_stable) || is.na(q$ranking$loo_top_stable)) "na"
+              else if (q$ranking$loo_top_stable < 0.9) "some" else "ok")
   q
 }
 
+# Study-level risk of bias -> 1 (low), 2 (some concerns), 3 (high); NA = not assessed.
+# "High risk", "Low risk of bias" and "Some concerns" are the labels RoB 2 itself uses: read the
+# judgement, whatever follows it. A label that is not understood must not count as "no bias"
+# (see .check_rob_labels).
+.rob_missing <- function(v) { v <- tolower(trimws(as.character(v))); is.na(v) | v %in% c("", "na", "n/a", "nr", "not assessed", "not rated") }
 .rob_score <- function(v) {
   v <- tolower(trimws(as.character(v)))
+  v <- trimws(gsub("[^a-z0-9]+", " ", v))
+  v <- trimws(sub("( risk)?( of bias)?$", "", sub(" concerns?$", "", v)))
   ifelse(v %in% c("low", "l", "1", "green"), 1,
-  ifelse(v %in% c("some", "some concerns", "unclear", "moderate", "m", "2", "yellow"), 2,
+  ifelse(v %in% c("some", "unclear", "moderate", "m", "2", "yellow"), 2,
   ifelse(v %in% c("high", "h", "3", "red", "critical", "serious"), 3, NA)))
+}
+.check_rob_labels <- function(rob) {
+  if (is.null(rob)) return(invisible(NULL))
+  lab <- trimws(as.character(rob))
+  bad <- unique(lab[!.rob_missing(lab) & is.na(.rob_score(lab))])
+  if (length(bad)) stop("Risk-of-bias label(s) not understood: ", paste(sprintf("'%s'", bad), collapse = ", "),
+                        ". Use low / some concerns / high (with or without 'risk' or 'risk of bias'), ",
+                        "1 / 2 / 3, or leave the cell empty for a study that was not assessed.", call. = FALSE)
+  invisible(NULL)
 }
 
 .cinema_table <- function(net, rank, prep, split_tab, cfg) {
@@ -653,10 +679,15 @@ nma_quality <- function(net, rank, prep, cfg = nma_defaults()) {
         sc <- vapply(colnames(cm), function(cc) {
           tt <- strsplit(cc, ":", fixed = TRUE)[[1]]
           ss <- unique(net$studlab[(net$treat1 == tt[1] & net$treat2 == tt[2]) | (net$treat1 == tt[2] & net$treat2 == tt[1])])
-          mean(.rob_score(prep$rob[ss]), na.rm = TRUE)
+          mean(.rob_score(prep$rob[ss]))          # NA when a study of this comparison has no rating
         }, numeric(1))
-        s <- sum(w * sc, na.rm = TRUE)
-        wsb <- if (s < 1.5) "ok" else if (s <= 2.25) "some" else "major"
+        # Contribution-weighted mean score; the cut-offs 1.5 and 2.25 are pipeline settings
+        # [nikolakopoulou2020]. A comparison that contributes but has an unrated study leaves the
+        # domain "not assessed": dropping its weight (as before) pulled the mean towards "no concerns".
+        if (!any(is.na(sc) & w > 1e-8)) {
+          s <- sum((w * sc)[w > 1e-8])
+          wsb <- if (s < 1.5) "ok" else if (s <= 2.25) "some" else "major"
+        }
       }
     }
     doms <- c(imp, het, inc, wsb)
@@ -1405,20 +1436,24 @@ nma_report <- function(fit, figs, cfg) {
   results <- sprintf(paste0(
     "The network included %d studies%s comparing %d treatments (%d designs, %d multi-arm). ",
     "Direct evidence was available for %d of %d possible pairwise comparisons. ",
-    "Heterogeneity was %s (tau^2 = %.3f; I^2 = %.0f%%%s). ",
+    "%s",
     "%s",
     "Compared with %s, %d treatment(s) showed a statistically significant difference%s. ",
     "%s ranked highest (P-score %.2f; SUCRA %.2f; P(best) %.2f)%s."),
     g$n_studies, if (!is.na(g$total_participants)) sprintf(" (%s participants)", format(g$total_participants, big.mark = ",")) else "",
     g$n_treatments, g$n_designs, g$n_multiarm, g$n_direct_pairs, g$n_possible_pairs,
-    c(ok = "low to moderate", some = "substantial", major = "considerable")[h$level], h$tau2, 100 * h$I2, if (is.na(h$I2_lower)) "" else sprintf(" [95%% CI %.0f%%-%.0f%%]", 100 * h$I2_lower, 100 * h$I2_upper),
+    if (q$flags[["heterogeneity"]] == "na") "Heterogeneity could not be estimated: the network has as many treatment effects to estimate as independent comparisons (no residual degrees of freedom). "
+    else sprintf("Heterogeneity was %s (tau^2 = %.3f; I^2 = %.0f%%%s). ",
+                 c(ok = "low to moderate", some = "substantial", major = "considerable")[h$level], h$tau2, 100 * h$I2, if (is.na(h$I2_lower)) "" else sprintf(" [95%% CI %.0f%%-%.0f%%]", 100 * h$I2_lower, 100 * h$I2_upper)),
     if (!is.null(ig$p_random)) sprintf("There was %s evidence of global inconsistency (design-by-treatment Q = %.2f, df = %d, p = %s), and %d of %d split comparison(s) showed direct-indirect disagreement at p < 0.10. ",
                                        if (ig$level == "ok") "no" else "some", ig$Q_between_random, ig$df, fmtp(ig$p_random),
                                        q$n_split_flag, nrow(q$inconsistency_local %||% data.frame())) else "No closed loops were present, so inconsistency could not be assessed. ",
     .lab(net$reference.group, cfg), nrow(sig),
     if (nrow(sig)) paste0(" (", paste(sprintf("%s: %s %s", .lab(sig$treatment, cfg), sm, .fmt_ci(sig$TE, sig$lower, sig$upper, sm, cfg$digits)), collapse = "; "), ")") else "",
     .lab(rt$treatment[1], cfg), rt$Pscore[1], rt$SUCRA[1], rt$Pbest[1],
-    if (!is.null(q$ranking$loo_top_stable)) sprintf(", and remained top-ranked in %.0f%% of leave-one-study-out analyses", 100 * q$ranking$loo_top_stable) else "")
+    if (is.null(q$ranking$loo_top_stable)) ""
+    else if (is.na(q$ranking$loo_top_stable)) "; ranking stability could not be examined, because removing any one study drops a treatment or disconnects the network"
+    else sprintf(", and remained top-ranked in %.0f%% of the %d leave-one-study-out analyses that were possible", 100 * q$ranking$loo_top_stable, q$ranking$loo_n))
   legends <- c(
     fig1_network = sprintf("Network of eligible comparisons. Node size is proportional to the number of %s; edge width and numbers show the number of studies directly comparing each pair%s.",
                            if (!is.null(net$n.trts)) "participants randomised" else "studies", if (g$n_multiarm > 0) "; shaded areas mark multi-arm trials" else ""),

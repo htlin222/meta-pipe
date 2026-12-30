@@ -102,7 +102,9 @@ def agreement(path: Path, a: str, b: str, final: str) -> dict | None:
     po = sum(x == y for x, y in pairs) / n
     labels = {x for p in pairs for x in p}
     pe = sum((sum(x == lab for x, _ in pairs) / n) * (sum(y == lab for _, y in pairs) / n) for lab in labels)
-    kappa = (po - pe) / (1 - pe) if pe < 1 else 1.0
+    # Both reviewers gave every record the same single decision: pe = 1 and kappa is 0/0,
+    # undefined, not 1 [mchugh2012 in ma-screening-quality/references/methods.bib].
+    kappa = (po - pe) / (1 - pe) if len(set(pairs)) > 1 else None
     res = {"file": str(path), "n": n, "agreement": po, "kappa": kappa}
     if final in rows[0]:
         for col, key in ((a, "a_vs_final"), (b, "b_vs_final")):
@@ -143,6 +145,7 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
         agr.append(("Full text", r))
 
     pct = lambda x: "NA" if x is None else f"{100 * x:.1f}%"  # noqa: E731
+    kfmt = lambda k: "undefined (one decision only)" if k is None else f"{k:.2f}"  # noqa: E731
     md = [
         "# Supplementary: use of artificial intelligence",
         "",
@@ -174,7 +177,7 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
             "|---|---|---|---|---|---|---|---|",
         ]
         md += [
-            f"| {lab} | {r['n']} | {pct(r['agreement'])} | {r['kappa']:.2f} | {pct(r.get('a_vs_final'))} | "
+            f"| {lab} | {r['n']} | {pct(r['agreement'])} | {kfmt(r['kappa'])} | {pct(r.get('a_vs_final'))} | "
             f"{pct(r.get('b_vs_final'))} | {pct(r.get('a_vs_final_sens'))} | {pct(r.get('b_vs_final_sens'))} |"
             for lab, r in agr
         ]
@@ -208,7 +211,7 @@ def build(proj: Path, oversight: str = "human") -> tuple[str, str]:
 
     tasks = ", ".join(sorted({x["step"].split(",")[0] for x in log})) or "[tasks]"
     models = ", ".join(sorted({f"{x['model']} via {x['backend']}" for x in log})) or "[model and interface]"
-    kap = "; ".join(f"{lab.lower()} kappa {r['kappa']:.2f}" for lab, r in agr)
+    kap = "; ".join(f"{lab.lower()} kappa {kfmt(r['kappa'])}" for lab, r in agr)
     if oversight == "none":
         methods = (
             f"All reviewer roles ({tasks}) were performed by separate, independently prompted instances of a large "

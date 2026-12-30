@@ -160,7 +160,7 @@ R_CASES = [
      ("lme4", "ellipse", "ggplot2"), {},
      ["tables/dta_pooled_t.csv", "tables/dta_per1000_t.csv", "manuscript_snippets/dta_t_results.md"]),
     ("ma-diagnostic-accuracy/assets/r/dta_02_nma_bayes.R", "dta_nma.csv",
-     ("rjags", "coda", "ggplot2"), {"DTA_ITER": "2000"},
+     ("rjags", "coda", "ggplot2"), {},  # default DTA_ITER: 2,000 does not converge (Rhat 1.11) and now fails
      ["tables/dta_nma_t.csv", "tables/dta_nma_relative_t.csv", "figures/dta_nma_t.png",
       "manuscript_snippets/dta_nma_t_results.md"]),
 ]

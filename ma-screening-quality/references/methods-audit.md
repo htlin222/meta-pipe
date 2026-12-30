@@ -1,0 +1,14 @@
+# Methods audit: screening quality (Stage 03)
+
+Every methods choice below cites a key in [`methods.bib`](methods.bib), in this folder. Entries are fetched from
+PubMed by PMID with `uv run tooling/python/methods_bib.py add`, never typed, and
+`uv run tooling/python/methods_bib.py check` compares each one with PubMed again. A test
+(`tooling/python/tests/test_silent_failures.py`) fails when code cites a PMID or a key that the bib does not hold.
+
+| Decision | Where | Source | What the audit found and changed |
+|---|---|---|---|
+| Cohen's kappa = (po − pe) / (1 − pe); undefined when pe = 1 | `scripts/dual_review_agreement.py`, `tooling/python/ai_disclosure.py` | [@mchugh2012] | When both reviewers gave every record the same decision (pe = 1, kappa = 0/0) one script printed kappa 0.000 and the other 1.00. Both now say "undefined". |
+| 95% CI for kappa: kappa ± 1.96 × SE, SE = √(po(1 − po) / (n(1 − pe)²)); a note below 30 pairs | `scripts/dual_review_agreement.py` | [@mchugh2012] | No interval was reported. The source's worked example (po 0.94, pe 0.57, n 222: SE 0.037) is a regression test. |
+| Decision labels are compared without case | `scripts/dual_review_agreement.py` | — | "Include" and "include" were two categories: two reviewers in full agreement got agreement 0.000 and kappa 0.000. |
+| Records with one reviewer's decision are counted and stop the run | `scripts/dual_review_agreement.py`, `ma-end-to-end/scripts/run_robustness_checks.py` | — | They were dropped without a count, so kappa on 3 of 43 doubly-assigned records read like kappa on all. The report now gives the counts; the script exits 1 unless `--allow-incomplete`. |
+| Kappa ≥ 0.60 to proceed | `ma-end-to-end/scripts/stage_assertions.py` | [@mchugh2012] | Unchanged. A pipeline setting; the source reads kappa below 0.60 as inadequate agreement. |

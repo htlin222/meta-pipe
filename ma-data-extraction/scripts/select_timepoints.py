@@ -50,7 +50,8 @@ Outputs (in --out-dir):
 Exit status: 0 = done; 1 = done but there are flags (timing imbalance, unread
 times, trials whose arms share no time, or arms with no assessment in a
 window) and ``--strict`` was given;
-2 = bad input.
+2 = bad input, including two rows for the same study, treatment, outcome and
+time (nothing is written: one of them would be dropped).
 """
 
 from __future__ import annotations
@@ -257,6 +258,25 @@ def select(rows, cols, windows, rule, alt_rules, tie, bare_unit):
     return selected, log, unread, missing
 
 
+def repeated_rows(rows, cols, bare_unit):
+    """Rows that share study, treatment, outcome and time: [(key, weeks, [line numbers])].
+
+    One row is kept per arm and time, so a second row with the same key would be
+    dropped without a word: two arms of a trial given the same treatment label
+    (two doses mapped to one node), or one arm entered twice (two analysis sets,
+    two scales under one outcome name).
+    """
+    study_c, trt_c, out_c, time_c = cols
+    seen: dict[tuple, list[int]] = {}
+    for i, row in enumerate(rows, start=2):
+        weeks = parse_weeks(row.get(time_c, ""), bare_unit)
+        if weeks is None:
+            continue
+        key = (row[study_c].strip(), row[trt_c].strip(), row[out_c].strip() if out_c else "", round(weeks, 2))
+        seen.setdefault(key, []).append(i)
+    return [(k[:3], k[3], lines) for k, lines in seen.items() if len(lines) > 1]
+
+
 def timing_by_treatment(log, windows, rule, imbalance_weeks):
     """Median chosen week per treatment and window, with an imbalance flag."""
     out = []
@@ -408,6 +428,16 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError(f"no {role} column found (tried {', '.join(ALIASES[role])}); name it with --{role.replace('timepoint', 'time')}-col")
     except (ValueError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
+        return 2
+
+    repeats = repeated_rows(rows, cols, args.bare_unit)
+    if repeats:
+        print(f"error: {len(repeats)} arm(s) have more than one row at the same time; one row per study, "
+              "treatment, outcome and time is selected, so the others would be dropped:", file=sys.stderr)
+        for key, weeks, lines in repeats[:20]:
+            print(f"  lines {', '.join(map(str, lines))}: {' / '.join(k for k in key if k)} at week {fmt(weeks)}", file=sys.stderr)
+        print("Give the arms distinct labels (--treatment-col), combine arms that share a node before selecting, name the "
+              "outcome column (--outcome-col) or keep one analysis set per outcome.", file=sys.stderr)
         return 2
 
     selected, log, unread, missing = select(rows, cols, windows, args.rule, alt, args.tie, args.bare_unit)

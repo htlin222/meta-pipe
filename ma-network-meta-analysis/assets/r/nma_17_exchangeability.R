@@ -230,6 +230,14 @@ cmp <- res %>% filter(!grepl("^Contrast", method)) %>% inner_join(cb, by = "trea
 write_csv(cmp, "tables/exchangeability_disagreement.csv")
 ab_flag <- cmp %>% filter(grepl("^Arm-based", method), flag)
 dir_flag <- cmp %>% filter(grepl("^Direct", method), flag)
+# The direct-only check exists only for treatments that some trial compared with the reference.
+# "Agreed for all treatments" was written when it had been made for none or for some of them.
+dir_done <- unique(cmp$treatment[grepl("^Direct", cmp$method)])
+dir_none <- setdiff(trts, dir_done)
+dir_cell <- if (!length(dir_done)) sprintf("not assessable: no treatment was compared directly with %s", REF) else
+  paste0(if (nrow(dir_flag)) paste(dir_flag$treatment, collapse = ", ") else "none",
+         sprintf(" (compared: %s", paste(dir_done, collapse = ", ")),
+         if (length(dir_none)) sprintf("; no direct comparison with %s: %s", REF, paste(dir_none, collapse = ", ")) else "", ")")
 lines <- c(
   "# Exchangeability check", "",
   sprintf("Reference: %s. Margin for disagreement: ratio of ORs outside %.2f-%.2f.", REF, 1 / MARGIN, MARGIN), "",
@@ -237,7 +245,7 @@ lines <- c(
   sprintf("| Trial risk level differs by treatment (Kruskal-Wallis, descriptive) | P = %s |", ifelse(is.na(kw), "NA", format.pval(kw, digits = 2))),
   sprintf("| Comparator-arm risk vs log OR (weighted slope) | %.2f (P = %s) |", slope["slope"], format.pval(slope["p"], digits = 2)),
   sprintf("| Arm-based vs contrast-based disagree | %s |", if (any(grepl("^Arm-based", cmp$method))) (if (nrow(ab_flag)) paste(ab_flag$treatment, collapse = ", ") else "none") else "not run"),
-  sprintf("| Direct-only vs network disagree | %s |", if (nrow(dir_flag)) paste(dir_flag$treatment, collapse = ", ") else "none"),
+  sprintf("| Direct-only vs network disagree | %s |", dir_cell),
   "",
   "## How to read this",
   "- Look at the figures before the numbers. If arm levels shift with a modifier but within-trial gaps stay parallel, contrasts are exchangeable and the contrast-based model is the defensible primary analysis.",
@@ -266,7 +274,12 @@ writeLines(paste0(
   sprintf("Trial-level risk %s across treatments (P = %s). ",
           if (!is.na(kw) && kw < 0.05) "differed" else "did not differ clearly",
           ifelse(is.na(kw), "NA", format.pval(kw, digits = 2))),
-  flag_txt(dir_flag, "Direct-only"), ". ",
+  if (!length(dir_done)) sprintf("No treatment was compared directly with %s, so direct-only and network estimates could not be compared", REF) else
+    paste0(if (nrow(dir_flag)) sprintf("Direct-only estimates differed from the contrast-based model for %s", paste(unique(dir_flag$treatment), collapse = ", "))
+           else sprintf("Direct-only estimates agreed with the contrast-based model for %s",
+                        if (length(dir_none)) paste(dir_done, collapse = ", ") else "all treatments"),
+           if (length(dir_none)) sprintf("; %s had no direct comparison with %s, so this check does not cover %s",
+                                         paste(dir_none, collapse = ", "), REF, if (length(dir_none) > 1) "them" else "it") else ""), ". ",
   if (any(grepl("^Arm-based", cmp$method))) paste0(flag_txt(ab_flag, "Arm-based"), ". ") else "",
   "Exchangeability plots are shown in the supplement."),
   "manuscript_snippets/exchangeability_results.md")

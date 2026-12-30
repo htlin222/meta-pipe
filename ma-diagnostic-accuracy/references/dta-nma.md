@@ -15,7 +15,10 @@ doi:10.1177/0962280216669182).
 
 - Each study x test row contributes binomial likelihoods for TP (of the diseased) and TN (of the non-diseased).
 - logit(sensitivity) and logit(specificity) = test mean + a **study effect shared by all the tests that study
-  evaluated** (bivariate, correlated) + a test-specific random effect.
+  evaluated** (bivariate, correlated) + a random effect for each test within a study. Its SD is common to all
+  tests by default (`DTA_TAU=common`, one for sensitivity and one for specificity): a pipeline setting. With one
+  SD per test (`DTA_TAU=by_test`) a test seen in a single study has no information on its SD, the Uniform(0, 5)
+  prior decides it, and the population-averaged accuracy is pulled towards 0.5; the script refuses that case.
 - The shared study effect is what lets comparative studies inform the contrasts between tests, in the same way
   a study baseline does in an arm-based treatment NMA. The exchangeability caveats of
   `ma-network-meta-analysis/references/nma-exchangeability.md` apply.
