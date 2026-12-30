@@ -486,8 +486,10 @@ def test_build_checks_citations_in_the_generated_paragraphs(tmp_path):
     _put(project, "07_manuscript/references.bib", BUILD_BIB)
     snippet = _put(project, "06_analysis/manuscript_snippets/robustness_main_results.md",
                    "The pooled RR was 0.80 [@Page2021].\n")
-    # the length check is not under test (as in the round 4 build fixture)
-    env = {**os.environ, "MA_PIPE_ROOT": str(repo), "LENGTH_BENCHMARK": str(tmp_path / "no-benchmark.json")}
+    # the length check is not under test (as in the round 4 build fixture): a range any text meets
+    _put(project, "07_manuscript/01_introduction.qmd", "# Introduction\n\nA sentence of the introduction.\n")
+    bench = _put(tmp_path, "length-benchmark.json", '{"label": "fixture", "papers": [], "summary": {"main_text": [0, 100000]}}')
+    env = {**os.environ, "MA_PIPE_ROOT": str(repo), "LENGTH_BENCHMARK": str(bench)}
     script = repo / "ma-manuscript-quarto/scripts/build_manuscript.sh"
 
     def run():
