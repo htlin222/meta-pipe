@@ -4,13 +4,13 @@ State of this folder after the project was rerun on the current pipeline. The fi
 eligibility per trial, from abstracts, registry records and a few open full texts; its rules are in
 `nma_eligibility.md` and its 45 trials in `trials_for_fulltext.csv`.
 
-## Counts (`fulltext_decisions.csv`, 130 reports)
+## Counts (`fulltext_decisions.csv`, 129 reports)
 
 | | Reports | Basis of the decision |
 |---|---|---|
 | Sought, from the database searches | 129 | include or unclear in `03_screening/round-03` and `round-04` |
 | Sought, from other sources | 1 | TALENT, ClinicalTrials.gov NCT04553770 (`other_sources.csv`) |
-| Not retrieved | 44 | no abstract and no accessible full text; they advanced only because a record without an abstract is never excluded on its title. The first run had excluded 42 of them on the title; 2 are records the first run did not have |
+| Not retrieved | 43 | no abstract and no accessible full text; they advanced only because a record without an abstract is never excluded on its title. The first run had excluded 42 of them on the title; 2 are records the first run did not have |
 | Excluded | 47 | 40: first-run trial-level decision. 5: first-run title/abstract exclusion (reviewer conflict, adjudicated then; the rerun resolves a conflict to the more inclusive decision). 2: both AI reviewers excluded the retrieved PDF |
 | Included | 39 | 37: first-run trial-level decision (35 reports of the 14 network trials, 2 of I-SPY2.2). 1: TALENT. 1: GionM202450, see below |
 
@@ -32,6 +32,7 @@ eligibility per trial, from abstracts, registry records and a few open full text
 - TALENT has no publication. Its report is the saved registry record
   (`05_extraction/rob_and_tdxd/registry/NCT04553770.json`); its results were read from a press release and a meeting
   report (`05_extraction/rob_and_tdxd/tdxd_evidence.md`).
-- `record_id_map.csv` gives the first-run record ID and trial of every report. One paper is in both rounds under
-  two IDs: excluded on its abstract as KhouryK202439277671 (round-03) and advanced without an abstract as
-  KhouryK202441 (round-04), where it is one of the 44 not retrieved.
+- `record_id_map.csv` gives the first-run record ID and trial of every report. Eight papers were found by both search rounds; round-04's
+  deduplication now removes them (`02_search/round-04/dedupe.log`), so each is screened once, in round-03.
+  One of them, KhouryK202441, had advanced without an abstract in round-04 and was dropped from this stage:
+  129 reports sought, 43 not retrieved.

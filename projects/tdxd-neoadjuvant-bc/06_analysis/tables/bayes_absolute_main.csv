@@ -1,12 +1,12 @@
-treatment,label,risk_per_1000,diff_per_1000,diff_lo,diff_hi,baseline_per_1000
-A_HP,Anthracycline-THP,587,0,0,0,587
-HP,HP (chemotherapy-free start),249,-338,-464,-149,587
-SHRA1811,SHR-A1811,603,16,-255,240,587
-TCbHP,TCbHP,617,31,-113,167,587
-TDM1,T-DM1,648,62,-218,279,587
-TDM1P,T-DM1+P,544,-43,-239,168,587
-TDXd,T-DXd,455,-132,-316,65,587
-TDXd_THP,T-DXd-THP,695,109,-85,251,587
-TH,TH,439,-147,-358,96,587
-THP,THP,652,66,-116,226,587
-TP,TP,373,-213,-424,66,587
+treatment,label,risk_per_1000,diff_per_1000,diff_lo,diff_hi,baseline_per_1000,baseline_note
+A_HP,Anthracycline-THP,587,0,0,0,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+HP,HP (chemotherapy-free start),249,-338,-464,-149,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+SHRA1811,SHR-A1811,603,16,-255,240,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+TCbHP,TCbHP,617,31,-113,167,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+TDM1,T-DM1,648,62,-218,279,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+TDM1P,T-DM1+P,544,-43,-239,168,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+TDXd,T-DXd,455,-132,-316,65,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+TDXd_THP,T-DXd-THP,695,109,-85,251,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+TH,TH,439,-147,-358,96,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+THP,THP,652,66,-116,226,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
+TP,TP,373,-213,-424,66,587,"baseline risk: 403 events in 687 participants, pooled over the 3 reference arm(s) (A_HP) of the fitted trials, taken as fixed; diff_lo and diff_hi show the uncertainty of the relative effect only"
