@@ -1,4 +1,25 @@
 {
+	"permissions": {
+		"deny": [
+			"Read(**/metapipe_api_keys*.csv)",
+			"Read(**/metapipe_api_keys*.zip)",
+			"Edit(**/metapipe_api_keys*.csv)",
+			"Edit(**/metapipe_api_keys*.zip)",
+			"Bash(git push --force)",
+			"Bash(git push --force *)",
+			"Bash(git push * --force)",
+			"Bash(git push * --force *)",
+			"Bash(git push -f)",
+			"Bash(git push -f *)",
+			"Bash(git push * -f)",
+			"Bash(git push * -f *)",
+			"Bash(git reset --hard*)",
+			"Bash(git clean -f*)",
+			"Bash(git checkout -- .)",
+			"Bash(rm -rf *)",
+			"Bash(rm -fr *)"
+		]
+	},
 	"hooks": {
 		"PreToolUse": [
 			{
