@@ -390,3 +390,77 @@ def test_consolidate_extraction_registry_arms_keep_their_node_and_do_not_replace
     res = _consolidate(tmp_path / "c", "Objective response", ("Drug X + chemotherapy", "Chemotherapy"))
     assert res.returncode != 0 and "Objective response" in res.stderr and "Nothing was written" in res.stderr
     assert not (tmp_path / "c" / "projects" / "demo" / "05_extraction" / "extraction.csv").exists()
+
+
+# --------------------------------------------------------------------------------------
+# Issues #76 and #91: the documented contrast path on an inconsistent triangle
+# --------------------------------------------------------------------------------------
+
+TRIANGLE_SETUP = '''
+jags_ok <- TRUE; multinma_ok <- FALSE
+MCMC_N_ADAPT <- 500; MCMC_N_ITER <- 2000; MCMC_THIN <- 1; MCMC_N_CHAINS <- 2
+NMA_SM <- "OR"; NMA_REF_TREAT <- NULL; NMA_SMALL_VALUES <- "undesirable"
+FIG_WIDTH <- 8; FIG_HEIGHT <- 6; FIG_DPI <- 40; FIG_DIR <- "figures"; TBL_DIR <- "tables"
+dir.create(FIG_DIR, showWarnings = FALSE); dir.create(TBL_DIR, showWarnings = FALSE)
+suppressMessages({ library(gemtc); library(coda); library(netmeta); library(meta); library(metafor)
+                   library(ggplot2); library(readr); library(dplyr); library(tidyr) })
+'''
+
+
+@pytest.mark.skipif(not _has_r_pkgs("gemtc", "rjags", "netmeta", "meta", "metafor", "readr", "dplyr", "tidyr", "ggplot2"),
+                    reason="R packages or JAGS not available")
+def test_documented_contrast_path_on_an_inconsistent_triangle(tmp_path):
+    """#76: nma_02's contrast mapping, as documented, into nma_04's gemtc fit (every comparator arm
+    used to be dropped: "Removing 6 one-arm studies"). #91: B-A 0.2, C-B 0.3, C-A -0.4 (SE 0.1,
+    two trials each): between-designs Q = 54 on 1 df, and the node-splitting table is exported."""
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    (tmp_path / "05_extraction").mkdir()
+    rows = ["study_id,treatment_1,treatment_2,effect_estimate,standard_error"]
+    rows += [f"s{i},{a},{b},{te},0.1" for i, (a, b, te) in enumerate(
+        [("B", "A", 0.2), ("B", "A", 0.2), ("C", "B", 0.3), ("C", "B", 0.3), ("C", "A", -0.4), ("C", "A", -0.4)], 1)]
+    (tmp_path / "05_extraction" / "extraction.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    for name in ("nma_02_data_prep.R", "nma_04_models.R", "nma_05_inconsistency.R"):
+        shutil.copy(R_DIR / name, work)
+    (work / "nma_01_setup.R").write_text(TRIANGLE_SETUP, encoding="utf-8")
+    # Option A of nma_02, uncommented as the template says
+    prep = (work / "nma_02_data_prep.R").read_text(encoding="utf-8")
+    start, end = prep.index("# nma_data <- extraction %>%"), prep.index("# Option B")
+    option_a = "\n".join(line[2:] if line.startswith("# ") else line for line in prep[start:end].split("\n"))
+    (work / "nma_02_data_prep.R").write_text(prep[:start] + option_a + prep[end:], encoding="utf-8")
+    res = _r('''
+      source("nma_05_inconsistency.R")
+      base <- gemtc_data[is.na(gemtc_data$diff), ]
+      stopifnot(nrow(gemtc_data) == 12, nrow(base) == 6, length(unique(gemtc_data$study)) == 6,   # a comparator row per trial
+                all(is.finite(summary(bayes_re)$summaries$statistics[, "Mean"])),
+                abs(qd["Between designs", "Q"] - 54) < 1e-6, qd["Between designs", "df"] == 1, p_between < 1e-4,
+                abs(qd["Within designs", "pval"] - 1) < 1e-9,
+                nrow(ns_df) == 3, all(ns_df$p.value < 0.10))
+    ''', work)
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    assert "Removing" not in res.stdout + res.stderr
+    assert "Significant between-designs inconsistency" in res.stderr
+    assert len(_rows(work / "tables" / "nma_node_splitting.csv")) == 3
+    # #77: the setup script asks rjags for the JAGS version with the function that exists
+    setup = (R_DIR / "nma_01_setup.R").read_text(encoding="utf-8")
+    assert "rjags::jags.version()" in setup and ".jags.version()" not in setup.replace("# rjags has no .jags.version()", "")
+
+
+@pytest.mark.skipif(not _has_r_pkgs("meta", "netmeta", "ggplot2", "ragg", "systemfonts", "jsonlite"), reason="R with nmakit's packages needed")
+def test_standalone_nma14_takes_the_binary_measure_from_the_environment(tmp_path):
+    """#98: `NMA_SM=OR Rscript --vanilla nma_14_publication_figures.R` on arm-level binary data
+    ignored the variable, fell back to HR and stopped in netmeta."""
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    (tmp_path / "05_extraction").mkdir()
+    (tmp_path / "05_extraction" / "extraction.csv").write_text(ARMS.replace(",event,", ",events,"), encoding="utf-8")
+    script = (R_DIR / "nma_14_publication_figures.R").read_text(encoding="utf-8")
+    script = script.replace('formats      = c("pdf", "png", "tiff")', 'formats      = "png"').replace("dpi          = 600", "dpi          = 72")
+    (work / "nma_14_publication_figures.R").write_text(script, encoding="utf-8")       # test speed only: one small raster format
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NMA_")}
+    res = subprocess.run([RSCRIPT, "--vanilla", "nma_14_publication_figures.R"], cwd=work, capture_output=True, text=True, timeout=300,
+                         env={**env, "NMAKIT_DIR": str(NMAKIT.parent), "NMA_SM": "OR", "NMA_SMALL_VALUES": "desirable"})
+    assert res.returncode == 0, (res.stdout[-800:], res.stderr[-2500:])
+    assert "NMA_SM = OR (from environment variable)" in res.stdout
+    summary = (work / "nmakit" / "summary.json").read_text(encoding="utf-8")
+    assert '"sm": "OR"' in summary and '"small_values": "desirable"' in summary
