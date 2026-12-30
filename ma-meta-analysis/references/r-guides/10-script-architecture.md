@@ -14,7 +14,7 @@ Never put multiple figures in one script. Each script should produce exactly one
 
 ```
 06_analysis/
-  01_setup.R                    # Package install (run once)
+  01_setup.R                    # Package check + renv.lock    
   02_load_data.R                # Shared data loading (sourced by all)
   03a_forest_efs.R              # Figure 1: EFS forest
   03b_forest_os.R               # Figure 2: OS forest

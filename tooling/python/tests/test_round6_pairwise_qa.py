@@ -140,3 +140,29 @@ def test_primary_model_labels_studies_by_name(tmp_path):
     work = _pairwise_project(tmp_path, [("Smith 2020", 12, 100, 20, 100), ("Lee 2021", 5, 100, 10, 100), ("Zero 2022", 0, 50, 0, 60)])
     res = _r(MODELS + '; stopifnot(setequal(bin_model$studlab, c("Smith 2020", "Lee 2021")), bin_model$k == 2)', work)
     assert res.returncode == 0, res.stderr[-2500:]
+
+
+# --- 01_setup.R -------------------------------------------------------------------------
+
+def test_setup_writes_a_lockfile_with_the_analysis_packages_and_no_project_library(tmp_path):
+    """renv::init(bare = TRUE) + snapshot() on every source: an empty project library, every package
+    downloaded again, and a lockfile that held renv alone."""
+    need("renv", "meta", "metafor", "dplyr", "readr", "tidyr", "ggplot2", "gtsummary", "gt", "stringr")
+    env = {"RENV_PATHS_ROOT": str(tmp_path / "renv-root"), "RENV_CONFIG_SANDBOX_ENABLED": "FALSE"}
+    work = tmp_path / "06_analysis"
+    work.mkdir()
+    res = _rscript(PAIRWISE / "01_setup.R", [], work, env)
+    assert res.returncode == 0, res.stderr[-2000:]
+    assert sorted(p.name for p in work.iterdir()) == ["renv.lock"]      # no renv/ library, no .Rprofile
+    lock = json.loads((work / "renv.lock").read_text())["Packages"]
+    assert {"meta", "metafor", "dplyr", "gt"} <= set(lock)
+    before = (work / "renv.lock").read_text()
+    assert _rscript(PAIRWISE / "01_setup.R", [], work, env).returncode == 0
+    assert (work / "renv.lock").read_text() == before
+    # another version on record: stop, do not overwrite the record
+    doc = json.loads(before)
+    doc["Packages"]["meta"]["Version"] = "1.0-0"
+    (work / "renv.lock").write_text(json.dumps(doc))
+    res = _rscript(PAIRWISE / "01_setup.R", [], work, env)
+    assert res.returncode != 0 and "meta (lockfile 1.0-0" in res.stderr
+    assert json.loads((work / "renv.lock").read_text())["Packages"]["meta"]["Version"] == "1.0-0"
